@@ -60,7 +60,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F2** [YaziAranea/RT880-UV98-Rust-Firmware](https://github.com/YaziAranea/RT880-UV98-Rust-Firmware), commit `09fd8b1`, licencia MIT. Carpeta `research/`. Autor: YaziAranea y colaboradores.
 - **F3** [fagci/rt880-fw](https://github.com/fagci/rt880-fw), commit `1ad12da`. **Sin licencia visible: se consultan hechos, no se copia código.**
 - **F4** CML Microcircuits, CMX868, D/868/9 (enero de 2004).
-- **F5** Skyworks (antes Silicon Labs), [hoja de datos SI4732-A10](https://atta.szlcsc.com/upload/public/pdf/source/20210612/48A862A402F2CEF593B5DD010C205F92.pdf) y nota de programación AN332 (Skyworks).
+- **F5** Skyworks (antes Silicon Labs), [hoja de datos SI4732-A10](https://atta.szlcsc.com/upload/public/pdf/source/20210612/48A862A402F2CEF593B5DD010C205F92.pdf) y nota de programación AN332 (Skyworks). La hoja de Silicon Labs del 9-10-2013 (3 páginas) es un resumen: no trae sensibilidad, tiempos ni órdenes.
 - **F6** Artery AT32F423, hoja de datos 2.02 (octubre de 2023). El manual de referencia, a través de F2 y F3.
 - **F7** Esquema «RT880 V2», citado a través de F2 y F3. No lo tenemos.
 - **F8** [ITU-R M.493-10](https://itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.493-10-200005-S!!PDF-E.pdf), llamada selectiva digital.
@@ -80,6 +80,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F22** Dmitriy R3MDG, vídeo y fotos del desmontaje de una RT-880 (mayo de 2025). Resumen en [DESMONTAJES](../DESMONTAJES.md).
 - **F23** Omron, relé G6K, cat. K106-E1-11.
 - **F24** Chipstar CS5090E, Rev. 1.0 (mayo de 2019).
+- **F25** PUYA P25Q32SH, V1.4 (agosto de 2021) y V1.8 (octubre de 2023). Manda la V1.8.
 
 Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 

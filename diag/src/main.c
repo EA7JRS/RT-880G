@@ -101,8 +101,11 @@ static void test_si4732(void)
 static void test_nor(void)
 {
     uint8_t b[64];
-    uint32_t crc = 0;
+    uint32_t crc = 0, sec;
     line_hex("flash_id", nor_id(), 6);
+    line_hex("flash_estado", nor_status(), 6);
+    if (nor_security_blank(&sec)) line("flash_zona_segura", "vacia");
+    else { line("flash_zona_segura", "CON_DATOS"); line_hex("flash_zona_segura_crc32", sec, 8); }
     if (!nor_read(0, b, 1)) { line("calibracion", "no_se_lee"); return; }
     line("calibracion", b[0] == 0x9A ? "marca_9A" : "SIN_MARCA");
     for (uint32_t a = 0; a < 4096; a += sizeof b) {

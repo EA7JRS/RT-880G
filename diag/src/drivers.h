@@ -21,6 +21,8 @@ enum si_result si_probe(uint8_t reply[8]);
 
 void     nor_pins(void);
 uint32_t nor_id(void);
+uint32_t nor_status(void);               /* 05h, 35h y 15h, en ese orden */
+bool     nor_security_blank(uint32_t *crc); /* zona que la copia por cable no incluye */
 bool     nor_read(uint32_t addr, uint8_t *buf, unsigned n);
 
 void     keys_pins(void);

@@ -23,6 +23,8 @@ Para volver a fábrica: encender con la PTT pulsada y cargar la imagen 1.16. El 
 | `pb4`, `modem` | `bajo` / `CMX868`: módem conocido. `alto` / `otro_modem`: la variante sin soporte; sus líneas no se tocan |
 | `si4732` | Responde, con su versión |
 | `flash_id`, `calibracion` | Modelo de flash y marca de la calibración |
+| `flash_estado` | Los tres registros de la flash: protecciones y modo |
+| `flash_zona_segura` | `vacia`, o `CON_DATOS` con su suma: esa zona **no** está en la copia por cable |
 | `calibracion_crc32` | Suma de los 4096 primeros bytes, para compararla con la copia |
 | `gps…` | Velocidad, constelaciones y satélites. **No muestra la posición** |
 | `bateria_adc`, `lateral`, `ptt` | Lecturas directas |

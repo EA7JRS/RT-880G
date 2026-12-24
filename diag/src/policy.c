@@ -57,6 +57,12 @@ bool policy_cmx(uint8_t reg, uint16_t val)
 
 bool policy_nor(uint8_t cmd)
 {
-    /* lectura, identificación, estado y despertar. Ni borrar ni escribir. */
-    return cmd == 0x03 || cmd == 0x05 || cmd == 0x9F || cmd == 0xAB;
+    switch (cmd) {
+    case 0x03:                                 /* leer */
+    case 0x05: case 0x35: case 0x15:           /* leer los tres registros de estado */
+    case 0x48:                                 /* leer los registros de seguridad */
+    case 0x9F: case 0xAB:                      /* identificar y despertar */
+        return true;
+    default: return false;                     /* ni borrar ni escribir */
+    }
 }

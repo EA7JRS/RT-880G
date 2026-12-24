@@ -4,6 +4,7 @@
  * ninguna orden de escritura ni de borrado, y policy_nor() tampoco la dejaría pasar. */
 #include "drivers.h"
 #include "hal.h"
+#include "util.h"
 
 void nor_pins(void)
 {
@@ -52,6 +53,37 @@ uint32_t nor_id(void)
         id = jedec();
     }
     return id;
+}
+
+uint32_t nor_status(void)
+{
+    static const uint8_t cmd[3] = { 0x05, 0x35, 0x15 };
+    uint32_t v = 0;
+    for (int i = 0; i < 3; i++) {
+        if (!command(cmd[i])) return 0;
+        v = v << 8 | xfer(0);
+        pin_write(P_NOR_CS, true);
+        delay_us(1);
+    }
+    return v;
+}
+
+bool nor_security_blank(uint32_t *crc)
+{
+    bool blank = true;
+    *crc = 0;
+    for (uint8_t r = 0x10; r <= 0x30; r = (uint8_t)(r + 0x10)) {
+        if (!command(0x48)) return false;
+        xfer(0); xfer(r); xfer(0); xfer(0);    /* dirección y un byte de relleno */
+        for (int i = 0; i < 1024; i++) {
+            const uint8_t b = xfer(0);
+            blank &= b == 0xFF;
+            *crc = crc32_update(*crc, &b, 1);
+        }
+        pin_write(P_NOR_CS, true);
+        delay_us(1);
+    }
+    return blank;
 }
 
 bool nor_read(uint32_t addr, uint8_t *buf, unsigned n)

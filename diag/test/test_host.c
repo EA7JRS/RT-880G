@@ -29,7 +29,7 @@ int main(void)
     }
     for (unsigned r = 0; r < 256; r++) for (unsigned v = 0; v < 65536; v++)
         if (policy_cmx((uint8_t)r, (uint16_t)v)) { CHECK(r != 0xE3 && r != 0xE8); if (r == 0xE1) CHECK(!v); }
-    for (unsigned c = 0; c < 256; c++) CHECK(policy_nor((uint8_t)c) == (c == 3 || c == 5 || c == 0x9F || c == 0xAB));
+    for (unsigned c = 0; c < 256; c++) CHECK(policy_nor((uint8_t)c) == (c == 3 || c == 5 || c == 0x35 || c == 0x15 || c == 0x48 || c == 0x9F || c == 0xAB));
     CHECK(!policy_pin(P_HF_TX_PWR, true) && !policy_pin(P_TX_2950, true) && !policy_pin(P_MIC_SEL, true) && !policy_pin(P_MODEM_TX, false));
     CHECK(policy_pin(P_HF_TX_PWR, false) && policy_pin(P_TX_2950, false) && policy_pin(P_MODEM_TX, true));
 

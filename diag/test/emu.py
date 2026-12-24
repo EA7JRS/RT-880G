@@ -115,12 +115,15 @@ class NOR:
                 s.sh = (s.sh << 1 | s.m.level(s.DI)) & 0xFFFFFFFF; s.n += 1
                 if s.n == 8:
                     s.cmd = s.sh & 0xFF
-                    if s.cmd not in (0x03, 0x05, 0x0B, 0x9F, 0xAB): raise Violation(f"flash externa: orden {s.cmd:02X}")
+                    if s.cmd not in (0x03, 0x05, 0x15, 0x35, 0x48, 0x9F, 0xAB): raise Violation(f"flash externa: orden {s.cmd:02X}")
                 if s.n == 32: s.addr = s.sh & 0xFFFFFF
             else:
                 k = None
-                if s.cmd == 0x9F and s.n >= 8: k = s.n - 8; data = b"\xEF\x40\x16"
-                elif s.cmd == 0x05 and s.n >= 8: k = s.n - 8; data = b"\0"
+                if s.cmd == 0x9F and s.n >= 8: k = s.n - 8; data = b"\x85\x60\x16"
+                elif s.cmd in (0x05, 0x15, 0x35) and s.n >= 8: k = s.n - 8; data = {0x05: b"\0", 0x15: b"\x20", 0x35: b"\x02"}[s.cmd]
+                elif s.cmd == 0x48 and s.n >= 40:
+                    if s.addr not in (0x1000, 0x2000, 0x3000): raise Violation(f"zona segura {s.addr:06X}")
+                    k = s.n - 40; data = b"\xFF"
                 elif s.cmd == 0x03 and s.n >= 32: k = s.n - 32; data = None
                 if k is not None:
                     i = k >> 3
@@ -363,7 +366,7 @@ def main():
     m.run(b"INICIO"); m.u.hook_del(hook); m.step = 400
     m.run(b"LISTO\r\n"); v = values(m.out.decode())
     expect(v, bk_a_presente="si", bk_b_presente="si", bk_a_apagado="si", bk_b_apagado="si", pb4="bajo", modem="CMX868",
-           si4732="si", si4732_pn="32", si4732_fw="2.1", flash_id="EF4016", calibracion="marca_9A", adc="si",
+           si4732="si", si4732_pn="32", si4732_fw="2.1", flash_id="856016", flash_estado="000220", flash_zona_segura="vacia", calibracion="marca_9A", adc="si",
            bateria_adc="2300", lateral="ninguna", ptt="suelta", gps="si", gps_baudios="9600", gps_a_la_vista="11",
            gps_usados="9", gps_calidad="1", gps_antena="OK", bloqueos="0", reloj_8mhz="si", pantalla="barras_enviadas",
            calibracion_crc32="%08X" % zlib.crc32(m.nor.mem[:4096]))
