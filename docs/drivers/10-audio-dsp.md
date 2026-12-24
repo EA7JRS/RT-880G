@@ -21,7 +21,7 @@ Pendiente de comprobar:
 
 Comprobado con la hoja del MCU [A]: los 47 kΩ **no impiden** el muestreo. El condensador interno es de 10 pF y con el ADC a 12 MHz basta un tiempo de 92,5 ciclos (7,7 µs, unas 16 constantes de tiempo), muy por debajo de los 125 µs que hay entre muestras a 8 kHz. El problema sigue siendo la **polarización**: el ADC solo mide entre 0 y la referencia, y tras el condensador la señal oscila alrededor de un punto desconocido.
 
-La frecuencia de muestreo tendrá hasta un ±2,5 % de error por el oscilador interno (ficha 01): los decodificadores de tonos deben tolerarlo o corregirlo con el GPS.
+La frecuencia de muestreo tendrá hasta un ±2,5 % de error por el oscilador interno (ficha 01). **Medido en PC: así fallarían siete de los nueve decodificadores probados**, y POCSAG, CTCSS y DSC ya con un 0,25 a 0,5 %. La corrección está hecha (`core/src/reloj_audio.c`) y con ella pasan todos; necesita medir antes el reloj contra el GPS. [Tabla](../../core/README.md).
 
 **Capturar no es lo mismo que filtrar.** Aunque PA5 funcione como entrada, sería un solo pin para entrar y salir:
 
@@ -38,6 +38,8 @@ La frecuencia de muestreo tendrá hasta un ±2,5 % de error por el oscilador int
 1. Diagnóstico **solo RX**: 2048 muestras a 8 kHz de PA5, volcadas por el cable.
 2. Tres condiciones: squelch cerrado, portadora sin modular y tonos de 300, 1000 y 2500 Hz.
 3. Válido si el tono aparece limpio, sin recorte, y el teclado sigue respondiendo.
+
+Además hay que saber si llega audio **plano**, sin el filtro de graves ni el desénfasis: DSC, 406 MHz, POCSAG, FLEX, FSK 4800 y CTCSS lo necesitan. CW, SAME, APRS, DTMF y SSTV funcionan con el audio de altavoz.
 
 F2 ya tiene una herramienta equivalente (MIT), sin resultados publicados en su repositorio.
 

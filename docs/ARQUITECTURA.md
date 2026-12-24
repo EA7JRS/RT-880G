@@ -9,6 +9,8 @@ Idéntico y compartido con tracker/iGate/DM-32/app/sat-aprs, con los mismos vect
 - **S-meter**: la misma escala IARU de color y `SMeterBar` del ecosistema.
 - Geodesia/WMM, astro/propagación.
 
+> **Filtros, decodificadores y demoduladores**: por ahora se copian sin cambios de WAVE-X+, con el commit y las sumas anotados y comprobados en cada cambio ([detalle](../core/README.md)). Cuando `aprs-core` los tenga todos, pasarán al submódulo.
+
 > Fuente única de verdad: el núcleo se trae por submódulo de [`aprs-core`](https://github.com/EA7JRS/aprs-core), no por copias, para que un cambio de norma se propague sin divergencias. El submódulo está por añadir.
 
 ## 2 · Capa de placa / HAL (AT32F423)
