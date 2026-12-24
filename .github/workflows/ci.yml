@@ -3,13 +3,6 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  core-selftest:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: { submodules: recursive }
-      - name: Núcleo compartido (PC)
-        run: echo "TODO: compilar core/ con gcc y ejecutar SelfTest (mismos vectores del ecosistema)"
   diagnostico:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
