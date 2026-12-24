@@ -16,7 +16,7 @@ Una ficha por driver. Se escribe **antes** que el código y se actualiza con cad
 | [10 · Audio y DSP](10-audio-dsp.md) | camino del audio, PA5 | **hipótesis por medir** |
 | [11 · Arranque y carga](11-arranque-carga.md) | bootloader, protocolo, recuperación | sólido |
 
-Normas: [bandas, FM y S-meter](../normas/BANDAS.md) y [NMEA 0183](../normas/NMEA-0183.md). Pruebas: [línea base APRS](../pruebas/APRS-TNC-CD.md).
+Normas: [bandas, FM y S-meter](../normas/BANDAS.md) y [NMEA 0183](../normas/NMEA-0183.md). Pruebas: [línea base APRS](../pruebas/APRS-TNC-CD.md). [Modos digitales](../MODOS-DIGITALES.md): qué cabe en la radio.
 
 Los requisitos de calidad y cómo se comprueban están en [`../CALIDAD.md`](../CALIDAD.md).
 
@@ -67,6 +67,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F13** [Dire Wolf](https://github.com/wb2osz/direwolf), GPL-2 o posterior: compatible con nuestra GPL-3.
 - **F14** [gpsd](https://github.com/ntpsec/gpsd), BSD-2: compatible, conservando su aviso.
 - **F15** [EA7JRS/aprx](https://github.com/EA7JRS/aprx): lógica de digipeater y duplicados ya usada en el ecosistema.
+- **F16** [WSJT-X](https://github.com/WSJTX/wsjtx) y [fldigi](https://github.com/w1hkj/fldigi), GPL-3.
 
 Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 
