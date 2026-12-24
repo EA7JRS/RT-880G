@@ -5,7 +5,7 @@
 | Entrada | PA3, USART2 RX ← TXD del módulo (pin 2) | [B] |
 | Habilitación | PB9 alto | [B] |
 | Velocidad | 9600 8N1 por defecto | [A] |
-| Módulo | ATGM336H en fotos de una 880 | [C], por confirmar en la 880G |
+| Módulo | ATGM336H-5N-3x (GPS + BeiDou) en una 880G desmontada | [C], falta verlo en la nuestra |
 
 ## ATGM336H-5N (manual 1.3, enero de 2018) [A]
 
@@ -35,7 +35,7 @@ La etiqueta del módulo dice qué sistemas recibe:
 
 - **Pin 3 (RXD)**: si llega al MCU, se podría configurar (refresco, sistemas, ahorro). No se conoce esa conexión.
 - **Pin 5 (ON/OFF)**: apaga a nivel bajo, lo que encaja con PB9 alto = encendido. Es una deducción.
-- **Pin 6 (VBAT)**: si está alimentado, el arranque en caliente es de 1 s; si no, cada encendido es en frío.
+- **Pin 6 (VBAT)**: un tercero midió **0 V con la radio apagada** en una 880G ([desmontaje](../DESMONTAJES.md)): cada encendido es en frío, unos 35 s [C].
 - **Pin 4 (1PPS)**: si llegara al MCU daría hora exacta.
 
 El módulo avisa del estado de la antena: `$GPTXT,01,01,01,ANTENNA OPEN*25`, `SHORT*63` y `OK*35`. Sumas comprobadas. Con antena pasiva puede informar «OPEN» sin que haya avería: se muestra solo en diagnóstico.
@@ -43,6 +43,8 @@ El módulo avisa del estado de la antena: `$GPTXT,01,01,01,ANTENNA OPEN*25`, `SH
 ## Conflicto
 
 Fábrica cambia PA2 (respuesta del módem) al activar el GPS [B]: los dos drivers comparten ese pin y necesitan arbitraje.
+
+nicFW avisa de que el módulo mete ruido en TX y RX [C] y permite callarlo. Se medirá antes de decidir.
 
 ## Requisitos
 
@@ -55,6 +57,6 @@ Fábrica cambia PA2 (respuesta del módem) al activar el GPS [B]: los dos driver
 
 - Smart beaconing con los mismos parámetros que el tracker.
 - Vista de satélites correcta con varios sistemas.
-- Apagado entre fijaciones, solo si VBAT mantiene el arranque en caliente.
+- GPS siempre encendido mientras haga falta: sin VBAT, apagarlo entre posiciones cuesta un arranque en frío.
 - Geodesia y declinación WMM desde `aprs-core/geo`.
 - Pruebas con los registros reales de gpsd.

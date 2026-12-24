@@ -1,0 +1,38 @@
+# Copyright (C) 2026 Manuel - EA7JRS
+# SPDX-License-Identifier: GPL-3.0-or-later
+CROSS  ?= arm-none-eabi-
+B      ?= build
+VER    ?= $(shell git describe --always --dirty 2>/dev/null || echo dev)
+SRC    := startup hal_at32 main policy util bk4819 cmx868 si4732 nor keys lcd libc_min
+OBJ    := $(SRC:%=$(B)/%.o)
+WARN   := -Wall -Wextra -Werror -Wshadow -Wconversion -Wno-sign-conversion -Wundef -Wstrict-prototypes
+CFLAGS := -std=gnu11 -Os -g -mcpu=cortex-m4 -mthumb -mfloat-abi=soft -ffreestanding -fno-builtin \
+          -ffunction-sections -fdata-sections -fno-tree-loop-distribute-patterns \
+          -fstack-usage -ffile-prefix-map=$(CURDIR)=. $(WARN)
+
+all: $(B)/rt880g-diag.bin
+
+$(B)/%.o: src/%.c $(wildcard src/*.h) Makefile | $(B)
+	$(CROSS)gcc $(CFLAGS) $(if $(filter main,$*),-DDIAG_VERSION='"$(VER)"') -c $< -o $@
+
+$(B)/diag.elf: $(OBJ) diag.ld
+	$(CROSS)gcc -mcpu=cortex-m4 -mthumb -nostdlib -Wl,--gc-sections,--fatal-warnings -T diag.ld -Wl,-Map=$(B)/diag.map $(OBJ) -lgcc -o $@
+	$(CROSS)size $@
+
+# Imagen completa, 246 bloques, rellena con FF: es lo que espera el cargador de Radtel
+$(B)/rt880g-diag.bin: $(B)/diag.elf
+	$(CROSS)objcopy -O binary --gap-fill 0xFF --pad-to 0x08040000 $< $@
+
+$(B)/test_host: test/test_host.c src/util.c src/policy.c $(wildcard src/*.h) | $(B)
+	$(CC) -std=gnu11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all $(WARN) -Isrc $(filter %.c,$^) -lm -o $@
+
+test: $(B)/test_host all
+	$(B)/test_host
+	python3 test/emu.py $(B)/rt880g-diag.bin
+	python3 ../tools/rt880_diag.py --autoprueba
+
+$(B):
+	mkdir -p $@
+clean:
+	rm -rf $(B)
+.PHONY: all test clean

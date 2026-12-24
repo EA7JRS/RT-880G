@@ -4,9 +4,11 @@ Objetivo de Manuel (2026-12-24): firmware limpio, robusto, seguro, eficiente e i
 
 ## Recepción
 
+Todas las medidas, **sin el cargador conectado**: conmuta a 500 kHz ([ficha 12](drivers/12-alimentacion-carga.md)).
+
 | Requisito | Cómo se mide | Meta |
 |---|---|---|
-| Sensibilidad FM | dBm para 12 dB SINAD en 145 y 433 MHz | ≥ fábrica |
+| Sensibilidad FM | dBm para 12 dB SINAD en 145 y 433 MHz | ≥ fábrica (declara −120 dBm en ancho y −119 en estrecho) |
 | Sensibilidad AM aérea | dBm para 10 dB (S+N)/N | ≥ fábrica |
 | Ruido propio | RSSI sin antena con pantalla quieta y activa | diferencia ≤ 1 dB |
 | Decodificación APRS | [TNC Test CD](pruebas/APRS-TNC-CD.md), por audio y por RF a varios niveles | ≥ fábrica; referencia en PC: 1013 en la pista 1 |
@@ -21,15 +23,17 @@ La sensibilidad máxima la pone el hardware. La meta del firmware es **no perder
 | Error de frecuencia | frecuencímetro o SDR con referencia | por fijar |
 | Desviación | en ancho y estrecho | ±3 kHz como máximo en bandas de radioaficionado (IARU FM.1) |
 | Potencia | vatímetro y carga | ± por fijar frente a fábrica |
-| Armónicos y espurias | analizador con atenuador | cumplir la norma aplicable, nunca peor que fábrica |
+| Armónicos y espurias | analizador con atenuador | cumplir la norma aplicable, nunca peor que fábrica. En 70 cm fábrica es floja: −28,9 dBc [medido por un tercero](DESMONTAJES.md) |
 | Fin de TX al soltar la PTT | osciloscopio o SDR | por fijar |
 | Desviación de APRS | con los tonos de 1200 y 2200 Hz | uniforme y sin recorte |
 
 ## Seguridad y robustez
 
 - Ante cualquier fallo, **primero se apaga el PA**.
+- Sin TX mientras se carga por USB-C, si la detección (PA10) resulta fiable.
 - Bootloader y calibración de fábrica: nunca se escriben.
 - Sin memoria dinámica tras el arranque. Todas las esperas tienen límite de tiempo.
+- Nada recibido por el aire puede abrir el micrófono, bloquear la radio ni ejecutar órdenes por DTMF.
 - Watchdog activo y registro del último fallo.
 - Corte de batería en cualquier instante sin pérdida de ajustes.
 - Todo lo que llega por el aire o por el cable se considera hostil: longitudes acotadas y pruebas con datos aleatorios (*fuzzing*) en PC.
@@ -50,7 +54,7 @@ La sensibilidad máxima la pone el hardware. La meta del firmware es **no perder
 | Puerta | Requisito para pasar |
 |---|---|
 | P0 · Documentación | fichas completas y copia de seguridad hecha |
-| P1 · Diagnóstico solo RX | chips, variante de módem, GPS y PA5 identificados |
+| P1 · [Diagnóstico solo RX](DIAGNOSTICO.md) | chips, variante de módem, GPS y PA5 identificados |
 | P2 · Receptor | medidas de recepción iguales o mejores que fábrica |
 | P3 · TX con carga artificial | secuencia segura y todas las medidas de transmisión |
 | P4 · Antena | P3 superada, en segmentos autorizados |

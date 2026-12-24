@@ -6,7 +6,7 @@
 
 - El audio del BK4819 es **analógico**: chip → conmutador U501 → volumen (potenciómetro) → amplificador → altavoz. No pasa por el MCU.
 - El BK4819 no documenta salida digital de audio.
-- El SI4732 sí tiene salida digital (pines 1, 2 y 16) [A], pero no consta que esté cableada al MCU. El MCU tiene tres I2S.
+- El SI4732 tiene salida digital (pines 1, 2 y 16), pero **no sirve en esta radio**: arranca con cristal, que ocupa el pin 2, y así el chip solo admite salida analógica [A] (AN332). El MCU tiene tres I2S.
 - El ADC de fábrica solo lee batería y teclas.
 
 ## La vía posible: PA5 [H]

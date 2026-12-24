@@ -31,7 +31,7 @@ Requisitos:
 
 ## Batería (PA7) [B]
 
-Divisor de 300 kΩ / 47 kΩ. Fórmula de fábrica: `décimas de voltio = ADC × 3 / 51 + 2`. Batería de 7,4 V nominales. Fábrica no usa los puntos de calibración para mostrarla.
+Divisor de 300 kΩ / 47 kΩ. Fórmula de fábrica: `décimas de voltio = ADC × 3 / 51 + 2`. Batería de 7,4 V nominales. Fábrica no usa los puntos de calibración para mostrarla. Cargador, en la [ficha 12](12-alimentacion-carga.md).
 
 ## Qué mejoraremos
 

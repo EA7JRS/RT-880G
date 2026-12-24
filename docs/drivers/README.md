@@ -15,8 +15,9 @@ Una ficha por driver. Se escribe **antes** que el código y se actualiza con cad
 | [09 · Teclado, PTT y batería](09-teclado-ptt-bateria.md) | matriz, ADC, umbrales | sólido |
 | [10 · Audio y DSP](10-audio-dsp.md) | camino del audio, PA5 | **hipótesis por medir** |
 | [11 · Arranque y carga](11-arranque-carga.md) | bootloader, protocolo, recuperación | sólido |
+| [12 · Alimentación y carga](12-alimentacion-carga.md) | cargador USB-C, efectos en RX y TX | hoja completa; **modelo por confirmar** |
 
-Normas: [bandas, FM y S-meter](../normas/BANDAS.md) y [NMEA 0183](../normas/NMEA-0183.md). Pruebas: [línea base APRS](../pruebas/APRS-TNC-CD.md). [Modos digitales](../MODOS-DIGITALES.md): qué cabe en la radio.
+Normas: [bandas, FM y S-meter](../normas/BANDAS.md) y [NMEA 0183](../normas/NMEA-0183.md). Pruebas: [línea base APRS](../pruebas/APRS-TNC-CD.md). [Modos digitales](../MODOS-DIGITALES.md): qué cabe en la radio. [Manual de fábrica](../MANUAL-FABRICA.md): especificaciones y funciones. [Desmontajes y medidas de terceros](../DESMONTAJES.md): chips, potencia y armónicos.
 
 Los requisitos de calidad y cómo se comprueban están en [`../CALIDAD.md`](../CALIDAD.md).
 
@@ -48,6 +49,8 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 | PB9 | fábrica: habilita el GPS; fagci: reset del SI4732 («ajustar a tu placa») | **GPS [B]**. El reset del SI4732 queda por localizar |
 | SPI de la pantalla | fábrica SPI3/AF6 modo 2; fagci SPI1/AF5 | Funcionan ambos sobre los mismos pines; elegir por ruido RF medido |
 | Límites de banda RX | fábrica 64/260/660/840 MHz; fagci 30/240/800 | **Los de fábrica [B]**: van ligados a la calibración |
+| TX en 50 y 70 MHz | el selector tiene puertas hasta 260 MHz; el manual solo declara 18–32, 136–174 y 400–520 MHz | **Bloqueada**: un tercero midió −19 dBm en 50 MHz y el armónico a −1,7 dBc en 70 MHz ([medidas](../DESMONTAJES.md)) |
+| Onda corta | el manual llega a 30 MHz; la hoja del SI4732 acaba en 26,1 y la AN332 de 2024 en 23 | **Seguro hasta 23 MHz**; el resto, si el chip lo acepta y la medida sale bien |
 | ¿BK4819 o BK4829? | hoja recibida del BK4829; firmwares y esquema dicen BK4819 | **BK4819 [B]**: su cobertura coincide con el selector de fábrica y la del BK4829 no |
 | Segundo BK4819 | se anuncia como doble receptor | El esquema V2 **no le da entrada de antena** (ficha 02) |
 
@@ -57,7 +60,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F2** [YaziAranea/RT880-UV98-Rust-Firmware](https://github.com/YaziAranea/RT880-UV98-Rust-Firmware), commit `09fd8b1`, licencia MIT. Carpeta `research/`. Autor: YaziAranea y colaboradores.
 - **F3** [fagci/rt880-fw](https://github.com/fagci/rt880-fw), commit `1ad12da`. **Sin licencia visible: se consultan hechos, no se copia código.**
 - **F4** CML Microcircuits, CMX868, D/868/9 (enero de 2004).
-- **F5** Skyworks (antes Silicon Labs), [hoja de datos SI4732-A10](https://atta.szlcsc.com/upload/public/pdf/source/20210612/48A862A402F2CEF593B5DD010C205F92.pdf) y nota de programación AN332 (Skyworks).
+- **F5** Skyworks (antes Silicon Labs), [hoja de datos SI4732-A10](https://atta.szlcsc.com/upload/public/pdf/source/20210612/48A862A402F2CEF593B5DD010C205F92.pdf) (Skyworks). La hoja de Silicon Labs del 9-10-2013 (3 páginas) es un resumen: no trae sensibilidad, tiempos ni órdenes.
 - **F6** Artery AT32F423, hoja de datos 2.02 (octubre de 2023). El manual de referencia, a través de F2 y F3.
 - **F7** Esquema «RT880 V2», citado a través de F2 y F3. No lo tenemos.
 - **F8** [ITU-R M.493-10](https://itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.493-10-200005-S!!PDF-E.pdf), llamada selectiva digital.
@@ -70,6 +73,21 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F15** [EA7JRS/aprx](https://github.com/EA7JRS/aprx): lógica de digipeater y duplicados ya usada en el ecosistema.
 - **F16** [WSJT-X](https://github.com/WSJTX/wsjtx) y [fldigi](https://github.com/w1hkj/fldigi), GPL-3.
 - **F17** Beken BK4819 Rev. 1.0 (2018) y BK4829 V1.0 (mayo de 2023). Marcadas como confidenciales por el fabricante: **no se suben ni se reproducen**.
+- **F18** Radtel, manual de usuario del RT-880G (V1.05, traducción de 2025). Resumen en [MANUAL-FABRICA](../MANUAL-FABRICA.md).
+- **F19** [Orden TDF/732/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-15661), Cuadro Nacional de Atribución de Frecuencias.
+- **F20** ElectroBananas, vídeos EB016, EB017 y EB023 (2025). Resumen en [DESMONTAJES](../DESMONTAJES.md).
+- **F21** rampa069, [manual de nicFW880](https://github.com/rampa069/nicfw880-manual), commit `997e3e4`, CC BY-SA 4.0, a partir de los avisos de nicsure. Resumen en [NICFW](../NICFW.md).
+- **F22** Dmitriy R3MDG, vídeo y fotos del desmontaje de una RT-880 (mayo de 2025). Resumen en [DESMONTAJES](../DESMONTAJES.md).
+- **F23** Omron, relé G6K, cat. K106-E1-11.
+- **F24** Chipstar CS5090E, Rev. 1.0 (mayo de 2019).
+- **F25** PUYA P25Q32SH, V1.4 (agosto de 2021) y V1.8 (octubre de 2023). Manda la V1.8.
+- **F26** Skyworks AN332, *Si47xx Programming Guide*, revisión A (29 de octubre de 2024).
+- **F27** Skyworks, [AN383](https://www.skyworksinc.com/-/media/Skyworks/SL/documents/public/application-notes/AN383.pdf), antenas y esquemas de la familia Si47xx. Describe el SI4735, que comparte el receptor.
+- **F28** Rubén Sanz Sánchez, *Diseño e implementación de la etapa de recepción de un transpondedor lineal de HF a UHF*, trabajo fin de grado, ETSIT-UPM, enero de 2024.
+- **F29** [pu2clr/SI4735](https://github.com/pu2clr/SI4735), commit `123eccc`, MIT salvo los parches SSB.
+- **F30** [esp32-si4732/ats-mini](https://github.com/esp32-si4732/ats-mini), commit `a8c3fda`, MIT salvo los parches SSB.
+- **F31** [Debate 73 de ats-mini](https://github.com/esp32-si4732/ats-mini/discussions/73), iniciado por G8PTN: desafinación al tocar la antena. Observaciones, casi sin medidas.
+- **F32** Injoinic IP2323, V1.20 (julio de 2024).
 
 Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 
@@ -77,7 +95,6 @@ Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al reposit
 
 1. Esquema **RT880 V2** en PDF: es lo que más dudas resolvería.
 2. **Lista de registros del BK4819**, V3 (diciembre de 2020). La hoja de datos ya la tenemos, pero no los incluye.
-3. **AN332** de Skyworks, edición de 2024.
-4. Manual de referencia **RM_AT32F423** y la hoja de erratas.
-5. Hoja de datos **ST7789VW**.
-6. Fotos de las dos caras de la placa: módulo GPS, CMX868 y su cristal, puntos SWD.
+3. Manual de referencia **RM_AT32F423** y la hoja de erratas.
+4. Hoja de datos **ST7789VW**.
+5. Fotos de la placa hija de una **880G**: módulo GPS, CMX868 y su cristal. De la placa principal ya hay fotos de una 880.

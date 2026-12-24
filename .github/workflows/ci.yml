@@ -1,10 +1,23 @@
 name: CI
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
-  core-selftest:
-    runs-on: ubuntu-latest
+  diagnostico:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with: { submodules: recursive }
-      - name: Núcleo compartido (PC)
-        run: echo "TODO: compilar core/ con gcc y ejecutar SelfTest (mismos vectores del ecosistema)"
+      - name: Herramientas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi
+          python3 -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/pip" install unicorn==2.1.4 pyserial==3.5
+          echo "$RUNNER_TEMP/v/bin" >> "$GITHUB_PATH"
+      - name: Compilar y probar
+        run: make -C diag test
+      - name: La vigilancia detecta fallos provocados
+        run: sh diag/test/mutantes.sh
+      - name: Copia de seguridad
+        run: python3 tools/test_rt880_copia.py

@@ -14,11 +14,32 @@ Revisados [WSJT-X](https://github.com/WSJTX/wsjtx) (`967c85a`) y [fldigi](https:
 |---|---|---|
 | APRS 1200, FX.25, IL2P | **sí** | CMX868 + `aprs-core` |
 | DSC de VHF | **sí**, RX | modo V.23 del CMX868 |
+| QAM-16 a 2400 bps (V.22 bis) | el CMX868 lo trae; **no se usará para APRS** | ver abajo |
 | CW, decodificar | si se confirma PA5 | cabe de sobra |
 | RTTY, NAVTEX | posible si se confirma PA5 | FSK lenta; la señal llega por el SI4732 en onda corta |
 | WEFAX | no en pantalla completa | una imagen no cabe en la RAM. Ya existe el proyecto Wefax |
 | FT8, FT4, JT65, WSPR | **no**: por PC | WSJT-X guarda 180 000 muestras por periodo de FT8, unos 360 KB en 16 bits |
 | Olivia, MT63, PSK, THOR… | no: por PC | fldigi ya lo hace bien |
+
+## QAM: qué aporta
+
+Fuente: I. Hernáez Rioja, *Procesado de señal en comunicaciones*, tema 3, «Modulación QAM»; y la hoja del CMX868.
+
+El CMX868 ya incluye un módem **V.22 bis**: QAM-16, 2400 bps a 600 baudios, con portadoras de 1200 y 2400 Hz, ecualizador adaptativo y recuperación de portadora. No habría que programar el demodulador.
+
+**No sustituye al AFSK 1200 del APRS:**
+
+- Ninguna estación, digipeater o iGate APRS lo entendería. Las normas de aire son las mismas en todo el ecosistema.
+- La información va en amplitud **y** fase: tolera peor el ruido y la distorsión del canal que el AFSK. Está pensado para línea telefónica, y aquí hay énfasis, limitador y desvanecimientos.
+- Necesita entrenar el ecualizador antes de los datos. En paquetes cortos, ese tiempo se come parte de la ventaja.
+
+Queda como **experimento** entre dos radios propias, después de la puerta P3. Su aleatorizador es público y sirve para sincronizar; no es un cifrado.
+
+**Lo que sí se aprovecha** es el detector de energía del tema (apartado 3.6), que cabe en una línea de coma fija:
+
+`p[n] = c · p[n−1] + (1 − c) · x[n]²`
+
+Con `c` cercano a 1 promedia más; con `c` menor responde antes. Vale para el umbral del decodificador de CW si se confirma PA5. En APRS no hace falta: el CMX868 ya da la detección en el bit 10 de `$E6`.
 
 ## Qué aprovecharemos
 

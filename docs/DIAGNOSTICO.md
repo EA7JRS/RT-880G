@@ -1,0 +1,84 @@
+# Diagnóstico solo de recepción
+
+> **No cargar todavía.** Falta completar la lista de abajo. Hasta hoy (2026-12-24) solo se ha ejecutado en un procesador **emulado**, nunca en una radio.
+
+Programa pequeño (`diag/`, 13 KB) que sustituye temporalmente al firmware de fábrica, dice qué lleva dentro la radio y **no puede transmitir**. Es la puerta P1 de [CALIDAD](CALIDAD.md).
+
+## Antes de cargarlo
+
+- [ ] Copia **doble y comparada** de la flash externa, hecha con el firmware de fábrica ([guía](COPIA.md)).
+- [ ] Imagen de fábrica 1.16 guardada y comprobada con `rt880_copia.py imagen`.
+- [ ] Ensayo de recuperación: volver a cargar esa imagen de fábrica y comprobar que la radio funciona ([ficha 11](drivers/11-arranque-carga.md)).
+- [ ] Cable de **3,3 V** y batería cargada.
+- [ ] Antena quitada y **carga artificial de 50 Ω** puesta en el primer encendido, por si la placa no fuera como la documentada.
+
+Para volver a fábrica: encender con la PTT pulsada y cargar la imagen 1.16. El diagnóstico no toca el cargador, ni la calibración, ni la flash externa.
+
+## Qué averigua
+
+| Línea del informe | Qué significa |
+|---|---|
+| `bk_a_presente`, `bk_b_presente` | Cada BK4819 acepta y devuelve un dato |
+| `bk_a_apagado`, `bk_b_apagado` | Releído: PA y transmisión a cero |
+| `pb4`, `modem` | `bajo` / `CMX868`: módem conocido. `alto` / `otro_modem`: la variante sin soporte; sus líneas no se tocan |
+| `si4732` | Responde, con su versión: se espera `si4732_pn=32` y `si4732_fw=1.0` |
+| `flash_id`, `calibracion` | Modelo de flash y marca de la calibración |
+| `flash_estado` | Los tres registros de la flash: protecciones y modo |
+| `flash_zona_segura` | `vacia`, o `CON_DATOS` con su suma: esa zona **no** está en la copia por cable |
+| `calibracion_crc32` | Suma de los 4096 primeros bytes, para compararla con la copia |
+| `gps…` | Velocidad, constelaciones y satélites. **No muestra la posición** |
+| `bateria_adc`, `lateral`, `ptt` | Lecturas directas |
+| `bloqueos` | Órdenes prohibidas detenidas. Debe ser **0** |
+
+Al terminar dibuja ocho barras: blanco, amarillo, cian, verde, magenta, rojo, azul y negro, de izquierda a derecha, con un cuadrado rojo arriba a la izquierda. Si salen en otro orden, invertidas o giradas, la radio lleva otro panel: una foto basta. La luz del teclado parpadea cada medio segundo mientras el programa vive.
+
+Comparar la calibración con la copia:
+
+```
+python3 tools/rt880_copia.py comprobar mi-radio --informe informe.txt
+```
+
+## Uso
+
+```
+pip install pyserial
+python3 tools/rt880_diag.py informe PUERTO -o informe.txt
+python3 tools/rt880_diag.py orden PUERTO K          # teclas, 20 s
+```
+
+También vale cualquier terminal a 115200 8N1; `?` muestra las órdenes.
+
+## La prueba de PA5
+
+Decide si habrá filtros, CW, SAME, VOR y EPIRB ([ficha 10](drivers/10-audio-dsp.md)). Hace falta un generador o un equipo que emita a muy baja potencia hacia una carga, **nunca conectado directamente a la entrada de la radio sin atenuador**.
+
+| Captura | Señal | Órdenes |
+|---|---|---|
+| Silencio | ninguna | `F145500000 Z0 P0` |
+| Portadora | sin modular | `F145500000 P0` |
+| Tonos | FM con 300, 1000 y 2500 Hz | `F145500000 P0` en cada uno |
+
+```
+python3 tools/rt880_diag.py orden PUERTO F145500000 A1 P0 -o tono1000.txt
+python3 tools/rt880_diag.py pa5 tono1000.txt --tono 1000 --wav tono1000.wav
+```
+
+`A1` enciende el altavoz: así se confirma de oído que el tono se recibe. Si la media cae cerca de 0 o de 4095, repetir con `P1` y `P2`, que intentan polarizar la entrada con las resistencias internas. No está confirmado que el MCU las mantenga en modo analógico.
+
+## Por qué no puede transmitir
+
+1. Las primeras instrucciones cierran las puertas de TX: PC15, PB11, PB7 y PC3.
+2. Los dos BK4819 quedan apagados unos 10 ms después de iniciarse el programa (estimado en la emulación), aunque arranquen en transmisión.
+3. Toda escritura pasa por `diag/src/policy.c`, que solo admite valores de recepción. No hay código de TX, ni de escritura o borrado de flash. La PTT solo se lee.
+4. Un fallo del programa vuelve a cerrar las puertas. Un bloqueo reinicia por watchdog.
+
+**Lo que esto no demuestra:** que la placa 880G esté cableada como la documentación, ni lo que ocurre mientras corre el cargador de Radtel, antes de nuestro programa.
+
+## Compilar y probar
+
+```
+make -C diag test            # PC con sanitizers, emulación del .bin y herramienta
+sh diag/test/mutantes.sh     # estropea el firmware a propósito y exige que se detecte
+```
+
+La emulación ejecuta el binario **real** contra chips simulados y vigila los cables: BK4819 emisores al arrancar, placa sin chips, PB4 en sus tres estados y 300 órdenes al azar. `tools/check_regs.py` compara las direcciones con el SVD del fabricante. Los chips simulados siguen nuestras fichas: si una ficha está mal, la prueba no lo ve.

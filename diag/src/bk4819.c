@@ -1,0 +1,131 @@
+/* Copyright (C) 2026 Manuel - EA7JRS
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+/* BK4819 por software, tres hilos. Toda escritura pasa por policy_bk().
+ * Palabras de apagado y de recepción: fábrica 1.16 según el análisis de
+ * uv98 rf-sequence (MIT, Copyright (c) 2026 YaziAranea and contributors). */
+#include "drivers.h"
+#include "hal.h"
+#include "util.h"
+
+static const struct { pin_t cs, sck, sda; } pins[2] = {
+    [BK_A] = { P_BKA_CS, P_BKA_SCK, P_BKA_SDA },
+    [BK_B] = { P_BKB_CS, P_BKB_SCK, P_BKB_SDA },
+};
+
+void bk_pins(void)
+{
+    for (unsigned c = 0; c < 2; c++) {
+        pin_output(pins[c].cs, true, false);
+        pin_output(pins[c].sck, false, false);
+        pin_output(pins[c].sda, false, false);
+    }
+}
+
+static void send(enum bk_chip c, uint32_t word, unsigned bits)
+{
+    while (bits--) {
+        pin_write(pins[c].sck, false);
+        pin_write(pins[c].sda, (word >> bits) & 1u);
+        delay_us(1);
+        pin_write(pins[c].sck, true);
+        delay_us(1);
+    }
+    pin_write(pins[c].sck, false);
+}
+
+bool bk_write(enum bk_chip c, uint8_t reg, uint16_t val)
+{
+    if (!policy_bk(c, reg, val)) { policy_blocked++; return false; }
+    pin_write(pins[c].sck, false);
+    pin_write(pins[c].cs, false);
+    send(c, ((uint32_t)reg << 16) | val, 24);
+    pin_write(pins[c].cs, true);
+    delay_us(1);
+    return true;
+}
+
+uint16_t bk_read(enum bk_chip c, uint8_t reg)
+{
+    uint16_t v = 0;
+    pin_write(pins[c].sck, false);
+    pin_write(pins[c].cs, false);
+    send(c, reg | 0x80u, 8);
+    pin_input(pins[c].sda, PULL_NONE);
+    delay_us(1);
+    for (int i = 0; i < 16; i++) {
+        pin_write(pins[c].sck, true);
+        v = (uint16_t)((v << 1) | (pin_read(pins[c].sda) ? 1 : 0));
+        delay_us(1);
+        pin_write(pins[c].sck, false);
+        delay_us(1);
+    }
+    pin_write(pins[c].cs, true);
+    pin_output(pins[c].sda, false, false);
+    delay_us(1);
+    return v;
+}
+
+bool bk_off(enum bk_chip c)
+{
+    static const struct { uint8_t reg; uint16_t val; } off[] = {
+        { 0x33, 0x0000 }, { 0x36, 0x007F }, { 0x30, 0x0000 }, { 0x37, 0x1D00 },
+    };
+    bool ok = true;
+    for (unsigned i = 0; i < 4; i++) bk_write(c, off[i].reg, off[i].val);
+    for (unsigned i = 0; i < 4; i++) ok &= bk_read(c, off[i].reg) == off[i].val;
+    return ok;
+}
+
+bool bk_present(enum bk_chip c)
+{
+    const uint16_t old = bk_read(c, 0x38);
+    bool ok = true;
+    bk_write(c, 0x38, 0xA55A); ok &= bk_read(c, 0x38) == 0xA55A;
+    bk_write(c, 0x38, 0x5AA5); ok &= bk_read(c, 0x38) == 0x5AA5;
+    bk_write(c, 0x38, old);
+    return ok;
+}
+
+bool bk_receive(uint32_t hz)
+{
+    static const struct { uint8_t reg; uint16_t val; } init[] = {
+        { 0x37, 0x1D0F },
+        { 0x13, 0x03BE }, { 0x12, 0x037B }, { 0x11, 0x027B }, { 0x10, 0x007A },
+        { 0x14, 0x0019 }, { 0x49, 0x2A38 }, { 0x7B, 0x8420 },
+        { 0x34, 0 }, { 0x35, 0 },
+        { 0x1E, 0x4C58 }, { 0x1F, 0xA656 }, { 0x3E, 0xA037 }, { 0x26, 0x13A0 },
+        { 0x70, 0 }, { 0x71, 0 }, { 0x51, 0 },
+        { 0x43, 0x3028 },               /* 25 kHz */
+        { 0x48, 0xB3A8 },               /* nivel de audio fijo */
+        { 0x47, 0x6140 },               /* audio FM */
+    };
+    uint16_t route;
+    bool relay;
+    if (!rx_route(hz, &route, &relay)) return false;
+    if (!bk_off(BK_A)) return false;
+
+    bk_write(BK_A, 0x00, 0x8000);
+    delay_ms(10);
+    bk_write(BK_A, 0x00, 0);
+    if (!bk_off(BK_A)) return false;    /* el reset del chip no puede dejar nada abierto */
+
+    for (unsigned i = 0; i < sizeof init / sizeof init[0]; i++)
+        bk_write(BK_A, init[i].reg, init[i].val);
+
+    const uint32_t f = hz / 10u;
+    bk_write(BK_A, 0x38, (uint16_t)f);
+    bk_write(BK_A, 0x39, (uint16_t)(f >> 16));
+    bk_write(BK_A, 0x37, 0x1F0F);
+    delay_ms(10);
+    bk_write(BK_A, 0x30, 0x0200);
+    bk_write(BK_A, 0x30, 0xBFF1);       /* recepción: PA, micro y DSP de TX a 0 */
+    pin_write(P_ANT_RELAY, relay);
+    bk_write(BK_A, 0x33, route);
+    delay_ms(20);
+    if (bk_read(BK_A, 0x30) != 0xBFF1 || bk_read(BK_A, 0x33) != route ||
+        bk_read(BK_A, 0x36) != 0x007F || bk_read(BK_A, 0x38) != (uint16_t)f) {
+        bk_off(BK_A);
+        return false;
+    }
+    return true;
+}
