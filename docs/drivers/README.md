@@ -68,13 +68,14 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F14** [gpsd](https://github.com/ntpsec/gpsd), BSD-2: compatible, conservando su aviso.
 - **F15** [EA7JRS/aprx](https://github.com/EA7JRS/aprx): lógica de digipeater y duplicados ya usada en el ecosistema.
 - **F16** [WSJT-X](https://github.com/WSJTX/wsjtx) y [fldigi](https://github.com/w1hkj/fldigi), GPL-3.
+- **F17** Beken BK4829, DS-BK4829-E01 V1.0 (mayo de 2023).
 
 Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 
 ## Documentos que faltan
 
 1. Esquema **RT880 V2** en PDF: es lo que más dudas resolvería.
-2. Hoja de datos del **BK4819** y su lista de registros V3 (diciembre de 2020).
+2. Hoja de datos del **BK4819** y su lista de registros V3 (diciembre de 2020). Tenemos la del BK4829, sin registros.
 3. **AN332** de Skyworks, edición de 2024.
 4. Manual de referencia **RM_AT32F423** y la hoja de erratas.
 5. Hoja de datos **ST7789VW**.

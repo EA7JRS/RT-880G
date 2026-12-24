@@ -72,4 +72,4 @@ El ataque de 10 ms obliga a leer el RSSI unas 200 veces por segundo, sin interfe
 
 ## Localizador
 
-El manual pide verificar toda implementación con seis casos. `aprs-core` (`geo_locator`) **falla uno**: en longitud +180° exacta da `RJ90xa` en lugar de `AJ00aa`, porque recorta en vez de dar la vuelta. Los otros cinco son correctos. El efecto práctico es mínimo, pero se corrige en `aprs-core`, con vector, para todos los equipos. El manual recomienda mayúsculas (`JN18DU`) y aceptar cualquier combinación al leer.
+El manual pide verificar toda implementación con seis casos. `aprs-core` fallaba uno (+180° exactos: `RJ90xa` en lugar de `AJ00aa`); el arreglo y los casos, en `vectors/locator.csv`, están en su rama `fix/locator-180`. El manual recomienda mayúsculas (`JN18DU`) y aceptar cualquier combinación al leer.
