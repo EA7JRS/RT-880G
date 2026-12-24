@@ -1,0 +1,40 @@
+# 11 · Arranque, carga y recuperación
+
+## Protocolo del bootloader
+
+Puerto serie a **115200 8N1** por el USB-C (el cable hace de conversor: no es USB nativo) [B].
+
+| Paso | Trama |
+|---|---|
+| Preparar | `39 33 05 10 D3` |
+| Borrar | `39 33 05 55 18` |
+| Datos | `57` + desplazamiento (2 bytes) + 1024 bytes + suma |
+| Final | `39 33 05 EE B1` |
+
+La suma es la de todos los bytes anteriores + `0x52`, módulo 256. En las iRadio UV-98 la constante es 0. Respuesta `06` = correcto [B]. **[A]** Las sumas de las tres órdenes cuadran con esa fórmula.
+
+## Consecuencias
+
+- **No hay cabecera, cifrado ni firma**: se envía el `.bin` tal cual, relleno con `FF` hasta 251 904 bytes (246 bloques). La antigua nota sobre «empaquetado de Radtel» queda resuelta.
+- El bootloader **acepta cualquier imagen**. La firma Ed25519 solo protege si la comprueba nuestra herramienta **antes** de enviar. No impide que otro programa cargue otra cosa.
+- La orden de preparar ya puede borrar: no se usa como «prueba de conexión».
+- fagci observó que el equipo solo arranca la aplicación al recibir los 246 bloques. Tras un corte hay que quitar la alimentación antes de reintentar [C].
+
+## Recuperación
+
+1. **Normal**: encender con la PTT pulsada y volver a cargar la imagen de fábrica [C]. El bootloader no se sobrescribe por esta vía.
+2. **Último recurso**: SWD en PA13/PA14, con los puntos de la placa por localizar. **Quitar la protección de lectura borra toda la flash**, bootloader incluido: no se hace para «sacar una copia».
+
+## Antes de la primera carga
+
+- [ ] Copia doble y comparada de la flash externa (ficha 07).
+- [ ] Imagen de fábrica 1.16 guardada y con SHA-256 comprobado (`eaef215c…16bfc`).
+- [ ] Ensayo de recuperación con esa **imagen de fábrica**, antes de usar la nuestra.
+- [ ] Batería cargada.
+
+## Qué mejoraremos
+
+- Herramienta propia: comprueba firma, tamaño, vector de reset y modelo antes de borrar.
+- Compilaciones reproducibles y SHA-256 publicado en cada versión.
+- Autodiagnóstico al arrancar: chips presentes, variante de módem y calibración válida.
+- Segundo cargador rápido (fagci tarda 8,5 s frente a 33 s): útil para desarrollar, **no para la primera versión**, porque añade un punto de fallo.

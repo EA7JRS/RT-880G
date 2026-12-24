@@ -5,7 +5,7 @@ Tema táctico del ecosistema (oscuro #131A22, verde, cian, ámbar, Share Tech Mo
 ## Pantallas principales (vista previa aprobada)
 1. **Operación**: doble VFO A/B, frecuencia grande, fila de modos FM/AM/LSB/USB/CW/APRS, banda, VFO/MR, S-meter.
 2. **Menú táctico**: páginas [F] (APRS · RADIO · NAV · SISTEMA) con mosaico de funciones: satélite+Doppler, VOR, SAME, EPIRB 406, DSC/LSD, aviación, marina, brújula GPS.
-3. **Receptor DSP (SI4732)**: mini-bandscope + sintonía para SSB/AM/onda corta/aire/mar/VOR y radio comercial FM con RDS/EON.
+3. **Receptor DSP (SI4732)**: mini-bandscope + sintonía para SSB/AM/onda corta y radio comercial FM con RDS/EON. Aire, mar y VOR van por el BK4819: la pantalla puede ser la misma, pero no el receptor.
 
 ## Botones / teclas (canónicos, como la app)
 - **Tecla [F]** + 4 teclas programables (asignación manteniendo pulsada una tecla de menú).

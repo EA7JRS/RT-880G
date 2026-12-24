@@ -1,13 +1,27 @@
 # RT-880G · hardware
 
-- **MCU**: Artery AT32F423 (ARM Cortex-M4 @ 150 MHz; toolchain GCC tipo STM32). Carga de `.bin` por USB (cable de programación) respetando la cabecera/empaquetado del gestor de arranque de Radtel.
-- **Radio FM**: Beken BK4819 (TX/RX analógico, SPI).
-- **Receptor DSP**: Silicon Labs SI4732 (AM/SSB/LSB/USB, onda corta, banda aérea AM, VOR, RDS/EON en FM comercial; I2C).
-- **Pantalla**: TFT color 2,4″ (~320×240, SPI).
-- **Placa secundaria**: GPS + decodificador APRS, enlazada al MCU por bus interno.
+Resumen. El detalle, con fuentes y grado de confianza, está en [`drivers/`](drivers/README.md).
 
-## Retos / zonas intocables
-- **Doble placa**: el MCU dialoga con la secundaria (SI4732/GPS/APRS) por bus interno; prioridad clara en el planificador.
-- **Teclas laterales por ADC**: comparten líneas analógicas con la RX de datos APRS → prioridad por software para no bloquear el teclado mientras decodifica.
-- **Bricking**: NO sobrescribir el bootloader ni la calibración de fábrica (potencia, squelch, frecuencia de referencia). Si se corrompe, recuperación por SWD (documentar pines). El `tools/` de firma/empaquetado nunca toca esas regiones.
-- **Pinmap**: partir de la ingeniería inversa de la comunidad (nicsure, RT-880/880G: GPIO, SPI, I2C) + verificación en el equipo real antes de emitir.
+| Bloque | Componente | Conexión | Ficha |
+|---|---|---|---|
+| MCU | Artery AT32F423RCT7, 256 KiB flash, 48 KiB RAM | — | [01](drivers/01-mcu-at32f423.md) |
+| Radio | Beken BK4819 ×2 (solo uno con antena en el esquema conocido) | 3 hilos | [02](drivers/02-bk4819.md), [03](drivers/03-rf-rutas-calibracion.md) |
+| Receptor DSP | Skyworks SI4732-A10, solo RX, hasta 26,1 MHz y 64–108 MHz | I2C1 | [04](drivers/04-si4732.md) |
+| Módem APRS | CML CMX868 (hay una segunda variante de placa) | C-BUS | [05](drivers/05-cmx868.md) |
+| Pantalla | ST7789, 240×320 | SPI | [06](drivers/06-pantalla-st7789.md) |
+| Flash externa | compatible W25Q32, 4 MB | SPI2 | [07](drivers/07-flash-w25q32.md) |
+| GPS | módulo NMEA | USART2, solo RX | [08](drivers/08-gps.md) |
+| Teclado, PTT y batería | matriz 4×4, PTT digital, laterales por ADC | GPIO / ADC1 | [09](drivers/09-teclado-ptt-bateria.md) |
+| Audio | camino analógico | PA5 por confirmar | [10](drivers/10-audio-dsp.md) |
+
+## Zonas intocables
+
+- **Bootloader** de Radtel: primeros 10 KiB de la flash interna.
+- **Calibración de fábrica**: comienzo de la flash externa.
+
+## Correcciones respecto a la primera versión (2026-12-24)
+
+- La banda aérea y VOR **no** van por el SI4732: no cubre 108–137 MHz.
+- No hay «empaquetado» del bootloader: se envía el `.bin` tal cual.
+- GPS, SI4732 y módem APRS se conectan **directamente al MCU**, no por un protocolo hacia una placa secundaria.
+- No consta que las teclas por ADC choquen con la recepción APRS: el módem usa otro bus.

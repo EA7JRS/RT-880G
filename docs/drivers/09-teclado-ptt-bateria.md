@@ -1,0 +1,40 @@
+# 09 · Teclado, PTT y batería
+
+## Matriz 4×4 [B]
+
+Columnas PB10, PB2, PB1 y PB0; filas PC10, PC11, PC12 y PD2 con resistencia a positivo. Tecla pulsada = fila a nivel bajo.
+
+Fábrica usa salidas *push-pull*. F2 propone **drenador abierto**, que evita un cortocircuito entre columnas al pulsar varias teclas: lo adoptamos si la placa lo permite.
+
+## Teclas laterales por ADC (PC2) [B]
+
+| Lectura (12 bits) | Tecla |
+|---|---|
+| 0–1884 | Lateral inferior (medida en F2: 1308) |
+| 1885–2716 | Segunda PTT (medida en F2: 2458) |
+| 2717–3541 | Tecla superior (medida en F2: 2987) |
+| 3542–4095 | Ninguna |
+
+Medidas tomadas en una UV-98 Plus, no en una 880G. Dos teclas a la vez dan valores intermedios que **pueden parecer otra**: la segunda PTT exige una ventana estrecha (2300–2600).
+
+## PTT
+
+- La principal es **PB6, digital e independiente** de la matriz y del ADC.
+- El módem APRS tampoco usa el ADC. La antigua nota sobre conflicto entre teclas y APRS **no se confirma** con lo encontrado: el ADC solo atiende teclas y batería.
+
+Requisitos:
+
+1. Si la PTT está pulsada al encender, no se transmite hasta soltarla.
+2. Soltar corta la TX por el camino más corto, sin pasar por la interfaz.
+3. Una lectura dudosa del ADC nunca inicia TX.
+4. Tiempo máximo de TX que ningún menú puede desactivar del todo.
+
+## Batería (PA7) [B]
+
+Divisor de 300 kΩ / 47 kΩ. Fórmula de fábrica: `décimas de voltio = ADC × 3 / 51 + 2`. Batería de 7,4 V nominales. Fábrica no usa los puntos de calibración para mostrarla.
+
+## Qué mejoraremos
+
+- Curva real de Li-ion, compensando la caída en TX.
+- Antirrebote por tiempo, con repetición y pulsación larga uniformes en toda la interfaz.
+- **Teclas equivalentes a las de la app Android**: F, BCN, MSG, S.LIST y MAP.

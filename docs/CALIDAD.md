@@ -1,0 +1,56 @@
+# Requisitos de calidad
+
+Objetivo de Manuel (2026-12-24): firmware limpio, robusto, seguro, eficiente e intuitivo, con alta calidad en transmisión y recepción. Aquí se traduce a cosas **comprobables**. Los valores «por fijar» salen de medir primero el firmware de fábrica en el mismo equipo: el nuestro debe **igualarlo o mejorarlo**.
+
+## Recepción
+
+| Requisito | Cómo se mide | Meta |
+|---|---|---|
+| Sensibilidad FM | dBm para 12 dB SINAD en 145 y 433 MHz | ≥ fábrica |
+| Sensibilidad AM aérea | dBm para 10 dB (S+N)/N | ≥ fábrica |
+| Ruido propio | RSSI sin antena con pantalla quieta y activa | diferencia ≤ 1 dB |
+| Decodificación APRS | tramas buenas de un juego fijo, a varios niveles | ≥ fábrica |
+| S-meter | error frente a generador, por banda | por fijar |
+
+La sensibilidad máxima la pone el hardware. La meta del firmware es **no perder nada** de ella.
+
+## Transmisión
+
+| Requisito | Cómo se mide | Meta |
+|---|---|---|
+| Error de frecuencia | frecuencímetro o SDR con referencia | por fijar |
+| Desviación | en ancho y estrecho | sin superar el canal |
+| Potencia | vatímetro y carga | ± por fijar frente a fábrica |
+| Armónicos y espurias | analizador con atenuador | cumplir la norma aplicable, nunca peor que fábrica |
+| Fin de TX al soltar la PTT | osciloscopio o SDR | por fijar |
+| Desviación de APRS | con los tonos de 1200 y 2200 Hz | uniforme y sin recorte |
+
+## Seguridad y robustez
+
+- Ante cualquier fallo, **primero se apaga el PA**.
+- Bootloader y calibración de fábrica: nunca se escriben.
+- Sin memoria dinámica tras el arranque. Todas las esperas tienen límite de tiempo.
+- Watchdog activo y registro del último fallo.
+- Corte de batería en cualquier instante sin pérdida de ajustes.
+- Todo lo que llega por el aire o por el cable se considera hostil: longitudes acotadas y pruebas con datos aleatorios (*fuzzing*) en PC.
+
+## Código
+
+- C con `-Wall -Wextra -Werror`, análisis estático y *sanitizers* en las pruebas de PC.
+- La lógica se prueba en PC; en `board/` solo queda lo que toca el hardware.
+- Lo común va en `aprs-core`, con vectores, idéntico en todos los equipos.
+- Presupuesto de flash y RAM vigilado en la CI.
+- Cada dato de hardware enlaza con su ficha y su grado de confianza.
+- Código de terceros solo con licencia compatible con GPL-3 y conservando su autoría.
+
+«Sin errores» no se puede prometer; sí que **cada error encontrado deja una prueba** que impide que vuelva.
+
+## Puertas
+
+| Puerta | Requisito para pasar |
+|---|---|
+| P0 · Documentación | fichas completas y copia de seguridad hecha |
+| P1 · Diagnóstico solo RX | chips, variante de módem, GPS y PA5 identificados |
+| P2 · Receptor | medidas de recepción iguales o mejores que fábrica |
+| P3 · TX con carga artificial | secuencia segura y todas las medidas de transmisión |
+| P4 · Antena | P3 superada, en segmentos autorizados |
