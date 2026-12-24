@@ -41,7 +41,7 @@ MODULOS = {
     "Corrector de reloj": (["../../src/reloj_audio.c"], '#include "../src/reloj_audio.h"\nstatic reloj_audio_t r; static void s(const int16_t *a, int b) { (void)a; (void)b; }\n', "reloj_audio_inicio(&r, 9000);", "reloj_audio_muestras(&r, x, n, s);"),
 }
 CF = ("-std=gnu11 -O2 -mcpu=cortex-m4 -mthumb -mfloat-abi=soft -ffreestanding -fno-builtin -ffunction-sections -fdata-sections "
-      "-fno-tree-loop-distribute-patterns -w -I" + S + " -Iport/src -Itest").split()
+      "-fno-tree-loop-distribute-patterns -w -I" + S + " -Iport/libre -Iport/src -Itest").split()
 LD = """ENTRY(empezar)
 SECTIONS { . = 0x08000000; .text : { KEEP(*(.arnes)) *(.text*) *(.rodata*) } . = 0x20000000; .data : { *(.data*) } .bss : { *(.bss*) *(COMMON) } }
 """
@@ -50,7 +50,10 @@ MAX_CPU, MAX_RAM = 65, 7500         # % de 48 MHz en el peor bloque de 10 ms; by
 
 
 def orden(*a):
-    return subprocess.run(a, check=True, capture_output=True, text=True).stdout
+    r = subprocess.run(a, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"{' '.join(a[:1])}: {r.stderr[:2000]}")
+    return r.stdout
 
 
 def medir(i, nombre):

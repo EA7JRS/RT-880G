@@ -12,7 +12,7 @@ make -C core medir    # flash, RAM y carga (arm-none-eabi-gcc y unicorn)
 | Carpeta | Contenido |
 |---|---|
 | `wavexplus/` | Copias **sin cambios** de [WAVE-X+](https://github.com/EA7JRS/wavexplus). Commit y sumas en `ORIGEN.txt` |
-| `port/` | Lo mínimo que esas copias piden a la placa: hora, contador y memoria de trabajo |
+| `port/` | Lo mínimo que esas copias piden a la placa: hora, contador, memoria de trabajo y `string.h` |
 | `src/` | Lo propio de esta radio: el corrector de reloj |
 | `test/` | Pruebas propias |
 
