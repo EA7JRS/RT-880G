@@ -82,6 +82,12 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F24** Chipstar CS5090E, Rev. 1.0 (mayo de 2019).
 - **F25** PUYA P25Q32SH, V1.4 (agosto de 2021) y V1.8 (octubre de 2023). Manda la V1.8.
 - **F26** Skyworks AN332, *Si47xx Programming Guide*, revisión A (29 de octubre de 2024).
+- **F27** Skyworks, [AN383](https://www.skyworksinc.com/-/media/Skyworks/SL/documents/public/application-notes/AN383.pdf), antenas y esquemas de la familia Si47xx. Describe el SI4735, que comparte el receptor.
+- **F28** Rubén Sanz Sánchez, *Diseño e implementación de la etapa de recepción de un transpondedor lineal de HF a UHF*, trabajo fin de grado, ETSIT-UPM, enero de 2024.
+- **F29** [pu2clr/SI4735](https://github.com/pu2clr/SI4735), commit `123eccc`, MIT salvo los parches SSB.
+- **F30** [esp32-si4732/ats-mini](https://github.com/esp32-si4732/ats-mini), commit `a8c3fda`, MIT salvo los parches SSB.
+- **F31** [Debate 73 de ats-mini](https://github.com/esp32-si4732/ats-mini/discussions/73), iniciado por G8PTN: desafinación al tocar la antena. Observaciones, casi sin medidas.
+- **F32** Injoinic IP2323, V1.20 (julio de 2024).
 
 Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 

@@ -52,7 +52,7 @@ Modelo leído en una [foto](../DESMONTAJES.md) de una RT-880. Datos de la hoja K
 ## Secuencia segura de TX (requisito nuestro)
 
 1. Comprobar permiso: banda autorizada, calibración válida, PLL listo, batería suficiente y **que no se esté cargando por USB-C** ([ficha 12](12-alimentacion-carga.md)).
-2. Silenciar el audio y poner el PA a cero.
+2. Silenciar el audio y el SI4732 ([ficha 04](04-si4732.md)), y poner el PA a cero.
 3. Conmutar la ruta y el relé. **Esperar 10 ms** a que se asiente.
 4. Releer `0x33`, `0x38`, `0x39` y `0x30`. Si algo no coincide, abortar.
 5. Subir el PA en rampa.
