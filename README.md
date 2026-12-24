@@ -16,7 +16,7 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 
 ## Estado
 
-Hay un primer programa: un [**diagnóstico solo de recepción**](docs/DIAGNOSTICO.md) que identifica los chips y comprueba si el audio llega al MCU. Probado en emulación, **sin probar en la radio**.
+Hay un primer programa: un [**diagnóstico solo de recepción**](docs/DIAGNOSTICO.md) que identifica los chips y comprueba si el audio llega al MCU. Probado en emulación, **sin probar en la radio**. Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md).
 
 ## Qué hará
 

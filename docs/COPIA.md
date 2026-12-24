@@ -1,0 +1,51 @@
+# Copia de seguridad
+
+Guarda la **flash externa** entera (4 MB): la calibración de fábrica de tu radio, los canales y los ajustes. La calibración es única de cada equipo y no se puede descargar de ningún sitio.
+
+> La herramienta está probada contra una radio simulada, **no con una RT-880G real**. Solo envía órdenes de lectura, así que el riesgo es que no lea, no que borre.
+
+## Hacerla
+
+1. Radio con su **firmware de fábrica**, batería cargada y cable de **3,3 V**.
+2. Enciéndela normal, **sin pulsar la PTT**, y espera a la pantalla de frecuencias.
+3. Cierra cualquier otro programa que use el cable.
+
+```
+pip install pyserial
+python3 tools/rt880_copia.py puertos
+python3 tools/rt880_copia.py leer PUERTO mi-radio
+```
+
+`PUERTO` es del estilo de `COM3` en Windows o `/dev/ttyUSB0` en Linux. Son dos lecturas completas, unos 15 minutos en total. **No toques la radio hasta el final.** Conviene apagar antes el GPS y APRS, para que no guarde nada mientras se lee.
+
+Solo sirve si termina en **`COPIA VÁLIDA`**. Guarda la carpeta completa en dos sitios distintos.
+
+| Mensaje | Qué hacer |
+|---|---|
+| `la radio no contesta` | Revisar puerto y cable; encender sin PTT. En Linux, permiso sobre el puerto (grupo `dialout`) |
+| `bloques difieren`, con la calibración igual | La radio guardó algo entre lecturas. Repetir en otra carpeta sin tocarla |
+| `la CALIBRACIÓN difiere` | Cable o contacto malo. Repetir; no seguir adelante |
+| `no empieza por 9A` | La radio no guarda la calibración donde esperamos. **Parar** y abrir una *issue*, sin adjuntar la copia |
+
+## Comprobarla
+
+```
+python3 tools/rt880_copia.py comprobar mi-radio
+```
+
+Con `--informe informe.txt` compara además la calibración con la que lea el [diagnóstico](DIAGNOSTICO.md).
+
+## Imagen de fábrica
+
+```
+python3 tools/rt880_copia.py imagen archivo.bin
+```
+
+Dice si es una de las imágenes 1.12 a 1.16 conocidas. Las versiones 1.14 a 1.16 están en [RT880-WebSerial-Firmware-Flasher](https://github.com/nicsure/RT880-WebSerial-Firmware-Flasher). No se incluyen aquí porque son de Radtel.
+
+## Lo que NO contiene
+
+- El firmware ni el cargador del microcontrolador: el protocolo de fábrica no permite leerlos. Por eso hace falta la imagen de fábrica.
+- **No hay todavía herramienta propia para restaurar** la flash externa. Ni el diagnóstico ni esta herramienta escriben en ella.
+
+**Contiene datos personales** (indicativo, canales, quizá posición): no se publica ni se adjunta a una *issue*. El repositorio ignora los `.bin`.

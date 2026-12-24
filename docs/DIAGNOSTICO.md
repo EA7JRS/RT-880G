@@ -6,8 +6,8 @@ Programa pequeño (`diag/`, 13 KB) que sustituye temporalmente al firmware de f�
 
 ## Antes de cargarlo
 
-- [ ] Copia **doble y comparada** de la flash externa, hecha con el firmware de fábrica ([ficha 07](drivers/07-flash-w25q32.md)).
-- [ ] Imagen de fábrica 1.16 guardada, con SHA-256 `eaef215c…16bfc`.
+- [ ] Copia **doble y comparada** de la flash externa, hecha con el firmware de fábrica ([guía](COPIA.md)).
+- [ ] Imagen de fábrica 1.16 guardada y comprobada con `rt880_copia.py imagen`.
 - [ ] Ensayo de recuperación: volver a cargar esa imagen de fábrica y comprobar que la radio funciona ([ficha 11](drivers/11-arranque-carga.md)).
 - [ ] Cable de **3,3 V** y batería cargada.
 - [ ] Antena quitada y **carga artificial de 50 Ω** puesta en el primer encendido, por si la placa no fuera como la documentada.
@@ -33,7 +33,7 @@ Al terminar dibuja ocho barras: blanco, amarillo, cian, verde, magenta, rojo, az
 Comparar la calibración con la copia:
 
 ```
-python3 -c "import zlib;print('%08X'%zlib.crc32(open('copia.bin','rb').read()[:4096]))"
+python3 tools/rt880_copia.py comprobar mi-radio --informe informe.txt
 ```
 
 ## Uso

@@ -13,9 +13,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi
           python3 -m venv "$RUNNER_TEMP/v"
-          "$RUNNER_TEMP/v/bin/pip" install unicorn==2.1.4
+          "$RUNNER_TEMP/v/bin/pip" install unicorn==2.1.4 pyserial==3.5
           echo "$RUNNER_TEMP/v/bin" >> "$GITHUB_PATH"
       - name: Compilar y probar
         run: make -C diag test
       - name: La vigilancia detecta fallos provocados
         run: sh diag/test/mutantes.sh
+      - name: Copia de seguridad
+        run: python3 tools/test_rt880_copia.py

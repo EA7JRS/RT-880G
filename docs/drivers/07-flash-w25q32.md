@@ -10,7 +10,15 @@ SPI2 (AF5): PB12 CS, PB13 SCK, PB14 DO, PB15 DI. Identificador leído por fagci:
 
 ## Copia de seguridad, obligatoria antes del primer cambio
 
-El firmware de fábrica permite leer la flash externa por el cable en bloques de 1 KB (orden `0x52`), 4096 bloques en total [B]. **Hay que hacerla con el firmware de fábrica todavía instalado**, dos veces, y comparar ambas.
+**Se hace con el firmware de fábrica todavía instalado**, dos veces, y se comparan ambas: [guía](../COPIA.md) y `tools/rt880_copia.py`.
+
+| Paso | Trama | Respuesta |
+|---|---|---|
+| Abrir | `34 52 05 10 9B` | `06` |
+| Leer un bloque de 1 KB | `52` + número (2 bytes, 0 a 4095) + suma | los 3 primeros bytes repetidos + 1024 + suma |
+| Cerrar | `34 52 05 EE 79` | — |
+
+115200 8N1 y suma simple de los bytes anteriores, sin constante añadida [B]. La herramienta de rampa069 lee sin abrir ni cerrar la sesión; seguimos la secuencia de F2, que es la del programa de Radtel. F2 avisa de que al cerrar, el firmware de fábrica puede guardar cambios que tuviera pendientes.
 
 Esa copia no incluye la flash interna del MCU ni el bootloader. Contiene datos personales (indicativo, canales, posición): **no se sube al repositorio**.
 
