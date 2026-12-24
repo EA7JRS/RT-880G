@@ -48,6 +48,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 | PB9 | fábrica: habilita el GPS; fagci: reset del SI4732 («ajustar a tu placa») | **GPS [B]**. El reset del SI4732 queda por localizar |
 | SPI de la pantalla | fábrica SPI3/AF6 modo 2; fagci SPI1/AF5 | Funcionan ambos sobre los mismos pines; elegir por ruido RF medido |
 | Límites de banda RX | fábrica 64/260/660/840 MHz; fagci 30/240/800 | **Los de fábrica [B]**: van ligados a la calibración |
+| ¿BK4819 o BK4829? | hoja recibida del BK4829; firmwares y esquema dicen BK4819 | **BK4819 [B]**: su cobertura coincide con el selector de fábrica y la del BK4829 no |
 | Segundo BK4819 | se anuncia como doble receptor | El esquema V2 **no le da entrada de antena** (ficha 02) |
 
 ## Fuentes
@@ -56,8 +57,8 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F2** [YaziAranea/RT880-UV98-Rust-Firmware](https://github.com/YaziAranea/RT880-UV98-Rust-Firmware), commit `09fd8b1`, licencia MIT. Carpeta `research/`. Autor: YaziAranea y colaboradores.
 - **F3** [fagci/rt880-fw](https://github.com/fagci/rt880-fw), commit `1ad12da`. **Sin licencia visible: se consultan hechos, no se copia código.**
 - **F4** CML Microcircuits, CMX868, D/868/9 (enero de 2004).
-- **F5** [Hoja de datos SI4732-A10](https://atta.szlcsc.com/upload/public/pdf/source/20210612/48A862A402F2CEF593B5DD010C205F92.pdf) y nota de programación AN332 (Skyworks).
-- **F6** Artery AT32F423, hoja de datos y manual de referencia, citados a través de F2 y F3.
+- **F5** Skyworks (antes Silicon Labs), [hoja de datos SI4732-A10](https://atta.szlcsc.com/upload/public/pdf/source/20210612/48A862A402F2CEF593B5DD010C205F92.pdf) y nota de programación AN332 (Skyworks).
+- **F6** Artery AT32F423, hoja de datos 2.02 (octubre de 2023). El manual de referencia, a través de F2 y F3.
 - **F7** Esquema «RT880 V2», citado a través de F2 y F3. No lo tenemos.
 - **F8** [ITU-R M.493-10](https://itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.493-10-200005-S!!PDF-E.pdf), llamada selectiva digital.
 - **F9** ATGM336H-5N, manual de usuario 1.3 (Hangzhou Zhongke Microelectronics).
@@ -68,14 +69,14 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F14** [gpsd](https://github.com/ntpsec/gpsd), BSD-2: compatible, conservando su aviso.
 - **F15** [EA7JRS/aprx](https://github.com/EA7JRS/aprx): lógica de digipeater y duplicados ya usada en el ecosistema.
 - **F16** [WSJT-X](https://github.com/WSJTX/wsjtx) y [fldigi](https://github.com/w1hkj/fldigi), GPL-3.
-- **F17** Beken BK4829, DS-BK4829-E01 V1.0 (mayo de 2023).
+- **F17** Beken BK4819 Rev. 1.0 (2018) y BK4829 V1.0 (mayo de 2023). Marcadas como confidenciales por el fabricante: **no se suben ni se reproducen**.
 
 Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 
 ## Documentos que faltan
 
 1. Esquema **RT880 V2** en PDF: es lo que más dudas resolvería.
-2. Hoja de datos del **BK4819** y su lista de registros V3 (diciembre de 2020). Tenemos la del BK4829, sin registros.
+2. **Lista de registros del BK4819**, V3 (diciembre de 2020). La hoja de datos ya la tenemos, pero no los incluye.
 3. **AN332** de Skyworks, edición de 2024.
 4. Manual de referencia **RM_AT32F423** y la hoja de erratas.
 5. Hoja de datos **ST7789VW**.

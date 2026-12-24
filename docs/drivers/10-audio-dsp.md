@@ -6,7 +6,7 @@
 
 - El audio del BK4819 es **analógico**: chip → conmutador U501 → volumen (potenciómetro) → amplificador → altavoz. No pasa por el MCU.
 - El BK4819 no documenta salida digital de audio.
-- El SI4732 sí tiene salida digital, pero no consta que esté cableada al MCU.
+- El SI4732 sí tiene salida digital (pines 1, 2 y 16) [A], pero no consta que esté cableada al MCU. El MCU tiene tres I2S.
 - El ADC de fábrica solo lee batería y teclas.
 
 ## La vía posible: PA5 [H]
@@ -18,6 +18,10 @@ Pendiente de comprobar:
 - Que R565 y C583 estén montados en la 880G.
 - Punto de reposo: el condensador bloquea la continua y no se conoce la polarización.
 - Amplitud, ancho de banda y saturación.
+
+Comprobado con la hoja del MCU [A]: los 47 kΩ **no impiden** el muestreo. El condensador interno es de 10 pF y con el ADC a 12 MHz basta un tiempo de 92,5 ciclos (7,7 µs, unas 16 constantes de tiempo), muy por debajo de los 125 µs que hay entre muestras a 8 kHz. El problema sigue siendo la **polarización**: el ADC solo mide entre 0 y la referencia, y tras el condensador la señal oscila alrededor de un punto desconocido.
+
+La frecuencia de muestreo tendrá hasta un ±2,5 % de error por el oscilador interno (ficha 01): los decodificadores de tonos deben tolerarlo o corregirlo con el GPS.
 
 **Capturar no es lo mismo que filtrar.** Aunque PA5 funcione como entrada, sería un solo pin para entrar y salir:
 
