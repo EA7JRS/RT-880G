@@ -76,6 +76,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F19** [Orden TDF/732/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-15661), Cuadro Nacional de Atribución de Frecuencias.
 - **F20** ElectroBananas, vídeos EB016, EB017 y EB023 (2025). Resumen en [DESMONTAJES](../DESMONTAJES.md).
 - **F21** rampa069, [manual de nicFW880](https://github.com/rampa069/nicfw880-manual), commit `997e3e4`, CC BY-SA 4.0, a partir de los avisos de nicsure. Resumen en [NICFW](../NICFW.md).
+- **F22** Dmitriy R3MDG, vídeo y fotos del desmontaje de una RT-880 (mayo de 2025). Resumen en [DESMONTAJES](../DESMONTAJES.md).
 
 Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 
@@ -86,4 +87,4 @@ Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al reposit
 3. **AN332** de Skyworks, edición de 2024.
 4. Manual de referencia **RM_AT32F423** y la hoja de erratas.
 5. Hoja de datos **ST7789VW**.
-6. Fotos de las dos caras de la placa: módulo GPS, CMX868 y su cristal, puntos SWD.
+6. Fotos de la placa hija de una **880G**: módulo GPS, CMX868 y su cristal. De la placa principal ya hay fotos de una 880.

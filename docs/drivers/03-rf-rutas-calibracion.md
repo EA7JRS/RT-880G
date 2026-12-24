@@ -30,7 +30,7 @@ Que el selector llegue a 1300 MHz **no demuestra** que la placa rinda ni que emi
 
 ## Secuencia segura de TX (requisito nuestro)
 
-1. Comprobar permiso: banda autorizada, calibración válida, PLL listo y batería suficiente.
+1. Comprobar permiso: banda autorizada, calibración válida, PLL listo, batería suficiente y **que no se esté cargando por USB-C** (podría [quemar el cargador](../DESMONTAJES.md)).
 2. Silenciar el audio y poner el PA a cero.
 3. Conmutar la ruta y el relé. **Esperar su asentamiento**: el relé es de la familia G6K, con 3 ms como máximo según su hoja, a lo que hay que sumar margen.
 4. Releer `0x33`, `0x38`, `0x39` y `0x30`. Si algo no coincide, abortar.

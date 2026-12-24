@@ -1,6 +1,6 @@
 # Desmontajes y medidas de terceros
 
-Resumen de tres vídeos del canal **ElectroBananas**, leídos por su **transcripción automática**, sin ver las imágenes: los marcados de los chips son los que dicta el autor. Una sola fuente: **[C]**, salvo que coincida con otra ficha.
+Resumen de tres vídeos del canal **ElectroBananas** y, más abajo, de uno de **R3MDG** con fotos. Los tres primeros, leídos por su **transcripción automática**, sin ver las imágenes: los marcados de los chips son los que dicta el autor. Una sola fuente: **[C]**, salvo que coincida con otra ficha.
 
 | Vídeo | Equipo | Fecha |
 |---|---|---|
@@ -61,6 +61,35 @@ Es una placa multifunción (SI4732, GPS, APRS y ANC). En la 880G es la **1.3**; 
 | Alimentación | regulador de 3,3 V para el SI4732 | |
 
 En la V2 aparecen una cinta apantallada y espumas a masa que no estaban en la V1: el autor lo interpreta como remedio al **ruido interno en recepción**. Refuerza la medida de ruido de pantalla de [CALIDAD](CALIDAD.md).
+
+## RT-880 de Radtel, con fotos (R3MDG)
+
+[Vídeo](https://www.youtube.com/watch?v=WAHueWY-wO8) en ruso de **Dmitriy, R3MDG** (25-5-2025) y [siete fotos de la placa](https://disk.yandex.ru/d/Fze-4cnPEu_kyQ). Es una **RT-880 sin GPS**, placa `UV98BKLCDMBPCB V1.1` del 27-2-2025. La transcripción es automática; las fotos sí las hemos mirado. No se copian aquí: son suyas.
+
+| Elemento | Dato | Origen |
+|---|---|---|
+| MCU | AT32F423RCT7-7 | dictado; en la foto se lee Artery |
+| Radio | dos BK4819 rotulados **A** y **B**, con **un solo cristal entre ambos** | foto |
+| Relé | Omron **G6K-2F-Y**, 5 V | foto: confirma la familia supuesta en la [ficha 03](drivers/03-rf-rutas-calibracion.md) |
+| Flash | PUYA **P25Q32SH** | dictado; el logotipo se ve en la foto. Explica el identificador `0x856016` |
+| Potencia | tres finales con marca parecida a HTL7G06S006P, los mismos que en la TK11 según el autor, y tres excitadores | dictado; los seis se ven |
+| Receptor | SI4732-A10 con su cristal, en la placa hija | foto |
+| Placa hija | `GPS/APRS/AM/ANC V1.1`: en esta 880 faltan los tres circuitos de GPS, módem y ANC **y sus componentes** | foto: no se le puede añadir GPS soldando solo el módulo |
+| Cargador | quemado al llegar; lo sustituyó por un **CS5090** de dos celdas (8,4 V). Un espectador señala que la UV-98 lleva IP2323 | dictado y comentario |
+
+El autor también atribuye el segundo BK4819 al **repetidor**, no a una recepción doble. Es su deducción, igual que la [nuestra](NICFW.md).
+
+### Dos grupos de taladros interesantes
+
+- **Placa principal, junto a la batería**: cuatro, con serigrafía parcialmente legible: «…», «…K», «3V3» y «GND». Encajan con un conector **SWD** [H].
+- **Placa hija**: `TXD`, `RXD`, `GND` y `3V3`, al lado del hueco del GPS. Podrían dar acceso a su puerto serie [H].
+
+Se confirman con un polímetro y la radio sin batería, siguiendo pista hasta el chip. Nada se conecta antes.
+
+### Avisos
+
+- **Cargador**: un usuario cuenta que quemó el suyo por **transmitir a máxima potencia mientras cargaba por USB-C** [C, un solo caso]. El autor recomienda usar la base de carga que viene con la radio.
+- **Pantalla**: tras desmontarla siete veces perdía el contacto y daba cortocircuitos. No conviene abrir la radio sin necesidad.
 
 ## Desmontaje
 

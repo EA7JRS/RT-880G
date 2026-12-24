@@ -24,7 +24,7 @@ La suma es la de todos los bytes anteriores + `0x52`, módulo 256. En las iRadio
 
 1. **Normal**: encender con la PTT pulsada y volver a cargar la imagen de fábrica [C]. El bootloader no se sobrescribe por esta vía.
 2. **Bootloader de fábrica del chip** [A]: el AT32F423 lleva otro cargador en una memoria aparte, que no depende del de Radtel. Se activa con el pin **BOOT0 (pin 60) a nivel alto** al encender y acepta USART1 (PA9/PA10), USART2 (PA2/PA3), USART3 o **USB (PA11 D−, PA12 D+)**. PA11 y PA12 ya van al conector USB-C, así que *podría* funcionar con un cable USB normal: falta comprobar la polaridad de los hilos y localizar BOOT0 en la placa [H]. Permitiría recuperar la radio **aunque se perdiera el bootloader de Radtel**.
-3. **Último recurso**: SWD en PA13/PA14, con los puntos de la placa por localizar. **Quitar la protección de lectura borra toda la flash**, bootloader incluido: no se hace para «sacar una copia».
+3. **Último recurso**: SWD en PA13/PA14, con unos [posibles puntos](../DESMONTAJES.md) junto a la batería, por confirmar. **Quitar la protección de lectura borra toda la flash**, bootloader incluido: no se hace para «sacar una copia».
 
 ## Mira el número de serie
 

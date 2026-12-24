@@ -1,6 +1,6 @@
 # 07 · Flash externa W25Q32 · 4 MB
 
-SPI2 (AF5): PB12 CS, PB13 SCK, PB14 DO, PB15 DI. Identificador leído por fagci: `0x856016`, que no es el de Winbond: monta un **compatible** [C]. No hay que rechazar chips por el fabricante.
+SPI2 (AF5): PB12 CS, PB13 SCK, PB14 DO, PB15 DI. Identificador leído por fagci: `0x856016`, que no es el de Winbond: monta un **compatible** [C]. Una RT-880 [fotografiada](../DESMONTAJES.md) lleva PUYA P25Q32SH. No hay que rechazar chips por el fabricante.
 
 | Zona | Contenido | Trato |
 |---|---|---|
