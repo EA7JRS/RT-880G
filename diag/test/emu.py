@@ -166,7 +166,7 @@ class SI:
                     s.low = False; s.n = s.sh = 0
                     if s.st == "addr":
                         s.st = "rd" if s.dir else "wr"
-                        if s.dir: s.out = [0x80, 32, ord("2"), ord("1"), 0, 0, 0x41, 7]; s.load()
+                        if s.dir: s.out = [0x80, 32, ord("1"), ord("0"), 0, 0, 0x41, 11]; s.load()
             elif s.st == "rd":
                 if s.n == 9: s.n = 0; s.load()
                 elif s.n == 8: s.low = False
@@ -366,7 +366,7 @@ def main():
     m.run(b"INICIO"); m.u.hook_del(hook); m.step = 400
     m.run(b"LISTO\r\n"); v = values(m.out.decode())
     expect(v, bk_a_presente="si", bk_b_presente="si", bk_a_apagado="si", bk_b_apagado="si", pb4="bajo", modem="CMX868",
-           si4732="si", si4732_pn="32", si4732_fw="2.1", flash_id="856016", flash_estado="000220", flash_zona_segura="vacia", calibracion="marca_9A", adc="si",
+           si4732="si", si4732_pn="32", si4732_fw="1.0", flash_id="856016", flash_estado="000220", flash_zona_segura="vacia", calibracion="marca_9A", adc="si",
            bateria_adc="2300", lateral="ninguna", ptt="suelta", gps="si", gps_baudios="9600", gps_a_la_vista="11",
            gps_usados="9", gps_calidad="1", gps_antena="OK", bloqueos="0", reloj_8mhz="si", pantalla="barras_enviadas",
            calibracion_crc32="%08X" % zlib.crc32(m.nor.mem[:4096]))

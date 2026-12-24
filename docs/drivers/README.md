@@ -50,7 +50,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 | SPI de la pantalla | fábrica SPI3/AF6 modo 2; fagci SPI1/AF5 | Funcionan ambos sobre los mismos pines; elegir por ruido RF medido |
 | Límites de banda RX | fábrica 64/260/660/840 MHz; fagci 30/240/800 | **Los de fábrica [B]**: van ligados a la calibración |
 | TX en 50 y 70 MHz | el selector tiene puertas hasta 260 MHz; el manual solo declara 18–32, 136–174 y 400–520 MHz | **Bloqueada**: un tercero midió −19 dBm en 50 MHz y el armónico a −1,7 dBc en 70 MHz ([medidas](../DESMONTAJES.md)) |
-| Onda corta | el manual llega a 30 MHz; la hoja del SI4732 acaba en 26,1 | Se ofrece hasta 26,1; el resto, por medir |
+| Onda corta | el manual llega a 30 MHz; la hoja del SI4732 acaba en 26,1 y la AN332 de 2024 en 23 | **Seguro hasta 23 MHz**; el resto, si el chip lo acepta y la medida sale bien |
 | ¿BK4819 o BK4829? | hoja recibida del BK4829; firmwares y esquema dicen BK4819 | **BK4819 [B]**: su cobertura coincide con el selector de fábrica y la del BK4829 no |
 | Segundo BK4819 | se anuncia como doble receptor | El esquema V2 **no le da entrada de antena** (ficha 02) |
 
@@ -60,7 +60,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F2** [YaziAranea/RT880-UV98-Rust-Firmware](https://github.com/YaziAranea/RT880-UV98-Rust-Firmware), commit `09fd8b1`, licencia MIT. Carpeta `research/`. Autor: YaziAranea y colaboradores.
 - **F3** [fagci/rt880-fw](https://github.com/fagci/rt880-fw), commit `1ad12da`. **Sin licencia visible: se consultan hechos, no se copia código.**
 - **F4** CML Microcircuits, CMX868, D/868/9 (enero de 2004).
-- **F5** Skyworks (antes Silicon Labs), [hoja de datos SI4732-A10](https://atta.szlcsc.com/upload/public/pdf/source/20210612/48A862A402F2CEF593B5DD010C205F92.pdf) y nota de programación AN332 (Skyworks). La hoja de Silicon Labs del 9-10-2013 (3 páginas) es un resumen: no trae sensibilidad, tiempos ni órdenes.
+- **F5** Skyworks (antes Silicon Labs), [hoja de datos SI4732-A10](https://atta.szlcsc.com/upload/public/pdf/source/20210612/48A862A402F2CEF593B5DD010C205F92.pdf) (Skyworks). La hoja de Silicon Labs del 9-10-2013 (3 páginas) es un resumen: no trae sensibilidad, tiempos ni órdenes.
 - **F6** Artery AT32F423, hoja de datos 2.02 (octubre de 2023). El manual de referencia, a través de F2 y F3.
 - **F7** Esquema «RT880 V2», citado a través de F2 y F3. No lo tenemos.
 - **F8** [ITU-R M.493-10](https://itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.493-10-200005-S!!PDF-E.pdf), llamada selectiva digital.
@@ -81,6 +81,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F23** Omron, relé G6K, cat. K106-E1-11.
 - **F24** Chipstar CS5090E, Rev. 1.0 (mayo de 2019).
 - **F25** PUYA P25Q32SH, V1.4 (agosto de 2021) y V1.8 (octubre de 2023). Manda la V1.8.
+- **F26** Skyworks AN332, *Si47xx Programming Guide*, revisión A (29 de octubre de 2024).
 
 Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 
@@ -88,7 +89,6 @@ Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al reposit
 
 1. Esquema **RT880 V2** en PDF: es lo que más dudas resolvería.
 2. **Lista de registros del BK4819**, V3 (diciembre de 2020). La hoja de datos ya la tenemos, pero no los incluye.
-3. **AN332** de Skyworks, edición de 2024.
-4. Manual de referencia **RM_AT32F423** y la hoja de erratas.
-5. Hoja de datos **ST7789VW**.
-6. Fotos de la placa hija de una **880G**: módulo GPS, CMX868 y su cristal. De la placa principal ya hay fotos de una 880.
+3. Manual de referencia **RM_AT32F423** y la hoja de erratas.
+4. Hoja de datos **ST7789VW**.
+5. Fotos de la placa hija de una **880G**: módulo GPS, CMX868 y su cristal. De la placa principal ya hay fotos de una 880.

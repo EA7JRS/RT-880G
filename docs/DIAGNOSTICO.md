@@ -21,7 +21,7 @@ Para volver a fábrica: encender con la PTT pulsada y cargar la imagen 1.16. El 
 | `bk_a_presente`, `bk_b_presente` | Cada BK4819 acepta y devuelve un dato |
 | `bk_a_apagado`, `bk_b_apagado` | Releído: PA y transmisión a cero |
 | `pb4`, `modem` | `bajo` / `CMX868`: módem conocido. `alto` / `otro_modem`: la variante sin soporte; sus líneas no se tocan |
-| `si4732` | Responde, con su versión |
+| `si4732` | Responde, con su versión: se espera `si4732_pn=32` y `si4732_fw=1.0` |
 | `flash_id`, `calibracion` | Modelo de flash y marca de la calibración |
 | `flash_estado` | Los tres registros de la flash: protecciones y modo |
 | `flash_zona_segura` | `vacia`, o `CON_DATOS` con su suma: esa zona **no** está en la copia por cable |
