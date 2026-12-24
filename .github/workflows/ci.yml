@@ -1,0 +1,10 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  core-selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - name: Núcleo compartido (PC)
+        run: echo "TODO: compilar core/ con gcc y ejecutar SelfTest (mismos vectores del ecosistema)"

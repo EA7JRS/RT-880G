@@ -1,0 +1,21 @@
+# RT-880G · arquitectura (por capas)
+
+## 1 · Núcleo portable (C puro, sin HW, probado en PC) — fuente única del ecosistema
+Idéntico y compartido con tracker/iGate/DM-32/app/sat-aprs, con los mismos vectores de `SelfTest`:
+- **APRS** (normas): Mic-E con estado/emergencia (grafía APRS 1.0.1), PHG/PHGR/DFS, `!DAO!`, telemetría base-91, objetos/ítems, terceros, AX.25/KISS, reglas (New-N, dedup, boletines).
+- **Filtros/DSP**: paso-banda CW + ZIN, notch adaptativo, reductor de ruido, blanker.
+- **CW**: keyer iámbico A/B + decodificador.
+- **CAT**: motor `rc_cat` del repo del Rotor (CI-V, Yaesu texto/5 bytes, Kenwood/Elecraft, Hamlib).
+- **S-meter**: la misma escala IARU de color y `SMeterBar` del ecosistema.
+- Geodesia/WMM, astro/propagación.
+
+> Fuente única de verdad: el núcleo se trae por submódulo (decisión pendiente: submódulo de `wavexplus` o un repo `aprs-core` dedicado), no por copias, para que un cambio de norma se propague sin divergencias.
+
+## 2 · Capa de placa / HAL (AT32F423)
+Relojes, SPI/I2C, UART a la placa secundaria, ADC de teclas (con prioridad frente a APRS), framebuffer TFT, control BK4819 y SI4732, GPS, arranque compatible con el bootloader.
+
+## 3 · GUI táctica
+Tema #131A22 · verde #3CE68A · cian #28B5E1 · ámbar #FFB347 · Share Tech Mono. Ver `gui/README.md`.
+
+## 4 · Firma / empaquetado
+Ed25519 EA7JRS + `tools/verify_release.py` + instalador web; empaquetado del bootloader Radtel; regiones intocables (bootloader, calibración).

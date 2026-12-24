@@ -1,0 +1,7 @@
+build/
+*.o
+*.elf
+*.bin
+*.map
+core-test.jar
+/tmp/
