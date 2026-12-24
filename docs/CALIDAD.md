@@ -6,7 +6,7 @@ Objetivo de Manuel (2026-12-24): firmware limpio, robusto, seguro, eficiente e i
 
 | Requisito | Cómo se mide | Meta |
 |---|---|---|
-| Sensibilidad FM | dBm para 12 dB SINAD en 145 y 433 MHz | ≥ fábrica |
+| Sensibilidad FM | dBm para 12 dB SINAD en 145 y 433 MHz | ≥ fábrica (declara −120 dBm en ancho y −119 en estrecho) |
 | Sensibilidad AM aérea | dBm para 10 dB (S+N)/N | ≥ fábrica |
 | Ruido propio | RSSI sin antena con pantalla quieta y activa | diferencia ≤ 1 dB |
 | Decodificación APRS | [TNC Test CD](pruebas/APRS-TNC-CD.md), por audio y por RF a varios niveles | ≥ fábrica; referencia en PC: 1013 en la pista 1 |

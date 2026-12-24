@@ -14,6 +14,8 @@ Resumen. El detalle, con fuentes y grado de confianza, está en [`drivers/`](dri
 | Teclado, PTT y batería | matriz 4×4, PTT digital, laterales por ADC | GPIO / ADC1 | [09](drivers/09-teclado-ptt-bateria.md) |
 | Audio | camino analógico | PA5 por confirmar | [10](drivers/10-audio-dsp.md) |
 
+Dos antenas: la principal para toda la TX y la RX normal; la segunda solo para FM comercial y onda corta, media y larga. Especificaciones de fábrica: [MANUAL-FABRICA](MANUAL-FABRICA.md).
+
 ## Zonas intocables
 
 - **Bootloader** de Radtel: primeros 10 KiB de la flash interna.

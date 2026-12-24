@@ -24,6 +24,8 @@ Hay un relé mecánico (K200, gobernado por PF0) y conmutadores electrónicos en
 | 32–260 MHz | `0x33` bit 3 (VHF) |
 | 260–660 MHz y 840–1300 MHz | `0x33` bit 2 (UHF) |
 
+El manual de fábrica solo declara TX en **18–32, 136–174 y 400–520 MHz** [C]: que haya puerta para 50 o 70 MHz no significa que haya filtro. Esas bandas quedan bloqueadas hasta medirlas.
+
 Que el selector llegue a 1300 MHz **no demuestra** que la placa rinda ni que emita limpio ahí.
 
 ## Secuencia segura de TX (requisito nuestro)

@@ -16,7 +16,7 @@ Una ficha por driver. Se escribe **antes** que el código y se actualiza con cad
 | [10 · Audio y DSP](10-audio-dsp.md) | camino del audio, PA5 | **hipótesis por medir** |
 | [11 · Arranque y carga](11-arranque-carga.md) | bootloader, protocolo, recuperación | sólido |
 
-Normas: [bandas, FM y S-meter](../normas/BANDAS.md) y [NMEA 0183](../normas/NMEA-0183.md). Pruebas: [línea base APRS](../pruebas/APRS-TNC-CD.md). [Modos digitales](../MODOS-DIGITALES.md): qué cabe en la radio.
+Normas: [bandas, FM y S-meter](../normas/BANDAS.md) y [NMEA 0183](../normas/NMEA-0183.md). Pruebas: [línea base APRS](../pruebas/APRS-TNC-CD.md). [Modos digitales](../MODOS-DIGITALES.md): qué cabe en la radio. [Manual de fábrica](../MANUAL-FABRICA.md): especificaciones y funciones.
 
 Los requisitos de calidad y cómo se comprueban están en [`../CALIDAD.md`](../CALIDAD.md).
 
@@ -48,6 +48,8 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 | PB9 | fábrica: habilita el GPS; fagci: reset del SI4732 («ajustar a tu placa») | **GPS [B]**. El reset del SI4732 queda por localizar |
 | SPI de la pantalla | fábrica SPI3/AF6 modo 2; fagci SPI1/AF5 | Funcionan ambos sobre los mismos pines; elegir por ruido RF medido |
 | Límites de banda RX | fábrica 64/260/660/840 MHz; fagci 30/240/800 | **Los de fábrica [B]**: van ligados a la calibración |
+| TX en 50 y 70 MHz | el selector tiene puertas hasta 260 MHz; el manual solo declara 18–32, 136–174 y 400–520 MHz | **Bloqueada** hasta medir potencia y armónicos |
+| Onda corta | el manual llega a 30 MHz; la hoja del SI4732 acaba en 26,1 | Se ofrece hasta 26,1; el resto, por medir |
 | ¿BK4819 o BK4829? | hoja recibida del BK4829; firmwares y esquema dicen BK4819 | **BK4819 [B]**: su cobertura coincide con el selector de fábrica y la del BK4829 no |
 | Segundo BK4819 | se anuncia como doble receptor | El esquema V2 **no le da entrada de antena** (ficha 02) |
 
@@ -70,6 +72,8 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F15** [EA7JRS/aprx](https://github.com/EA7JRS/aprx): lógica de digipeater y duplicados ya usada en el ecosistema.
 - **F16** [WSJT-X](https://github.com/WSJTX/wsjtx) y [fldigi](https://github.com/w1hkj/fldigi), GPL-3.
 - **F17** Beken BK4819 Rev. 1.0 (2018) y BK4829 V1.0 (mayo de 2023). Marcadas como confidenciales por el fabricante: **no se suben ni se reproducen**.
+- **F18** Radtel, manual de usuario del RT-880G (V1.05, traducción de 2025). Resumen en [MANUAL-FABRICA](../MANUAL-FABRICA.md).
+- **F19** [Orden TDF/732/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-15661), Cuadro Nacional de Atribución de Frecuencias.
 
 Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 
