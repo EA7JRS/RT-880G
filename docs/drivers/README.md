@@ -11,10 +11,12 @@ Una ficha por driver. Se escribe **antes** que el código y se actualiza con cad
 | [05 · CMX868](05-cmx868.md) | módem APRS por C-BUS | sólido; dos variantes de placa |
 | [06 · Pantalla ST7789](06-pantalla-st7789.md) | TFT 240×320 y ruido hacia la radio | sólido |
 | [07 · Flash W25Q32](07-flash-w25q32.md) | canales, calibración y ajustes | sólido |
-| [08 · GPS](08-gps.md) | UART, NMEA, validez de la posición | falta identificar el módulo |
+| [08 · GPS](08-gps.md) | UART, NMEA, validez de la posición | módulo documentado; falta confirmarlo en la placa |
 | [09 · Teclado, PTT y batería](09-teclado-ptt-bateria.md) | matriz, ADC, umbrales | sólido |
 | [10 · Audio y DSP](10-audio-dsp.md) | camino del audio, PA5 | **hipótesis por medir** |
 | [11 · Arranque y carga](11-arranque-carga.md) | bootloader, protocolo, recuperación | sólido |
+
+Normas: [bandas, FM y S-meter](../normas/BANDAS.md) y [NMEA 0183](../normas/NMEA-0183.md). Pruebas: [línea base APRS](../pruebas/APRS-TNC-CD.md).
 
 Los requisitos de calidad y cómo se comprueban están en [`../CALIDAD.md`](../CALIDAD.md).
 
@@ -58,8 +60,15 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F6** Artery AT32F423, hoja de datos y manual de referencia, citados a través de F2 y F3.
 - **F7** Esquema «RT880 V2», citado a través de F2 y F3. No lo tenemos.
 - **F8** [ITU-R M.493-10](https://itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.493-10-200005-S!!PDF-E.pdf), llamada selectiva digital.
+- **F9** ATGM336H-5N, manual de usuario 1.3 (Hangzhou Zhongke Microelectronics).
+- **F10** IARU Región 1, *VHF Handbook* 10.03, y planes de banda de las Regiones 1 y 3.
+- **F11** Boletines públicos de NMEA 0183.
+- **F12** WA8LMF, *TNC Test CD* 2.0.
+- **F13** [Dire Wolf](https://github.com/wb2osz/direwolf), GPL-2 o posterior: compatible con nuestra GPL-3.
+- **F14** [gpsd](https://github.com/ntpsec/gpsd), BSD-2: compatible, conservando su aviso.
+- **F15** [EA7JRS/aprx](https://github.com/EA7JRS/aprx): lógica de digipeater y duplicados ya usada en el ecosistema.
 
-Los PDF de los fabricantes y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
+Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 
 ## Documentos que faltan
 

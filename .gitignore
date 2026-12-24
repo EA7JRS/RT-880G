@@ -5,3 +5,10 @@ build/
 *.map
 core-test.jar
 /tmp/
+
+# audio y binarios de las pruebas (con copyright de terceros)
+*.flac
+*.wav
+*.raw
+*.iso
+tools/tnc_bench/tnc_bench

@@ -67,4 +67,4 @@ Bandas, en orden: 136–174, 400–480, 18–64, 64–136, 174–240, 240–320,
 - Validación al arrancar (marca, rangos y continuidad entre puntos). Si falla, **se bloquea la TX y se sigue recibiendo**.
 - Interpolación de potencia entre puntos.
 - Límite de tiempo de TX siempre activo, reducción de potencia con batería baja e inhibición con PLL sin enganchar.
-- TX habilitada solo en los segmentos que Manuel decida; por defecto, ninguno fuera de los de radioaficionado.
+- TX habilitada solo en los [segmentos de radioaficionado](../normas/BANDAS.md); por defecto, ninguno más.

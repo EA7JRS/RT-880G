@@ -9,8 +9,8 @@ Objetivo de Manuel (2026-12-24): firmware limpio, robusto, seguro, eficiente e i
 | Sensibilidad FM | dBm para 12 dB SINAD en 145 y 433 MHz | ≥ fábrica |
 | Sensibilidad AM aérea | dBm para 10 dB (S+N)/N | ≥ fábrica |
 | Ruido propio | RSSI sin antena con pantalla quieta y activa | diferencia ≤ 1 dB |
-| Decodificación APRS | tramas buenas de un juego fijo, a varios niveles | ≥ fábrica |
-| S-meter | error frente a generador, por banda | por fijar |
+| Decodificación APRS | [TNC Test CD](pruebas/APRS-TNC-CD.md), por audio y por RF a varios niveles | ≥ fábrica; referencia en PC: 1013 en la pista 1 |
+| S-meter | error frente a generador, por banda | S9 = −93 dBm (−73 por debajo de 30 MHz), 6 dB por unidad; tolerancia por fijar |
 
 La sensibilidad máxima la pone el hardware. La meta del firmware es **no perder nada** de ella.
 
@@ -19,7 +19,7 @@ La sensibilidad máxima la pone el hardware. La meta del firmware es **no perder
 | Requisito | Cómo se mide | Meta |
 |---|---|---|
 | Error de frecuencia | frecuencímetro o SDR con referencia | por fijar |
-| Desviación | en ancho y estrecho | sin superar el canal |
+| Desviación | en ancho y estrecho | ±3 kHz como máximo en bandas de radioaficionado (IARU FM.1) |
 | Potencia | vatímetro y carga | ± por fijar frente a fábrica |
 | Armónicos y espurias | analizador con atenuador | cumplir la norma aplicable, nunca peor que fábrica |
 | Fin de TX al soltar la PTT | osciloscopio o SDR | por fijar |
