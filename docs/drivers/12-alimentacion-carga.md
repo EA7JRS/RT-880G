@@ -1,0 +1,30 @@
+# 12 · Alimentación y cargador
+
+> **Falta saber qué cargador lleva la nuestra.** En una RT-880 se [sustituyó uno quemado](../DESMONTAJES.md) por un CS5090, elegido por el prefijo «CS» y la tensión; en una UV-98 se vio un IP2323. Lo que sigue es del **CS5090E** (Chipstar, Rev. 1.0, mayo de 2019) [A], y solo vale si es el que hay.
+
+## CS5090E
+
+Elevador de 5 V a dos celdas en serie, con el transistor de potencia dentro. El MCU no lo gobierna.
+
+| Parámetro | Valor |
+|---|---|
+| Entrada | 3,5 a 6 V; se corta por encima de 6 V. Máximo absoluto, 20 V |
+| Fin de carga | **8,40 V** (8,36 a 8,44) |
+| Vuelve a cargar | al bajar unos 0,2 V |
+| Corriente | 10 000 / R: 1 A con 10 kΩ; máximo, 1,5 A |
+| Carga lenta | por debajo de 5,6 V, a la décima parte |
+| Termina | cuando la corriente baja a 100 mA |
+| Tiempo máximo | 12 h en carga lenta y 20 h en el resto |
+| Protección térmica | reduce hacia 115 °C y corta a 140 °C |
+| Conmutación | **500 kHz** |
+| Temperatura de batería | admite sensor (NTC); sin saber si la radio lo usa |
+
+El indicador `STAT` luce fijo al cargar, se apaga al terminar y parpadea a 1,6 Hz ante un fallo.
+
+## Consecuencias
+
+1. **Cargar con la radio apagada.** La hoja no describe ningún reparto entre batería y equipo. Si la radio gasta 100 mA o más, el cargador puede no ver nunca el final y acabar en fallo por tiempo.
+2. **Transmitir mientras carga**: la hoja ni lo prohíbe ni explica el [caso de cargador quemado](../DESMONTAJES.md). Sus protecciones son de entrada, salida y temperatura, y al transmitir la batería cae de golpe con el cargador al máximo. Sigue siendo motivo suficiente para **bloquear la TX**.
+3. **PA10 no es de fiar todavía.** Si estuviera unida a `STAT`, con la batería llena diría «sin cargador» aunque el cable siga puesto, y en fallo parpadearía. Hay que averiguar si mira `STAT` o los 5 V [H].
+4. **Ruido en recepción.** 500 kHz tiene armónicos cada medio megahercio: afecta sobre todo a onda media y corta. Las medidas de sensibilidad se hacen **sin cargador**.
+5. **Referencia para la batería.** Al terminar la carga por USB-C hay 8,40 V ± 0,5 %: sirve para ajustar la lectura de PA7 sin polímetro, recién acabada y con la radio en reposo.

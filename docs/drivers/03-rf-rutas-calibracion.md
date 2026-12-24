@@ -28,11 +28,32 @@ El manual de fábrica solo declara TX en **18–32, 136–174 y 400–520 MHz** 
 
 Que el selector llegue a 1300 MHz **no demuestra** que la placa rinda ni que emita limpio ahí.
 
+## Relé K200: Omron G6K-2F-Y, 5 V
+
+Modelo leído en una [foto](../DESMONTAJES.md) de una RT-880. Datos de la hoja K106-E1-11 [A]:
+
+| Parámetro | Valor |
+|---|---|
+| Bobina | 5 V, 21,1 mA, 237 Ω, unos 100 mW; actúa con 4 V como máximo |
+| Tiempo | **3 ms como máximo** en cada sentido; típico, 1,2 a 1,8 ms |
+| Rebotes | típico, 0,1 a 0,8 ms más (leído en la gráfica, a 23 °C) |
+| Contactos | 2 A de paso; 1 A al conmutar |
+| Vida | 50 millones de maniobras sin carga; 100 000 a carga nominal |
+| Ritmo | 10 maniobras por segundo como máximo |
+| Pérdida a 100 MHz | 0,18 dB |
+| Aislamiento a 100 MHz | unos 46 dB |
+
+- **Espera de 10 ms** tras moverlo: cubre los 3 ms, los rebotes y una batería baja.
+- **Nunca se mueve con potencia.** Con 10 W pasan 0,45 A, y con mala antena puede llegar al doble, casi el máximo de conmutación.
+- En VHF y UHF PF0 está bajo: el relé queda **en reposo** y no gasta, siempre que Q119 no invierta de otro modo [B]. En HF y en 800 MHz consume 21 mA continuos.
+- Omron avisa de que mantenerlo activado mucho tiempo sin maniobrar puede ensuciar los contactos. En HF conviene soltarlo al cambiar de banda o apagar, no dejarlo fijo sin motivo.
+- La hoja **termina en 100 MHz**. En 145 y 435 MHz el aislamiento será menor y no hay cifra del fabricante: se mide en nuestro equipo. Importa porque es lo que separa los filtros de HF y de V/U.
+
 ## Secuencia segura de TX (requisito nuestro)
 
-1. Comprobar permiso: banda autorizada, calibración válida, PLL listo, batería suficiente y **que no se esté cargando por USB-C** (podría [quemar el cargador](../DESMONTAJES.md)).
+1. Comprobar permiso: banda autorizada, calibración válida, PLL listo, batería suficiente y **que no se esté cargando por USB-C** ([ficha 12](12-alimentacion-carga.md)).
 2. Silenciar el audio y poner el PA a cero.
-3. Conmutar la ruta y el relé. **Esperar su asentamiento**: el relé es de la familia G6K, con 3 ms como máximo según su hoja, a lo que hay que sumar margen.
+3. Conmutar la ruta y el relé. **Esperar 10 ms** a que se asiente.
 4. Releer `0x33`, `0x38`, `0x39` y `0x30`. Si algo no coincide, abortar.
 5. Subir el PA en rampa.
 6. Al soltar, por tiempo máximo o ante cualquier error: PA a cero **primero**, luego ruta y vuelta a RX.

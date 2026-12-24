@@ -12,6 +12,7 @@ Resumen. El detalle, con fuentes y grado de confianza, está en [`drivers/`](dri
 | Flash externa | compatible W25Q32, 4 MB | SPI2 | [07](drivers/07-flash-w25q32.md) |
 | GPS | módulo NMEA | USART2, solo RX | [08](drivers/08-gps.md) |
 | Teclado, PTT y batería | matriz 4×4, PTT digital, laterales por ADC | GPIO / ADC1 | [09](drivers/09-teclado-ptt-bateria.md) |
+| Carga | por USB-C; CS5090E o IP2323, por identificar | — | [12](drivers/12-alimentacion-carga.md) |
 | Audio | camino analógico | PA5 por confirmar | [10](drivers/10-audio-dsp.md) |
 
 Dos antenas: la principal para toda la TX y la RX normal; la segunda solo para FM comercial y onda corta, media y larga. Especificaciones de fábrica: [MANUAL-FABRICA](MANUAL-FABRICA.md).

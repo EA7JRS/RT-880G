@@ -15,6 +15,7 @@ Una ficha por driver. Se escribe **antes** que el código y se actualiza con cad
 | [09 · Teclado, PTT y batería](09-teclado-ptt-bateria.md) | matriz, ADC, umbrales | sólido |
 | [10 · Audio y DSP](10-audio-dsp.md) | camino del audio, PA5 | **hipótesis por medir** |
 | [11 · Arranque y carga](11-arranque-carga.md) | bootloader, protocolo, recuperación | sólido |
+| [12 · Alimentación y carga](12-alimentacion-carga.md) | cargador USB-C, efectos en RX y TX | hoja completa; **modelo por confirmar** |
 
 Normas: [bandas, FM y S-meter](../normas/BANDAS.md) y [NMEA 0183](../normas/NMEA-0183.md). Pruebas: [línea base APRS](../pruebas/APRS-TNC-CD.md). [Modos digitales](../MODOS-DIGITALES.md): qué cabe en la radio. [Manual de fábrica](../MANUAL-FABRICA.md): especificaciones y funciones. [Desmontajes y medidas de terceros](../DESMONTAJES.md): chips, potencia y armónicos.
 
@@ -77,6 +78,8 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F20** ElectroBananas, vídeos EB016, EB017 y EB023 (2025). Resumen en [DESMONTAJES](../DESMONTAJES.md).
 - **F21** rampa069, [manual de nicFW880](https://github.com/rampa069/nicfw880-manual), commit `997e3e4`, CC BY-SA 4.0, a partir de los avisos de nicsure. Resumen en [NICFW](../NICFW.md).
 - **F22** Dmitriy R3MDG, vídeo y fotos del desmontaje de una RT-880 (mayo de 2025). Resumen en [DESMONTAJES](../DESMONTAJES.md).
+- **F23** Omron, relé G6K, cat. K106-E1-11.
+- **F24** Chipstar CS5090E, Rev. 1.0 (mayo de 2019).
 
 Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 

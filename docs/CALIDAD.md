@@ -4,6 +4,8 @@ Objetivo de Manuel (2026-12-24): firmware limpio, robusto, seguro, eficiente e i
 
 ## Recepción
 
+Todas las medidas, **sin el cargador conectado**: conmuta a 500 kHz ([ficha 12](drivers/12-alimentacion-carga.md)).
+
 | Requisito | Cómo se mide | Meta |
 |---|---|---|
 | Sensibilidad FM | dBm para 12 dB SINAD en 145 y 433 MHz | ≥ fábrica (declara −120 dBm en ancho y −119 en estrecho) |
