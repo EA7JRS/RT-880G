@@ -14,6 +14,10 @@ Firmware alternativo de código abierto (**GPL-3.0-or-later**) para el transcept
 
 Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driver** en [`docs/drivers/`](docs/drivers/README.md) y requisitos en [`docs/CALIDAD.md`](docs/CALIDAD.md).
 
+## Estado
+
+Hay un primer programa: un [**diagnóstico solo de recepción**](docs/DIAGNOSTICO.md) que identifica los chips y comprueba si el audio llega al MCU. Probado en emulación, **sin probar en la radio**.
+
 ## Qué hará
 
 Emisora completa: **FM / AM / LSB / USB / CW / APRS**, selección de bandas, VFO/MR, satélite con Doppler, brújula GPS, banda aérea y marina, **SAME**, **EPIRB 406**, **VOR**, **DSC / LSD**, radio comercial con **RDS/EON**, y casi todo lo portable del DM-32/WAVE-X+. Interfaz táctica en tres pantallas (Operación · Menú · Receptor DSP) y un menú de ajustes agrupado y en orden alfabético con búsqueda rápida. Arquitectura en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).

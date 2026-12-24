@@ -1,0 +1,31 @@
+/* Copyright (C) 2026 Manuel - EA7JRS
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+#ifndef DRIVERS_H
+#define DRIVERS_H
+#include <stdbool.h>
+#include <stdint.h>
+#include "policy.h"
+
+void     bk_pins(void);
+bool     bk_write(enum bk_chip c, uint8_t reg, uint16_t val);
+uint16_t bk_read(enum bk_chip c, uint8_t reg);
+bool     bk_off(enum bk_chip c);         /* apaga y comprueba leyendo */
+bool     bk_present(enum bk_chip c);     /* escribe y relee 0x38 dormido */
+bool     bk_receive(uint32_t hz);        /* solo el chip A */
+
+enum cmx_result { CMX_OTHER_MODEM, CMX_ABSENT, CMX_BUS, CMX_OK };
+enum cmx_result cmx_probe(uint16_t *status);
+
+enum si_result { SI_BUS_STUCK, SI_NO_ACK, SI_TIMEOUT, SI_ERROR, SI_OK };
+enum si_result si_probe(uint8_t reply[8]);
+
+void     nor_pins(void);
+uint32_t nor_id(void);
+bool     nor_read(uint32_t addr, uint8_t *buf, unsigned n);
+
+void     keys_pins(void);
+uint16_t keys_scan(void);                /* bit = columna·4 + fila */
+const char *key_name(unsigned bit);
+
+void     lcd_test(void);
+#endif

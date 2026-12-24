@@ -51,7 +51,7 @@ La sensibilidad máxima la pone el hardware. La meta del firmware es **no perder
 | Puerta | Requisito para pasar |
 |---|---|
 | P0 · Documentación | fichas completas y copia de seguridad hecha |
-| P1 · Diagnóstico solo RX | chips, variante de módem, GPS y PA5 identificados |
+| P1 · [Diagnóstico solo RX](DIAGNOSTICO.md) | chips, variante de módem, GPS y PA5 identificados |
 | P2 · Receptor | medidas de recepción iguales o mejores que fábrica |
 | P3 · TX con carga artificial | secuencia segura y todas las medidas de transmisión |
 | P4 · Antena | P3 superada, en segmentos autorizados |
