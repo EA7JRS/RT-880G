@@ -13,12 +13,12 @@ La TX queda **bloqueada fuera de estos segmentos**.
 | Banda | Segmento | Categoría | CNAF | ¿TX en esta radio? |
 |---|---|---|---|---|
 | 10 m | 28,0–29,7 MHz | primaria | pág. 125 | sí; FM solo en sus segmentos. Excluir balizas, 29,3–29,51 (satélites) y 29,51–29,52 (guarda) |
-| 6 m | 50,0–52,0 MHz | primaria hasta 50,5 y secundaria el resto (5.166A) | pág. 129, UN-100 | **bloqueada**: fábrica no declara TX aquí |
-| 4 m | 70,150–70,250 MHz | secundaria | pág. 130, UN-132 | **bloqueada**: fábrica no declara TX aquí |
+| 6 m | 50,0–52,0 MHz | primaria hasta 50,5 y secundaria el resto (5.166A) | pág. 129, UN-100 | **bloqueada**: no transmite, solo sale el armónico |
+| 4 m | 70,150–70,250 MHz | secundaria | pág. 130, UN-132 | **bloqueada**: 2.º armónico a −1,7 dBc |
 | 2 m | 144–146 MHz | primaria, también por satélite | pág. 134 | sí; sin FM en 144,0–144,5 |
-| 70 cm | 430–440 MHz | primaria, compartida con radiolocalización | pág. 146 | sí; sin FM en 432,0–432,5. Satélite solo en 435–438 (5.282) |
+| 70 cm | 430–440 MHz | primaria, compartida con radiolocalización | pág. 146 | **tras medir**: 2.º armónico a −28,9 dBc en una 880. Sin FM en 432,0–432,5. Satélite solo en 435–438 (5.282) |
 
-- 6 m y 4 m solo se abrirían si las medidas de la puerta P3 demuestran potencia y armónicos correctos (ver [manual de fábrica](../MANUAL-FABRICA.md)).
+- Fábrica solo declara TX en 18–32, 136–174 y 400–520 MHz ([manual](../MANUAL-FABRICA.md)), y las [medidas de un tercero](../DESMONTAJES.md) confirman que 6 m y 4 m no son utilizables.
 - 6 m: sin causar interferencia a la televisión de países vecinos ni reclamar protección frente a ella (UN-100).
 - 146–148 MHz es del servicio fijo y móvil en España: la radio puede emitir ahí, el firmware **no** lo permitirá.
 - 433,05–434,79 MHz es también banda ICM: hay que aceptar esas interferencias. La comparten dispositivos de corto alcance de hasta 10 mW (UN-30).

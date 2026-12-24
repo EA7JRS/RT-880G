@@ -21,7 +21,7 @@ La sensibilidad máxima la pone el hardware. La meta del firmware es **no perder
 | Error de frecuencia | frecuencímetro o SDR con referencia | por fijar |
 | Desviación | en ancho y estrecho | ±3 kHz como máximo en bandas de radioaficionado (IARU FM.1) |
 | Potencia | vatímetro y carga | ± por fijar frente a fábrica |
-| Armónicos y espurias | analizador con atenuador | cumplir la norma aplicable, nunca peor que fábrica |
+| Armónicos y espurias | analizador con atenuador | cumplir la norma aplicable, nunca peor que fábrica. En 70 cm fábrica es floja: −28,9 dBc [medido por un tercero](DESMONTAJES.md) |
 | Fin de TX al soltar la PTT | osciloscopio o SDR | por fijar |
 | Desviación de APRS | con los tonos de 1200 y 2200 Hz | uniforme y sin recorte |
 

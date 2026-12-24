@@ -24,7 +24,7 @@ Hay un relé mecánico (K200, gobernado por PF0) y conmutadores electrónicos en
 | 32–260 MHz | `0x33` bit 3 (VHF) |
 | 260–660 MHz y 840–1300 MHz | `0x33` bit 2 (UHF) |
 
-El manual de fábrica solo declara TX en **18–32, 136–174 y 400–520 MHz** [C]: que haya puerta para 50 o 70 MHz no significa que haya filtro. Esas bandas quedan bloqueadas hasta medirlas.
+El manual de fábrica solo declara TX en **18–32, 136–174 y 400–520 MHz** [C]: que haya puerta para 50 o 70 MHz no significa que haya filtro. Un tercero lo midió: en 70 MHz el segundo armónico sale casi igual que la señal, y en 50 MHz solo sale el armónico ([medidas](../DESMONTAJES.md)). **Bloqueadas.** En 70 cm, −28,9 dBc: es lo primero que hay que medir en la puerta P3.
 
 Que el selector llegue a 1300 MHz **no demuestra** que la placa rinda ni que emita limpio ahí.
 

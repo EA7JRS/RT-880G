@@ -47,6 +47,6 @@ Multi-PTT, VOX, CTCSS/DCS, 1750 Hz, DTMF, desplazamiento de repetidor, escaneo C
 
 ## Por confirmar en el equipo
 
-1. Si transmite de verdad en 50–52 y 70 MHz, con qué potencia y con qué armónicos.
+1. Potencia y armónicos en 10 m, 2 m y 70 cm. En 6 m y 4 m ya hay [medidas de un tercero](DESMONTAJES.md): no son utilizables.
 2. Hora: el manual dice que se pierde al apagar. Se tomaría del GPS.
 3. Botones: la alarma y las dos teclas laterales admiten pulsación corta y larga.
