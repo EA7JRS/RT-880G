@@ -30,6 +30,7 @@ La sensibilidad máxima la pone el hardware. La meta del firmware es **no perder
 - Ante cualquier fallo, **primero se apaga el PA**.
 - Bootloader y calibración de fábrica: nunca se escriben.
 - Sin memoria dinámica tras el arranque. Todas las esperas tienen límite de tiempo.
+- Nada recibido por el aire puede abrir el micrófono, bloquear la radio ni ejecutar órdenes por DTMF.
 - Watchdog activo y registro del último fallo.
 - Corte de batería en cualquier instante sin pérdida de ajustes.
 - Todo lo que llega por el aire o por el cable se considera hostil: longitudes acotadas y pruebas con datos aleatorios (*fuzzing*) en PC.

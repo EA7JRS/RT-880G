@@ -30,13 +30,22 @@ El manual describe un cambio de rango (18–64, 64–620 y 840–1000 MHz) que *
 
 Multi-PTT, VOX, CTCSS/DCS, 1750 Hz, DTMF, desplazamiento de repetidor, escaneo CO/TO/SE, espectro, frecuencímetro, FM y onda corta con BFO, APRS (baliza inteligente, por tiempo y tras PTT; Mic-E; lista de balizas), pista GPS, APO, bloqueo de teclado y límite de tiempo de TX.
 
-## Funciones que proponemos cambiar o quitar
+## Funciones que no llevará
+
+Decidido por Manuel el 24 de diciembre de 2026. No se programan, ni siquiera ocultas o desactivadas.
+
+| Función de fábrica | Motivo |
+|---|---|
+| Codificador de voz (1–8) | el reglamento español no deja codificar para ocultar el significado (art. 30.2) |
+| Escucha remota por DTMF | cualquiera con el código abre el micrófono y la radio emite 60 s |
+| Aturdir / matar por DTMF | puede dejar la radio inservible desde el aire; «matar» no se recupera sin código |
+
+Consecuencia: **ningún tono DTMF recibido ejecuta órdenes ni activa la TX**. El DTMF recibido solo se muestra.
+
+## Funciones que proponemos cambiar
 
 | Función de fábrica | Problema | Propuesta |
 |---|---|---|
-| Codificador de voz (1–8) | el reglamento español no deja codificar para ocultar el significado (art. 30.2) | quitarla |
-| Escucha remota por DTMF | cualquiera con el código abre el micrófono y la radio emite 60 s sin aviso | quitarla |
-| Aturdir / matar por DTMF | puede dejar la radio inservible desde el aire; «matar» no se recupera sin código | quitarla |
 | Repetidor de banda cruzada | es una estación automática: exige condiciones propias (ver [BANDAS](normas/BANDAS.md)) | apagado de serie, con aviso, identificación y límite de tiempo |
 | Digipeater APRS | igual que el anterior; además usa nombres libres y contraseña remota | apagado de serie, con las reglas comunes de `aprs-core` |
 | Tono de fin y tono de cola | ocupan canal | apagados de serie |
