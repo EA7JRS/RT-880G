@@ -1,0 +1,83 @@
+# Documentación técnica de drivers · RT-880G
+
+Una ficha por driver. Se escribe **antes** que el código y se actualiza con cada medida en el equipo real.
+
+| Ficha | Contenido | Estado de los datos |
+|---|---|---|
+| [01 · MCU AT32F423](01-mcu-at32f423.md) | reloj, memoria, periféricos, mapa de pines | sólido |
+| [02 · BK4819](02-bk4819.md) | transceptor FM/AM: bus, registros, recepción, tonos | sólido, faltan medidas |
+| [03 · Rutas RF, TX y calibración](03-rf-rutas-calibracion.md) | relé, filtros, potencia, calibración de fábrica | sólido en estructura |
+| [04 · SI4732](04-si4732.md) | onda corta, SSB, FM comercial y RDS | sólido; falta el pin de reset |
+| [05 · CMX868](05-cmx868.md) | módem APRS por C-BUS | sólido; dos variantes de placa |
+| [06 · Pantalla ST7789](06-pantalla-st7789.md) | TFT 240×320 y ruido hacia la radio | sólido |
+| [07 · Flash W25Q32](07-flash-w25q32.md) | canales, calibración y ajustes | sólido |
+| [08 · GPS](08-gps.md) | UART, NMEA, validez de la posición | módulo documentado; falta confirmarlo en la placa |
+| [09 · Teclado, PTT y batería](09-teclado-ptt-bateria.md) | matriz, ADC, umbrales | sólido |
+| [10 · Audio y DSP](10-audio-dsp.md) | camino del audio, PA5 | **hipótesis por medir** |
+| [11 · Arranque y carga](11-arranque-carga.md) | bootloader, protocolo, recuperación | sólido |
+
+Normas: [bandas, FM y S-meter](../normas/BANDAS.md) y [NMEA 0183](../normas/NMEA-0183.md). Pruebas: [línea base APRS](../pruebas/APRS-TNC-CD.md). [Modos digitales](../MODOS-DIGITALES.md): qué cabe en la radio.
+
+Los requisitos de calidad y cómo se comprueban están en [`../CALIDAD.md`](../CALIDAD.md).
+
+## Grado de confianza
+
+| Marca | Significado |
+|---|---|
+| **[A]** | Comprobado por nosotros en el binario de fábrica o en la hoja de datos del fabricante |
+| **[B]** | Desensamblado o esquema documentado por un tercero, o dos fuentes independientes que coinciden |
+| **[C]** | Una sola fuente, sin contrastar |
+| **[H]** | Hipótesis: no se programa nada que dependa de ella sin medirla antes |
+
+Ningún dato está medido todavía en la RT-880G de EA7JRS. Cuando lo esté se añadirá **[EA7JRS]** con fecha y método.
+
+## ¿Valen para la 880G los datos de la 880?
+
+Sí en lo que controla el firmware. **[A]** Comparando los binarios de fábrica:
+
+- La versión 1.14 publicada para la RT-880 y la publicada para la RT-880G son **el mismo archivo** (SHA-256 `c073f3dd…db0f`).
+- En la 1.12 solo cambian **2 bytes** de 251 904.
+
+Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas se detectan al arrancar.
+
+## Contradicciones entre fuentes
+
+| Tema | Fuentes | Resolución |
+|---|---|---|
+| Cristal del CMX868 | fagci anota 12,288 MHz; YaziAranea y fábrica programan 11,0592 | **11,0592 MHz [A]**: las versiones 1.12, 1.14, 1.15 y 1.16 escriben `$E0`=`0x1180`/`0x1140`. Se confirmará con tramas reales |
+| PB9 | fábrica: habilita el GPS; fagci: reset del SI4732 («ajustar a tu placa») | **GPS [B]**. El reset del SI4732 queda por localizar |
+| SPI de la pantalla | fábrica SPI3/AF6 modo 2; fagci SPI1/AF5 | Funcionan ambos sobre los mismos pines; elegir por ruido RF medido |
+| Límites de banda RX | fábrica 64/260/660/840 MHz; fagci 30/240/800 | **Los de fábrica [B]**: van ligados a la calibración |
+| ¿BK4819 o BK4829? | hoja recibida del BK4829; firmwares y esquema dicen BK4819 | **BK4819 [B]**: su cobertura coincide con el selector de fábrica y la del BK4829 no |
+| Segundo BK4819 | se anuncia como doble receptor | El esquema V2 **no le da entrada de antena** (ficha 02) |
+
+## Fuentes
+
+- **F1** Firmware de fábrica Radtel 1.12, 1.14, 1.15 y 1.16 (copias en [RT880-flasher](https://github.com/rampa069/RT880-flasher) y [RT880-WebSerial-Firmware-Flasher](https://github.com/nicsure/RT880-WebSerial-Firmware-Flasher)).
+- **F2** [YaziAranea/RT880-UV98-Rust-Firmware](https://github.com/YaziAranea/RT880-UV98-Rust-Firmware), commit `09fd8b1`, licencia MIT. Carpeta `research/`. Autor: YaziAranea y colaboradores.
+- **F3** [fagci/rt880-fw](https://github.com/fagci/rt880-fw), commit `1ad12da`. **Sin licencia visible: se consultan hechos, no se copia código.**
+- **F4** CML Microcircuits, CMX868, D/868/9 (enero de 2004).
+- **F5** Skyworks (antes Silicon Labs), [hoja de datos SI4732-A10](https://atta.szlcsc.com/upload/public/pdf/source/20210612/48A862A402F2CEF593B5DD010C205F92.pdf) y nota de programación AN332 (Skyworks).
+- **F6** Artery AT32F423, hoja de datos 2.02 (octubre de 2023). El manual de referencia, a través de F2 y F3.
+- **F7** Esquema «RT880 V2», citado a través de F2 y F3. No lo tenemos.
+- **F8** [ITU-R M.493-10](https://itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.493-10-200005-S!!PDF-E.pdf), llamada selectiva digital.
+- **F9** ATGM336H-5N, manual de usuario 1.3 (Hangzhou Zhongke Microelectronics).
+- **F10** IARU Región 1, *VHF Handbook* 10.03, y planes de banda de las Regiones 1 y 3.
+- **F11** Boletines públicos de NMEA 0183.
+- **F12** WA8LMF, *TNC Test CD* 2.0.
+- **F13** [Dire Wolf](https://github.com/wb2osz/direwolf), GPL-2 o posterior: compatible con nuestra GPL-3.
+- **F14** [gpsd](https://github.com/ntpsec/gpsd), BSD-2: compatible, conservando su aviso.
+- **F15** [EA7JRS/aprx](https://github.com/EA7JRS/aprx): lógica de digipeater y duplicados ya usada en el ecosistema.
+- **F16** [WSJT-X](https://github.com/WSJTX/wsjtx) y [fldigi](https://github.com/w1hkj/fldigi), GPL-3.
+- **F17** Beken BK4819 Rev. 1.0 (2018) y BK4829 V1.0 (mayo de 2023). Marcadas como confidenciales por el fabricante: **no se suben ni se reproducen**.
+
+Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
+
+## Documentos que faltan
+
+1. Esquema **RT880 V2** en PDF: es lo que más dudas resolvería.
+2. **Lista de registros del BK4819**, V3 (diciembre de 2020). La hoja de datos ya la tenemos, pero no los incluye.
+3. **AN332** de Skyworks, edición de 2024.
+4. Manual de referencia **RM_AT32F423** y la hoja de erratas.
+5. Hoja de datos **ST7789VW**.
+6. Fotos de las dos caras de la placa: módulo GPS, CMX868 y su cristal, puntos SWD.

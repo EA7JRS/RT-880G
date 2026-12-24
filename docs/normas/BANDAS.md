@@ -1,0 +1,75 @@
+# Bandas, FM y S-meter
+
+Fuentes: IARU Región 1, *VHF Handbook* 10.03 (febrero de 2026); planes de banda VHF y UHF de la Región 1 (diciembre de 2020); IARU Región 3, R3-004 rev. 2 (septiembre de 2019); [URE, bandas atribuidas](https://www.ure.es/bandas-atribuidas/) (página de junio de 2024).
+
+**Orden de prioridad:** ley nacional → plan IARU de la región → costumbre local. Si las hojas de 2020 y el manual de 2026 difieren, vale el manual.
+
+## Segmentos de TX propuestos para España
+
+Por defecto la TX queda **bloqueada fuera de estos segmentos**. Hay que contrastarlos con el CNAF vigente antes de la puerta P3.
+
+| Banda | Segmento | Observaciones |
+|---|---|---|
+| 10 m | 28,0–29,7 MHz | FM solo en los segmentos de FM. Excluir balizas, 29,3–29,51 (satélites) y 29,51–29,52 (guarda) |
+| 6 m | 50–52 MHz | condiciones propias en España |
+| 4 m | 70,150–70,250 MHz | carácter secundario |
+| 2 m | 144–146 MHz | sin FM en 144,0–144,5 |
+| 70 cm | 430–440 MHz | compartida; sin FM en 432,0–432,5 |
+
+Esta radio transmite en FM. La **banda marina, la aérea y PMR/CB son solo de recepción**: tener MMSI o licencia no convierte la emisora en equipo homologado para esos servicios.
+
+## Frecuencias APRS
+
+| Uso | Frecuencia | Fuente |
+|---|---|---|
+| Región 1 | 144,800 MHz | IARU R1 |
+| Región 1, 70 cm | 432,500 MHz | IARU R1, «nueva frecuencia APRS» |
+| Satélites | 145,825 MHz | IARU R3 |
+| Región 3, sugerida | 144,800 MHz | IARU R3 |
+| Región 3, uso real en varios países | 144,390 y 144,640 MHz | IARU R3 |
+
+- La Región 1 adoptó el paradigma **New n-N**: solo `WIDEn-N`, con N mínimo.
+- El cambio de frecuencia según la posición GPS se **propone**, no se aplica solo.
+
+## Referencias habituales, Región 1
+
+| Frecuencia | Uso |
+|---|---|
+| 145,500 / 433,500 | llamada FM |
+| 145,375 / 433,450 | llamada voz digital |
+| 145,200 y 145,800 | naves tripuladas (ISS) |
+| 145,800–146,000 y 435–438 | satélites |
+| 144,975–145,194 / 145,575–145,7935 | entrada / salida de repetidores (−600 kHz) |
+| 431,050–431,9875 / 438,650–439,5875 | entrada / salida, separación de 7,6 MHz |
+| 144,400–144,490 y 432,400–432,490 | **balizas: nunca transmitir** |
+
+LoRa: el manual admite datos de hasta 125 kHz en el tramo todo modo de 433,6–434 MHz. Interesa al resto del ecosistema, no a esta radio.
+
+## FM (recomendaciones FM.1 y FM.2 de la Región 1)
+
+| Parámetro | Valor |
+|---|---|
+| Desviación máxima | ±3 kHz (12K0F3E) |
+| Audio | 300–3000 Hz, 12 dB/octava fuera |
+| Énfasis | +6 dB/octava en TX, −6 en RX |
+| CTCSS | 35 tonos de la tabla, ±1 % |
+| Acceso alternativo | 1750 Hz |
+| DTMF | 65–105 ms por tono, pausa ≥ 200 ms, ±1,5 % |
+
+CTCSS (Hz): 67,0 · 71,9 · 74,4 · 77,0 · 79,7 · 82,5 · 85,4 · 88,5 · 91,5 · 94,8 · 100,0 · 103,5 · 107,2 · 110,9 · 114,8 · 118,8 · 123,0 · 127,3 · 131,8 · 141,3 · 146,2 · 151,4 · 156,7 · 162,2 · 167,9 · 173,8 · 179,9 · 186,2 · 203,5 · 210,7 · 218,1 · 225,7 · 233,6 · 241,8 · 250,3
+
+## S-meter
+
+| | Por debajo de 30 MHz | Por encima de 30 MHz |
+|---|---|---|
+| S9 | −73 dBm | −93 dBm |
+| Paso | 6 dB por unidad | 6 dB por unidad |
+| S1 | −121 dBm | −141 dBm |
+
+Detección de casi pico, ataque de 10 ± 2 ms y caída de 500 ms o más. En VHF, el ruido térmico ya marca alrededor de S3 en 12 kHz: **un S-meter correcto no baja a cero**.
+
+El ataque de 10 ms obliga a leer el RSSI unas 200 veces por segundo, sin interferir con la pantalla.
+
+## Localizador
+
+El manual pide verificar toda implementación con seis casos. `aprs-core` fallaba uno (+180° exactos: `RJ90xa` en lugar de `AJ00aa`); el arreglo y los casos, en `vectors/locator.csv`, están en su rama `fix/locator-180`. El manual recomienda mayúsculas (`JN18DU`) y aceptar cualquier combinación al leer.

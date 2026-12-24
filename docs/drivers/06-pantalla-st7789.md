@@ -1,0 +1,34 @@
+# 06 · Pantalla ST7789 · 240×320, 16 bits
+
+| Señal | Pin |
+|---|---|
+| CS / SCK / MOSI | PA15 / PB3 / PB5 |
+| DC / RESET | PC13 / PC14 |
+| Luz | PA4, PWM con TMR14_CH1 |
+
+- Módulo rotulado XMZ024B063A0 en el esquema V2 [B]. La salida de datos (SDO) no está conectada: **no se puede leer la pantalla** ni su identificador.
+- Fábrica: SPI3, AF6, modo 2, unos 12 MHz. fagci: SPI1, AF5, 33,75 MHz con DMA. A 18,75 MHz, con su configuración, le quedó en negro [C].
+- Arranque habitual: `0x11`, `0x3A`=`0x55` (RGB565), `0x36`, `0x29` [C].
+- Desplazamiento vertical por hardware (`0x33`, `0x37`): sirve para la cascada sin reenviar la imagen.
+
+## La pantalla es la mayor fuente de ruido propio
+
+Datos de fagci en 437–441 MHz [C]:
+
+| Situación | Subida del RSSI |
+|---|---|
+| Refresco de una zona de 240×32 | +11 a +32 unidades |
+| 0,5 ms después de un refresco | +39 |
+| 2,5 ms después | +13 |
+| 5 ms después | normal |
+
+El BK4819 cuenta 0,5 dB por unidad, según la equivalencia que usa el propio fagci (12 unidades ≈ 6 dB). Serían **hasta unos 19 dB de sensibilidad perdida** durante el refresco. Se comprobará en el equipo.
+
+## Qué mejoraremos
+
+- **Refresco mínimo**: solo las zonas que cambian, con presupuesto de bytes por segundo.
+- **Coordinación con la radio**: con señal débil o al medir, la pantalla espera.
+- Reloj de SPI elegido según la frecuencia sintonizada, para alejar sus armónicos.
+- Flancos suaves en SCK y MOSI (menor fuerza de salida).
+- Sin framebuffer completo: bandas de 8 a 16 líneas (3,8 a 7,7 KB).
+- Legibilidad al sol y tema nocturno rojo o tenue para navegación.
