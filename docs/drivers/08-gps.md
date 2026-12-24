@@ -44,6 +44,8 @@ El módulo avisa del estado de la antena: `$GPTXT,01,01,01,ANTENNA OPEN*25`, `SH
 
 Fábrica cambia PA2 (respuesta del módem) al activar el GPS [B]: los dos drivers comparten ese pin y necesitan arbitraje.
 
+nicFW avisa de que el módulo mete ruido en TX y RX [C] y permite callarlo. Se medirá antes de decidir.
+
 ## Requisitos
 
 - Analizador según [`../normas/NMEA-0183.md`](../normas/NMEA-0183.md), sin memoria dinámica, con longitud acotada y suma obligatoria.

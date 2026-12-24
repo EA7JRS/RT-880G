@@ -12,7 +12,7 @@ Firmware alternativo de código abierto (**GPL-3.0-or-later**) para el transcept
 - **Pantalla**: TFT color 2,4″ ST7789 (240×320, SPI).
 - **Más**: GPS por UART y módem APRS CMX868 por C-BUS, 10 W VHF/UHF, carga USB-C, bootloader que acepta `.bin` por el cable (sin abrir la radio).
 
-Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driver** en [`docs/drivers/`](docs/drivers/README.md) y requisitos en [`docs/CALIDAD.md`](docs/CALIDAD.md).
+Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driver** en [`docs/drivers/`](docs/drivers/README.md) requisitos en [`docs/CALIDAD.md`](docs/CALIDAD.md) y [lecciones de nicFW880](docs/NICFW.md).
 
 ## Estado
 

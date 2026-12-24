@@ -75,6 +75,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F18** Radtel, manual de usuario del RT-880G (V1.05, traducción de 2025). Resumen en [MANUAL-FABRICA](../MANUAL-FABRICA.md).
 - **F19** [Orden TDF/732/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-15661), Cuadro Nacional de Atribución de Frecuencias.
 - **F20** ElectroBananas, vídeos EB016, EB017 y EB023 (2025). Resumen en [DESMONTAJES](../DESMONTAJES.md).
+- **F21** rampa069, [manual de nicFW880](https://github.com/rampa069/nicfw880-manual), commit `997e3e4`, CC BY-SA 4.0, a partir de los avisos de nicsure. Resumen en [NICFW](../NICFW.md).
 
 Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 

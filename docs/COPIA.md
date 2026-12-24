@@ -6,9 +6,10 @@ Guarda la **flash externa** entera (4 MB): la calibración de fábrica de tu rad
 
 ## Hacerla
 
-1. Radio con su **firmware de fábrica**, batería cargada y cable de **3,3 V**.
-2. Enciéndela normal, **sin pulsar la PTT**, y espera a la pantalla de frecuencias.
-3. Cierra cualquier otro programa que use el cable.
+1. Anota el **número de serie** y la versión de firmware que muestra la radio.
+2. Radio con su **firmware de fábrica**, batería cargada y cable de **3,3 V**.
+3. Enciéndela normal, **sin pulsar la PTT**, y espera a la pantalla de frecuencias.
+4. Cierra cualquier otro programa que use el cable.
 
 ```
 pip install pyserial
@@ -26,6 +27,10 @@ Solo sirve si termina en **`COPIA VÁLIDA`**. Guarda la carpeta completa en dos 
 | `bloques difieren`, con la calibración igual | La radio guardó algo entre lecturas. Repetir en otra carpeta sin tocarla |
 | `la CALIBRACIÓN difiere` | Cable o contacto malo. Repetir; no seguir adelante |
 | `no empieza por 9A` | La radio no guarda la calibración donde esperamos. **Parar** y abrir una *issue*, sin adjuntar la copia |
+
+## Las copias que hay en internet no sirven en lugar de la tuya
+
+nicsure publica [imágenes de fábrica de la flash externa](https://www.patreon.com/nicsure/posts/rt-880-g-uv98-rt-141763099) de sus propias radios, una de ellas RT-880G (`stock_flashbackup_G.880spi`). Son de **otro equipo**: si incluyen la calibración, cargarlas cambiaría la tuya por la de otra radio, con potencia, frecuencia y squelch descuadrados. Solo como último recurso, si se pierde la propia, y sin confiar después en la potencia ni en la frecuencia.
 
 ## Comprobarla
 
