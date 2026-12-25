@@ -3,9 +3,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Los VOR del mundo para la flash externa, del navaids.csv de OurAirports (dominio público, ourairports.com/data):
     vor_flash.py navaids.csv emisora/datos/vor.dat AAAA-MM-DD
-Se cambian dos frecuencias y se quita Albacete, que no cuadran con el AIP de ENAIRE, ENR 4.1 (AIRAC 10/26).
+España sale del AIP de ENAIRE (aip_es.txt): sus emisoras sustituyen a las de OurAirports.
 El formato está en emisora/src/faros.h."""
-import csv, struct, sys, unicodedata, zlib
+import csv, math, struct, sys, unicodedata, zlib
+from pathlib import Path
 LETRAS = "\0ABCDEFGHIJKLMNOPQRSTUVWXYZ -/.'"
 TOPE = 15 * 4096
 
@@ -16,20 +17,35 @@ def limpio(s):
     if len(s) <= 12: return s
     p = s[:12]
     if s[12] != " " and " " in p[4:]: p = p[:p.rindex(" ")]      # mejor una palabra menos que una a medias
-    return p.rstrip(" -/.")
+    p = p.rstrip(" -/.")
+    while p.split()[-1] in ("DE", "DEL", "LA", "DU", "OF"): p = p.rsplit(" ", 1)[0]
+    return p
+
+
+def grados(s):      # 364854.7N
+    return (int(s[:-7]) + int(s[-7:-5]) / 60 + float(s[-5:-1]) / 3600) * (1 if s[-1] in "NE" else -1)
+
+
+def aip():
+    d = {}
+    for l in (Path(__file__).parent / "aip_es.txt").read_text(encoding="utf-8").splitlines():
+        if l.startswith("#"): continue
+        i, nom, mhz, la, lo, v = l.split(";")
+        d[i] = ((round(float(mhz) * 1000) - 108000) // 50, i, limpio(nom), round(grados(la) * 1e4), round(grados(lo) * 1e4), int(v) * 10 + 512)
+    return d
 
 
 def lee(archivo):
-    filas = set()
+    es = aip()
+    filas = set(es.values())
     for x in csv.DictReader(archivo):
         i, khz = x["ident"], int(x["frequency_khz"] or 0)
         if not x["type"].startswith("VOR") or not (2 <= len(i) <= 3 and i.isascii() and i.isalpha() and i.isupper()): continue
-        if x["iso_country"] == "ES":
-            if x["name"].startswith("Albacete"): continue
-            khz = {"Reus": 116850, "Getafe": 112050}.get((x["name"].split() or [""])[0], khz)
+        if x["iso_country"] == "ES": continue
         if not 108000 <= khz <= 117950 or khz % 50: continue
         la, lo = round(float(x["latitude_deg"]) * 1e4), round(float(x["longitude_deg"]) * 1e4)
         assert abs(la) <= 900000 and abs(lo) <= 1800000
+        if i in es and math.hypot(la - es[i][3], lo - es[i][4]) < 1e4: continue     # de otro país, pero también en el AIP
         v = x["slaved_variation_deg"]
         v = 1023 if not v or abs(float(v)) > 51 else round(float(v) * 10) + 512
         filas.add(((khz - 108000) // 50, i, limpio(x["name"]), la, lo, v))

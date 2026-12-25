@@ -27,7 +27,13 @@ La lista de satélites usa el formato del instalador de WAVE-X+. Solo entra si c
 
 ## Los VOR del mundo
 
-3649 emisoras en 58,8 KB: [`emisora/datos/vor.dat`](../emisora/datos/vor.dat), hecho por [`vor_flash.py`](../tools/navaids/vor_flash.py) con el `navaids.csv` de OurAirports (dominio público) del 2026-12-25. Tres cambios según el AIP de ENAIRE: Reus en 116,85, Getafe en 112,05 y fuera Albacete.
+3656 emisoras en 58,9 KB: [`emisora/datos/vor.dat`](../emisora/datos/vor.dat), hecho por [`vor_flash.py`](../tools/navaids/vor_flash.py).
+
+- **España: AIP de ENAIRE**, [ENR 4.1](https://aip.enaire.es/AIP/), vigente el 24-12-2026: 87 emisoras, copiadas en [`aip_es.txt`](../tools/navaids/aip_es.txt). Frente a OurAirports corrige la frecuencia de Bilbao, Getafe, Lanzarote aeropuerto y Reus, y añade Castellón, Huesca, Ilerda, Los Rodeos, Málaga norte y Murcia.
+- **El resto: OurAirports** (dominio público), `navaids.csv` del 2026-12-25. No es una fuente oficial.
+- La variación del AIP va en grados enteros y es la de 2025. Si una emisora sigue alineada con otra más antigua, el radial del GPS diferirá del recibido en unos grados.
+- **Sin aclarar:** la página del AIP no indica licencia. Antes de publicar el firmware hay que preguntar a ais@enaire.es.
+
 
 - Sirven para poner nombre, distancia y radial según el GPS a la emisora que **ya se ha identificado**. Se buscan por frecuencia e identificación, y se descartan a más de 600 km. No hay lista ni menú.
 - La zona es aparte y tiene su propia marca. Si está ocupada, no se toca: el VOR funciona sin nombre y los ajustes se guardan igual.
