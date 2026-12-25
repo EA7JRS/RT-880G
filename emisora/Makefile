@@ -6,8 +6,10 @@
 #   make tamano    lo que ocupa en el Cortex-M4
 O := build
 W := ../core/wavexplus/src
-NUESTRO := src/bandas.c src/vfo.c src/smeter.c src/baliza.c src/trama.c src/estaciones.c src/mensajes.c src/aprs.c src/editor.c gui/lienzo.c gui/pantalla.c gui/pantalla_aprs.c gui/fuentes.c gui/simbolos.c
+NUESTRO := src/bandas.c src/vfo.c src/smeter.c src/baliza.c src/trama.c src/estaciones.c src/mensajes.c src/aprs.c src/editor.c src/teclas.c src/ajustes.c src/funciones.c src/altura.c gui/lienzo.c gui/pantalla.c gui/pantalla_aprs.c gui/pantalla_menu.c gui/mando.c gui/fuentes.c gui/simbolos.c
 NUCLEO := $(W)/gps.c $(W)/geo.c $(W)/fmath.c $(W)/ax25.c $(W)/fx25.c $(W)/il2p.c $(W)/aprs_fmt.c
+# en la radio y en el navegador no hay biblioteca de C
+LIBRE := $(W)/mini.c ../core/port/src/cadenas.c
 INC := -Isrc -Igui -I$(W) -I../core/port/src
 AVISOS := -Wall -Wextra -Werror -Wshadow -Wconversion -Wno-sign-conversion -Wstrict-prototypes
 SAN := -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
@@ -28,10 +30,15 @@ direwolf: $(O)/test
 	$(CC) -std=gnu11 $(SAN) $(INC) -I$(O) -w test/contra_direwolf.c src/baliza.c src/trama.c $(NUCLEO:$(W)/%.c=$(O)/nucleo_%.o) -lm -o $(O)/dw
 	./$(O)/dw
 tamano: | $(O)
-	for f in $(NUESTRO) $(NUCLEO); do arm-none-eabi-gcc -std=gnu11 -mcpu=cortex-m4 -mthumb -Os -ffreestanding -fno-builtin -isystem ../core/port/libre $(INC) -w -c $$f -o $(O)/m4_$$(basename $$f .c).o || exit 1; done
+	for f in $(NUESTRO) $(NUCLEO) $(LIBRE); do arm-none-eabi-gcc -std=gnu11 -mcpu=cortex-m4 -mthumb -Os -ffreestanding -fno-builtin -isystem ../core/port/libre $(INC) -w -Werror=implicit-function-declaration -c $$f -o $(O)/m4_$$(basename $$f .c).o || exit 1; done
 	arm-none-eabi-size -t $(O)/m4_*.o
 $(O):
 	mkdir -p $@
 clean:
 	rm -rf $(O)
 .PHONY: test capturas tamano direwolf clean
+# La emisora en el navegador (necesita clang y wasm-ld): build/radio.html
+web: | $(O)
+	clang --target=wasm32 -std=gnu11 -Os -ffreestanding -nostdlib -fno-builtin -isystem ../core/port/libre $(INC) -w sim/web.c $(NUESTRO) $(NUCLEO) $(LIBRE) -Wl,--no-entry -Wl,--strip-all -Wl,-z,stack-size=65536 -o $(O)/radio.wasm
+	python3 sim/a_html.py sim/radio.html $(O)/radio.wasm $(O)/radio.html
+.PHONY: web

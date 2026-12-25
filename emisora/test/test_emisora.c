@@ -2,9 +2,12 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
+#include <stdlib.h>
 #include "aprs.h"
 #include "ax25.h"
 #include "gps.h"
+#include "mando.h"
 #include "pantalla.h"
 #include "smeter.h"
 
@@ -241,8 +244,8 @@ static void llenar(aprs_t *a)           /* más de lo que cabe, de todo */
 		snprintf(l, sizeof l, "EA%dZZ%c-%d>APLJRT%s:%s", i % 10, 'A' + i % 26, i % 16, i % 3 ? ",EA1ABC-10*" : "", z);
 		oir(a, l); a->s += 7;
 	}
-	V(aprs_mensaje(a, "EA1ZZZ", "nuestro"));
-	V(a->est.n == N_EST && a->msj.n > 10);
+	V(!a->yo[0] || aprs_mensaje(a, "EA1ZZZ", "nuestro") || a->msj.n == N_MSJ);
+	V(a->est.n == N_EST && (!a->yo[0] || a->msj.n > 0));
 }
 static void lista(void)
 {
@@ -407,7 +410,8 @@ static void pantallas(void)
 	strcpy(c.comentario, "123456789012345678901234567890123456789012");
 	vfo_inicio(&v, 0, 0); aprs_inicio(&b, &c, 1); llenar(&b);
 	static editor_t ed; editor_inicio(&ed, MSJ_LARGO, "");
-	w.vfo = &v; w.aprs = &b; w.ed = &ed;
+	static ajustes_t aj; static altura_t al; ajustes_fabrica(&aj); altura_inicio(&al);
+	w.vfo = &v; w.aprs = &b; w.ed = &ed; w.aj = &aj; w.alt = &al;
 	uint32_t x = 7;
 	for (int i = 0; i < 700; i++) {
 		x = x * 1103515245u + 12345u;
@@ -420,16 +424,167 @@ static void pantallas(void)
 		w.sel = (uint8_t)(a % 40); w.orden = (uint8_t)(a >> 2) % N_ORD; w.boton = (uint8_t)(a >> 6) % 3; w.con_obj = a >> 11 & 1;
 		if (a & 64) strcpy(w.con, b.est.e[a % b.est.n].call); else strcpy(w.con, b.msj.m[a % b.msj.n].con);
 		editor_tecla(&ed, "0123456789*<"[a % 12]); b.s += a % 5000;
+		altura_tic(&al, 3000 + a % 8000); w.fpag = (uint8_t)(a >> 5) % 4; w.asigna = a % 5 ? 0 : (uint8_t)(a % N_FN); w.grupo = (uint8_t)(a >> 6) % N_GRUPOS; w.edita = a >> 8 & 1;
+		w.busca[0] = (char)(a & 1 ? '2' + a % 8 : 0); w.busca[1] = 0; w.bloqueo = a >> 7 & 1; w.solo_wx = a >> 9 & 1; w.desliza = (uint8_t)(a % 6);
+		for (int q = 0; q < 4; q++) aj.programa[q] = (uint8_t)((a >> q) % N_FN);
+		strcpy(w.aviso, a % 7 ? "" : "NOT READY YET"); w.pregunta = a % 14 == 0; w.titulo = a & 32 ? "Callsign" : 0;
 		refrescar(&r, pantalla, &w, a_ram, A);
 		r2.valida = 0; V(refrescar(&r2, pantalla, &w, a_ram, B) == ANCHO * ALTO * 2);
 		V(!memcmp(A, B, sizeof A)); V(refrescar(&r, pantalla, &w, a_ram, A) == 0);
 	}
 }
 
+/* ---- teclas ---- */
+static int cuenta(teclas_t *t, uint32_t ap, int ms, int gesto)  /* cuántos gestos de esa clase en ese tiempo, leyendo cada 10 ms */
+{
+	int k = 0;
+	for (int i = 0; i < ms; i += 10) if (teclas_lee(t, ap, 10).gesto == gesto) k++;
+	return k;
+}
+static void botonera(void)
+{
+	teclas_t t;
+	const uint32_t cinco = 1u << T_5, sube = 1u << T_SUBE;
+	teclas_inicio(&t);
+	V(cuenta(&t, cinco, 2000, G_LARGA) == 0 && cuenta(&t, 0, 100, G_CORTA) == 0);           /* apretada al encender: no cuenta */
+	V(cuenta(&t, cinco, 100, G_CORTA) == 0 && cuenta(&t, 0, 100, G_CORTA) == 1);
+	for (int i = 0; i < 20; i++) V(teclas_lee(&t, i & 1 ? cinco : 0, 10).gesto == G_NADA);  /* rebotes */
+	V(cuenta(&t, 0, 100, G_CORTA) == 0);
+	V(cuenta(&t, cinco, 1500, G_LARGA) == 1 && cuenta(&t, 0, 100, G_CORTA) == 0);           /* larga una vez, y al soltar nada */
+	V(cuenta(&t, sube, 200, G_PASO) == 1 && cuenta(&t, 0, 100, G_CORTA) == 0);
+	V(cuenta(&t, sube, 1400, G_PASO) >= 8); V(cuenta(&t, sube, 3000, G_PASO) > 40); cuenta(&t, 0, 100, 0);
+	V(cuenta(&t, cinco | sube, 1500, G_LARGA) == 0 && cuenta(&t, cinco, 1500, G_LARGA) == 0);        /* dos a la vez: hasta soltar todo */
+	V(cuenta(&t, 0, 100, G_CORTA) == 0 && cuenta(&t, cinco, 100, G_CORTA) == 0 && cuenta(&t, 0, 100, G_CORTA) == 1);
+	V(cuenta(&t, sube, 200000, G_PASO) > 4500);
+}
+static void configuracion(void)
+{
+	static ajustes_t a, b;
+	uint8_t ix[64];
+	char o[48];
+	vfo_t f;
+	vfo_inicio(&f, 0, 0);
+	canal_t *c = vfo_ahora(&f);
+	ajustes_fabrica(&a); V(ajustes_buenos(&a));
+	b = a; b.tema = 1; V(!ajustes_buenos(&b)); ajustes_sella(&b); V(ajustes_buenos(&b)); b.version++; ajustes_sella(&b); V(!ajustes_buenos(&b));
+	memset(&b, 0xFF, sizeof b); V(!ajustes_buenos(&b)); memset(&b, 0, sizeof b); V(!ajustes_buenos(&b));
+	int total = 0;
+	for (int g = 0; g < N_GRUPOS; g++) {
+		const int k = aj_en_grupo(g, ix, 64);
+		total += k;
+		V(!g || strcasecmp(aj_grupo[g - 1], aj_grupo[g]) < 0);
+		for (int i = 1; i < k; i++) V(strcasecmp(ajuste[ix[i - 1]].nombre, ajuste[ix[i]].nombre) < 0);   /* por orden alfabético */
+	}
+	V(total == n_ajustes);
+	/* cada valor de cada ajuste se pone, se lee igual y se puede escribir en la pantalla */
+	for (int i = 0; i < n_ajustes; i++) {
+		const ajuste_t *j = &ajuste[i];
+		if (j->tipo == AJ_TEXTO || j->tipo == AJ_ACCION) continue;
+		const int antes = aj_lee(&a, c, j->id);
+		for (int v = j->min; v <= j->max; v++) {
+			aj_pon(&a, c, j->id, v); V(aj_lee(&a, c, j->id) == v);
+			aj_valor(&a, c, j, o, sizeof o); V(o[0]);
+			aj_pon(&a, c, j->id, j->max + 1); aj_pon(&a, c, j->id, j->min - 1); V(aj_lee(&a, c, j->id) == v);
+		}
+		aj_pon(&a, c, j->id, antes);
+	}
+	for (int p = 0; p < 4; p++) for (int i = 0; i < 12; i++) V(fn_pagina[p][i] < N_FN);
+	V(aj_busca("", ix, 64) == 0 && aj_busca("999999", ix, 64) == 0);
+	V(aj_busca("8436", ix, 64) == 1 && !strcmp(ajuste[ix[0]].nombre, "Theme"));
+	V(aj_busca("284366", ix, 64) == 0);
+	const int k = aj_busca("2322", ix, 64);         /* "beac": las tres de la baliza */
+	V(k == 3); V(aj_busca("25", ix, 64) >= 2);      /* "al": Altitude, Alarm */
+	V(aj_busca("539", ix, 64) >= 10);               /* "key" también por el grupo */
+}
+
+/* ---- el mando ---- */
+static mando_t M;
+static void pulsa(const char *s)        /* como en el simulador */
+{
+	static const char k[] = "0123456789*#OudBxya";
+	for (; *s; s++) {
+		int g = G_CORTA;
+		if (*s == ' ') { mando_tic(&M, 1100, 0, 0); continue; }
+		if (*s == '!') { g = G_LARGA; s++; }
+		if (*s == 'u' || *s == 'd') g = G_PASO;
+		mando_tecla(&M, (pulsa_t){ (uint8_t)(strchr(k, *s) - k), (uint8_t)g });
+	}
+}
+#define EN(p) V(M.v.cual == (p))
+static void manejo(void)
+{
+	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u } } };
+	uint8_t f[256];
+	char t[320];
+	gps_seg(50000, 0, 0);
+	mando_inicio(&M, 0, mem, 1, 0);
+	EN(P_OPERACION); V(M.aj.bcn.modo == BCN_OFF && !M.aprs.yo[0]);
+	/* Operación: sintonía, teclado, A/B, modo y memorias */
+	pulsa("u"); V(vfo_ahora(&M.vfo)->hz == 145512500); pulsa("145600"); V(vfo_ahora(&M.vfo)->hz == 145600000);
+	pulsa("7#1O"); V(vfo_ahora(&M.vfo)->hz == 7100000); pulsa("700O"); V(M.v.aviso[0]); pulsa("14**"); V(vfo_ahora(&M.vfo)->hz == 7100000 && M.vfo.activo == 0);
+	pulsa("B"); V(M.vfo.activo == 1); pulsa("*"); V(vfo_ahora(&M.vfo)->modo == M_AM); pulsa("#"); V(M.vfo.l[1].mr); pulsa("#B"); V(!M.vfo.l[1].mr && M.vfo.activo == 0);
+	/* menú F: el número es la función, y se vuelve a donde se estaba */
+	pulsa("O"); EN(P_FMENU); pulsa("5"); EN(P_BALIZA); pulsa("B"); EN(P_OPERACION); pulsa("Od2"); EN(P_OPERACION); V(vfo_ahora(&M.vfo)->hz != 7100000);
+	pulsa("O4"); V(!strcmp(M.v.aviso, "NOT READY YET")); EN(P_FMENU); pulsa("B"); EN(P_OPERACION);
+	pulsa("Odd1##"); EN(P_ALTURA); pulsa("####"); EN(P_ALTURA); pulsa("*"); EN(P_GPS); pulsa("!B"); EN(P_OPERACION);
+	/* asignar una tecla */
+	pulsa("Oddd!34"); V(M.aj.programa[3] == FN_THEME); pulsa("B!4"); V(M.v.tema == TEMA_CLARO && M.guardar); pulsa("!4!4"); V(M.v.tema == TEMA_OSCURO);
+	pulsa("O!7B"); V(M.aj.programa[0] == FN_BCN); EN(P_FMENU); pulsa("B"); EN(P_OPERACION);
+	/* el indicativo por el teclado: EA7JRS */
+	pulsa("O0dddddO"); EN(P_ESCRIBIR); pulsa("33 2#"); pulsa("#7#"); V(!strcmp(M.ed.t, "EA7")); pulsa("5 777 7777 "); V(!strcmp(M.ed.t, "EA7JRS"));
+	pulsa("O"); EN(P_GRUPO); V(M.v.sel == 5 && !strcmp(M.aj.bcn.indicativo, "EA7JRS") && !strcmp(M.aprs.yo, "EA7JRS-7") && ajustes_buenos(&M.aj));
+	pulsa("O!*2 2 2 O"); EN(P_ESCRIBIR); V(M.v.aviso[0]); pulsa(" B"); EN(P_GRUPO); V(!strcmp(M.aj.bcn.indicativo, "EA7JRS"));
+	/* cambiar un valor: BACK lo deja como estaba, OK lo guarda */
+	pulsa("uO"); V(M.v.edita); pulsa("uB"); V(!M.v.edita && M.aj.bcn.modo == BCN_OFF); EN(P_GRUPO); pulsa("OuO"); V(M.aj.bcn.modo == BCN_FIJA && M.aprs.bcn.cfg.modo == BCN_FIJA);
+	pulsa("O!B"); EN(P_OPERACION); V(M.aj.bcn.modo == BCN_FIJA);
+	pulsa("!O8436Ou"); V(M.v.tema == TEMA_CLARO); pulsa("!B"); V(M.v.tema == TEMA_OSCURO && ajustes_buenos(&M.aj));  /* salir a medias no cambia nada */
+	/* escribir un mensaje a alguien, con la TX cerrada */
+	pulsa("O6"); EN(P_ESCRIBIR); pulsa("33 2 ###"); pulsa("##1#"); pulsa("9999 9999 "); V(!strcmp(M.ed.t, "EA1ZZ")); pulsa("O"); V(!M.v.titulo && !strcmp(M.v.con, "EA1ZZ"));
+	pulsa("uuO"); EN(P_ESCRIBIR); pulsa("666 55 O"); EN(P_CHARLA); V(M.aprs.msj.n == 1 && !strcmp(M.aprs.msj.m[0].texto, "OK") && !strcmp(M.v.con, "EA1ZZ"));
+	pulsa("B"); EN(P_OPERACION);
+	for (int i = 0; i < 100; i++) V(!mando_tic(&M, 1000, f, sizeof f));
+	pulsa("!2O"); EN(P_CHARLA); pulsa("#O"); EN(P_RAPIDOS); pulsa("5"); EN(P_ESCRIBIR); V(!strcmp(M.ed.t, "73")); pulsa("O"); EN(P_CHARLA); V(M.aprs.msj.n == 2);
+	pulsa("*O"); V(M.aprs.msj.m[1].estado == MSJ_PARADO); pulsa("B"); EN(P_MENSAJES); pulsa("*O"); V(M.v.pregunta); pulsa("5B"); V(!M.v.pregunta && M.aprs.msj.n == 2); pulsa("OO"); V(M.aprs.msj.n == 0);
+	/* bloqueo: solo lo quita mantener * */
+	pulsa("!B!*145500uO!O!B"); V(M.v.bloqueo); EN(P_OPERACION); pulsa("!*"); V(!M.v.bloqueo);
+	/* PTT y BCN con la TX cerrada: avisan y no sale nada */
+	mando_ptt(&M); V(!strcmp(M.v.aviso, "TX LOCKED")); gps_seg(50100, 0, 0); pulsa("!1"); V(!strcmp(M.v.aviso, "TX LOCKED")); V(!mando_tic(&M, 1000, f, sizeof f));
+	/* abierta, BCN sale en el momento aunque la automática esté apagada, y una sola vez */
+	M.aj.bcn.modo = BCN_OFF; ajustes_sella(&M.aj); aprs_config(&M.aprs, &M.aj.bcn); M.v.tx_abierta = 1;
+	pulsa("!1"); int k = mando_tic(&M, 1000, f, sizeof f); V(k > 0); aprs_salio(&M.aprs); V(ax25_to_tnc2(f, k, t, sizeof t) && strstr(t, "EA7JRS-7>APZ880") && strstr(t, "3631.78N"));
+	for (int i = 0; i < 1000; i++) { gps_seg(50101 + i, 0, 0); V(!mando_tic(&M, 1000, f, sizeof f)); }
+	M.v.tx_abierta = 0;
+	/* estaciones: ficha, ir a, y el destino se mueve con ella */
+	k = ax25_from_tnc2("EA1ZZ-9>APRS:!3640.00N/00608.00W>", f, sizeof f); mando_oida(&M, f, k);
+	pulsa("!3O"); EN(P_FICHA); pulsa("O"); EN(P_BRUJULA); V(M.v.destino.hay && !strcmp(M.v.destino.nombre, "EA1ZZ-9")); const int32_t la = M.v.destino.lat_e5;
+	k = ax25_from_tnc2("EA1ZZ-9>APRS:!3641.00N/00608.00W>", f, sizeof f); mando_tic(&M, 60000, 0, 0); mando_oida(&M, f, k); mando_tic(&M, 100, 0, 0); V(M.v.destino.lat_e5 > la + 1000);
+	pulsa("B"); EN(P_FICHA); pulsa("*O"); V(M.aprs.est.e[0].fl & EST_FAV); pulsa("BB"); EN(P_OPERACION);
+	/* ajustes de fábrica: pregunta antes */
+	pulsa("!OddddOdO"); V(M.v.pregunta); pulsa("B"); V(M.aj.bcn.indicativo[0]); pulsa("OO"); V(!M.aj.bcn.indicativo[0] && !M.aprs.yo[0]);
+	/* lo guardado vuelve; lo dañado, no */
+	static ajustes_t g; g = M.aj; g.tema = 2; ajustes_sella(&g); mando_inicio(&M, &g, 0, 0, 1); V(M.v.tema == 2); g.suma++; mando_inicio(&M, &g, 0, 0, 1); V(M.v.tema == 0);
+	/* dedos de niño: cien mil pulsaciones al azar sin que nada se salga de sitio, y sin una sola trama con la TX cerrada */
+	static refresco_t r;
+	uint32_t x = 5; int salen = 0, malas = 0;
+	mando_inicio(&M, 0, mem, 1, 9); llenar(&M.aprs);
+	for (int i = 0; i < 100000; i++) {
+		x = x * 1103515245u + 12345u;
+		const unsigned a = x >> 14;
+		const int tk = (int)(a % N_TECLAS);
+		mando_tecla(&M, (pulsa_t){ (uint8_t)tk, (uint8_t)(tk == T_SUBE || tk == T_BAJA ? G_PASO : a % 11 ? G_CORTA : G_LARGA) });
+		if (mando_tic(&M, a % 3000, f, sizeof f)) salen++;
+		if (i % 1000 == 0) { gps_seg((int)(a % 86400), a % 200, a % 360); llenar(&M.aprs); }
+		if (i % 60 == 0) refrescar(&r, pantalla, &M.v, a_ram, A);
+		if (M.v.cual >= N_PANTALLAS || M.n_hist > 8 || M.v.grupo >= N_GRUPOS || !modo_vale(vfo_ahora(&M.vfo)->hz, (modo_t)vfo_ahora(&M.vfo)->modo)) malas++;
+	}
+	V(!salen && !malas);
+	pulsa("B"); if (M.v.bloqueo) pulsa("!*"); if (M.v.pregunta) pulsa("B"); pulsa("!B"); EN(P_OPERACION);      /* mantener BACK siempre saca de donde sea */
+}
+
 int main(void)
 {
 	balizas();      /* la primera: necesita el GPS recién encendido */
-	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas();
+	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo();
 	printf("%d comprobaciones, %d fallos\n", n, mal);
 	return mal != 0;
 }

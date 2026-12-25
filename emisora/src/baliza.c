@@ -86,6 +86,20 @@ void baliza_inicio(baliza_t *b, const bcn_cfg_t *cfg, uint32_t semilla)
 	b->turno_hecho = -1;
 	sortear(b);
 }
+void baliza_config(baliza_t *b, const bcn_cfg_t *cfg)
+{
+	const uint8_t antes = b->cfg.modo;
+	b->cfg = *cfg;
+	b->turno_hecho = -1;
+	if (antes == BCN_OFF && cfg->modo) b->primera = 0;      /* al encenderla, sale la primera */
+	sortear(b);
+}
+bcn_espera_t baliza_espera_mano(const baliza_t *b, int abierta)
+{
+	if (!b->cfg.indicativo[0]) return BCN_SIN_INDICATIVO;
+	if (!b->cfg.a_mano && !gps.fix) return BCN_SIN_GPS;
+	return abierta ? BCN_LISTA : BCN_TX_CERRADA;
+}
 bcn_espera_t baliza_espera(const baliza_t *b, int tx_abierta)
 {
 	const bcn_cfg_t *c = &b->cfg;

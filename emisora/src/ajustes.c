@@ -1,0 +1,235 @@
+/* Copyright (C) 2026 Manuel - EA7JRS
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+#include "ajustes.h"
+#include <string.h>
+#include "aprs_fmt.h"
+#include "funciones.h"
+
+#define MARCA 0x52383830u       /* "R880" */
+#define VERSION 1
+
+const char *const aj_grupo[N_GRUPOS] = { "APRS", "DISPLAY", "KEYS", "SYSTEM", "TX/RX" };
+static const char *const si_no[] = { "Off", "On" };
+static const char *const modos[] = { "Off", "Fixed", "Smart", "Slot" };
+static const char *const formatos[] = { "Plain", "Compressed", "Mic-E" };
+static const char *const perfiles[] = { "Standard", "Walking", "Cycling", "Driving", "Sailing" };
+static const char *const rutas[] = { "Direct", "WIDE1-1", "WIDE2-1", "WIDE1-1,WIDE2-1" };
+static const uint8_t cada[] = { 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60 };
+static const struct { const char *n; char t, c; } simb[] = { { "By SSID", 0, 0 }, { "Aircraft", '/', '\'' }, { "Balloon", '/', 'O' }, { "Bicycle", '/', 'b' }, { "Car", '/', '>' },
+	{ "Digipeater", '/', '#' }, { "House", '/', '-' }, { "Human", '/', '[' }, { "Motorcycle", '/', '<' }, { "Sailboat", '/', 'Y' }, { "Ship", '/', 's' }, { "Truck", '/', 'k' }, { "Van", '/', 'v' } };
+static const char *const temas[] = { "Dark", "Light", "Night" };
+static const char *const rumbos[] = { "North up", "Heading up" };
+static const char *const anchos[] = { "Wide", "Narrow" };
+static const struct { const char *n; int32_t hz; } despl[] = { { "Simplex", 0 }, { "-0.1 MHz", -100000 }, { "-0.6 MHz", -600000 }, { "+0.6 MHz", 600000 }, { "-1.6 MHz", -1600000 }, { "+1.6 MHz", 1600000 },
+	{ "-5 MHz", -5000000 }, { "+5 MHz", 5000000 }, { "-7.6 MHz", -7600000 }, { "+7.6 MHz", 7600000 } };
+static const struct { const char *n; uint32_t hz; } pasos[] = { { "1 kHz", 1000 }, { "5 kHz", 5000 }, { "6.25 kHz", 6250 }, { "9 kHz", 9000 }, { "10 kHz", 10000 }, { "12.5 kHz", 12500 },
+	{ "25 kHz", 25000 }, { "50 kHz", 50000 }, { "100 kHz", 100000 } };
+static const uint16_t tonos[] = { 0, 670, 693, 719, 744, 770, 797, 825, 854, 885, 915, 948, 974, 1000, 1035, 1072, 1109, 1148, 1188, 1230, 1273, 1318, 1365, 1413, 1462, 1514, 1567, 1598,
+	1622, 1655, 1679, 1713, 1738, 1773, 1799, 1835, 1862, 1899, 1928, 1966, 1995, 2035, 2065, 2107, 2181, 2257, 2291, 2336, 2418, 2503, 2541 };
+#define N(x) ((int16_t)(sizeof (x) / sizeof (x)[0] - 1))
+
+const ajuste_t ajuste[] = {
+	{ "Altitude", "Adds the GPS altitude", GR_APRS, AJ_LISTA, AJ_ALTITUD, 0, 1 },
+	{ "Ambiguity", "Digits of the position left out", GR_APRS, AJ_NUMERO, AJ_AMBIG, 0, 4 },
+	{ "Beacon comment", "Sent with the position", GR_APRS, AJ_TEXTO, AJ_COMENTARIO, 0, 43 },
+	{ "Beacon interval", "Fixed and Slot modes", GR_APRS, AJ_LISTA, AJ_CADA, 0, N(cada) },
+	{ "Beacon TX", "When the position is sent", GR_APRS, AJ_LISTA, AJ_BCN_MODO, 0, N(modos) },
+	{ "Callsign", "Nothing is sent without it", GR_APRS, AJ_TEXTO, AJ_INDICATIVO, 0, 6 },
+	{ "DAO precision", "DAO: position to about 2 m", GR_APRS, AJ_LISTA, AJ_DAO, 0, 1 },
+	{ "Digi path", "Digipeaters asked to repeat it", GR_APRS, AJ_LISTA, AJ_RUTA, 0, N(rutas) },
+	{ "Format", "Mic-E is the shortest", GR_APRS, AJ_LISTA, AJ_FORMATO, 0, N(formatos) },
+	{ "My symbol", "What others see on the map", GR_APRS, AJ_LISTA, AJ_SIMBOLO, 0, N(simb) },
+	{ "Slot", "Second of the interval, UTC", GR_APRS, AJ_NUMERO, AJ_TURNO, -1, 359 },
+	{ "SmartBeaconing", "Profile for the Smart mode", GR_APRS, AJ_LISTA, AJ_PERFIL, 0, N(perfiles) },
+	{ "SSID", "7 handheld, 9 car, 8 boat", GR_APRS, AJ_NUMERO, AJ_SSID, 0, 15 },
+	{ "Timestamp", "UTC time from the GPS", GR_APRS, AJ_LISTA, AJ_HORA, 0, 1 },
+	{ "Compass", "What is at the top", GR_PANTALLA, AJ_LISTA, AJ_RUMBO, 0, 1 },
+	{ "Theme", "Night: red, keeps night vision", GR_PANTALLA, AJ_LISTA, AJ_TEMA, 0, N(temas) },
+	{ "Time zone", "Hours from UTC", GR_PANTALLA, AJ_NUMERO, AJ_HUSO, -12, 14 },
+	{ "Alarm key", "Short press", GR_TECLAS, AJ_LISTA, AJ_ALARMA, 0, N_FN - 1 },
+	{ "Alarm key, hold", "Long press", GR_TECLAS, AJ_LISTA, AJ_ALARMA_L, 0, N_FN - 1 },
+	{ "Side 1", "Short press", GR_TECLAS, AJ_LISTA, AJ_LAT1, 0, N_FN - 1 },
+	{ "Side 1, hold", "Long press", GR_TECLAS, AJ_LISTA, AJ_LAT1_L, 0, N_FN - 1 },
+	{ "Side 2", "Short press", GR_TECLAS, AJ_LISTA, AJ_LAT2, 0, N_FN - 1 },
+	{ "Side 2, hold", "Long press", GR_TECLAS, AJ_LISTA, AJ_LAT2_L, 0, N_FN - 1 },
+	{ "Soft key 1", "Hold 1", GR_TECLAS, AJ_LISTA, AJ_P1, 0, N_FN - 1 },
+	{ "Soft key 2", "Hold 2", GR_TECLAS, AJ_LISTA, AJ_P2, 0, N_FN - 1 },
+	{ "Soft key 3", "Hold 3", GR_TECLAS, AJ_LISTA, AJ_P3, 0, N_FN - 1 },
+	{ "Soft key 4", "Hold 4", GR_TECLAS, AJ_LISTA, AJ_P4, 0, N_FN - 1 },
+	{ "About", "Version, licence and credits", GR_SISTEMA, AJ_ACCION, AJ_ACERCA, 0, 0 },
+	{ "Factory settings", "Erases every setting", GR_SISTEMA, AJ_ACCION, AJ_FABRICA, 0, 0 },
+	{ "FM width", "FM channel width", GR_CANAL, AJ_LISTA, AJ_ANCHO, 0, 1 },
+	{ "RPT shift", "Transmit shift for repeaters", GR_CANAL, AJ_LISTA, AJ_DESPL, 0, N(despl) },
+	{ "Step", "Tuning step", GR_CANAL, AJ_LISTA, AJ_PASO, 0, N(pasos) },
+	{ "Tone", "CTCSS sent and received", GR_CANAL, AJ_LISTA, AJ_TONO, 0, N(tonos) },
+};
+const int n_ajustes = sizeof ajuste / sizeof ajuste[0];
+
+/* ---- guardar ---- */
+static uint32_t suma(const ajustes_t *a)
+{
+	uint32_t h = 2166136261u;
+	const uint8_t *p = (const uint8_t *)a;
+	for (unsigned i = 0; i < sizeof *a - sizeof a->suma; i++) h = (h ^ p[i]) * 16777619u;
+	return h;
+}
+void ajustes_fabrica(ajustes_t *a)
+{
+	memset(a, 0, sizeof *a);
+	a->marca = MARCA; a->version = VERSION; a->largo = (uint16_t)sizeof *a;
+	a->bcn.ssid = 7; a->bcn.modo = BCN_OFF; a->bcn.cada_s = 600; a->bcn.turno_s = TURNO_AUTO; a->bcn.hora = 1; a->bcn.altitud = 1;
+	strcpy(a->bcn.ruta, "WIDE1-1,WIDE2-1"); strcpy(a->bcn.comentario, "RT-880G");
+	static const uint8_t p[4] = { FN_BCN, FN_MSG, FN_SLIST, FN_COMPASS };
+	memcpy(a->programa, p, 4);
+	a->lateral[0][0] = FN_AB; a->lateral[0][1] = FN_BAND; a->lateral[1][0] = FN_MODE; a->lateral[1][1] = FN_THEME;
+	a->alarma[0] = FN_NADA; a->alarma[1] = FN_NADA;
+	ajustes_sella(a);
+}
+void ajustes_sella(ajustes_t *a) { a->suma = suma(a); }
+int ajustes_buenos(const ajustes_t *a)
+{
+	if (a->marca != MARCA || a->version != VERSION || a->largo != sizeof *a || a->suma != suma(a)) return 0;
+	return memchr(a->bcn.indicativo, 0, sizeof a->bcn.indicativo) && memchr(a->bcn.ruta, 0, sizeof a->bcn.ruta) && memchr(a->bcn.comentario, 0, sizeof a->bcn.comentario);
+}
+
+/* ---- leer y cambiar ---- */
+static uint8_t *tecla(ajustes_t *a, int id)
+{
+	if (id >= AJ_P1) return &a->programa[id - AJ_P1];
+	if (id >= AJ_LAT1) return &a->lateral[(id - AJ_LAT1) / 2][(id - AJ_LAT1) & 1];
+	return &a->alarma[id - AJ_ALARMA];
+}
+int aj_lee(const ajustes_t *a, const canal_t *c, int id)
+{
+	const bcn_cfg_t *b = &a->bcn;
+	int i = 0;
+	switch (id) {
+	case AJ_ALTITUD: return b->altitud;
+	case AJ_AMBIG: return b->amb;
+	case AJ_BCN_MODO: return b->modo;
+	case AJ_DAO: return b->dao;
+	case AJ_FORMATO: return b->formato;
+	case AJ_CADA: while (i < N(cada) && cada[i] * 60 < b->cada_s) i++; return i;
+	case AJ_RUTA: while (i < N(rutas) && strcmp(b->ruta, i ? rutas[i] : "")) i++; return i;
+	case AJ_TURNO: return b->turno_s == TURNO_AUTO ? -1 : b->turno_s / 10;
+	case AJ_PERFIL: return b->perfil;
+	case AJ_SSID: return b->ssid;
+	case AJ_SIMBOLO: while (i < N(simb) && (simb[i].t != b->sim_t || simb[i].c != b->sim_c)) i++; return i;
+	case AJ_HORA: return b->hora;
+	case AJ_ANCHO: return c->estrecho;
+	case AJ_DESPL: while (i < N(despl) && despl[i].hz != c->desplaza) i++; return i;
+	case AJ_PASO: while (i < N(pasos) && pasos[i].hz < c->paso) i++; return i;
+	case AJ_TONO: while (i < N(tonos) && tonos[i] < c->tono) i++; return i;
+	case AJ_RUMBO: return a->rumbo_arriba;
+	case AJ_TEMA: return a->tema;
+	case AJ_HUSO: return a->huso;
+	default: return id >= AJ_ALARMA && id <= AJ_P4 ? *tecla((ajustes_t *)(uintptr_t)a, id) : 0;
+	}
+}
+void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
+{
+	bcn_cfg_t *b = &a->bcn;
+	const ajuste_t *j = 0;
+	for (int i = 0; i < n_ajustes; i++) if (ajuste[i].id == id) j = &ajuste[i];
+	if (!j || v < j->min || v > j->max) return;
+	switch (id) {
+	case AJ_ALTITUD: b->altitud = (uint8_t)v; break;
+	case AJ_AMBIG: b->amb = (uint8_t)v; break;
+	case AJ_BCN_MODO: b->modo = (uint8_t)v; break;
+	case AJ_DAO: b->dao = (uint8_t)v; break;
+	case AJ_FORMATO: b->formato = (uint8_t)v; break;
+	case AJ_CADA: b->cada_s = (uint16_t)(cada[v] * 60); break;
+	case AJ_RUTA: strcpy(b->ruta, v ? rutas[v] : ""); break;
+	case AJ_TURNO: b->turno_s = v < 0 ? TURNO_AUTO : (uint16_t)(v * 10); break;
+	case AJ_PERFIL: b->perfil = (uint8_t)v; break;
+	case AJ_SSID: b->ssid = (uint8_t)v; break;
+	case AJ_SIMBOLO: b->sim_t = simb[v].t; b->sim_c = simb[v].c; break;
+	case AJ_HORA: b->hora = (uint8_t)v; break;
+	case AJ_ANCHO: c->estrecho = (uint8_t)v; break;
+	case AJ_DESPL: c->desplaza = despl[v].hz; break;
+	case AJ_PASO: c->paso = pasos[v].hz; break;
+	case AJ_TONO: c->tono = tonos[v]; break;
+	case AJ_RUMBO: a->rumbo_arriba = (uint8_t)v; break;
+	case AJ_TEMA: a->tema = (uint8_t)v; break;
+	case AJ_HUSO: a->huso = (int8_t)v; break;
+	default: if (id >= AJ_ALARMA && id <= AJ_P4) *tecla(a, id) = (uint8_t)v; break;
+	}
+}
+char *aj_texto(ajustes_t *a, int id, int *max)
+{
+	if (id == AJ_INDICATIVO) { *max = (int)sizeof a->bcn.indicativo - 1; return a->bcn.indicativo; }
+	if (id == AJ_COMENTARIO) { *max = (int)sizeof a->bcn.comentario - 1; return a->bcn.comentario; }
+	return 0;
+}
+static void pon(char *o, int max, const char *s) { int i = 0; for (; s[i] && i < max - 1; i++) o[i] = s[i]; o[i] = 0; }
+static void cifra(char *o, int max, int v, const char *u, int signo)
+{
+	char b[16]; int n = 0, k = 0;
+	unsigned x = (unsigned)(v < 0 ? -v : v);
+	char t[6];
+	if (v < 0) b[n++] = '-'; else if (signo) b[n++] = '+';
+	do t[k++] = (char)('0' + x % 10); while ((x /= 10) && k < 6);
+	while (k) b[n++] = t[--k];
+	while (*u && n < 15) b[n++] = *u++;
+	b[n] = 0;
+	pon(o, max, b);
+}
+void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, int max)
+{
+	const int v = aj_lee(a, c, j->id);
+	int m;
+	o[0] = 0;
+	switch (j->id) {
+	case AJ_ALTITUD: case AJ_DAO: case AJ_HORA: pon(o, max, si_no[v & 1]); break;
+	case AJ_BCN_MODO: pon(o, max, modos[v & 3]); break;
+	case AJ_FORMATO: pon(o, max, formatos[v % 3]); break;
+	case AJ_CADA: cifra(o, max, cada[v], " min", 0); break;
+	case AJ_RUTA: pon(o, max, rutas[v]); break;
+	case AJ_TURNO: if (v < 0) pon(o, max, "Auto"); else cifra(o, max, v * 10, " s", 0); break;
+	case AJ_PERFIL: pon(o, max, perfiles[v % 5]); break;
+	case AJ_SIMBOLO: pon(o, max, simb[v].n); break;
+	case AJ_ANCHO: pon(o, max, anchos[v & 1]); break;
+	case AJ_DESPL: pon(o, max, despl[v].n); break;
+	case AJ_PASO: pon(o, max, pasos[v].n); break;
+	case AJ_TONO: if (!v) pon(o, max, "Off"); else { char u[8] = { '.', (char)('0' + tonos[v] % 10), ' ', 'H', 'z', 0 }; cifra(o, max, tonos[v] / 10, u, 0); } break;
+	case AJ_RUMBO: pon(o, max, rumbos[v & 1]); break;
+	case AJ_TEMA: pon(o, max, temas[v % 3]); break;
+	case AJ_HUSO: cifra(o, max, v, " h", 1); break;
+	case AJ_INDICATIVO: case AJ_COMENTARIO: { const char *s = aj_texto((ajustes_t *)(uintptr_t)a, j->id, &m); pon(o, max, s[0] ? s : "Not set"); break; }
+	case AJ_AMBIG: case AJ_SSID: cifra(o, max, v, "", 0); break;
+	default: if (j->id >= AJ_ALARMA && j->id <= AJ_P4) pon(o, max, fn_nombre[v < N_FN ? v : 0]); break;
+	}
+}
+int aj_en_grupo(int g, uint8_t *ix, int max)
+{
+	int n = 0;
+	for (int i = 0; i < n_ajustes && n < max; i++) if (ajuste[i].grupo == g) ix[n++] = (uint8_t)i;
+	return n;
+}
+static char cifra_de(char c)
+{
+	static const char t[] = "22233344455566677778889999";
+	if (c >= 'a' && c <= 'z') return t[c - 'a'];
+	if (c >= 'A' && c <= 'Z') return t[c - 'A'];
+	return c >= '0' && c <= '9' ? c : 0;
+}
+static int empieza(const char *s, const char *q)        /* alguna palabra de s empieza por q */
+{
+	for (; *s; s++) {
+		int i = 0;
+		const char *p = s;
+		for (; q[i] && *p; p++) { const char k = cifra_de(*p); if (!k) continue; if (k != q[i]) break; i++; }
+		if (!q[i]) return 1;
+		while (*s && *s != ' ') s++;
+		if (!*s) break;
+	}
+	return 0;
+}
+int aj_busca(const char *q, uint8_t *ix, int max)
+{
+	int n = 0;
+	if (!q[0]) return 0;
+	for (int i = 0; i < n_ajustes && n < max; i++) if (empieza(ajuste[i].nombre, q)) ix[n++] = (uint8_t)i;
+	for (int i = 0; i < n_ajustes && n < max; i++) if (!empieza(ajuste[i].nombre, q) && empieza(aj_grupo[ajuste[i].grupo], q)) ix[n++] = (uint8_t)i;
+	return n;
+}

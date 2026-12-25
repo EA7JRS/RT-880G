@@ -3,7 +3,7 @@
 #include "editor.h"
 #include <string.h>
 
-static const char *const letras[10] = { " 0", ".,?!-/:@+1", "ABC2", "DEF3", "GHI4", "JKL5", "MNO6", "PQRS7", "TUV8", "WXYZ9" };
+static const char *const letras[10] = { " 0", ".,?!-/:@1", "ABC2", "DEF3", "GHI4", "JKL5", "MNO6", "PQRS7", "TUV8", "WXYZ9" };
 const char *editor_letras(int c) { return c >= 0 && c < 10 ? letras[c] : ""; }
 
 void editor_inicio(editor_t *e, int max, const char *x)

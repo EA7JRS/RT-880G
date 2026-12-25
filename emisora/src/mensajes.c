@@ -88,6 +88,14 @@ static void numerar(msj_t *t, mensaje_t *m)
 	t->numero = (uint8_t)(t->numero % 99 + 1);
 	m->id[0] = (char)('0' + t->numero / 10); m->id[1] = (char)('0' + t->numero % 10); m->id[2] = 0;
 }
+int msj_destino_vale(const char *a, const char *yo)
+{
+	char call[10];
+	int ssid;
+	const int n = (int)strlen(a);
+	if (n < 1 || n > 9) return 0;
+	return aprs_group_addr(a) || (n >= 3 && ax25_parse_call(a, n, call, &ssid) && !es_mio(a, yo));
+}
 int msj_escribe(msj_t *t, const char *yo, const char *a, const char *x, uint32_t s, int h, int mi)
 {
 	char call[10], con[10];

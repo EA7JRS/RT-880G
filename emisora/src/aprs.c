@@ -46,7 +46,8 @@ int aprs_tic(aprs_t *a, uint32_t ms, int abierta, uint8_t *out, int max)
 	a->s += t / 1000u; a->ms = (uint16_t)(t % 1000u);
 	msj_tic(&a->msj, a->s);
 	if (baliza_tic(&a->bcn, ms, abierta)) a->bcn_pide = 1;
-	if (baliza_espera(&a->bcn, abierta) != BCN_LISTA) a->bcn_pide = 0;
+	if (!a->bcn_mano && baliza_espera(&a->bcn, abierta) != BCN_LISTA) a->bcn_pide = 0;
+	if (a->bcn_mano && baliza_espera_mano(&a->bcn, abierta) != BCN_LISTA) a->bcn_mano = a->bcn_pide = 0;
 	a->pausa_ms = a->pausa_ms > ms ? a->pausa_ms - ms : 0;
 	if (!abierta || a->pausa_ms) return 0;
 	char info[96];
@@ -65,7 +66,7 @@ int aprs_tic(aprs_t *a, uint32_t ms, int abierta, uint8_t *out, int max)
 void aprs_salio(aprs_t *a)
 {
 	if (a->que == QUE_NADA) return;
-	if (a->que == QUE_BALIZA) { baliza_hecha(&a->bcn); a->bcn_pide = 0; } else msj_hecho(&a->msj, a->que, a->s);
+	if (a->que == QUE_BALIZA) { baliza_hecha(&a->bcn); a->bcn_pide = a->bcn_mano = 0; } else msj_hecho(&a->msj, a->que, a->s);
 	a->que = QUE_NADA; a->pausa_ms = HUECO_MS;
 }
 void aprs_ocupado(aprs_t *a)
@@ -74,6 +75,17 @@ void aprs_ocupado(aprs_t *a)
 	a->que = QUE_NADA;
 	a->azar = a->azar * 1103515245u + 12345u;
 	a->pausa_ms = 1000u + (a->azar >> 16) % 4000u;
+}
+void aprs_config(aprs_t *a, const bcn_cfg_t *cfg)
+{
+	baliza_config(&a->bcn, cfg);
+	trama_mio(cfg->indicativo, cfg->ssid, a->yo);
+}
+bcn_espera_t aprs_baliza_ya(aprs_t *a, int abierta)
+{
+	const bcn_espera_t e = baliza_espera_mano(&a->bcn, abierta);
+	if (e == BCN_LISTA) a->bcn_pide = a->bcn_mano = 1;
+	return e;
 }
 int aprs_mensaje(aprs_t *a, const char *para, const char *texto)
 {

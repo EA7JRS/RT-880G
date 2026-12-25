@@ -1,0 +1,209 @@
+/* Copyright (C) 2026 Manuel - EA7JRS
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+/* Menú F, ajustes, búsqueda, altitud y acerca de */
+#include <string.h>
+#include "gps.h"
+#include "piezas.h"
+#ifndef VERSION_FW
+#define VERSION_FW "0.1.0-dev"
+#endif
+
+static const char *pie(const vista_t *v, int f, txt_t *o)       /* la segunda línea de cada tecla del menú F */
+{
+	const canal_t *c = &v->vfo->l[v->vfo->activo].c;
+	static const char *const bm[N_BCN] = { "OFF", "FIXED", "SMART", "SLOT" }, *const tm[N_TEMAS] = { "DARK", "LIGHT", "NIGHT" }, *const mo[N_MODOS] = { "FM", "AM", "LSB", "USB", "CW", "APRS", "WFM" };
+	if (!fn_hecha(f)) return "SOON";
+	switch (f) {
+	case FN_BCN: mas(o, v->tx_abierta ? "TX NOW" : "TX LOCKED"); break;
+	case FN_MSG: { const int k = msj_sin_leer(&v->aprs->msj, 0); num(o, k ? k : v->aprs->msj.n, 1); mas(o, k ? " NEW" : " MSGS"); break; }
+	case FN_SLIST: num(o, v->aprs->est.n, 1); mas(o, " HEARD"); break;
+	case FN_WX: { int k = 0; for (int i = 0; i < v->aprs->est.n; i++) k += est_wx(&v->aprs->est.e[i]); num(o, k, 1); mas(o, " HEARD"); break; }
+	case FN_BEACON: mas(o, bm[v->aj->bcn.modo % N_BCN]); break;
+	case FN_WRITE: mas(o, "MESSAGE"); break;
+	case FN_GOTO: mas(o, v->destino.hay ? v->destino.nombre : "NOWHERE"); break;
+	case FN_AB: mas(o, v->vfo->activo ? "NOW B" : "NOW A"); break;
+	case FN_BAND: { const int b = banda_de(c->hz); mas(o, b < 0 ? "GEN" : bandas[b].nombre); break; }
+	case FN_MODE: mas(o, mo[c->modo % N_MODOS]); break;
+	case FN_VFOMR: mas(o, v->vfo->l[v->vfo->activo].mr ? "NOW MR" : "NOW VFO"); break;
+	case FN_STEP: case FN_TONE: case FN_OFFSET: {
+		const int id = f == FN_STEP ? AJ_PASO : f == FN_TONE ? AJ_TONO : AJ_DESPL;
+		char b[20];
+		for (int i = 0; i < n_ajustes; i++) if (ajuste[i].id == id) { aj_valor(v->aj, c, &ajuste[i], b, sizeof b); mas(o, b); }
+		break;
+	}
+	case FN_FM: mas(o, "87.5-108"); break;
+	case FN_AIR: mas(o, "118-137"); break;
+	case FN_MARINE: mas(o, "CH 16"); break;
+	case FN_COMPASS: mas(o, gps.hdg_conf ? rosa((gps.hdg10 + 5) / 10 % 360) : "GPS"); break;
+	case FN_GPS: if (gps.fix) { num(o, gps.used, 1); mas(o, " SATS"); } else mas(o, "NO FIX"); break;
+	case FN_ALT: if (gps.fix && gps.alt_ok) { num(o, gps.alt_dm / 10, 1); mas(o, " m"); } else mas(o, "---"); break;
+	case FN_CLOCK: if (gps.tod_ok) { hms(o, gps.hour, gps.minute, -1); mas(o, "z"); } else mas(o, "--:--"); break;
+	case FN_NUP: mas(o, v->rumbo_arriba ? "HDG-UP" : "N-UP"); break;
+	case FN_THEME: mas(o, tm[v->tema % N_TEMAS]); break;
+	case FN_LOCK: mas(o, "HOLD *"); break;
+	case FN_SEARCH: mas(o, "SETTINGS"); break;
+	case FN_SETTINGS: num(o, n_ajustes, 1); mas(o, " ITEMS"); break;
+	case FN_SETAPRS: mas(o, "APRS"); break;
+	case FN_KEYS: mas(o, "ASSIGN"); break;
+	case FN_ABOUT: mas(o, VERSION_FW); break;
+	default: break;
+	}
+	return o->t;
+}
+void menu_f(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	static const uint8_t w[4] = { 52, 58, 46, 72 };
+	static const char k[] = "123456789*0#";
+	int x = 3;
+	for (int i = 0; i < 4; i++) {
+		const int act = i == v->fpag % 4;
+		caja(l, x, 22, w[i], 20, 9, act ? t->cian : t->fondo, act ? t->cian : t->tborde);
+		texto_c(l, &letra15, x + w[i] / 2, 23, fn_titulo[i], act ? t->fondo : t->tenue);
+		x += w[i] + 2;
+	}
+	/* cada función, en el sitio de su tecla */
+	for (int i = 0; i < 12; i++) {
+		const int f = fn_pagina[v->fpag % 4][i], hecha = fn_hecha(f), px = 3 + i % 3 * 79, y = 45 + i / 3 * 60;
+		if (y >= l->y0 + FRANJA || y + 58 <= l->y0) continue;
+		const char c[2] = { k[i], 0 };
+		if (!f) { caja(l, px, y, 76, 57, 6, t->fondo, t->borde); texto(l, &mono13, px + 6, y + 2, c, t->apagado); continue; }
+		txt_t o = { "", 0 };
+		const char *p = pie(v, f, &o);
+		caja(l, px, y, 76, 57, 6, hecha ? t->tecla : t->panel, v->asigna == f ? t->ambar : hecha ? t->tborde : t->borde);
+		texto(l, &mono13, px + 6, y + 2, c, hecha ? t->cian : t->apagado);
+		texto_c(l, &letra18, px + 38, y + 14, fn_nombre[f], hecha ? t->texto : t->apagado);
+		if (texto_ancho(&letra12, p) <= 70) texto_c(l, &letra12, px + 38, y + 38, p, hecha ? t->verde : t->apagado);
+		else texto_corta(l, &letra12, px + 4, y + 38, 70, p, t->verde);
+	}
+	if (v->asigna) {
+		caja(l, 17, 128, 206, 62, 8, t->tecla, t->ambar);
+		txt_t q = { "", 0 }; mas(&q, "ASSIGN "); mas(&q, fn_nombre[v->asigna]);
+		texto_c(l, &letra18, 120, 133, q.t, t->ambar);
+		texto_c(l, &letra15, 120, 162, "PRESS 1 TO 4  \xB7  BACK CANCELS", t->texto);
+	}
+}
+
+/* ---- ajustes ---- */
+void ajustes_grupos(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	static const char *const que[N_GRUPOS] = { "Beacon, callsign, format", "Theme, compass, clock", "Side, alarm and soft keys", "About, factory settings", "Step, tone, shift, width" };
+	texto(l, &letra18, 6, 20, "SETTINGS", t->texto);
+	for (int i = 0; i <= N_GRUPOS; i++) {
+		const int y = 45 + i * 40, act = i == v->sel;
+		uint8_t ix[64];
+		caja(l, 3, y, 234, 38, 6, act ? t->tecla : t->panel, act ? t->cian : t->borde);
+		if (!i) {
+			texto(l, &letra18, 12, y, "SEARCH", t->cian);
+			texto(l, &letra12, 12, y + 21, "Type the name on the keypad", t->tenue);
+			continue;
+		}
+		txt_t n = { "", 0 }; num(&n, aj_en_grupo(i - 1, ix, 64), 1);
+		texto(l, &letra18, 12, y, aj_grupo[i - 1], t->texto);
+		texto(l, &letra12, 12, y + 21, que[i - 1], t->tenue);
+		texto_d(l, &mono18, 228, y + 8, n.t, t->tenue);
+	}
+}
+void ajustes_lista(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	const int b = v->cual == P_BUSCA;
+	const canal_t *c = &v->vfo->l[v->vfo->activo].c;
+	uint8_t ix[64];
+	const int n = b ? aj_busca(v->busca, ix, 64) : aj_en_grupo(v->grupo % N_GRUPOS, ix, 64);
+	if (b) {
+		texto(l, &letra18, 6, 20, "SEARCH", t->texto);
+		caja(l, 66, 22, 171, 20, 6, t->panel, t->cian);
+		txt_t q = { "", 0 }; mas(&q, v->busca); mas(&q, "_");
+		texto(l, &mono18, 74, 21, q.t, t->ambar);
+		if (v->busca[0]) { txt_t k = { "", 0 }; num(&k, n, 1); texto_d(l, &letra15, 231, 23, k.t, t->tenue); }
+	} else {
+		texto(l, &letra18, 6, 20, aj_grupo[v->grupo % N_GRUPOS], t->texto);
+		if (v->grupo == GR_CANAL) { char f[12]; vfo_texto(c->hz, f); txt_t k = { "", 0 }; mas(&k, v->vfo->activo ? "VFO B  " : "VFO A  "); mas(&k, f); texto_d(l, &mono13, 234, 25, k.t, t->tenue); }
+	}
+	if (b && !n) {
+		texto_c(l, &letra15, 120, 110, v->busca[0] ? "NOTHING FOUND" : "ONE KEY PER LETTER", t->tenue);
+		if (!v->busca[0]) { texto_c(l, &mono18, 120, 136, "8 4 3 6", t->cian); texto_c(l, &letra15, 120, 160, "FINDS THEME", t->tenue); }
+		return;
+	}
+	const int sel = v->sel < n ? v->sel : n - 1, a = primera(sel, n, 6);
+	for (int i = a; i < n && i < a + 6; i++) {
+		const ajuste_t *j = &ajuste[ix[i]];
+		const int y = 45 + (i - a) * 36, act = i == sel, e = act && v->edita;
+		if (y >= l->y0 + FRANJA || y + 34 <= l->y0) continue;
+		char o[48];
+		aj_valor(v->aj, c, j, o, sizeof o);
+		caja(l, 3, y, 233, 34, 6, act ? t->tecla : t->panel, e ? t->ambar : act ? t->cian : t->borde);
+		texto(l, &letra15, 10, y + 6, j->nombre, t->texto);
+		if (j->tipo == AJ_ACCION) { triangulo(l, 227 * 8, (y + 17) * 8, 219 * 8, (y + 12) * 8, 219 * 8, (y + 22) * 8, t->tenue); continue; }
+		const int max = 208 - texto_ancho(&letra15, j->nombre), w = texto_ancho(&letra15, o);
+		const color_t k = e ? t->ambar : t->cian;
+		if (e) {        /* subir y bajar lo cambian */
+			triangulo(l, 224 * 8, (y + 7) * 8, 219 * 8, (y + 14) * 8, 229 * 8, (y + 14) * 8, k);
+			triangulo(l, 224 * 8, (y + 27) * 8, 219 * 8, (y + 20) * 8, 229 * 8, (y + 20) * 8, k);
+			if (w <= max) texto_d(l, &letra15, 214, y + 6, o, k); else texto_corta(l, &letra15, 214 - max, y + 6, max, o, k);
+		} else if (w <= max) texto_d(l, &letra15, 229, y + 6, o, k);
+		else texto_corta(l, &letra15, 229 - max, y + 6, max, o, k);
+	}
+	barra(l, t, n, 6, a);
+	caja(l, 3, 262, 234, 21, 6, t->fondo, t->borde);
+	texto_corta(l, &letra12, 10, 265, 220, v->edita ? "UP / DOWN CHANGE  \xB7  OK KEEP  \xB7  BACK UNDO" : ajuste[ix[sel]].ayuda, v->edita ? t->ambar : t->tenue);
+}
+
+/* ---- altitud ---- */
+void altitud(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	const altura_t *a = v->alt;
+	pestanas(l, t, 2);
+	caja(l, 3, 45, 234, 66, 6, t->panel, t->borde);
+	texto(l, &letra12, 10, 47, "ALTITUDE (GPS, SEA LEVEL)", t->tenue);
+	txt_t h = { "", 0 }, r = { "", 0 }, x = { "", 0 }, n = { "", 0 };
+	const int hay = gps.fix && gps.alt_ok;
+	if (hay) num(&h, (gps.alt_dm + (gps.alt_dm < 0 ? -5 : 5)) / 10, 1); else mas(&h, "---");
+	texto_d(l, &num42, 168, 58, hay ? h.t : "---", hay ? t->texto : t->apagado);
+	texto(l, &letra18, 174, 84, "m", t->tenue);
+	int q;
+	if (altura_ritmo(a, &q)) { if (q > 0) mas(&r, "+"); num(&r, q, 1); mas(&r, " m/min"); } else mas(&r, "---");
+	if (a->max != ALT_NADA) { num(&x, a->max / 2, 1); mas(&x, " m"); num(&n, a->min / 2, 1); mas(&n, " m"); } else { mas(&x, "---"); mas(&n, "---"); }
+
+	caja(l, 3, 114, 234, 90, 6, t->panel, t->borde);
+	texto(l, &letra12, 10, 116, "LAST 10 MINUTES", t->tenue);
+	int lo = 32767, hi = -32767;
+	for (int i = 0; i < a->n; i++) if (a->v[i] != ALT_NADA) { if (a->v[i] < lo) lo = a->v[i]; if (a->v[i] > hi) hi = a->v[i]; }
+	if (hi < lo) texto_c(l, &letra15, 120, 150, "NO DATA YET", t->apagado);
+	else {
+		const int m = (hi + lo) / 2, d = hi - lo < 40 ? 20 : (hi - lo) / 2 + 1;         /* 20 m como mínimo: el GPS baila unos pocos */
+		for (int g = 0; g < 3; g++) rect(l, 40, 136 + g * 30, 190, 1, t->borde);
+		txt_t s1 = { "", 0 }, s2 = { "", 0 };
+		num(&s1, (m + d) / 2, 1); num(&s2, (m - d) / 2, 1);
+		texto_d(l, &letra12, 36, 129, s1.t, t->tenue); texto_d(l, &letra12, 36, 189, s2.t, t->tenue);
+		int px = 0, py = 0, ant = 0;
+		for (int i = 0; i < a->n; i++) {
+			if (a->v[i] == ALT_NADA) { ant = 0; continue; }
+			const int gx = (230 - (a->n - 1 - i) * 190 / (N_ALT - 1)) * 8, gy = 166 * 8 - (a->v[i] - m) * 240 / d;
+			if (ant) linea(l, px, py, gx, gy, 14, t->verde); else aro(l, gx, gy, 10, 10, t->verde);
+			px = gx; py = gy; ant = 1;
+		}
+	}
+	dato(l, t, 3, 207, 116, "CLIMB", r.t, t->texto);
+	dato(l, t, 121, 207, 116, "MAX", x.t, t->texto);
+	dato(l, t, 3, 246, 116, "MIN", n.t, t->texto);
+	txt_t e = { "", 0 }; const int er = gps_error_m();
+	if (gps.fix && er) { mas(&e, "+/-"); num(&e, er * 3 / 2, 1); mas(&e, " m"); } else mas(&e, "---");
+	dato(l, t, 121, 246, 116, "ERROR", e.t, t->tenue);
+}
+
+void acerca(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	(void)v;
+	texto(l, &letra18, 6, 20, "ABOUT", t->texto);
+	caja(l, 3, 45, 234, 92, 6, t->panel, t->verde);
+	texto_c(l, &letra18, 120, 51, "RT-880G", t->verde);
+	texto_c(l, &mono18, 120, 72, VERSION_FW, t->texto);
+	texto_c(l, &letra15, 120, 96, "(C) 2026 Manuel - EA7JRS", t->texto);
+	texto_c(l, &letra12, 120, 116, "GPL-3.0-or-later. No warranty.", t->tenue);
+	caja(l, 3, 140, 234, 104, 6, t->panel, t->borde);
+	texto(l, &letra12, 10, 142, "WITH WORK BY", t->tenue);
+	parrafo(l, &letra15, 10, 157, 220, 17, 5, "WAVE-X and Dire Wolf (GPL). APRS symbols: OH7LZB and others. Fonts: Barlow and Share Tech Mono (OFL).", t->texto);
+	caja(l, 3, 247, 234, 36, 6, t->panel, t->borde);
+	texto_c(l, &letra12, 120, 249, "SOURCE CODE", t->tenue);
+	texto_c(l, &letra15, 120, 261, "github.com/EA7JRS/RT-880G", t->cian);
+}

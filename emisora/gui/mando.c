@@ -1,0 +1,453 @@
+/* Copyright (C) 2026 Manuel - EA7JRS
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+#include "mando.h"
+#include <string.h>
+#include "gps.h"
+
+enum { ES_MENSAJE, ES_DESTINO, ES_AJUSTE };
+enum { PR_NADA, PR_FABRICA, PR_BORRAR };
+
+static void copia(char *d, const char *s, unsigned max) { unsigned i = 0; for (; s[i] && i < max - 1; i++) d[i] = s[i]; d[i] = 0; }
+static void aviso(mando_t *m, const char *s) { copia(m->v.aviso, s, sizeof m->v.aviso); m->aviso_ms = 2000; m->v.pregunta = PR_NADA; }
+static void pregunta(mando_t *m, const char *s, int que) { aviso(m, s); m->v.pregunta = (uint8_t)que; m->aviso_ms = 0; }
+static void refleja(mando_t *m) { m->v.tema = m->aj.tema; m->v.huso = m->aj.huso; m->v.rumbo_arriba = m->aj.rumbo_arriba; }
+
+static void apila(mando_t *m)
+{
+	const vista_t *v = &m->v;
+	if (m->n_hist == 8) { memmove(&m->hist[0], &m->hist[1], sizeof m->hist[0] * 7); m->n_hist = 7; }
+	paso_t *p = &m->hist[m->n_hist++];
+	p->cual = v->cual; p->sel = v->sel; p->boton = v->boton; p->con_obj = v->con_obj; p->grupo = v->grupo; p->solo_wx = v->solo_wx;
+	memcpy(p->con, v->con, sizeof p->con);
+}
+static void pon(mando_t *m, int p) { m->v.cual = (uint8_t)p; m->v.sel = m->v.boton = m->v.edita = m->v.asigna = m->v.desliza = 0; m->vfo.n_tecleo = 0; m->vfo.tecleo[0] = 0; }
+static void ir(mando_t *m, int p)
+{
+	if (m->v.cual != P_FMENU && m->v.cual != p) apila(m);          /* del menú F se vuelve a donde se estaba */
+	pon(m, p);
+}
+static void atras(mando_t *m)
+{
+	vista_t *v = &m->v;
+	if (!m->n_hist) { pon(m, P_OPERACION); return; }
+	const paso_t *p = &m->hist[--m->n_hist];
+	pon(m, p->cual);
+	v->sel = p->sel; v->boton = p->boton; v->con_obj = p->con_obj; v->grupo = p->grupo; v->solo_wx = p->solo_wx;
+	memcpy(v->con, p->con, sizeof v->con);
+}
+static void casa(mando_t *m) { m->n_hist = 0; pon(m, P_OPERACION); }
+static void cambiado(mando_t *m) { ajustes_sella(&m->aj); m->guardar = 1; refleja(m); aprs_config(&m->aprs, &m->aj.bcn); }
+
+void mando_inicio(mando_t *m, const ajustes_t *g, const memoria_t *mem, int n, uint32_t semilla)
+{
+	memset(m, 0, sizeof *m);
+	if (g && ajustes_buenos(g)) m->aj = *g; else ajustes_fabrica(&m->aj);
+	vfo_inicio(&m->vfo, mem, (uint16_t)n);
+	aprs_inicio(&m->aprs, &m->aj.bcn, semilla);
+	altura_inicio(&m->alt);
+	m->v.vfo = &m->vfo; m->v.aprs = &m->aprs; m->v.ed = &m->ed; m->v.aj = &m->aj; m->v.alt = &m->alt;
+	refleja(m);
+}
+
+/* ---- textos ---- */
+static void escribir_mensaje(mando_t *m, const char *a, const char *x)
+{
+	if (m->v.cual != P_ESCRIBIR) ir(m, P_ESCRIBIR); else pon(m, P_ESCRIBIR);
+	copia(m->v.con, a, sizeof m->v.con);
+	m->escribe = ES_MENSAJE; m->v.titulo = 0;
+	editor_inicio(&m->ed, MSJ_LARGO, x);
+}
+static void pedir_destino(mando_t *m)
+{
+	ir(m, P_ESCRIBIR);
+	m->escribe = ES_DESTINO; m->v.titulo = "SEND TO";
+	editor_inicio(&m->ed, 9, "");
+}
+static void enviar(mando_t *m)
+{
+	vista_t *v = &m->v;
+	if (m->escribe == ES_AJUSTE) {
+		int max;
+		char *d = aj_texto(&m->aj, m->id_texto, &max);
+		if (d) {
+			int n = m->ed.n;
+			while (n && m->ed.t[n - 1] == ' ') m->ed.t[--n] = 0;
+			if (m->id_texto == AJ_INDICATIVO) {
+				int cifra = 0, letra = 0, malo = 0;
+				for (int i = 0; i < n; i++) {
+					char *c = &m->ed.t[i];
+					if (*c >= 'a' && *c <= 'z') *c = (char)(*c - 32);
+					if (*c >= '0' && *c <= '9') cifra = 1; else if (*c >= 'A' && *c <= 'Z') letra = 1; else malo = 1;
+				}
+				if (n && (malo || !cifra || !letra || n < 3)) { aviso(m, "NOT A CALLSIGN"); return; }
+			}
+			copia(d, m->ed.t, (unsigned)max + 1);
+			cambiado(m);
+		}
+		atras(m);
+		return;
+	}
+	if (m->escribe == ES_DESTINO) {
+		char a[10];
+		copia(a, m->ed.t, sizeof a);
+		for (char *c = a; *c; c++) if (*c >= 'a' && *c <= 'z') *c = (char)(*c - 32);
+		if (!msj_destino_vale(a, m->aprs.yo)) { aviso(m, "NOT A CALLSIGN"); return; }
+		escribir_mensaje(m, a, "");
+		return;
+	}
+	if (!m->aprs.yo[0]) { aviso(m, "SET YOUR CALLSIGN FIRST"); return; }
+	if (!m->ed.n) { aviso(m, "WRITE SOMETHING"); return; }
+	if (!aprs_mensaje(&m->aprs, v->con, m->ed.t)) { aviso(m, msj_texto_vale(m->ed.t) ? "LIST FULL" : "NOT ALLOWED IN APRS"); return; }
+	char con[10];
+	memcpy(con, v->con, sizeof con);
+	/* a la conversación, y de ella se vuelve a donde se estaba antes de escribir */
+	while (m->n_hist && (m->hist[m->n_hist - 1].cual == P_CHARLA || m->hist[m->n_hist - 1].cual == P_ESCRIBIR || m->hist[m->n_hist - 1].cual == P_RAPIDOS)) m->n_hist--;
+	pon(m, P_CHARLA);
+	memcpy(v->con, con, sizeof con);
+	if (!v->tx_abierta) aviso(m, "KEPT: TX LOCKED");
+}
+
+/* ---- estaciones ---- */
+static const estacion_t *elegida(const mando_t *m)
+{
+	const est_t *e = &m->aprs.est;
+	for (int i = 0; i < e->n; i++) if (!strcmp(e->e[i].call, m->v.con) && !(e->e[i].fl & EST_OBJ) == !m->v.con_obj) return &e->e[i];
+	return 0;
+}
+static int fijar_destino(mando_t *m, const estacion_t *e)
+{
+	if (!e || e->lat == APRS_NOPOS) { aviso(m, "NO POSITION"); return 0; }
+	copia(m->v.destino.nombre, e->call, sizeof m->v.destino.nombre);
+	m->v.destino.lat_e5 = e->lat; m->v.destino.lon_e5 = e->lon; m->v.destino.hay = 1;
+	m->sigue = (uint8_t)(e->fl & EST_OBJ ? 2 : 1);
+	return 1;
+}
+static void seguir_destino(mando_t *m)
+{
+	const est_t *e = &m->aprs.est;
+	if (!m->sigue || !m->v.destino.hay) return;
+	for (int i = 0; i < e->n; i++) if (!strcmp(e->e[i].call, m->v.destino.nombre) && !(e->e[i].fl & EST_OBJ) == (m->sigue == 1) && e->e[i].lat != APRS_NOPOS) {
+		m->v.destino.lat_e5 = e->e[i].lat; m->v.destino.lon_e5 = e->e[i].lon;
+	}
+}
+static void otro_destino(mando_t *m, int dir)  /* brújula: pasa por las estaciones con posición, la más cercana primero, y ninguna */
+{
+	uint8_t ix[N_EST];
+	vista_t w = m->v;
+	w.orden = ORD_DIST; w.solo_wx = 0;
+	const int n = lista_est(&w, ix);
+	int k = -1;
+	for (int i = 0; i < n; i++) if (m->v.destino.hay && !strcmp(m->aprs.est.e[ix[i]].call, m->v.destino.nombre)) k = i;
+	for (int i = 0; i <= n; i++) {
+		k += dir;
+		if (k >= n) k = -1;
+		if (k < -1) k = n - 1;
+		if (k == -1) { m->v.destino.hay = 0; m->v.destino.nombre[0] = 0; return; }
+		if (m->aprs.est.e[ix[k]].lat != APRS_NOPOS) { fijar_destino(m, &m->aprs.est.e[ix[k]]); return; }
+	}
+}
+static void abrir_ficha(mando_t *m, const estacion_t *e)
+{
+	ir(m, P_FICHA);
+	copia(m->v.con, e->call, sizeof m->v.con); m->v.con_obj = (e->fl & EST_OBJ) != 0;
+}
+static void abrir_charla(mando_t *m, const char *con)
+{
+	char c[10];
+	copia(c, con, sizeof c);
+	if (m->v.cual != P_CHARLA) ir(m, P_CHARLA);
+	copia(m->v.con, c, sizeof m->v.con);
+}
+
+/* ---- ajustes ---- */
+static const ajuste_t *ajuste_sel(const mando_t *m)
+{
+	uint8_t ix[64];
+	const int n = m->v.cual == P_BUSCA ? aj_busca(m->v.busca, ix, 64) : aj_en_grupo(m->v.grupo, ix, 64);
+	return m->v.sel < n ? &ajuste[ix[m->v.sel]] : 0;
+}
+static void cambia_ajuste(mando_t *m, const ajuste_t *j, int dir)
+{
+	int x = aj_lee(&m->aj, vfo_ahora(&m->vfo), j->id);
+	for (;;) {                      /* da la vuelta; en las teclas se saltan las funciones que aún no están */
+		x += dir;
+		if (x > j->max) x = j->min;
+		if (x < j->min) x = j->max;
+		if (j->id < AJ_ALARMA || j->id > AJ_P4 || x == FN_NADA || fn_hecha(x)) break;
+	}
+	aj_pon(&m->aj, vfo_ahora(&m->vfo), j->id, x);
+	refleja(m);                     /* el tema y lo demás se ven mientras se elige */
+}
+static void abre_ajuste(mando_t *m, const ajuste_t *j)
+{
+	int max;
+	switch (j->tipo) {
+	case AJ_TEXTO: {
+		const char *t = aj_texto(&m->aj, j->id, &max);
+		ir(m, P_ESCRIBIR);
+		m->escribe = ES_AJUSTE; m->id_texto = j->id; m->v.titulo = j->nombre;
+		editor_inicio(&m->ed, max, t);
+		break;
+	}
+	case AJ_ACCION: if (j->id == AJ_ACERCA) ir(m, P_ACERCA); else pregunta(m, "ERASE ALL SETTINGS?", PR_FABRICA); break;
+	default: m->antes = (int16_t)aj_lee(&m->aj, vfo_ahora(&m->vfo), j->id); m->v.edita = 1; break;
+	}
+}
+
+/* ---- funciones ---- */
+void mando_funcion(mando_t *m, int f)
+{
+	vista_t *v = &m->v;
+	if (f == FN_NADA || f >= N_FN) return;
+	if (!fn_hecha(f)) { aviso(m, "NOT READY YET"); return; }
+	switch (f) {
+	case FN_BCN: { const bcn_espera_t e = aprs_baliza_ya(&m->aprs, v->tx_abierta); aviso(m, e == BCN_LISTA ? "BEACON ON ITS WAY" : baliza_motivo(e)); break; }
+	case FN_MSG: ir(m, P_MENSAJES); break;
+	case FN_SLIST: ir(m, P_ESTACIONES); v->solo_wx = 0; break;
+	case FN_WX: ir(m, P_ESTACIONES); v->solo_wx = 1; break;
+	case FN_BEACON: ir(m, P_BALIZA); break;
+	case FN_WRITE: pedir_destino(m); break;
+	case FN_GOTO: case FN_COMPASS: ir(m, P_BRUJULA); if (f == FN_GOTO) otro_destino(m, 1); break;
+	case FN_AB: vfo_cambiar(&m->vfo); casa(m); break;
+	case FN_BAND: vfo_banda(&m->vfo, 1); casa(m); break;
+	case FN_MODE: vfo_modo(&m->vfo, 1); casa(m); break;
+	case FN_VFOMR: if (m->vfo.n_mem) { vfo_mr(&m->vfo); casa(m); } else aviso(m, "NO MEMORIES"); break;
+	case FN_STEP: case FN_TONE: case FN_OFFSET: {
+		uint8_t ix[64];
+		const int id = f == FN_STEP ? AJ_PASO : f == FN_TONE ? AJ_TONO : AJ_DESPL, n = aj_en_grupo(GR_CANAL, ix, 64);
+		ir(m, P_GRUPO); v->grupo = GR_CANAL;
+		for (int i = 0; i < n; i++) if (ajuste[ix[i]].id == id) v->sel = (uint8_t)i;
+		abre_ajuste(m, ajuste_sel(m));
+		break;
+	}
+	case FN_FM: vfo_poner(&m->vfo, 98000000u); casa(m); break;
+	case FN_AIR: vfo_poner(&m->vfo, 121500000u); casa(m); break;
+	case FN_MARINE: vfo_poner(&m->vfo, 156800000u); casa(m); break;
+	case FN_GPS: ir(m, P_GPS); break;
+	case FN_ALT: ir(m, P_ALTURA); break;
+	case FN_CLOCK: ir(m, P_RELOJ); break;
+	case FN_NUP: m->aj.rumbo_arriba ^= 1; cambiado(m); ir(m, P_BRUJULA); break;
+	case FN_SETTINGS: ir(m, P_AJUSTES); break;
+	case FN_SETAPRS: ir(m, P_GRUPO); v->grupo = GR_APRS; break;
+	case FN_KEYS: ir(m, P_GRUPO); v->grupo = GR_TECLAS; break;
+	case FN_SEARCH: ir(m, P_BUSCA); v->busca[0] = 0; break;
+	case FN_THEME: m->aj.tema = (uint8_t)((m->aj.tema + 1) % N_TEMAS); cambiado(m); break;
+	case FN_LOCK: v->bloqueo = 1; aviso(m, "LOCKED: HOLD *"); if (v->cual == P_FMENU) atras(m); break;
+	case FN_ABOUT: ir(m, P_ACERCA); break;
+	case FN_MENU: if (v->cual != P_FMENU) { ir(m, P_FMENU); v->fpag = 0; } break;        /* siempre por la misma: "F y número" es fijo */
+	default: break;
+	}
+}
+
+/* ---- pantallas ---- */
+static void mueve(uint8_t *s, int n, int dir) { if (n > 0) *s = (uint8_t)((*s >= n ? n - 1 : *s) + n + dir) % (uint8_t)n; }
+static void t_operacion(mando_t *m, int k, int g, int dir)
+{
+	vfo_t *f = &m->vfo;
+	if (dir) { vfo_girar(f, dir); return; }
+	if (g != G_CORTA) return;
+	if (k <= T_9) { if (vfo_tecla(f, (char)('0' + k)) < 0) aviso(m, "OUT OF RANGE"); return; }
+	if (f->n_tecleo) {
+		const char c = k == T_AST ? '<' : k == T_ALM ? '.' : k == T_OK ? 'E' : k == T_ATRAS ? 'X' : 0;
+		if (c && vfo_tecla(f, c) < 0) aviso(m, "OUT OF RANGE");
+		return;
+	}
+	if (k == T_OK) mando_funcion(m, FN_MENU);
+	else mando_funcion(m, k == T_AST ? FN_MODE : k == T_ALM ? FN_VFOMR : FN_AB);
+}
+static void t_escribir(mando_t *m, int k, int g, int dir)
+{
+	vista_t *v = &m->v;
+	if (dir) { mueve(&v->boton, 3, dir); if (v->boton == 1 && m->escribe != ES_MENSAJE) mueve(&v->boton, 3, dir); return; }
+	if (k == T_AST && g == G_LARGA) { editor_inicio(&m->ed, m->ed.max, ""); return; }
+	if (g != G_CORTA) return;
+	if (k <= T_9) editor_tecla(&m->ed, (char)('0' + k));
+	else if (k == T_AST) editor_tecla(&m->ed, '<');
+	else if (k == T_ALM) editor_tecla(&m->ed, '*');
+	else if (k == T_ATRAS) atras(m);
+	else if (v->boton == 0) enviar(m);
+	else if (v->boton == 2) { editor_inicio(&m->ed, m->ed.max, ""); v->boton = 0; }
+	else { apila(m); pon(m, P_RAPIDOS); }
+}
+static void t_ajustes(mando_t *m, int k, int dir)
+{
+	vista_t *v = &m->v;
+	uint8_t ix[64];
+	const ajuste_t *j = ajuste_sel(m);
+	if (v->edita && j) {
+		if (k == T_AST) dir = -1;
+		if (k == T_ALM) dir = 1;
+		if (dir) cambia_ajuste(m, j, dir);
+		else if (k == T_OK) { v->edita = 0; cambiado(m); }
+		else if (k == T_ATRAS) { aj_pon(&m->aj, vfo_ahora(&m->vfo), j->id, m->antes); v->edita = 0; refleja(m); }
+		return;
+	}
+	if (v->cual == P_BUSCA) {
+		const unsigned n = (unsigned)strlen(v->busca);
+		if (dir) mueve(&v->sel, aj_busca(v->busca, ix, 64), -dir);
+		else if (k <= T_9 && k >= T_0) { if (n < sizeof v->busca - 1) { v->busca[n] = (char)('0' + k); v->busca[n + 1] = 0; v->sel = 0; } }
+		else if (k == T_AST) { if (n) v->busca[n - 1] = 0; v->sel = 0; }
+		else if (k == T_OK && j) abre_ajuste(m, j);
+		return;
+	}
+	if (dir) mueve(&v->sel, aj_en_grupo(v->grupo, ix, 64), -dir);
+	else if (k == T_AST || k == T_ALM) { v->grupo = (uint8_t)((v->grupo + (k == T_ALM ? 1 : N_GRUPOS - 1)) % N_GRUPOS); v->sel = 0; }
+	else if (k == T_OK && j) abre_ajuste(m, j);
+}
+static void t_fmenu(mando_t *m, int k, int g, int dir)
+{
+	vista_t *v = &m->v;
+	if (dir) { v->fpag = (uint8_t)((v->fpag + 4 + (dir < 0 ? 1 : 3)) % 4); return; }
+	const int i = k >= T_1 && k <= T_9 ? k - T_1 : k == T_AST ? 9 : k == T_0 ? 10 : k == T_ALM ? 11 : -1;
+	if (v->asigna) {
+		if (k >= T_1 && k <= T_4) { m->aj.programa[k - T_1] = v->asigna; cambiado(m); aviso(m, "KEY ASSIGNED"); }
+		v->asigna = 0;
+		return;
+	}
+	if (i >= 0) {
+		const int f = fn_pagina[v->fpag % 4][i];
+		if (g == G_LARGA) { if (fn_hecha(f)) v->asigna = (uint8_t)f; else if (f) aviso(m, "NOT READY YET"); }
+		else mando_funcion(m, f);
+	} else if (k == T_OK) v->fpag = (uint8_t)((v->fpag + 1) % 4);
+}
+static void responde(mando_t *m, int si)
+{
+	const int q = m->v.pregunta;
+	m->v.pregunta = PR_NADA; m->v.aviso[0] = 0;
+	if (!si) return;
+	if (q == PR_FABRICA) { ajustes_fabrica(&m->aj); cambiado(m); aviso(m, "FACTORY SETTINGS"); }
+	if (q == PR_BORRAR) {
+		uint8_t ix[N_MSJ];
+		const int n = msj_charlas(&m->aprs.msj, ix);
+		if (m->v.sel < n) { char c[10]; copia(c, m->aprs.msj.m[ix[m->v.sel]].con, sizeof c); msj_borra(&m->aprs.msj, c); }
+		if (m->v.sel && m->v.sel >= n - 1) m->v.sel--;
+	}
+}
+void mando_tecla(mando_t *m, pulsa_t p)
+{
+	static const uint8_t disp[4] = { P_BRUJULA, P_GPS, P_ALTURA, P_RELOJ };
+	vista_t *v = &m->v;
+	const int k = p.tecla, g = p.gesto, dir = g == G_PASO ? k == T_SUBE ? 1 : -1 : 0;
+	uint8_t ix[N_EST > N_MSJ ? N_EST : N_MSJ];
+	int n;
+	if (g == G_NADA || k >= N_TECLAS) return;
+	if (v->pregunta) { if (g == G_CORTA && (k == T_OK || k == T_ATRAS)) responde(m, k == T_OK); return; }
+	if (m->aviso_ms) { v->aviso[0] = 0; m->aviso_ms = 0; }
+	const int escribiendo = v->cual == P_ESCRIBIR;
+	if (k == T_AST && g == G_LARGA && !escribiendo) {
+		v->bloqueo ^= 1; aviso(m, v->bloqueo ? "LOCKED: HOLD *" : "UNLOCKED");
+		return;
+	}
+	if (v->bloqueo) { aviso(m, "LOCKED: HOLD *"); return; }
+	if (k == T_ATRAS && g == G_LARGA) {
+		if (v->edita) { const ajuste_t *j = ajuste_sel(m); if (j) aj_pon(&m->aj, vfo_ahora(&m->vfo), j->id, m->antes); refleja(m); }
+		casa(m);
+		return;
+	}
+	if (k >= T_LAT1) {
+		if (dir || v->edita || escribiendo) return;
+		mando_funcion(m, k == T_ALARMA ? m->aj.alarma[g == G_LARGA] : m->aj.lateral[k - T_LAT1][g == G_LARGA]);
+		return;
+	}
+	if (v->cual == P_FMENU) {
+		if (k == T_OK && g == G_LARGA) mando_funcion(m, FN_SETTINGS);
+		else if (k == T_ATRAS) { if (v->asigna) v->asigna = 0; else atras(m); }
+		else t_fmenu(m, k, g, dir);
+		return;
+	}
+	if (escribiendo) { t_escribir(m, k, g, dir); return; }
+	if (g == G_LARGA && !v->edita) {
+		if (k == T_OK) mando_funcion(m, v->cual == P_OPERACION ? FN_SETTINGS : FN_MENU);
+		else if (k >= T_1 && k <= T_4) mando_funcion(m, m->aj.programa[k - T_1]);
+		return;
+	}
+	if (v->cual == P_OPERACION) { t_operacion(m, k, g, dir); return; }
+	if (g == G_LARGA) return;
+	if (k == T_ATRAS && !v->edita) { atras(m); return; }
+
+	const int lado = k == T_AST ? -1 : k == T_ALM ? 1 : 0;
+	switch (v->cual) {
+	case P_BRUJULA: case P_GPS: case P_ALTURA: case P_RELOJ:
+		if (lado) { int i = 0; while (disp[i] != v->cual) i++; v->cual = disp[(i + 4 + lado) % 4]; }
+		else if (v->cual == P_BRUJULA && dir) otro_destino(m, -dir);
+		else if (v->cual == P_BRUJULA && k == T_OK) { m->aj.rumbo_arriba ^= 1; cambiado(m); }
+		break;
+	case P_BALIZA:
+		if (dir) { m->aj.bcn.modo = (uint8_t)((m->aj.bcn.modo + N_BCN - dir) % N_BCN); cambiado(m); }
+		else if (k == T_OK) mando_funcion(m, FN_BCN);
+		else if (k == T_ALM) mando_funcion(m, FN_SETAPRS);
+		break;
+	case P_ESTACIONES:
+		n = lista_est(v, ix);
+		if (dir) mueve(&v->sel, n, -dir);
+		else if (lado) { v->orden = (uint8_t)((v->orden + N_ORD + lado) % N_ORD); v->sel = 0; }
+		else if (k == T_OK && n) abrir_ficha(m, &m->aprs.est.e[ix[v->sel < n ? v->sel : n - 1]]);
+		break;
+	case P_FICHA: {
+		const estacion_t *e = elegida(m);
+		if (dir) {              /* la siguiente, en el orden de la lista */
+			int i = 0;
+			n = lista_est(v, ix);
+			while (i < n && &m->aprs.est.e[ix[i]] != e) i++;
+			if (n) { e = &m->aprs.est.e[ix[i == n ? 0 : (i + n - dir) % n]]; copia(v->con, e->call, sizeof v->con); v->con_obj = (e->fl & EST_OBJ) != 0; }
+		} else if (lado) { mueve(&v->boton, 3, lado); if (v->boton == 1 && v->con_obj) mueve(&v->boton, 3, lado); }
+		else if (k == T_OK && e) {
+			if (v->boton == 0) { if (fijar_destino(m, e)) ir(m, P_BRUJULA); }
+			else if (v->boton == 1) { if (!(e->fl & EST_OBJ)) abrir_charla(m, e->call); }
+			else for (int i = 0; i < m->aprs.est.n; i++) if (&m->aprs.est.e[i] == e) m->aprs.est.e[i].fl ^= EST_FAV;
+		}
+		break;
+	}
+	case P_MENSAJES:
+		n = msj_charlas(&m->aprs.msj, ix);
+		if (dir) mueve(&v->sel, n, -dir);
+		else if (lado) mueve(&v->boton, n ? 3 : 2, lado);
+		else if (k == T_OK) {
+			if (v->boton == 1 || !n) pedir_destino(m);
+			else if (v->boton == 0) abrir_charla(m, m->aprs.msj.m[ix[v->sel < n ? v->sel : n - 1]].con);
+			else pregunta(m, "DELETE THE CHAT?", PR_BORRAR);
+		}
+		break;
+	case P_CHARLA: {
+		int ult = -1, hay = 0;
+		for (int i = 0; i < m->aprs.msj.n; i++) if (!strcmp(m->aprs.msj.m[i].con, v->con)) { ult = i; hay++; }
+		if (dir) { if (dir > 0 && v->desliza + 1 < hay) v->desliza++; else if (dir < 0 && v->desliza) v->desliza--; }
+		else if (lado) mueve(&v->boton, 3, lado);
+		else if (k == T_OK) {
+			if (v->boton == 0) escribir_mensaje(m, v->con, "");
+			else if (v->boton == 1) { char c[10]; copia(c, v->con, sizeof c); escribir_mensaje(m, c, ""); apila(m); pon(m, P_RAPIDOS); }
+			else if (ult >= 0) {
+				const int s = m->aprs.msj.m[ult].estado;
+				if (s == MSJ_ESPERA || s == MSJ_ENVIADO) msj_para(&m->aprs.msj, ult); else msj_otra_vez(&m->aprs.msj, ult, m->aprs.s);
+			}
+		}
+		break;
+	}
+	case P_RAPIDOS:
+		if (dir) mueve(&v->sel, n_rapidos, -dir);
+		if ((k >= T_1 && k <= T_9 && k - T_1 < n_rapidos) || k == T_OK) {
+			const int i = k == T_OK ? v->sel : k - T_1;
+			atras(m);
+			editor_inicio(&m->ed, m->ed.max, textos_rapidos[i]);
+		}
+		break;
+	case P_AJUSTES:
+		if (dir) mueve(&v->sel, N_GRUPOS + 1, -dir);
+		else if (k == T_OK) { const int i = v->sel; if (!i) mando_funcion(m, FN_SEARCH); else { ir(m, P_GRUPO); v->grupo = (uint8_t)(i - 1); } }
+		else if (k <= T_9) { mando_funcion(m, FN_SEARCH); v->busca[0] = (char)('0' + k); v->busca[1] = 0; }
+		break;
+	case P_GRUPO: case P_BUSCA: t_ajustes(m, k, dir); break;
+	default: if (k == T_OK) atras(m); break;
+	}
+}
+void mando_ptt(mando_t *m) { if (!m->v.tx_abierta) aviso(m, "TX LOCKED"); }
+int mando_oida(mando_t *m, const uint8_t *f, int len) { return aprs_oida(&m->aprs, f, len); }
+int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
+{
+	if (m->aviso_ms) { if (m->aviso_ms <= ms) { m->aviso_ms = 0; m->v.aviso[0] = 0; } else m->aviso_ms = (uint16_t)(m->aviso_ms - ms); }
+	editor_tic(&m->ed, ms);
+	altura_tic(&m->alt, ms);
+	seguir_destino(m);
+	if (m->v.cual == P_CHARLA) msj_leido(&m->aprs.msj, m->v.con);
+	return aprs_tic(&m->aprs, ms, m->v.tx_abierta, t, max);
+}
