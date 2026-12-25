@@ -110,11 +110,26 @@ El modo APRS del VFO (`*` en Operación) escucha con un módem u otro según la 
 |---|---|---|---|
 | ![AFSK 1200](img/operacion_aprs.png) | ![FSK 4800](img/operacion_fsk4800.png) | ![300 bd](img/operacion_hf300.png) | ![El ajuste](img/ajustes_aprs_modem.png) |
 
+## Los cuatro modos analógicos
+
+Los mismos que el DM-32 con WAVE-X+, y con el mismo reparto:
+
+| Modo | Recibe | Emite |
+|---|---|---|
+| FM (ancha y estrecha) | sí | sí |
+| AM | sí | no |
+| Banda lateral (LSB, USB) | sí | no |
+| Telegrafía (CW A1A) | sí | sí |
+
+- **De 28 MHz arriba** los cuatro van por el BK4819, también la banda lateral y la telegrafía: 10 m, 6 m, 2 m, 70 cm… con la antena de siempre. El chip del DM-32 (FD6818) es de la misma familia y WAVE-X+ los recibe así; aquí se usa su misma receta (ficha [02](drivers/02-bk4819.md)).
+- **Por debajo de 28 MHz**, AM, banda lateral y telegrafía van por el receptor de onda corta (SI4732, antena 2). La banda lateral y la telegrafía necesitan ahí su parche, que se carga desde el PC.
+- La radio comercial (WFM) es aparte.
+
 ## Telegrafía (CW A1A)
 
-Como en el DM-32 con WAVE-X+: la portadora, manipulada. Se emite con el transmisor de la radio (antena 1) y se escucha con el receptor de onda corta (antena 2): **hacen falta las dos antenas**.
+Como en el DM-32 con WAVE-X+: la portadora, manipulada, por la misma antena con la que se escucha.
 
-- **Dónde:** en modo CW, de **28,000 a 28,070 MHz**, el tramo de telegrafía de 10 m, que es el mismo en las tres regiones de la IARU. En el resto de 10 m sale `NO CW HERE`; por debajo, `NO TX: RADIO` (el transmisor empieza en 18 MHz y ahí no sale limpio). En 2 m y 70 cm el plan tiene tramo de telegrafía, pero la radio no puede escucharla ahí y el modo CW no se deja poner.
+- **Dónde:** en modo CW, en los tramos de telegrafía del plan de la región. **10 m:** 28,000–28,070 MHz, igual en las tres. **2 m:** 144,000–144,400 en la Región 1 (hasta 144,360 en la 2). **70 cm** (432,000–432,400 en la 1): `TX UNTESTED` hasta medir los armónicos de la radio. En las balizas y donde el plan no pone telegrafía, `NO CW HERE`; por debajo de 10 m, `NO TX: RADIO` (el transmisor empieza en 18 MHz y ahí no sale limpio).
 - **El manipulador son las dos teclas laterales** (en el simulador, S1 y S2, o `[` y `]` del teclado). En Operación y en CW dejan de hacer su función. La PTT no manipula: avisa de con qué se hace.
 - **Keyer:** *Straight* (cualquiera de las dos es el manipulador vertical), *Iambic A* o *Iambic B* (lateral 1 puntos, lateral 2 rayas; *Paddles* las cambia). Es el manipulador de `cwkeyer.c` de WAVE-X+, sin tocar: velocidad de 10 a 30 palabras por minuto, *Weight* (raya de 2,5 a 4,5 puntos) y *Auto space*.
 - **Break-in:** el transmisor sigue arriba entre elementos y vuelve a recibir de 0,5 a 2 s después del último (0,8 de fábrica).
@@ -123,7 +138,7 @@ Como en el DM-32 con WAVE-X+: la portadora, manipulada. Se emite con el transmis
 
 | | | | | |
 |---|---|---|---|---|
-| ![En su tramo](img/operacion_cw.png) | ![Con portadora](img/operacion_cw_tx.png) | ![Entre elementos](img/operacion_cw_pausa.png) | ![Práctica](img/operacion_cw_practica.png) | ![Fuera del tramo](img/operacion_cw_fuera.png) |
+| ![En su tramo](img/operacion_cw.png) | ![Con portadora](img/operacion_cw_tx.png) | ![Práctica](img/operacion_cw_practica.png) | ![Fuera del tramo](img/operacion_cw_fuera.png) | ![En 2 m](img/operacion_cw_2m.png) |
 
 Lo que el firmware pide a la placa está en `mando_manipula()` (`emisora/gui/mando.h`): cada milisegundo, con lo apretado, y devuelve si hay portadora, si se sigue en transmisión sin ella o si se vuelve a recibir. La rampa de 5 ms de cada flanco (coseno alzado en la potencia, para no dar chasquidos) y apagar el amplificador con el manipulador arriba son cosa de la placa: ficha [02](drivers/02-bk4819.md). **Nada de esto está probado en una radio**, y la TX sigue cerrada.
 

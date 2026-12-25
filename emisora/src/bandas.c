@@ -76,7 +76,9 @@ receptor_t receptor_de(uint32_t hz, modo_t m)
 	case M_APRS: return hz >= 28000000u ? (bk ? RX_BK4819 : RX_NINGUNO) : hz >= 2300000u ? RX_SI4732 : RX_NINGUNO;      /* en onda corta, a 300 bd en banda lateral */
 	case M_WFM: return hz >= 64000000u && hz <= 108000000u ? RX_SI4732 : RX_NINGUNO;
 	case M_AM: return si_am ? RX_SI4732 : bk ? RX_BK4819 : RX_NINGUNO;      /* la onda corta, siempre por el receptor de onda corta */
-	case M_LSB: case M_USB: case M_CW: return si_am ? RX_SI4732 : RX_NINGUNO;
+	/* Banda lateral y telegrafía: de 10 m arriba, el BK4819 (como el DM-32, que lleva un chip de la misma familia), por
+	 * la misma antena con la que se emite; por debajo, el receptor de onda corta */
+	case M_LSB: case M_USB: case M_CW: return hz >= 28000000u ? (bk ? RX_BK4819 : RX_NINGUNO) : si_am ? RX_SI4732 : RX_NINGUNO;
 	default: return RX_NINGUNO;
 	}
 }

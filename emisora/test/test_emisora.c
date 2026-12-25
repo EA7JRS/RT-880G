@@ -63,7 +63,7 @@ static void bandas_y_tx(void)
 		V(banda_de(q->inicio) == i);
 	}
 	V(receptor_de(7100000, M_LSB) == RX_SI4732); V(receptor_de(145500000, M_FM) == RX_BK4819);
-	V(receptor_de(145500000, M_USB) == RX_NINGUNO); V(receptor_de(98000000, M_WFM) == RX_SI4732);
+	V(receptor_de(145500000, M_USB) == RX_BK4819 && receptor_de(144050000, M_CW) == RX_BK4819 && receptor_de(28030000, M_CW) == RX_BK4819 && receptor_de(27999999, M_CW) == RX_SI4732 && receptor_de(14200000, M_USB) == RX_SI4732 && receptor_de(700000000, M_USB) == RX_NINGUNO && receptor_de(1296000000, M_CW) == RX_NINGUNO); V(receptor_de(98000000, M_WFM) == RX_SI4732);
 	V(receptor_de(121500000, M_AM) == RX_BK4819); V(receptor_de(700000000, M_FM) == RX_NINGUNO);
 	/* Región 1. La portadora, en un tramo que lo admita; y la señal entera, dentro de la banda */
 	#define P(hz, an, q) tx_permiso(hz, an, q)
@@ -171,7 +171,8 @@ static void vfos(void)
 		V(vfo_ahora(&v)->hz == 433500000 && v125 == (rg == 2) && !v4 && !pmr);
 	}
 	bandas_region(1);
-	V(!vfo_modo_poner(&v, M_USB)); vfo_modo(&v, 1); V(vfo_ahora(&v)->modo == M_AM);
+	/* los cuatro modos analógicos, como en el DM-32: FM, AM, banda lateral y telegrafía, también en VHF y UHF */
+	V(!vfo_modo_poner(&v, M_WFM)); V(vfo_modo_poner(&v, M_USB) && vfo_modo_poner(&v, M_LSB) && vfo_modo_poner(&v, M_CW) && vfo_modo_poner(&v, M_FM)); vfo_modo(&v, 1); V(vfo_ahora(&v)->modo == M_AM);
 	vfo_mr(&v); V(vfo_ahora(&v)->hz == 144800000); vfo_girar(&v, 1); V(vfo_ahora(&v)->tono == 885); vfo_girar(&v, 1); V(vfo_ahora(&v)->hz == 144800000);
 	vfo_girar(&v, -1); V(vfo_ahora(&v)->hz == 145600000); vfo_mr(&v); V(vfo_ahora(&v)->hz == 433500000);
 	vfo_inicio(&v, 0, 0); vfo_mr(&v); V(!v.l[0].mr);
@@ -1174,6 +1175,13 @@ static void telegrafia(void)
 	V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.suena && !strcmp(M.v.aviso, "NO CW HERE")); suelta_y_espera();
 	V(vfo_poner(&M.vfo, 10110000u) && vfo_ahora(&M.vfo)->modo == M_CW); M.v.aviso[0] = 0;        /* 30 m: la radio no emite ahí */
 	V(mando_manipula(&M, 1, 1, 0) == CW_RX && !strcmp(M.v.aviso, "NO TX: RADIO")); suelta_y_espera();
+	/* 2 m y 70 cm, por su plan: en el tramo de telegrafía sí; en las balizas y en la FM, no; 70 cm, hasta medir la radio, tampoco */
+	V(vfo_poner(&M.vfo, 144050000u) && vfo_modo_poner(&M.vfo, M_CW) && mando_sintonia(&M).hz != 1); mando_tic(&M, 10, 0, 0);
+	V(mando_sintonia(&M).hz == 144050000u && mando_sintonia(&M).modo == M_CW && receptor_de(144050000u, M_CW) == RX_BK4819);
+	V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO && M.cw.tx); suelta_y_espera();
+	V(vfo_poner(&M.vfo, 144450000u)); M.v.aviso[0] = 0; V(mando_manipula(&M, 1, 1, 0) == CW_RX && !strcmp(M.v.aviso, "NO CW HERE")); suelta_y_espera();
+	V(vfo_poner(&M.vfo, 145500000u)); M.v.aviso[0] = 0; V(mando_manipula(&M, 1, 1, 0) == CW_RX && !strcmp(M.v.aviso, "NO CW HERE")); suelta_y_espera();
+	V(vfo_poner(&M.vfo, 432050000u) && vfo_modo_poner(&M.vfo, M_CW)); M.v.aviso[0] = 0; V(mando_manipula(&M, 1, 1, 0) == CW_RX && !strcmp(M.v.aviso, "TX UNTESTED")); suelta_y_espera();
 	V(vfo_poner(&M.vfo, 28030000u) && vfo_modo_poner(&M.vfo, M_CW));
 	for (int r = 1; r <= 3; r++) { M.aj.region = (uint8_t)r; mando_tic(&M, 10, 0, 0); V(bandas_region_ahora() == r && M.v.region == r); V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); suelta_y_espera(); }
 	M.aj.region = 0; mando_tic(&M, 10, 0, 0); V(bandas_region_ahora() == 1);
@@ -1205,20 +1213,22 @@ static void telegrafia(void)
 	M.v.aviso[0] = 0; mando_ptt(&M); V(strcmp(M.v.aviso, "CW: KEY WITH SIDE 1 / 2"));
 	pulsa("x"); V(M.vfo.activo == 1); pulsa("x");           /* fuera de la telegrafía, la lateral 1 vuelve a ser A/B */
 	/* a ciegas: haya lo que haya en el VFO y en los ajustes, solo hay portadora en telegrafía, dentro de su tramo y con la TX abierta */
-	uint32_t z = 12345; int malo = 0;
+	uint32_t z = 12345; int malo = 0, portadoras = 0;
 	for (int i = 0; i < 60000; i++) {
 		z = z * 1664525u + 1013904223u;
-		if (z >> 28 == 0) { vfo_poner(&M.vfo, 27900000u + (z >> 8) % 400000u); vfo_modo_poner(&M.vfo, (modo_t)((z >> 4) % N_MODOS)); }
+		if (z >> 28 == 0) { vfo_poner(&M.vfo, (z >> 3 & 1 ? 143900000u : 27900000u) + (z >> 8) % 400000u); vfo_modo_poner(&M.vfo, (modo_t)((z >> 4) % N_MODOS)); }
 		if (z >> 27 == 3) { M.aj.cw.manip = (uint8_t)(z >> 3 & 3); M.aj.cw.practica = (uint8_t)(z >> 5 & 1); M.aj.cw.palas = (uint8_t)(z >> 6); M.aj.cw.peso = (uint8_t)(z >> 7); M.aj.cw.pausa = (uint8_t)(z >> 9); cw_config(&M.aj.cw); }
 		if (z >> 26 == 9) M.v.tx_abierta ^= 1;
 		if (z >> 25 == 21) { M.aj.region = (uint8_t)(z >> 10 & 3); mando_tic(&M, 1, 0, 0); }
 		const cw_estado_t e = mando_manipula(&M, 1 + (z >> 12 & 7), z >> 16 & 1, z >> 17 & 1);
 		const canal_t *c = vfo_ahora(&M.vfo);
-		if (e != CW_RX && !(M.v.tx_abierta && !M.aj.cw.practica && c->modo == M_CW && c->hz >= 28000100u && c->hz <= 28070000u)) malo++;
+		const int tramo = (c->hz >= 28000100u && c->hz <= 28070000u) || (c->hz >= 144000100u && c->hz < (bandas_region_ahora() == 1 ? 144400000u : bandas_region_ahora() == 2 ? 144360000u : 148000000u));
+		if (e != CW_RX && !(M.v.tx_abierta && !M.aj.cw.practica && c->modo == M_CW && tramo)) malo++;
+		portadoras += e == CW_ABAJO;
 		if (e == CW_ABAJO && !M.cw.tx) malo++;
 		if (M.cw.suena > 3) malo++;
 	}
-	V(!malo);
+	V(!malo); V(portadoras > 100);         /* y la prueba no pasa por no emitir nunca */
 	M.v.tx_abierta = 0; M.aj.region = 0; cw_suelta(&M.cw); mando_inicio(&M, 0, mem, 1, 3); V(bandas_region_ahora() == 1);
 	/* la región, sin ponerla a mano: la de la posición (la fija o la del GPS) y, sin ninguna, la del huso horario */
 	V(mando_region(&M) == 1);

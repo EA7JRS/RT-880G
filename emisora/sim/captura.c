@@ -132,6 +132,9 @@ static void telegrafia(void)
 	manip(3000, 0, 0);
 	m.aj.cw.practica = 0; vfo_poner(&m.vfo, 28120000u); mando_manipula(&m, 1, 1, 0); foto("operacion_cw_fuera"); mando_manipula(&m, 1, 0, 0);
 	m.aviso_ms = 0; m.v.aviso[0] = 0;
+	/* en 2 m, por el mismo receptor y la misma antena; la banda lateral, solo recepción */
+	vfo_poner(&m.vfo, 144050000u); vfo_modo_poner(&m.vfo, M_CW); vfo_ahora(&m.vfo)->paso = 100; mando_tic(&m, 5, 0, 0); foto("operacion_cw_2m");
+	vfo_poner(&m.vfo, 144300000u); vfo_modo_poner(&m.vfo, M_USB); mando_tic(&m, 5, 0, 0); foto("operacion_usb_2m");
 	/* la misma frecuencia en la Región 1 y en la 2 */
 	vfo_poner(&m.vfo, 146520000u); vfo_modo_poner(&m.vfo, M_FM); mando_tic(&m, 5, 0, 0); foto("operacion_146_r1");
 	m.aj.region = 2; mando_tic(&m, 5, 0, 0); foto("operacion_146_r2");
