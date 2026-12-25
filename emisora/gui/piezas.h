@@ -16,6 +16,16 @@ void insignia(lienzo_t *l, const tema_t *t, int x, int y, int w, const char *s, 
 void dato(lienzo_t *l, const tema_t *t, int x, int y, int w, const char *nombre, const char *valor, color_t c);
 void polar(int cx, int cy, int r, int g, int *x, int *y);
 
+void pestanas(lienzo_t *l, const tema_t *t, int cual);
+void baliza_linea(lienzo_t *l, const vista_t *v, const tema_t *t, int y);
+void barra(lienzo_t *l, const tema_t *t, int n, int ver, int arriba);     /* por dónde va la lista */
+int primera(int sel, int n, int ver);
+
+void altitud(lienzo_t *l, const vista_t *v, const tema_t *t);
+void menu_f(lienzo_t *l, const vista_t *v, const tema_t *t);
+void ajustes_grupos(lienzo_t *l, const vista_t *v, const tema_t *t);
+void ajustes_lista(lienzo_t *l, const vista_t *v, const tema_t *t);
+void acerca(lienzo_t *l, const vista_t *v, const tema_t *t);
 void estaciones(lienzo_t *l, const vista_t *v, const tema_t *t);
 void ficha(lienzo_t *l, const vista_t *v, const tema_t *t);
 void mensajes(lienzo_t *l, const vista_t *v, const tema_t *t);

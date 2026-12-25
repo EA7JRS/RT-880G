@@ -1,12 +1,10 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
-/* Simulador: da a leer sentencias NMEA inventadas (cerca de Cádiz) y guarda cada pantalla en PPM. Uso: captura carpeta */
+/* Simulador: maneja la radio solo con sus teclas y guarda cada pantalla en PPM. Uso: captura carpeta */
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
-#include "aprs_fmt.h"
-#include "ax25.h"
-#include "gps.h"
-#include "pantalla.h"
+#include "demo.h"
 
 static color_t pant[ALTO][ANCHO];
 static void enviar(int x, int y, int w, int h, const color_t *p, int salto, void *c)
@@ -28,108 +26,76 @@ static void guardar(const char *dir, const char *n)
 	}
 	fclose(f);
 }
-static void nmea(const char *s)
+
+static mando_t m;
+static refresco_t r;
+static const char *dir;
+static uint32_t pinta(void) { return refrescar(&r, pantalla, &m.v, enviar, 0); }
+static void foto(const char *n) { pinta(); guardar(dir, n); }
+
+/* Teclas: 0-9 * # · O OK · B BACK · u d subir y bajar · mayúscula tras ! = mantenida */
+static void teclea(const char *s)
 {
-	unsigned char x = 0;
-	char l[128];
-	for (const char *p = s; *p; p++) x ^= (unsigned char)*p;
-	snprintf(l, sizeof l, "$%s*%02X\r\n", s, x);
-	for (const char *p = l; *p; p++) gps_byte(*p);
+	static const char k[] = "0123456789*#OudBxya";
+	for (; *s; s++) {
+		int g = G_CORTA;
+		if (*s == ' ') { m.aviso_ms = 0; m.v.aviso[0] = 0; mando_tic(&m, 1100, 0, 0); continue; }
+		if (*s == '!') { g = G_LARGA; s++; }
+		const char *p = strchr(k, *s);
+		if (!p || !*s) { printf("tecla %c\n", *s); return; }
+		if (*s == 'u' || *s == 'd') g = G_PASO;
+		mando_tecla(&m, (pulsa_t){ (uint8_t)(p - k), (uint8_t)g });
+	}
 }
-static void segundo(int h, int m, int s, double lat, double lon, double nudos, double rumbo)    /* un segundo de GPS */
-{
-	char b[110];
-	const int gl = (int)lat, gn = (int)-lon;
-	const double ml = (lat - gl) * 60, mn = (-lon - gn) * 60;
-	snprintf(b, sizeof b, "GNGGA,%02d%02d%02d.000,%02d%07.4f,N,%03d%07.4f,W,1,09,1.1,23.4,M,,M,,", h, m, s, gl, ml, gn, mn); nmea(b);
-	nmea("GNGSA,A,3,03,06,11,14,19,22,,,,,,,1.9,1.1,1.5,1"); nmea("GNGSA,A,3,07,10,21,,,,,,,,,,1.9,1.1,1.5,4");
-	nmea("GPGSV,2,1,08,03,41,123,38,06,62,045,44,11,18,210,31,14,55,300,42,1"); nmea("GPGSV,2,2,08,19,33,080,36,22,71,010,46,24,08,330,,31,12,160,19,1");
-	nmea("BDGSV,1,1,04,07,48,095,35,10,39,200,33,21,60,310,41,34,15,020,22,1");
-	snprintf(b, sizeof b, "GNRMC,%02d%02d%02d.000,A,%02d%07.4f,N,%03d%07.4f,W,%.1f,%.1f,251226,,,A,V", h, m, s, gl, ml, gn, mn, nudos, rumbo); nmea(b);
-	gps_tick(1000);
-}
+static void oye(const char *s) { uint8_t f[340]; const int n = ax25_from_tnc2(s, f, sizeof f); if (!n || !mando_oida(&m, f, n)) printf("no entra: %s\n", s); }
 
 int main(int argc, char **argv)
 {
-	const char *dir = argc > 1 ? argv[1] : ".";
-	static const memoria_t mem[] = {
-		{ "APRS R1", { 144800000u, 0, 0, M_APRS, 0, 12500u } },
-		{ "ISS VOICE", { 145800000u, 0, 0, M_FM, 0, 12500u } },
-	};
-	static vfo_t v;
-	static aprs_t a;
-	static refresco_t r;
-	static vista_t w;
-	bcn_cfg_t c = { .indicativo = "EA7JRS", .ssid = 7, .ruta = "WIDE1-1,WIDE2-1", .comentario = "RT-880G", .modo = BCN_TURNO, .cada_s = 600,
-	                .turno_s = TURNO_AUTO, .formato = FMT_PLAIN, .hora = 1, .altitud = 1 };
-	vfo_inicio(&v, mem, 2);
-	vfo_ahora(&v)->tono = 885; vfo_ahora(&v)->hz = 145775000u; vfo_ahora(&v)->desplaza = -600000;
-	aprs_inicio(&a, &c, 7);
-	w.vfo = &v; w.aprs = &a; w.dbm = -79; w.abierto = 1; w.bateria = 82; w.huso = 1;
-	strcpy(w.destino.nombre, "EA7RCC-10"); w.destino.lat_e5 = 3672300; w.destino.lon_e5 = -626100; w.destino.hay = 1;
-
-	refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "operacion_sin_gps");
-	for (int i = 0; i < 30; i++) { segundo(14, 31, 20 + i, 36.5297 + i * 0.00005, -6.2924 + i * 0.00008, 12.4, 52.0); baliza_tic(&a.bcn, 1000, 1); }
-	baliza_hecha(&a.bcn);
-	for (int i = 0; i < 12; i++) { segundo(14, 32, i, 36.5312 + i * 0.00005, -6.2900 + i * 0.00008, 12.4, 52.0); baliza_tic(&a.bcn, 1000, 0); }
-	r.valida = 0;
-	uint32_t n = refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "operacion");
-	printf("pantalla entera %u bytes\n", (unsigned)n);
-	segundo(14, 32, 13, 36.5319, -6.2889, 12.4, 52.0);
-	n = refrescar(&r, pantalla, &w, enviar, 0); printf("un segundo más: %u bytes\n", (unsigned)n);
-	w.dbm = -90; n = refrescar(&r, pantalla, &w, enviar, 0); printf("solo cambia la señal: %u bytes\n", (unsigned)n);
-	n = refrescar(&r, pantalla, &w, enviar, 0); printf("nada cambia: %u bytes\n", (unsigned)n);
-	w.dbm = -101; w.tx_abierta = 1;
-	vfo_cambiar(&v); vfo_poner(&v, 7100000u);
-	refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "operacion_b_hf");
-	vfo_cambiar(&v); vfo_mr(&v); vfo_tecla(&v, '4'); vfo_tecla(&v, '3'); vfo_tecla(&v, '3'); vfo_tecla(&v, '.');
-	refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "operacion_tecleo");
-	vfo_tecla(&v, 'X');
-	w.cual = P_BRUJULA; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "brujula");
-	w.cual = P_GPS; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "gps");
-	w.cual = P_RELOJ; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "reloj");
-	w.cual = P_BALIZA; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "baliza");
-	/* estaciones y mensajes: indicativos inventados con sufijo ZZ */
-	static const struct { int t; const char *f; } aire[] = {
-		{ 0, "EA7ZZA-9>APLJRT,WIDE1-1:!3640.12N/00608.40W>210/045/A=000180En ruta a Sevilla" },
-		{ 40, "EA7ZZB-10>APRX29,WIDE2-2:!3643.30N\\00626.10W#PHG5360/Digi Chipiona" },
-		{ 75, "EA7ZZC-13>APZWX1,EA7ZZB-10*,WIDE2-1:_12251430c225s012g018t057r001h72b10182" },
-		{ 90, "EA7ZZC-13>APZWX1,EA7ZZB-10*,WIDE2-1:@251430z3627.60N/00612.30W_225/012g018t057r001h72b10182Estacion Conil" },
-		{ 130, "EA7ZZD-8>APLJRT:!3630.40N/00621.80WY270/006/Velero Tramontana" },
-		{ 150, "EA7ZZE>APDR16,TCPIP*:=3707.50N/00558.10W-QRV 145.500 FM" },
-		{ 170, "EA7ZZB-10>APRX29:;146.94-R *111111z3645.00N/00604.00WrT088 -060 R40k" },
-		{ 190, "EA7ZZF-7>APY05D:!3634.90N/00613.20W[/A=000340Senda del pinar" },
-		{ 200, "EA7ZZF-7>APY05D::EA7JRS-7 :Buenas Manuel, me copias por aqui?{11" },
-		{ 215, "EA7ZZA-9>APLJRT::EA7JRS-7 :Llego en 20 minutos al repetidor, esperame alli{4" },
-		{ 220, "EA7ZZB-10>APRX29::BLN1     :Activacion REMER el domingo a las 10:00 local" },
-	};
+	dir = argc > 1 ? argv[1] : ".";
+	static uint8_t tx[256];
+	mando_inicio(&m, 0, mem_demo, 3, 7);
+	m.v.dbm = -79; m.v.abierto = 1; m.v.bateria = 82;
+	m.aj.huso = 1;
+	foto("operacion_sin_gps");
+	/* el indicativo, con el teclado: F, SETUP de APRS, Callsign */
+	teclea("O0dddddO"); foto("ajuste_indicativo");
+	teclea("33 2 *#777755577#");
+	editor_inicio(&m.ed, 6, "EA7JRS");      /* lo mismo, ya escrito */
+	teclea("O!B");
+	teclea("O5"); teclea("dddB");           /* baliza por turnos */
 	int k = 0;
-	uint8_t f[340], sale[256];
-	for (int i = 0; i < 260; i++) {
-		aprs_tic(&a, 1000, 0, sale, sizeof sale);
-		while (k < (int)(sizeof aire / sizeof *aire) && aire[k].t == i) { const int n1 = ax25_from_tnc2(aire[k].f, f, sizeof f); if (!n1 || !aprs_oida(&a, f, n1)) printf("no entra: %s\n", aire[k].f); k++; }
-		if (i == 225) { msj_leido(&a.msj, "EA7ZZF-7"); aprs_mensaje(&a, "EA7ZZF-7", "Si, 5 9 en directo. Estoy en el paseo de Cadiz"); }
-		if (i == 240) aprs_mensaje(&a, "EA7ZZE", "QSY 145.500?");
-		if (i == 226) { int q; char in[96]; while (msj_sale(&a.msj, a.s, in, sizeof in, &q)) msj_hecho(&a.msj, q, a.s); }
-		if (i == 232) { const int n1 = ax25_from_tnc2("EA7ZZF-7>APY05D::EA7JRS-7 :ack08", f, sizeof f); aprs_oida(&a, f, n1); }
-		if (i == 236) { const int n1 = ax25_from_tnc2("EA7ZZF-7>APY05D::EA7JRS-7 :Perfecto, 73!{12", f, sizeof f); aprs_oida(&a, f, n1); msj_leido(&a.msj, "EA7ZZF-7"); }
+	for (int i = 0; i < 600; i++) {
+		alto_demo = 60 + 45 * sin(i / 95.0) + 12 * sin(i / 23.0);
+		segundo(14, 22 + i / 60, i % 60, 36.5297 + i * 0.00003, -6.2924 + i * 0.00005, 12.4, 52.0);
+		snprintf((char *)tx, 1, "%s", "");
+		mando_tic(&m, 1000, tx, sizeof tx);
+		const int t = i - 330;
+		while (k < (int)(sizeof aire / sizeof *aire) && aire[k].t <= t) oye(aire[k++].f);
 	}
-	a.est.e[est_busca(&a.est, "EA7ZZA-9")].fl |= EST_FAV;
-	w.cual = P_ESTACIONES; w.orden = ORD_DIST; w.sel = 1; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "estaciones");
-	w.cual = P_FICHA; strcpy(w.con, "EA7ZZA-9"); w.boton = 0; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "ficha_movil");
-	strcpy(w.con, "EA7ZZC-13"); w.boton = 1; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "ficha_meteo");
-	w.cual = P_MENSAJES; w.sel = 0; w.boton = 0; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "mensajes");
-	aprs_mensaje(&a, "EA7ZZF-7", "Nos vemos el domingo");
-	w.cual = P_CHARLA; strcpy(w.con, "EA7ZZF-7"); refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "conversacion");
-	static editor_t ed;
-	editor_inicio(&ed, MSJ_LARGO, "Voy de camino, llego sobre las 11. Lle");
-	ed.modo = ED_MINUS; editor_tecla(&ed, '8'); editor_tecla(&ed, '8'); editor_tecla(&ed, '8');
-	w.ed = &ed; w.cual = P_ESCRIBIR; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "escribir");
-	w.cual = P_RAPIDOS; w.sel = 2; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "rapidos");
-	w.sel = 0; w.cual = P_ESTACIONES; w.orden = ORD_HORA; w.tema = TEMA_NOCHE; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "estaciones_noche");
-	w.cual = P_OPERACION; w.tema = TEMA_CLARO; w.dbm = -48; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "operacion_claro");
-	w.tema = TEMA_NOCHE; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "operacion_noche");
-	gps_tick(120000);       /* dos minutos sin GPS */
-	w.tema = TEMA_OSCURO; w.cual = P_RELOJ; refrescar(&r, pantalla, &w, enviar, 0); guardar(dir, "reloj_sin_gps");
+	vfo_mr(&m.vfo); m.vfo.l[0].mem = 2; m.vfo.l[0].c = mem_demo[2].c;
+	r.valida = 0; printf("pantalla entera %u bytes\n", (unsigned)pinta()); guardar(dir, "operacion");
+	segundo(14, 32, 1, 36.5477, -6.2624, 12.4, 52.0); printf("un segundo más: %u bytes\n", (unsigned)pinta());
+	m.v.dbm = -90; printf("solo cambia la señal: %u bytes\n", (unsigned)pinta()); printf("nada cambia: %u bytes\n", (unsigned)pinta());
+	teclea("B7#1O"); foto("operacion_b_hf");
+	teclea("B433"); foto("operacion_tecleo"); teclea("B");
+	teclea("O"); foto("menu_f_aprs"); teclea("d"); foto("menu_f_radio"); teclea("d"); foto("menu_f_nav"); teclea("d"); foto("menu_f_sistema");
+	teclea("!3"); foto("menu_f_asignar"); teclea("4 B");
+	teclea("!O"); foto("ajustes");
+	teclea("dO"); foto("ajustes_aprs"); teclea("dddOd"); foto("ajustes_cambiar"); teclea("BB");
+	teclea("8436"); foto("ajustes_buscar"); teclea("Odd"); foto("ajustes_tema_noche"); teclea("B!B");
+	teclea("!3#"); teclea("d"); foto("estaciones"); teclea("OO"); foto("brujula");
+	teclea("#"); foto("gps"); teclea("#"); foto("altitud"); teclea("#"); foto("reloj"); teclea("!B");
+	teclea("!3OO"); teclea("!BO6"); teclea("!B");
+	teclea("!2"); foto("mensajes");
+	teclea("dO "); teclea("O855 666 999 0333 33 0222 2 6 444 66 666 1B "); 
+	teclea("O888 666 999 03 33 0222 2 6 444 66 666 "); foto("escribir"); teclea("O "); foto("conversacion"); teclea("#O"); foto("rapidos"); teclea("3uuuO"); foto("mensaje_guardado"); teclea("!B");
+	teclea("O5"); foto("baliza"); teclea("!B");
+	teclea("!**"); foto("bloqueo"); teclea("!* ");
+	teclea("!OddddOdO"); foto("ajustes_fabrica"); teclea("BuO"); foto("acerca"); teclea("!B");
+	m.v.dbm = -48; m.aj.tema = m.v.tema = TEMA_CLARO; foto("operacion_claro"); m.v.tema = TEMA_NOCHE; foto("operacion_noche");
+	teclea("!3"); foto("estaciones_noche"); m.v.tema = TEMA_OSCURO;
+	const char *f[] = { "EA7ZZA-9", "EA7ZZC-13" }, *n[] = { "ficha_movil", "ficha_meteo" };
+	for (int i = 0; i < 2; i++) { m.v.cual = P_FICHA; strcpy(m.v.con, f[i]); m.v.boton = (uint8_t)i; foto(n[i]); }
+	gps_tick(120000); m.v.cual = P_RELOJ; foto("reloj_sin_gps");
 	return 0;
 }

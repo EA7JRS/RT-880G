@@ -47,6 +47,8 @@ typedef struct {
 } baliza_t;
 
 void baliza_inicio(baliza_t *b, const bcn_cfg_t *cfg, uint32_t semilla);
+void baliza_config(baliza_t *b, const bcn_cfg_t *cfg);   /* cambiar los ajustes en marcha: no provoca una baliza */
+bcn_espera_t baliza_espera_mano(const baliza_t *b, int tx_abierta);     /* lo que retiene una pedida a mano: ni el modo ni la hora */
 /* Llamar a menudo. Devuelve 1 cuando toca: entonces baliza_trama() y, según salga, baliza_hecha() o baliza_ocupado(). */
 int baliza_tic(baliza_t *b, uint32_t ms, int tx_abierta);
 void baliza_hecha(baliza_t *b);

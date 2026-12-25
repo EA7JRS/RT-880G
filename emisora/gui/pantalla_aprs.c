@@ -78,13 +78,13 @@ static void botones(lienzo_t *l, const vista_t *v, const tema_t *t, const char *
 		texto_c(l, &letra15, 41 + i * 79, 258, n[i], act ? t->fondo : t->texto);
 	}
 }
-static void barra(lienzo_t *l, const tema_t *t, int n, int ver, int arriba)     /* por dónde va la lista */
+void barra(lienzo_t *l, const tema_t *t, int n, int ver, int arriba)     /* por dónde va la lista */
 {
 	if (n <= ver) return;
 	const int h = 238 * ver / n;
 	rect(l, 238, 45 + (238 - h) * arriba / (n - ver), 2, h, t->tenue);
 }
-static int primera(int sel, int n, int ver) { int a = sel - ver / 2; if (a > n - ver) a = n - ver; return a < 0 ? 0 : a; }
+int primera(int sel, int n, int ver) { int a = sel - ver / 2; if (a > n - ver) a = n - ver; return a < 0 ? 0 : a; }
 
 /* ---- S.LIST ---- */
 static void resumen(const estacion_t *e, txt_t *o)
@@ -99,14 +99,24 @@ static void resumen(const estacion_t *e, txt_t *o)
 	} else if (e->texto[0]) mas(o, e->texto);
 	else if (e->dev) mas(o, e->dev);
 }
+int lista_est(const vista_t *v, uint8_t ix[N_EST])
+{
+	const est_t *s = &v->aprs->est;
+	int32_t la = 0, lo = 0;
+	const int hay = aqui(v, &la, &lo), n = est_orden(s, v->orden, hay, la, lo, ix);
+	if (!v->solo_wx) return n;
+	int k = 0;
+	for (int i = 0; i < n; i++) if (est_wx(&s->e[ix[i]])) ix[k++] = ix[i];
+	return k;
+}
 void estaciones(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
 	static const char *const on[N_ORD] = { "TIME", "DIST", "CALL" };
 	const est_t *s = &v->aprs->est;
 	uint8_t ix[N_EST];
 	int32_t la = 0, lo = 0;
-	const int hay = aqui(v, &la, &lo), n = est_orden(s, v->orden, hay, la, lo, ix);
-	int x = texto(l, &letra18, 6, 20, "STATIONS", t->texto);
+	const int hay = aqui(v, &la, &lo), n = lista_est(v, ix);
+	int x = texto(l, &letra18, 6, 20, v->solo_wx ? "WEATHER" : "STATIONS", t->texto);
 	txt_t c = { "", 0 }; num(&c, n, 1);
 	texto(l, &letra15, x + 6, 22, c.t, t->tenue);
 	for (int i = 0; i < N_ORD; i++) {
@@ -277,11 +287,12 @@ void charla(lienzo_t *l, const vista_t *v, const tema_t *t)
 	if (e >= 0) { edad(&d, v->aprs->s - v->aprs->est.e[e].oida_s); mas(&d, " ago"); }
 	else if (aprs_group_addr(v->con)) mas(&d, "GROUP");
 	if (x < 150) texto_d(l, &letra12, 234, 26, d.t, t->tenue);
-	int y = 249;
+	int y = 249, salta = v->desliza;
 	for (int i = s->n - 1; i >= 0; i--) {
 		const mensaje_t *m = &s->m[i];
 		if (strcmp(m->con, v->con)) continue;
 		if (ult < 0) ult = i;
+		if (salta) { salta--; continue; }
 		const int suyo = !nuestro(m), n = parrafo(0, &letra15, 0, 0, 176, 17, 6, m->texto, 0);
 		int w = n > 1 ? 176 : texto_ancho(&letra15, m->texto);
 		txt_t p = { "", 0 }, r = { "", 0 };
@@ -308,8 +319,8 @@ void escribir(lienzo_t *l, const vista_t *v, const tema_t *t)
 	static const char *const mo[N_ED] = { "ABC", "abc", "123" };
 	static const editor_t nada;
 	const editor_t *e = v->ed ? v->ed : &nada;
-	const int x = texto(l, &letra15, 6, 22, "TO", t->tenue);
-	texto(l, &letra18, x + 6, 20, v->con, t->texto);
+	if (v->titulo) texto(l, &letra18, 6, 20, v->titulo, t->texto);
+	else { const int x = texto(l, &letra15, 6, 22, "TO", t->tenue); texto(l, &letra18, x + 6, 20, v->con, t->texto); }
 	insignia(l, t, 200, 23, 34, mo[e->modo % N_ED], t->cian, 0);
 	caja(l, 3, 45, 234, 82, 6, t->panel, t->cian);
 	char b[72];
@@ -326,12 +337,12 @@ void escribir(lienzo_t *l, const vista_t *v, const tema_t *t)
 		const char s[2] = { k[i], 0 };
 		caja(l, kx, y, 76, 28, 5, act ? t->ambar : t->tecla, act ? t->ambar : t->tborde);
 		texto(l, &mono18, kx + 7, y + 3, s, act ? t->fondo : t->cian);
-		const char *z = k[i] == '*' ? "Aa1" : k[i] == '#' ? "DEL" : k[i] == '0' ? "SPACE" : k[i] == '1' ? ".,?!-/:@" : editor_letras(k[i] - '0');
+		const char *z = k[i] == '*' ? "DEL" : k[i] == '#' ? "Aa1" : k[i] == '0' ? "SPACE" : k[i] == '1' ? ".,?!-/:@" : editor_letras(k[i] - '0');
 		txt_t u = { "", 0 };
 		for (int j = 0; z[j]; j++) if (z[j] != k[i] || k[i] == '1') { char q[2] = { z[j], 0 }; if (e->modo == ED_MINUS && k[i] >= '2' && k[i] <= '9') q[0] = (char)(q[0] + 32); mas(&u, q); }
 		texto_d(l, &letra12, kx + 70, y + 7, u.t, act ? t->fondo : t->tenue);
 	}
-	botones(l, v, t, "SEND", "QUICK", "CLEAR");
+	botones(l, v, t, v->titulo ? "OK" : "SEND", v->titulo ? "" : "QUICK", "CLEAR");
 }
 void rapidos(lienzo_t *l, const vista_t *v, const tema_t *t)
 {

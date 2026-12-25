@@ -1,0 +1,50 @@
+/* Copyright (C) 2026 Manuel - EA7JRS
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+/* Los ajustes y su menú: una sola tabla. Grupos y nombres en orden alfabético (lo comprueban las pruebas). */
+#pragma once
+#include <stdint.h>
+#include "baliza.h"
+#include "vfo.h"
+
+typedef struct {
+	uint32_t marca;
+	uint16_t version, largo;
+	bcn_cfg_t bcn;
+	uint8_t tema, rumbo_arriba;
+	int8_t huso;
+	uint8_t programa[4];            /* las cuatro teclas de abajo (funcion_t) */
+	uint8_t lateral[2][2];          /* lateral 1 y 2: corta, larga */
+	uint8_t alarma[2];
+	uint32_t suma;
+} ajustes_t;
+
+typedef enum { AJ_LISTA, AJ_NUMERO, AJ_TEXTO, AJ_ACCION } aj_tipo_t;
+typedef enum { GR_APRS, GR_PANTALLA, GR_TECLAS, GR_SISTEMA, GR_CANAL, N_GRUPOS } aj_grupo_t;
+typedef enum {
+	AJ_ALTITUD, AJ_AMBIG, AJ_BCN_MODO, AJ_INDICATIVO, AJ_COMENTARIO, AJ_DAO, AJ_FORMATO, AJ_CADA, AJ_RUTA, AJ_TURNO, AJ_PERFIL, AJ_SSID, AJ_SIMBOLO, AJ_HORA,
+	AJ_ANCHO, AJ_DESPL, AJ_PASO, AJ_TONO,
+	AJ_RUMBO, AJ_TEMA, AJ_HUSO,
+	AJ_ALARMA, AJ_ALARMA_L, AJ_LAT1, AJ_LAT1_L, AJ_LAT2, AJ_LAT2_L, AJ_P1, AJ_P2, AJ_P3, AJ_P4,
+	AJ_ACERCA, AJ_FABRICA,
+} aj_id_t;
+typedef struct {
+	const char *nombre, *ayuda;
+	uint8_t grupo, tipo, id;
+	int16_t min, max;
+} ajuste_t;
+extern const ajuste_t ajuste[];
+extern const int n_ajustes;
+extern const char *const aj_grupo[N_GRUPOS];
+
+void ajustes_fabrica(ajustes_t *a);
+void ajustes_sella(ajustes_t *a);
+int ajustes_buenos(const ajustes_t *a);         /* 0: dañados o de otra versión; usar los de fábrica */
+
+/* Los del grupo TX/RX son del canal que se tiene delante. */
+int aj_lee(const ajustes_t *a, const canal_t *c, int id);
+void aj_pon(ajustes_t *a, canal_t *c, int id, int v);
+char *aj_texto(ajustes_t *a, int id, int *max);
+void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *out, int max);     /* como se ve */
+/* Búsqueda rápida: cifras del teclado (22 = "ab", "ca"...) contra el principio de cada palabra. Devuelve cuántos. */
+int aj_busca(const char *cifras, uint8_t *idx, int max);
+int aj_en_grupo(int g, uint8_t *idx, int max);

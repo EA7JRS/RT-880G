@@ -1,0 +1,37 @@
+/* Copyright (C) 2026 Manuel - EA7JRS
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+/* Lo que hace cada tecla en cada pantalla. Sin nada de la placa: recibe pulsaciones y cambia el estado.
+ *
+ *   OK        entra, elige o acepta          mantener: menú F (en Operación y en el menú F, los ajustes)
+ *   BACK      vuelve; en Operación, A/B      mantener: a Operación
+ *   subir / bajar   sintoniza, mueve la lista o cambia el valor
+ *   *  #      izquierda y derecha; en Operación, modo y VFO/MR; al escribir, borrar y Aa1
+ *   mantener *      bloquea y desbloquea
+ *   mantener 1 a 4  las cuatro teclas de abajo de la pantalla */
+#pragma once
+#include "pantalla.h"
+#include "teclas.h"
+
+typedef struct { uint8_t cual, sel, boton, con_obj, grupo, solo_wx; char con[10]; } paso_t;
+typedef struct {
+	ajustes_t aj;
+	vfo_t vfo;
+	aprs_t aprs;
+	editor_t ed;
+	altura_t alt;
+	vista_t v;
+	paso_t hist[8]; uint8_t n_hist;
+	int16_t antes;                  /* el valor de un ajuste antes de tocarlo */
+	uint8_t escribe;                /* qué se está escribiendo */
+	uint8_t id_texto;
+	uint16_t aviso_ms;
+	uint8_t guardar;                /* 1: los ajustes han cambiado; el firmware los guarda y lo pone a 0 */
+	uint8_t sigue;                  /* GO TO: la estación destino se mueve */
+} mando_t;
+
+void mando_inicio(mando_t *m, const ajustes_t *guardados, const memoria_t *mem, int n_mem, uint32_t semilla);   /* guardados: 0 o dañados, los de fábrica */
+void mando_tecla(mando_t *m, pulsa_t p);
+void mando_ptt(mando_t *m);             /* han apretado la PTT: aquí solo avisa de que está cerrada */
+int mando_tic(mando_t *m, uint32_t ms, uint8_t *trama, int max);        /* como aprs_tic */
+int mando_oida(mando_t *m, const uint8_t *f, int len);
+void mando_funcion(mando_t *m, int fn);

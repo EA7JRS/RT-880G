@@ -11,7 +11,7 @@ jobs:
       - name: Herramientas
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi clang lld
           python3 -m venv "$RUNNER_TEMP/v"
           "$RUNNER_TEMP/v/bin/pip" install unicorn==2.1.4 pyserial==3.5
           echo "$RUNNER_TEMP/v/bin" >> "$GITHUB_PATH"
@@ -26,4 +26,4 @@ jobs:
       - name: Tamaño y carga en el Cortex-M4
         run: make -C core medir
       - name: Emisora (bandas, VFO, balizas y pantallas)
-        run: make -C emisora test tamano
+        run: make -C emisora test tamano web

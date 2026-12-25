@@ -2,12 +2,15 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 /* Las pantallas. Solo leen: no cambian nada de lo que muestran. */
 #pragma once
+#include "ajustes.h"
+#include "altura.h"
 #include "aprs.h"
 #include "editor.h"
+#include "funciones.h"
 #include "lienzo.h"
 #include "vfo.h"
 
-enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, N_PANTALLAS };
+enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, N_PANTALLAS };
 enum { TEMA_OSCURO, TEMA_CLARO, TEMA_NOCHE, N_TEMAS };
 
 typedef struct {
@@ -27,8 +30,20 @@ typedef struct {
 	char con[10];           /* ficha, conversación y destinatario */
 	uint8_t con_obj;        /* la ficha es de un objeto */
 	const editor_t *ed;
+	const char *titulo;     /* P_ESCRIBIR: lo que se escribe, si no es un mensaje */
+	uint8_t solo_wx;        /* S.LIST: solo estaciones meteorológicas */
+	uint8_t desliza;        /* conversación: mensajes que quedan por debajo */
+	const ajustes_t *aj;
+	const altura_t *alt;
+	uint8_t fpag, asigna;   /* menú F: página; función por asignar a una tecla */
+	uint8_t grupo, edita;   /* ajustes: grupo abierto; 1 cambiando el valor */
+	char busca[10];
+	uint8_t bloqueo;
+	char aviso[28];         /* "" ninguno */
+	uint8_t pregunta;       /* el aviso espera OK o BACK */
 } vista_t;
 
 extern const char *const textos_rapidos[];
 extern const int n_rapidos;
+int lista_est(const vista_t *v, uint8_t idx[N_EST]);      /* las de S.LIST, en su orden */
 void pantalla(lienzo_t *l, const void *vista);

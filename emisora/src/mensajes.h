@@ -39,6 +39,7 @@ void msj_inicio(msj_t *t, uint32_t semilla);
 int msj_recibe(msj_t *t, const char *yo, const aprs_pkt_t *p, uint32_t ahora_s, int h, int m);
 /* 0 si no vale: destino mal escrito, texto vacío, largo o con caracteres que APRS no admite. */
 int msj_escribe(msj_t *t, const char *yo, const char *a, const char *texto, uint32_t ahora_s, int h, int m);
+int msj_destino_vale(const char *a, const char *yo);     /* un indicativo o un grupo, y no uno mismo */
 int msj_texto_vale(const char *texto);
 void msj_para(msj_t *t, int i);                 /* no lo intenta más */
 int msj_otra_vez(msj_t *t, int i, uint32_t ahora_s);    /* uno sin acuse, desde el principio y con otro número */

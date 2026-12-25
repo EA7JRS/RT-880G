@@ -1,6 +1,6 @@
 # Emisora: lógica y pantallas
 
-C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Operación, brújula, GPS, reloj y baliza, aprobadas por Manuel el 2026-12-25; estaciones y mensajes, a la espera de su visto bueno.
+C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Operación, brújula, GPS, reloj, baliza, estaciones y mensajes, aprobadas por Manuel el 2026-12-25; menú F, ajustes y altitud, a la espera de su visto bueno.
 
 | Archivo | Qué hace |
 |---|---|
@@ -12,19 +12,25 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `src/mensajes.c` | Mensajes APRS, acuses y reintentos ([detalle](../docs/MENSAJES.md)) |
 | `src/aprs.c` | Reparte lo que entra y ordena lo que sale: acuses, mensajes y baliza |
 | `src/editor.c` | Escribir con el teclado numérico |
+| `src/teclas.c` | Antirrebote, pulsación larga y repetición |
+| `src/ajustes.c` | Los ajustes, su menú y la búsqueda |
+| `src/funciones.c` | Lo que se puede poner en una tecla o en el menú F |
+| `src/altura.c` | Altitud de los últimos diez minutos |
+| `gui/mando.c` | Qué hace cada tecla en cada pantalla ([detalle](../docs/MANEJO.md)) |
 | `gui/lienzo.c` | Dibujo por franjas de 8 líneas; solo envía las casillas que cambian |
 | `gui/pantalla.c` | Operación, brújula, GPS, reloj y baliza |
 | `gui/pantalla_aprs.c` | Estaciones, ficha, mensajes, conversación, escribir y textos rápidos |
+| `gui/pantalla_menu.c` | Menú F, ajustes, búsqueda, altitud y acerca de |
 
-`make test` prueba, `make capturas` dibuja (en `docs/img`), `make tamano` mide para el Cortex-M4.
+`make test` prueba, `make capturas` dibuja (en `docs/img`), `make tamano` mide para el Cortex-M4 y `make web` hace una radio que se maneja en el navegador.
 
 Enviar menos a la pantalla es menos ruido en recepción. Pantalla entera: 153 600 bytes. Un segundo de reloj: 1280. Un cambio de señal: 5120. Nada cambia: 0.
 
 **TX BAND** quiere decir que la norma y el equipo lo permiten ahí. No abre la transmisión: eso lo dice **TX LOCKED**, arriba.
 
-Todo esto ocupa 123 KB de los 256 KB de flash, y las estaciones y los mensajes, 6 KB de los 48 KB de RAM.
+Todo esto ocupa 141 KB de los 256 KB de flash, y 14 KB de los 48 KB de RAM.
 
-Falta: altitud, mapa, menú F, que las teclas de la radio muevan las pantallas y guardar los mensajes al apagar.
+Falta: mapa, y guardar ajustes y mensajes al apagar.
 
 Fuentes Barlow Condensed y Share Tech Mono, SIL OFL 1.1 (`tools/fuentes`). Símbolos APRS de [hessu/aprs-symbols](https://github.com/hessu/aprs-symbols) (OH7LZB): los 74 más corrientes, sin logotipos de marcas; licencia de cada uno en `tools/fuentes/COPYRIGHT-simbolos.md`.
 
@@ -34,3 +40,4 @@ Fuentes Barlow Condensed y Share Tech Mono, SIL OFL 1.1 (`tools/fuentes`). Símb
 | ![](../docs/img/gps.png) | ![](../docs/img/reloj.png) | ![](../docs/img/baliza.png) |
 | ![](../docs/img/estaciones.png) | ![](../docs/img/ficha_movil.png) | ![](../docs/img/ficha_meteo.png) |
 | ![](../docs/img/mensajes.png) | ![](../docs/img/conversacion.png) | ![](../docs/img/escribir.png) |
+| ![](../docs/img/menu_f_aprs.png) | ![](../docs/img/ajustes.png) | ![](../docs/img/altitud.png) |

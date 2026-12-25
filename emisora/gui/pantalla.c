@@ -68,12 +68,13 @@ static void estado(lienzo_t *l, const vista_t *v, const tema_t *t)
 	texto(l, &mono13, 5, 3, h.t, color_hora(t));
 	txt_t g = { "", 0 };
 	mas(&g, "GPS "); if (gps.fix) num(&g, gps.used, 1); else mas(&g, gps.in_view ? "..." : "OFF");
-	texto(l, &letra12, 80, 3, g.t, gps.fix ? gps_good() ? t->verde : t->ambar : t->apagado);
+	texto(l, &letra12, 75, 3, g.t, gps.fix ? gps_good() ? t->verde : t->ambar : t->apagado);
 	if (v->tx_abierta) texto(l, &letra12, 122, 3, "TX OK", t->tenue);
-	else { caja(l, 116, 2, 56, 15, 4, t->fondo, t->rojo); texto_c(l, &letra12, 144, 2, "TX LOCKED", t->rojo); }
+	else { caja(l, 113, 2, 56, 15, 4, t->fondo, t->rojo); texto_c(l, &letra12, 141, 2, "TX LOCKED", t->rojo); }
 	txt_t b = { "", 0 }; num(&b, v->bateria, 1); mas(&b, "%");
 	const color_t cb = v->bateria <= 15 ? t->rojo : v->bateria <= 30 ? t->ambar : t->tenue;
 	texto_d(l, &letra12, 210, 3, b.t, cb);
+	if (v->bloqueo) { caja(l, 173, 7, 10, 8, 2, t->ambar, t->ambar); aro(l, 178 * 8, 7 * 8, 28, 10, t->ambar); }
 	caja(l, 213, 4, 20, 11, 2, t->fondo, cb); rect(l, 233, 7, 2, 5, cb);
 	rect(l, 215, 6, 16 * v->bateria / 100, 7, cb);
 }
@@ -135,23 +136,45 @@ static void banda(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 	const permiso_t p = (c->modo == M_FM || c->modo == M_APRS) ? tx_permiso(vfo_tx_hz(c), vfo_ancho(c)) : TX_FUERA;
 	texto_d(l, &letra12, 231, y + 75, tx_motivo(p), p == TX_SI ? t->verde : p == TX_FUERA ? t->tenue : t->ambar);
 }
-static void teclas(lienzo_t *l, const vista_t *v, const tema_t *t)
+static int abierta(const vista_t *v, int f)     /* la función de la pantalla que se ve */
 {
-	static const char *const n[5] = { "F", "BCN", "MSG", "S.LIST", "MAP" };
-	int x = 3;
-	for (int i = 0; i < 5; i++) {
-		const int w = i == 0 ? 34 : i == 3 ? 52 : 46, act = (i == 1 && v->cual == P_BALIZA) || (i == 2 && v->cual >= P_MENSAJES && v->cual < N_PANTALLAS) || (i == 3 && (v->cual == P_ESTACIONES || v->cual == P_FICHA));
-		const color_t fo = i == 0 ? t->cian : t->tecla;
-		caja(l, x, 287, w, 30, 6, fo, act ? t->ambar : i == 0 ? t->cian : t->tborde);
-		texto_c(l, i ? &letra15 : &letra18, x + w / 2, i ? 293 : 291, n[i], i == 0 ? t->fondo : act ? t->ambar : t->texto);
-		if (i == 2) {           /* mensajes sin leer */
-			const int k = msj_sin_leer(&v->aprs->msj, 0);
-			if (k) { txt_t q = { "", 0 }; num(&q, k > 9 ? 9 : k, 1); caja(l, x + w - 13, 284, 15, 15, 7, t->rojo, t->rojo); texto_c(l, &letra12, x + w - 5, 284, q.t, t->fondo); }
-		}
-		x += w + 2;
+	switch (v->cual) {
+	case P_BALIZA: return f == FN_BCN || f == FN_BEACON;
+	case P_ESCRIBIR: if (v->titulo) return f == FN_SETTINGS; return f == FN_MSG;
+	case P_MENSAJES: case P_CHARLA: case P_RAPIDOS: return f == FN_MSG;
+	case P_ESTACIONES: case P_FICHA: return f == (v->solo_wx ? FN_WX : FN_SLIST);
+	case P_BRUJULA: return f == FN_COMPASS;
+	case P_GPS: return f == FN_GPS;
+	case P_ALTURA: return f == FN_ALT;
+	case P_RELOJ: return f == FN_CLOCK;
+	case P_AJUSTES: case P_GRUPO: case P_BUSCA: return f == FN_SETTINGS;
+	default: return 0;
 	}
 }
-static void baliza_linea(lienzo_t *l, const vista_t *v, const tema_t *t, int y)
+static void teclas(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	const int enf = v->cual == P_FMENU;
+	caja(l, 3, 287, 34, 30, 6, enf ? t->ambar : t->cian, enf ? t->ambar : t->cian);
+	texto_c(l, &letra18, 20, 291, "F", t->fondo);
+	for (int i = 0; i < 4; i++) {
+		const int x = 39 + i * 50, f = v->aj->programa[i], act = abierta(v, f), k = f == FN_MSG ? msj_sin_leer(&v->aprs->msj, 0) : 0;
+		const char c[2] = { (char)('1' + i), 0 };
+		caja(l, x, 287, 48, 30, 6, t->tecla, act || v->asigna ? t->ambar : t->tborde);
+		texto(l, &letra12, x + 4, 286, c, t->tenue);
+		const fuente_t *fu = texto_ancho(&letra15, fn_nombre[f]) > 42 ? &letra12 : &letra15;
+		texto_c(l, fu, x + 24, fu == &letra12 ? 298 : 296, fn_nombre[f], f == FN_NADA ? t->apagado : act ? t->ambar : t->texto);
+		if (k) { txt_t q = { "", 0 }; num(&q, k > 9 ? 9 : k, 1); caja(l, x + 35, 284, 15, 15, 7, t->rojo, t->rojo); texto_c(l, &letra12, x + 43, 284, q.t, t->fondo); }
+	}
+}
+static void avisar(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	if (!v->aviso[0]) return;
+	const int h = v->pregunta ? 58 : 34, y = 150 - h / 2, w = 206;
+	caja(l, 120 - w / 2, y, w, h, 8, t->tecla, t->ambar);
+	texto_c(l, &letra18, 120, y + 6, v->aviso, t->ambar);
+	if (v->pregunta) { texto_c(l, &letra15, 70, y + 33, "OK  YES", t->texto); texto_c(l, &letra15, 170, y + 33, "BACK  NO", t->texto); }
+}
+void baliza_linea(lienzo_t *l, const vista_t *v, const tema_t *t, int y)
 {
 	const bcn_espera_t e = baliza_espera((&v->aprs->bcn), v->tx_abierta);
 	const bcn_cfg_t *c = &(&v->aprs->bcn)->cfg;
@@ -190,7 +213,7 @@ static void operacion(lienzo_t *l, const vista_t *v, const tema_t *t)
 }
 
 /* ---- DISP: brújula, GPS y reloj ---- */
-static void pestanas(lienzo_t *l, const tema_t *t, int cual)
+void pestanas(lienzo_t *l, const tema_t *t, int cual)
 {
 	static const char *const n[4] = { "COMPASS", "GPS", "ALTITUDE", "CLOCK" };
 	static const uint8_t w[4] = { 62, 46, 66, 52 };
@@ -427,7 +450,13 @@ void pantalla(lienzo_t *l, const void *vista)
 	case P_CHARLA: charla(l, v, t); break;
 	case P_ESCRIBIR: escribir(l, v, t); break;
 	case P_RAPIDOS: rapidos(l, v, t); break;
+	case P_ALTURA: altitud(l, v, t); break;
+	case P_FMENU: menu_f(l, v, t); break;
+	case P_AJUSTES: ajustes_grupos(l, v, t); break;
+	case P_GRUPO: case P_BUSCA: ajustes_lista(l, v, t); break;
+	case P_ACERCA: acerca(l, v, t); break;
 	default: operacion(l, v, t); break;
 	}
 	teclas(l, v, t);
+	avisar(l, v, t);
 }
