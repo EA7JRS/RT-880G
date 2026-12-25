@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 /* Las pantallas. Solo leen: no cambian nada de lo que muestran. */
 #pragma once
+#include "faros.h"
 #include "ajustes.h"
 #include "alerta.h"
 #include "altura.h"
@@ -11,14 +12,13 @@
 #include "funciones.h"
 #include "lienzo.h"
 #include "pasos.h"
-#include "radioguia.h"
 #include "same.h"
 #include "rastro.h"
 #include "vfo.h"
 #include "b406.h"
 #include "dsc.h"
 
-enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, P_GUARDIA, P_DSC, P_DSC1, P_EPIRB, P_EPIRB1, P_BUSCAR, P_SAME, P_SAT, P_SAT1, P_VOR, N_PANTALLAS };
+enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, P_GUARDIA, P_DSC, P_DSC1, P_EPIRB, P_EPIRB1, P_BUSCAR, P_SAME, P_SAT, P_SAT1, N_PANTALLAS };
 enum { TEMA_OSCURO, TEMA_CLARO, TEMA_NOCHE, N_TEMAS };
 
 /* Búsqueda de una baliza por su señal: el último minuto, y dónde se ha oído más fuerte */
@@ -37,6 +37,7 @@ typedef struct {
 	uint8_t tx_abierta;     /* 0: TX cerrada por el firmware (hasta superar la puerta P3) */
 	int8_t huso;            /* horas respecto a UTC, para la hora local */
 	uint8_t rumbo_arriba;
+	faro_t faro;            /* la emisora VOR que se oye, si está en los datos */
 	struct { char nombre[10]; int32_t lat_e5, lon_e5; uint8_t hay; } destino;       /* STN: hacia dónde */
 	uint8_t sel;            /* fila elegida: estaciones, conversaciones o textos rápidos */
 	uint8_t orden;          /* ORD_*, de las estaciones */
@@ -62,7 +63,7 @@ typedef struct {
 	const busca_t *bus;
 	const pasos_t *pas;
 	const same_oida_t *same; uint8_t n_same;
-	char elegida[16];       /* DSC, 406 y VOR: cuál, por su nombre; si entra otra, la elección no se mueve */
+	char elegida[16];       /* DSC y 406: cuál, por su nombre; si entra otra, la elección no se mueve */
 	uint16_t oir_canal;     /* DSC: escuchando en este canal en vez del 70 */
 	uint8_t pag;            /* satélite: página */
 	uint8_t pregunta;       /* el aviso espera OK o BACK */
@@ -80,5 +81,4 @@ int dsc_canal(const dsc_call_t *c);                      /* en cuál escuchar: e
 int donde_dsc(const vista_t *v, const uint8_t *ix, int n);
 int donde_406(const vista_t *v, const uint8_t *ix, int n);
 int donde_sat(const vista_t *v, const uint8_t *ix, int n);
-int donde_vor(const vista_t *v, const uint8_t *ix, int n);
 void pantalla(lienzo_t *l, const void *vista);

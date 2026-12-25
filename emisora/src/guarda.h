@@ -9,6 +9,8 @@
 #define GU_BASE 0x3E0000u       /* nuestra zona: los últimos 128 KB. Fuera de ella no se escribe nunca */
 #define GU_FIN  0x400000u
 #define GU_SECTOR 4096u
+#define GU_DATOS 0x3D0000u      /* otros 64 KB para datos que se cargan desde el ordenador (faros.h) */
+#define GU_DATOS_FIN GU_BASE
 
 typedef struct {                /* el driver de la flash; todas devuelven 1 si ha ido bien */
 	int (*lee)(uint32_t dir, void *b, uint32_t n);
@@ -20,6 +22,7 @@ typedef struct { uint32_t base; uint8_t sectores, tipo, version; uint16_t hueco;
 extern const anillo_t gu_ajustes, gu_vfo, gu_mensajes, gu_satelites;
 
 #define GU_CABECERA 20
+uint32_t guarda_crc(uint32_t c, const void *b, uint32_t n);     /* CRC-32, el de siempre; se empieza con 0 */
 int guarda_lee(const flash_t *f, const anillo_t *a, void *b, int n);    /* 1: b tiene el último bueno, y mide n */
 /* Dónde está el último bueno, para leerlo a trozos sin gastar RAM; 0 si no hay. n: lo que mide */
 uint32_t guarda_donde(const flash_t *f, const anillo_t *a, int *n);

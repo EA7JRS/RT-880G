@@ -6,6 +6,7 @@ SPI2 (AF5): PB12 CS, PB13 SCK, PB14 DO, PB15 DI. Identificador leído por fagci:
 |---|---|---|
 | `0x000000` | **Calibración de fábrica** (4 KB). La herramienta de F3 usa también `0x1000` | nunca escribir |
 | siguiente | Canales, ajustes y voces de fábrica | no tocar sin copia |
+| `0x3D0000`–`0x3DFFFF` | sin saber qué hay en fábrica | candidata para los VOR del mundo: solo si está vacía |
 | `0x3E0000`–`0x3FFFFF` | fagci guarda aquí su estado | zona candidata para la nuestra |
 
 ## Copia de seguridad, obligatoria antes del primer cambio

@@ -12,6 +12,7 @@
 #include "satelites.h"
 #include "analog.h"
 #include "vor.h"
+#include "vorid.h"
 #include "geo.h"
 #include "pantalla.h"
 #include "smeter.h"
@@ -852,15 +853,16 @@ static void socorro(void)
 	/* SAME */
 	{ static int16_t o[40000]; static const char *h = "ZCZC-WXR-TOR-036047+0030-3591405-KOKX/NWS-"; for (int v = 0; v < 3; v++) { memset(o, 0, sizeof o); const int k = same_modulate(h, 9000, o, 30000); same_samples(o, k + 8000); } for (int k = 0; k < 12; k++) { memset(o, 0, 16000); same_samples(o, 8000); mando_tic(&M, 1000, 0, 0); }
 	  V(M.v.n_same == 1 && M.al.n && M.al.a[0].tipo == AL_SAME && M.al.a[0].nivel == 3 && M.same[0].mia); M.al.vista_ms = 800; pulsa("O"); EN(P_SAME); }
-	/* VOR: el más cercano, su frecuencia, y el radial del GPS */
-	pulsa("!BOdd9"); EN(P_VOR); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 113000000 && mando_sintonia(&M).dec == DEC_VOR); pulsa("d"); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 117800000); pulsa("u"); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 113000000);
-	{ vor_est_t v_ = { "X", "X", 2300, 4000000, -400000 }; const int d = (int)(wmm_declination(40, -4, .3, 2026.98) * 10); int r = vor_radial_gps(&v_, 4100000, -400000, 2026.98); if (r > 1800) r -= 3600; V(abs(r + d) <= 2); V(abs(vor_radial_gps(&v_, 3900000, -400000, 2026.98) - 1800 + d) <= 2); }
-	pulsa("O"); V(!strcmp(M.v.aviso, "NEEDS A GOOD RADIAL")); vor.radial10 = (int16_t)((vor_radial_gps(&vor_lista[0], 0, 0, 2026) * 0 + 1234)); vor.estado = VOR_BIEN; pulsa("O"); V(M.v.pregunta); pulsa("O"); V(M.aj.vor_aj != 0); { int32_t la, lo; gps_best(&la, &lo); for (int k = 0; k < n_vor_lista; k++) if (!strcmp(vor_lista[k].id, "JRZ")) { int d = (1234 - M.aj.vor_aj - vor_radial_gps(&vor_lista[k], la, lo, wmm_year(2000 + gps.year, gps.month, gps.day)) + 7200) % 3600; V(d == 0); } }
+	/* VOR: con solo sintonizar entre 108 y 117,975 MHz en AM; al cambiar de frecuencia empieza de cero */
+	V(nav_en(107999999) == NAV_NO && nav_en(108000000) == NAV_VOR && nav_en(108100000) == NAV_ILS && nav_en(108150000) == NAV_ILS && nav_en(108200000) == NAV_VOR && nav_en(111950000) == NAV_ILS && nav_en(112100000) == NAV_VOR && nav_en(117975000) == NAV_VOR && nav_en(118000000) == NAV_NO);
+	pulsa("!B"); { const vfo_t antes_ = M.vfo; V(vfo_poner(&M.vfo, 113000000)); mando_tic(&M, 100, 0, 0); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 113000000 && mando_sintonia(&M).modo == M_AM && mando_sintonia(&M).dec == DEC_VOR);
+	  strcpy(vorid.id, "JRZ"); vorid.estado = VID_SEGURO; vor.estado = VOR_BIEN; mando_tic(&M, 100, 0, 0); V(vorid.estado == VID_SEGURO); vfo_poner(&M.vfo, 117800000); mando_tic(&M, 100, 0, 0); mando_tic(&M, 100, 0, 0); V(vorid.estado == VID_NADA && vor.estado == VOR_NADA);
+	  vfo_poner(&M.vfo, 121500000); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).dec != DEC_VOR); M.vfo = antes_; mando_tic(&M, 100, 0, 0); }
 	/* satélites: el orden, seguirlo, y que la bajada solo se sintonice con el satélite arriba */
 	pulsa("!BOdd7"); EN(P_SAT); mando_tic(&M, 1000, 0, 0); pulsa("O"); EN(P_SAT1); V(nsats == 10);
 	for (int k = 0; k < 6000; k++) mando_tic(&M, 100, 0, 0);
 	V(M.pas.hay && M.pas.n_camino == N_CAMINO && (mando_sintonia(&M).hz == M.pas.bajada) == (M.pas.ahora.el > 0)); pulsa("##*uu"); V(M.pas.ajuste_hz == 1000 && M.v.pag == 1);
-	pulsa("!B"); M.aj.vor_aj = 0;
+	pulsa("!B");
 }
 
 int main(void)

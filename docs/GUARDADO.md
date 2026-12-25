@@ -4,9 +4,9 @@ Código: [`emisora/src/guarda.c`](../emisora/src/guarda.c) y [`emisora/gui/memor
 
 ## Dónde
 
-Solo en los últimos 128 KB (`0x3E0000`–`0x3FFFFF`). El código no escribe ni borra fuera de ahí, así que la calibración de fábrica queda intacta. El último sector (`0x3FF000`) lleva una marca que dice que la zona es nuestra.
+Solo en los últimos 192 KB: 128 para lo que se guarda (`0x3E0000`–`0x3FFFFF`) y 64 para [los VOR del mundo](#los-vor-del-mundo) (`0x3D0000`–`0x3DFFFF`). El código no escribe ni borra fuera de ahí, así que la calibración de fábrica queda intacta. El último sector (`0x3FF000`) lleva una marca que dice que la zona es nuestra.
 
-La primera vez, el driver mira los 128 KB enteros. Si encuentra un solo bit que no es suyo, no escribe nada y avisa: NOT SAVING: FLASH IN USE. Para saberlo antes de cargar el firmware, `rt880_copia.py` dice si esa zona está vacía ([guía](COPIA.md)).
+La primera vez, el driver mira esos 128 KB enteros. Si encuentra un solo bit que no es suyo, no escribe nada y avisa: NOT SAVING: FLASH IN USE. Para saberlo antes de cargar el firmware, `rt880_copia.py` dice si esa zona está vacía ([guía](COPIA.md)).
 
 | Qué | Desde | Sectores | Registro | Guardados por vuelta |
 |---|---|---|---|---|
@@ -24,6 +24,21 @@ La primera vez, el driver mira los 128 KB enteros. Si encuentra un solo bit que 
 - Lo que se lee se comprueba otra vez: una frecuencia, un modo o un mensaje imposibles no se cargan.
 
 La lista de satélites usa el formato del instalador de WAVE-X+. Solo entra si cuadran la suma de control de cada línea y el número de satélite.
+
+## Los VOR del mundo
+
+3656 emisoras en 58,9 KB: [`emisora/datos/vor.dat`](../emisora/datos/vor.dat), hecho por [`vor_flash.py`](../tools/navaids/vor_flash.py).
+
+- **España: AIP de ENAIRE**, [ENR 4.1](https://aip.enaire.es/AIP/), vigente el 24-12-2026: 87 emisoras, copiadas en [`aip_es.txt`](../tools/navaids/aip_es.txt). Frente a OurAirports corrige la frecuencia de Bilbao, Getafe, Lanzarote aeropuerto y Reus, y añade Castellón, Huesca, Ilerda, Los Rodeos, Málaga norte y Murcia.
+- **El resto: OurAirports** (dominio público), `navaids.csv` del 2026-12-25. No es una fuente oficial.
+- La variación del AIP va en grados enteros y es la de 2025. Si una emisora sigue alineada con otra más antigua, el radial del GPS diferirá del recibido en unos grados.
+- **Sin aclarar:** la página del AIP no indica licencia. Antes de publicar el firmware hay que preguntar a ais@enaire.es.
+
+
+- Sirven para poner nombre, distancia y radial según el GPS a la emisora que **ya se ha identificado**. Se buscan por frecuencia e identificación, y se descartan a más de 600 km. No hay lista ni menú.
+- La zona es aparte y tiene su propia marca. Si está ocupada, no se toca: el VOR funciona sin nombre y los ajustes se guardan igual.
+- Se cargan una vez, desde el ordenador, con el [instalador web](../instalador/README.md), que lo hace solo al conectar. La cabecera se escribe al final: una carga cortada no vale y se repite.
+- Al encender se comprueba el CRC de todo.
 
 ## Cuándo
 

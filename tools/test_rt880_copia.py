@@ -65,8 +65,10 @@ class Tests(unittest.TestCase):
     def test_zona(self):
         self.assertIn("CON DATOS en 32 de 32", c.our_zone(GOOD))
         d = bytearray(b"\xff" * c.SIZE); d[c.ZONE - 1] = 0; self.assertIn("VACÍA", c.our_zone(d))
+        self.assertIn("en 1 de 16 sectores (0x3DF000)", c.our_zone(d, c.DATA, c.ZONE))
         d[c.SIZE - 1] = 0xFE; self.assertIn("en 1 de 32 sectores (0x3FF000)", c.our_zone(d))
-        self.assertTrue(any("zona 0x3E0000" in x for x in self.copy(Fake(), Fake())[1]))
+        lines = self.copy(Fake(), Fake())[1]
+        for z in ("zona 0x3D0000-0x3DFFFF", "zona 0x3E0000-0x3FFFFF"): self.assertTrue(any(z in x for x in lines))
 
     def test_reintentos(self):
         bad = {0: ("suma", 2), 7: ("corta", 1), 99: ("nada", 2), 500: ("sobra", 1), 4095: ("otra", 1)}

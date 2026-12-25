@@ -7,6 +7,7 @@
 #include "dsc.h"
 #include "satelites.h"
 #include "vor.h"
+#include "vorid.h"
 
 /* ---- lo que se oiría en la mar: buques y balizas inventados (MMSI 224 0000xx), y un pase de la ISS sobre Cádiz ---- */
 static int demo_mmsi(uint8_t *s, int i, uint32_t v) { v *= 10; for (int k = 4; k >= 0; k--) { s[i + k] = (uint8_t)(v % 100); v /= 100; } return i + 5; }
@@ -45,4 +46,15 @@ static int demo_satelites(uint8_t *b)   /* el blob que mandaría el ordenador */
 	memset(b, 0, (size_t)(16 + 176 * n)); memcpy(b, "WXTL", 4); b[4] = (uint8_t)n; b[8] = 176;
 	for (int i = 0; i < n; i++) { uint8_t *r = b + 16 + 176 * i; memcpy(r, demo_tle[i][0], strlen(demo_tle[i][0])); memcpy(r + 16, demo_tle[i][1], 69); memcpy(r + 86, demo_tle[i][2], 69); }
 	return 16 + 176 * n;
+}
+/* La identificación de un VOR: ¿suena el tono a los ms? 7 palabras por minuto, cada 10 s */
+static int demo_ident(const char *id, uint32_t ms)
+{
+	static const char *const mo[26] = { ".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---", "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-", "..-", "...-", ".--", "-..-", "-.--", "--.." };
+	uint32_t p = ms % 10000 / 171;
+	for (; *id; id++, p -= 2) {
+		for (const char *c = mo[*id - 'A']; *c; c++) { const uint32_t d = *c == '-' ? 3 : 1; if (p < d) return 1; p -= d; if (!p--) return 0; }
+		if (p < 2) return 0;
+	}
+	return 0;
 }

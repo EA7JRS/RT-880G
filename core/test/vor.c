@@ -6,9 +6,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "analog.h"
 #include "vor.h"
-uint32_t board_ticks(void) { return 0; }
+#include "vorid.h"
 static int n, mal;
 #define V(c, ...) do { n++; if (!(c)) { mal++; printf("FALLO %d %s: ", __LINE__, #c); printf(__VA_ARGS__); puts(""); } } while (0)
 typedef struct { double rad, ruido, reloj, amp, m30, m99, voz, ident, corte, bajo, dc, desv; } caso_t;
@@ -36,7 +35,7 @@ static void emite(caso_t c, double seg)         /* corte: paso alto de un polo, 
 		if (nul < (int)(sizeof ultimo / 2)) ultimo[nul++] = q;
 	}
 	vor_inicio();
-	for (int i = 0; i < nul;) { int k = 1 + rand() % 200; if (k > nul - i) k = nul - i; vor_muestras(ultimo + i, k, an_samples); i += k; }
+	for (int i = 0; i < nul;) { int k = 1 + rand() % 200; if (k > nul - i) k = nul - i; vor_muestras(ultimo + i, k, vorid_muestras); i += k; }
 }
 static double err(double rad) { double e = vor.radial10 / 10. - rad; while (e > 180) e -= 360; while (e < -180) e += 360; return fabs(e); }
 int main(void)
@@ -70,11 +69,11 @@ int main(void)
 	{ caso_t c = NORMAL; c.corte = 5; c.rad = 10; emite(c, 2.2); const int g = vor.radial10 - 100; printf("con un corte de 5 Hz, %.1f grados de más antes de ajustar\n", (g > 1800 ? g - 3600 : g < -1800 ? g + 3600 : g) / 10.);
 	  vor_ajuste(g); for (int r = 0; r < 360; r += 40) { c.rad = r; emite(c, 2.2); V(err(r) < .4, "ajuste %d -> %d", r, vor.radial10); } vor_ajuste(0); }
 	/* la identificación, con el decodificador de CW que ya hay: de 24 a 8 kHz */
-	{ caso_t c = NORMAL; c.rad = 123; c.ruido = 300; an_samples(ultimo, 1); an_cw_pitch(1020); an_clear(); emite(c, 30); V(err(123) < .3, "%d", vor.radial10);
-	  printf("identificación oída: %s\n", an_heard.cw); V(strstr(an_heard.cw, "MAR"), "%s", an_heard.cw); }
+	{ caso_t c = NORMAL; c.rad = 123; c.ruido = 300; vorid_inicio(); emite(c, 30); V(err(123) < .3, "%d", vor.radial10);
+	  printf("identificación oída: %s, %d veces\n", vorid.id, vorid.veces); V(!strcmp(vorid.id, "MAR") && vorid.estado == VID_SEGURO, "%s", vorid.id); }
 	/* basura a todo volumen: sin desbordes */
 	vor_inicio();
-	for (int i = 0; i < 10000; i++) { int16_t r[64]; for (int j = 0; j < 64; j++) r[j] = (int16_t)(i & 512 ? (rand() & 1 ? 32767 : -32768) : rand() - (1 << 30)); vor_muestras(r, 64, an_samples); V(vor.radial10 < 3600, "%d", vor.radial10); }
+	for (int i = 0; i < 10000; i++) { int16_t r[64]; for (int j = 0; j < 64; j++) r[j] = (int16_t)(i & 512 ? (rand() & 1 ? 32767 : -32768) : rand() - (1 << 30)); vor_muestras(r, 64, vorid_muestras); V(vor.radial10 < 3600, "%d", vor.radial10); }
 	printf("VOR: %d comprobaciones, %d fallos\n", n, mal);
 	return mal != 0;
 }

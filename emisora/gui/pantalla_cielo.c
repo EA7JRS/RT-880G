@@ -2,11 +2,11 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 /* Satélites y VOR */
 #include <string.h>
-#include "analog.h"
 #include "geo.h"
 #include "gps.h"
 #include "piezas.h"
 #include "vor.h"
+#include "vorid.h"
 
 static void hora(txt_t *o, double jd)   /* hh:mm:ss UTC */
 {
@@ -148,52 +148,38 @@ void satelite(lienzo_t *l, const vista_t *v, const tema_t *t)
 	texto_d(l, &letra12, 231, 250, ya ? "SETS IN" : "RISES IN", t->tenue); texto_d(l, &mono13, 231, 265, hay ? c.t : "---", ya ? t->verde : t->ambar);
 }
 
-/* ---- VOR ---- */
-static int contiene(const char *s, const char *q) { const size_t k = strlen(q); for (; *s; s++) if (!strncmp(s, q, k)) return 1; return 0; }
-int donde_vor(const vista_t *v, const uint8_t *ix, int n) { for (int i = 0; i < n; i++) if (!strcmp(vor_lista[ix[i]].id, v->elegida)) return i; return 0; }
-void radiofaro(lienzo_t *l, const vista_t *v, const tema_t *t)
+/* ---- VOR: en Operación, con el VFO entre 108 y 117,975 MHz ---- */
+void radiofaro(lienzo_t *l, const vista_t *v, const tema_t *t, int y)
 {
-	static uint8_t ix[8]; static int n, i, rg; static int32_t la, lo; static int hay;
-	if (l->y0 == 0) {
-		hay = aqui(v, &la, &lo); n = hay ? vor_cerca(la, lo, ix, 8) : 0; i = donde_vor(v, ix, n);
-		rg = n ? vor_radial_gps(&vor_lista[ix[i]], la, lo, gps.have_time ? wmm_year(2000 + gps.year, gps.month, gps.day) : 2026.98) : 0;
-	}
-	if (!n) { texto(l, &letra18, 6, 20, "VOR", t->texto); texto_c(l, &letra18, 120, 140, "WAITING FOR THE GPS", t->apagado); return; }
-	const vor_est_t *e = &vor_lista[ix[i]];
-	const int bien = vor.estado == VOR_BIEN;
-	int x = texto(l, &letra18, 6, 20, "VOR", t->texto);
-	x = texto(l, &letra18, x + 8, 20, e->id, t->cian); texto_corta(l, &letra15, x + 6, 22, 168 - x, e->nombre, t->tenue);
-	txt_t f = { "", 0 }, d = { "", 0 }, r = { "", 0 }, g = { "", 0 }, q = { "", 0 };
-	deci(&f, e->c50 * 5, 2); texto_d(l, &mono18, 234, 21, f.t, t->texto);
-	const int cx = 74 * 8, cy = 118 * 8, R = 62 * 8;
-	caja(l, 3, 45, 234, 146, 6, t->panel, bien ? t->verde : t->borde);
-	aro(l, cx, cy, R, 12, t->tborde);
-	for (int a = 0; a < 360; a += 30) { int x0, y0, x1, y1; polar(cx, cy, R, a, &x0, &y0); polar(cx, cy, R - (a % 90 ? 36 : 56), a, &x1, &y1); linea(l, x0, y0, x1, y1, 12, a ? t->tenue : t->rojo); }
-	/* la emisora en el centro: gris, dónde dice el GPS que estamos; verde, dónde dice la radio */
-	int px, py;
-	polar(cx, cy, R - 24, (rg + 5) / 10, &px, &py); linea(l, cx, cy, px, py, 16, t->tenue); aro(l, px, py, 36, 10, t->tenue);
-	if (bien) { polar(cx, cy, R - 24, (vor.radial10 + 5) / 10, &px, &py); linea(l, cx, cy, px, py, 28, t->verde); aro(l, px, py, 40, 40, t->verde); }
-	aro(l, cx, cy, 30, 30, t->cian);
+	const int ils = nav_de(&v->vfo->l[v->vfo->activo].c) == NAV_ILS, leida = vorid.estado != VID_NADA, segura = vorid.estado == VID_SEGURO;
+	const int prueba = segura && !strcmp(vorid.id, "TEST"), bien = !ils && vor.estado == VOR_BIEN;       /* TEST: en mantenimiento, no vale */
+	const uint16_t bueno = prueba ? t->ambar : t->verde;
+	const int cx = 40 * 8, cy = (y + 37) * 8, R = 31 * 8;
+	caja(l, 3, y, 234, 74, 6, t->panel, segura || bien ? bueno : t->borde);
+	aro(l, cx, cy, R, 10, t->tborde);
+	for (int a = 0; a < 360; a += 30) { int x0, y0, x1, y1; polar(cx, cy, R, a, &x0, &y0); polar(cx, cy, R - (a % 90 ? 24 : 40), a, &x1, &y1); linea(l, x0, y0, x1, y1, 10, a ? t->tenue : t->rojo); }
+	if (bien) { int px, py; polar(cx, cy, R - 16, (vor.radial10 + 5) / 10, &px, &py); linea(l, cx, cy, px, py, 22, bueno); aro(l, px, py, 28, 28, bueno); }
+	aro(l, cx, cy, 22, 22, t->cian);
+	/* la identificación solo vale leída igual dos veces */
+	texto(l, &letra12, 82, y + 3, ils ? "ILS IDENT" : "VOR IDENT", t->tenue);
+	texto(l, &mono18, 82, y + 16, leida ? vorid.id : "---", segura ? bueno : leida ? t->texto : t->apagado);
+	/* con los datos de la flash: cómo se llama, a cuánto está y en qué radial nos pone el GPS */
+	const faro_t *e = &v->faro;
+	int32_t la, lo;
+	const int donde = e->hay && !prueba && aqui(v, &la, &lo);
+	if (e->hay && !prueba) texto_corta(l, &letra12, 82, y + 37, 78, e->nombre, t->verde);
+	else texto(l, &letra12, 82, y + 37, prueba ? "OUT OF SERVICE" : segura ? "CONFIRMED" : leida ? "HEARD ONCE" : "LISTENING", segura ? bueno : t->tenue);
+	txt_t r = { "", 0 };
 	if (bien) deci(&r, vor.radial10, 1); else mas(&r, "---.-");
-	texto_d(l, &letra12, 230, 48, "RADIAL FROM", t->tenue); texto_d(l, &mono18, 230, 60, r.t, bien ? t->verde : t->apagado);
-	deci(&g, rg, 1); texto_d(l, &letra12, 230, 84, "GPS SAYS", t->tenue); texto_d(l, &mono18, 230, 96, g.t, t->texto);
-	if (bien) { int k = vor.radial10 - rg; if (k > 1800) k -= 3600; if (k < -1800) k += 3600; if (k >= 0) mas(&q, "+"); deci(&q, k, 1); } else mas(&q, "---");
-	texto_d(l, &letra12, 230, 120, "DIFFERENCE", t->tenue); texto_d(l, &mono18, 230, 132, q.t, bien ? t->ambar : t->apagado);
-	lejos(&d, geo_metres_e5(la, lo, e->lat, e->lon)); mas(&d, " "); mas(&d, rosa(geo_bearing_e5(la, lo, e->lat, e->lon)));
-	texto_d(l, &letra12, 230, 156, "STATION AT", t->tenue); texto_d(l, &letra15, 230, 168, d.t, t->texto);
-
-	caja(l, 3, 194, 234, 52, 6, t->panel, t->borde);
-	static const char *const es[] = { "NO SIGNAL", "NO 30 Hz TONE: FILTERED AUDIO", "NO 9960 Hz TONE: FILTERED AUDIO", "WEAK OR UNSTEADY", "GOOD" };
-	texto(l, &letra15, 10, 194, es[vor.estado % 5], bien ? t->verde : vor.estado == VOR_NADA ? t->apagado : t->ambar);
-	txt_t c = { "", 0 }; num(&c, vor.calidad, 1); mas(&c, "%"); if (vor.estado >= VOR_DUDOSO) texto_d(l, &mono13, 230, 197, c.t, t->texto);
-	static const char *const nt[2] = { "30", "9960" }; const int nv[2] = { vor.nivel30, vor.nivel9960 };
-	for (int k = 0; k < 2; k++) {
-		int w = 0; for (int z = nv[k]; z > 20 && w < 10; z /= 2) w++;
-		texto(l, &letra12, 10 + k * 62, 214, nt[k], t->tenue); rect(l, 30 + k * 72, 219, 30, 5, t->tecla); rect(l, 30 + k * 72, 219, 3 * w, 5, t->cian);
-	}
-	const int nc = (int)strlen(an_heard.cw);
-	texto(l, &letra12, 10, 230, "MORSE", t->tenue); texto_corta(l, &mono13, 48, 229, 182, nc ? an_heard.cw + (nc > 22 ? nc - 22 : 0) : "---", contiene(an_heard.cw, e->id) ? t->verde : t->texto);
-	caja(l, 3, 249, 234, 34, 6, t->fondo, t->ambar);
-	texto_c(l, &letra15, 120, 249, "NOT FOR NAVIGATION", t->ambar);
-	texto_c(l, &letra12, 120, 267, "UP / DOWN STATION   OK CORRECT WITH THE GPS", t->tenue);
+	static const char *const es[] = { "NO SIGNAL", "NO 30 Hz", "NO 9960 Hz", "UNSTEADY", "GOOD" };
+	texto_d(l, &letra12, 230, y + 3, "RADIAL FROM", t->tenue);
+	texto_d(l, &mono18, 230, y + 16, r.t, bien ? bueno : t->apagado);
+	if (bien && donde) {
+		txt_t g = { "GPS ", 4 }; deci(&g, faro_radial(e, la, lo, gps.have_time ? wmm_year(2000 + gps.year, gps.month, gps.day) : 2026.98), 1);
+		texto_d(l, &letra12, 230, y + 37, g.t, t->texto);
+	} else texto_d(l, &letra12, 230, y + 37, ils ? "NOT IN ILS" : es[vor.estado % 5], bien ? bueno : ils || vor.estado == VOR_NADA ? t->tenue : t->ambar);
+	if (donde) {
+		txt_t d = { "", 0 }; lejos(&d, geo_metres_e5(la, lo, e->lat, e->lon)); mas(&d, " "); mas(&d, rosa(geo_bearing_e5(la, lo, e->lat, e->lon)));
+		texto(l, &letra12, 82, y + 56, d.t, t->texto); texto_d(l, &letra12, 230, y + 56, "NOT FOR NAVIGATION", t->ambar);
+	} else texto_c(l, &letra12, 156, y + 56, "NOT FOR NAVIGATION", t->ambar);
 }

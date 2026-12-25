@@ -71,13 +71,32 @@ Los de «sin corregir» que no llegan a 2,5 % fallarían en una parte de las rad
 
 ## VOR
 
-`src/vor.c` es nuevo: WAVE-X+ solo oye la identificación. Da el radial comparando los dos tonos de 30 Hz de la emisora, y separa la identificación en Morse para el decodificador de CW.
+`src/vor.c` y `src/vorid.c` son nuevos. El primero da el radial comparando los dos tonos de 30 Hz de la emisora; el segundo lee su identificación en Morse.
 
 - **Sintético, en PC:** 0,1° de error en 120 radiales, y menos de 1° con ±3 % de error del reloj. Con ruido acierta o no da radial; nunca dio uno falso.
 - **Necesita audio sin filtrar de 30 Hz a 10,5 kHz**, muestreado a 24 kHz. Con el audio de altavoz no hay radial, y dice cuál de los dos tonos falta.
 - Un condensador en el camino del audio gira la fase: con un corte de 5 Hz serían 9,5°. Se corrige una vez en un sitio conocido (`vor_ajuste`).
 - El convenio de fases es el del Anexo 10 de la OACI, citado de memoria: **se confirmará con un VOR real y el GPS**.
 - Es una curiosidad técnica. **No sirve para navegar.**
+
+### Identificación
+
+WAVE-X+ la pasa por su decodificador de CW general. Medido con `analog.c` de la 2.1.14: **por debajo de 10 palabras por minuto no se engancha**, ni con señal limpia, porque toma los puntos lentos por rayas y las rayas por portadora. Un VOR va a unas 7.
+
+`vorid.c` aprovecha lo que la norma fija: tono de 1020 ±50 Hz, dos a cuatro letras, y repetidas siempre igual. Lee cada pasada y, además, superpone las de los últimos 30 s.
+
+| Señal frente a ruido en 2,7 kHz, 60 s a 7 ppm | 0 dB | -3 dB | -6 dB | -9 dB | -12 dB | -15 dB |
+|---|---|---|---|---|---|---|
+| `analog.c` 2.1.14 | 0 / 24 | 7 / 24 | 0 / 24 | 0 / 24 | 0 / 24 | 0 / 24 |
+| `analog.c` tras la 2.1.14 (`an_cw_nav`) | 24 / 24 | 0 / 24, 10 mal | 0 / 24 | 0 / 24 | 0 / 24 | 0 / 24 |
+| `vorid.c` | 24 / 24 | 24 / 24 | 24 / 24 | 24 / 24 | 23 / 24 | 8 / 24 |
+
+La 2.1.14 acierta aquí si el indicativo sale en lo que ha escrito; las otras dos, si lo dan por confirmado.
+
+- Solo da por segura la que lee igual **dos veces**. En dos horas de ruido, voz sintética y tono fijo: ninguna falsa.
+- De 5,6 a 12,8 palabras por minuto y de 960 a 1080 Hz, sin fallos con señal limpia.
+- `TEST` quiere decir emisora en mantenimiento: [la pantalla](../docs/img/vor_test.png) lo avisa y no da el radial por bueno.
+- Todo es sintético: **falta oír un VOR real.**
 
 Cómo se manejan en WAVE-X+ y qué haremos aquí: [DECODIFICADORES](../docs/DECODIFICADORES.md).
 
