@@ -18,5 +18,5 @@ Código: [`emisora/src`](../emisora/README.md). Probado en el PC, **sin probar e
 - Hasta 67 caracteres, sin `{`, `|` ni `~`.
 - Orden de salida: acuses, mensajes y baliza. Con canal ocupado, otra vez entre 1 y 5 s después.
 
-## Diferencia con los demás
-Un repetido se reconoce aquí por el número **y** el texto. WAVE-X+ mira solo el número entre los mensajes guardados, y la app, solo el número durante 10 min. Si el otro reinicia su equipo y vuelve a numerar desde el 1, su mensaje nuevo se confirma pero no se enseña.
+## Mensajes repetidos
+Un repetido se reconoce por el remitente, el número **y** el texto, durante una hora; sin número, 30 s. Por el número solo, el mensaje nuevo de quien reinicia su equipo y vuelve a numerar se confirma pero no se enseña. Es lo que hacían WAVE-X+ y la app; el tracker miraba solo el texto del último guardado. Correcciones: [wavexplus](https://github.com/EA7JRS/wavexplus/pulls), [APRS-LoRa-Plus](https://github.com/EA7JRS/APRS-LoRa-Plus/pulls) y [APRS-LoRa-Plus-Android](https://github.com/EA7JRS/APRS-LoRa-Plus-Android/pulls), rama `fix/mensaje-repetido`.

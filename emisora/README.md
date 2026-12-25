@@ -1,6 +1,6 @@
 # Emisora: lógica y pantallas
 
-C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Operación, brújula, GPS, reloj y baliza, aprobadas por Manuel el 2026-12-25; estaciones y mensajes, a la espera de su visto bueno.
+C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Pantallas aprobadas por Manuel el 2026-12-25.
 
 | Archivo | Qué hace |
 |---|---|
