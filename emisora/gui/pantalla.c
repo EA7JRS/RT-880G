@@ -1,0 +1,424 @@
+/* Copyright (C) 2026 Manuel - EA7JRS
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+#include "pantalla.h"
+#include <string.h>
+#include "ax25.h"
+#include "fmath.h"
+#include "fuentes.h"
+#include "geo.h"
+#include "gps.h"
+#include "smeter.h"
+
+/* Los colores de la app (Theme.kt), y uno de noche que no estropea la vista a oscuras */
+typedef struct { color_t fondo, panel, borde, tecla, tborde, verde, cian, ambar, rojo, texto, tenue, apagado, panelb; } tema_t;
+static const tema_t temas[N_TEMAS] = {
+	{ RGB(0x131A22), RGB(0x18222D), RGB(0x263443), RGB(0x1E2A36), RGB(0x2E3E4F), RGB(0x3CE68A), RGB(0x28B5E1), RGB(0xFFB347), RGB(0xFF6B6B),
+	  RGB(0xE8EEF3), RGB(0x9FB0BF), RGB(0x4A5D70), RGB(0x142230) },
+	{ RGB(0xF2F5F8), RGB(0xFFFFFF), RGB(0xD3DCE5), RGB(0xE7EDF3), RGB(0xC0CCD8), RGB(0x0B9A52), RGB(0x0779AB), RGB(0xB86200), RGB(0xD32F2F),
+	  RGB(0x14202B), RGB(0x52616F), RGB(0xA7B4C0), RGB(0xE6F2F9) },
+	{ RGB(0x0A0000), RGB(0x160404), RGB(0x380A0A), RGB(0x1E0505), RGB(0x481010), RGB(0xD83030), RGB(0xB02828), RGB(0xE05018), RGB(0xFF2010),
+	  RGB(0xE04038), RGB(0x982824), RGB(0x501414), RGB(0x1A0606) },
+};
+static const color_t escala[S_SEGMENTOS] = {   /* la escala de la app: azul verdoso, verde, amarillo, naranja y rojo */
+	RGB(0x4FC3E0), RGB(0x52D4C0), RGB(0x5BDFA0), RGB(0x72E688), RGB(0x96EA74), RGB(0xD4E650), RGB(0xF2DE3E), RGB(0xFFCF33), RGB(0xFF9A2E),
+	RGB(0xFF5A3C), RGB(0xFF4636), RGB(0xFF3A33), RGB(0xFF3030), RGB(0xFF2A2A), RGB(0xFF2424) };
+static const char *const modos[N_MODOS] = { "FM", "AM", "LSB", "USB", "CW", "APRS", "WFM" };
+
+/* ---- textos ---- */
+typedef struct { char t[64]; int n; } txt_t;
+static void mas(txt_t *o, const char *s) { while (*s && o->n < (int)sizeof o->t - 1) o->t[o->n++] = *s++; o->t[o->n] = 0; }
+static void num(txt_t *o, int32_t v, int cifras)
+{
+	char b[12]; int k = 0;
+	uint32_t u = v < 0 ? 0u - (uint32_t)v : (uint32_t)v;
+	if (v < 0) mas(o, "-");
+	do b[k++] = (char)('0' + u % 10); while ((u /= 10) && k < 11);
+	while (k < cifras) b[k++] = '0';
+	while (k) { char c[2] = { b[--k], 0 }; mas(o, c); }
+}
+static void deci(txt_t *o, int32_t v, int dec)          /* v x 10^dec */
+{
+	int32_t e = 1;
+	for (int i = 0; i < dec; i++) e *= 10;
+	if (v < 0) { mas(o, "-"); v = -v; }
+	num(o, v / e, 1);
+	if (dec) { mas(o, "."); num(o, v % e, dec); }
+}
+static void hms(txt_t *o, int h, int m, int s) { num(o, h, 2); mas(o, ":"); num(o, m, 2); if (s >= 0) { mas(o, ":"); num(o, s, 2); } }
+static const char *rosa(int g)
+{
+	static const char *const n[16] = { "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW" };
+	return n[((g * 4 + 45) / 90) & 15];
+}
+static void coordenada(txt_t *o, int32_t e5, char mas_, char menos, int cifras)         /* 36 31.872 N */
+{
+	const uint32_t v = (uint32_t)(e5 < 0 ? -e5 : e5), m = (v % 100000u) * 60u;
+	num(o, (int32_t)(v / 100000u), cifras); mas(o, "\xB0");
+	num(o, (int32_t)(m / 100000u), 2); mas(o, "."); num(o, (int32_t)(m % 100000u / 100u), 3);
+	const char c[2] = { e5 < 0 ? menos : mas_, 0 };
+	mas(o, "'"); mas(o, c);
+}
+
+/* ---- piezas ---- */
+static color_t color_hora(const tema_t *t) { return baliza_hora_vale() ? t->verde : gps.tod_ok ? t->ambar : t->apagado; }
+
+static void estado(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	txt_t h = { "", 0 };
+	if (gps.tod_ok) { hms(&h, gps.hour, gps.minute, gps.second); mas(&h, "z"); } else mas(&h, "--:--:--z");
+	texto(l, &mono13, 5, 3, h.t, color_hora(t));
+	txt_t g = { "", 0 };
+	mas(&g, "GPS "); if (gps.fix) num(&g, gps.used, 1); else mas(&g, gps.in_view ? "..." : "OFF");
+	texto(l, &letra12, 80, 3, g.t, gps.fix ? gps_good() ? t->verde : t->ambar : t->apagado);
+	if (v->tx_abierta) texto(l, &letra12, 122, 3, "TX OK", t->tenue);
+	else { caja(l, 116, 2, 56, 15, 4, t->fondo, t->rojo); texto_c(l, &letra12, 144, 2, "TX LOCKED", t->rojo); }
+	txt_t b = { "", 0 }; num(&b, v->bateria, 1); mas(&b, "%");
+	const color_t cb = v->bateria <= 15 ? t->rojo : v->bateria <= 30 ? t->ambar : t->tenue;
+	texto_d(l, &letra12, 210, 3, b.t, cb);
+	caja(l, 213, 4, 20, 11, 2, t->fondo, cb); rect(l, 233, 7, 2, 5, cb);
+	rect(l, 215, 6, 16 * v->bateria / 100, 7, cb);
+}
+static void smetro(lienzo_t *l, const vista_t *v, const tema_t *t, int x, int y)
+{
+	const smeter_t m = smeter_de(v->dbm, v->vfo->l[v->vfo->activo].c.hz);
+	int px = x;
+	for (int i = 1; i <= S_SEGMENTOS; i++) {
+		const int w = i <= 9 ? 10 : 9, h = i <= 9 ? 9 : 12;
+		const color_t c = v->tema == TEMA_NOCHE ? i <= 9 ? t->ambar : t->rojo : escala[i - 1];
+		rect(l, px, y + 12 - h, w, h, i <= m.segmentos ? c : mezcla(c, t->panel, 3));
+		px += w + 1;
+		if (i == 9) { rect(l, px + 1, y - 1, 2, 14, t->tenue); px += 5; }
+	}
+	static const struct { const char *s; int i; } r[] = { { "1", 0 }, { "3", 2 }, { "5", 4 }, { "7", 6 }, { "9", 8 } };
+	for (int i = 0; i < 5; i++) texto(l, &letra12, x + r[i].i * 11 + 2, y + 12, r[i].s, t->tenue);
+	texto(l, &letra12, x + 113, y + 12, "+20", t->tenue); texto(l, &letra12, x + 133, y + 12, "+40", t->tenue); texto(l, &letra12, x + 153, y + 12, "+60", t->tenue);
+	texto_d(l, &mono18, 234, y - 4, m.texto, m.segmentos > 9 ? t->rojo : t->texto);
+	txt_t d = { "", 0 }; num(&d, v->dbm, 1); mas(&d, " dBm");
+	texto_d(l, &letra12, 234, y + 13, d.t, t->tenue);
+}
+static void insignia(lienzo_t *l, const tema_t *t, int x, int y, int w, const char *s, color_t c, int llena)
+{
+	caja(l, x, y, w, 17, 4, llena ? c : t->tecla, c);
+	texto_c(l, &letra12, x + w / 2, y + 1, s, llena ? t->fondo : c);
+}
+static void banda(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
+{
+	const lado_t *a = &v->vfo->l[i];
+	const canal_t *c = &a->c;
+	const int act = v->vfo->activo == i, b = banda_de(c->hz);
+	const color_t k = i ? t->cian : t->verde, fo = i ? t->panelb : t->panel;
+	const int h = act ? 94 : 50;
+	caja(l, 3, y, 234, h, 6, fo, act ? k : t->borde);
+	rect(l, 4, y + 7, 3, h - 14, k);
+	insignia(l, t, 12, y + 5, 18, i ? "B" : "A", k, act);
+	txt_t n = { "", 0 };
+	if (a->mr) { mas(&n, "M"); num(&n, a->mem + 1, 3); mas(&n, " "); mas(&n, v->vfo->mem[a->mem].nombre); }
+	else { mas(&n, "VFO \xB7 "); mas(&n, b >= 0 ? bandas[b].nombre : "GEN"); }
+	texto(l, &letra15, 36, y + 4, n.t, t->texto);
+	texto_d(l, &letra15, 231, y + 4, modos[c->modo], act ? k : t->tenue);
+	char f[12];
+	if (act && v->vfo->n_tecleo) { txt_t e = { "", 0 }; mas(&e, v->vfo->tecleo); mas(&e, "-"); texto_d(l, &num42, 212, y + 24, e.t, t->ambar); }
+	else {
+		vfo_texto(c->hz, f);
+		texto_d(l, act ? &num42 : &num28, 212, act ? y + 24 : y + 19, f, act ? t->texto : t->tenue);
+		texto_d(l, &letra12, 233, act ? y + 50 : y + 31, "MHz", t->tenue);
+	}
+	if (!act) return;
+	/* lo que se transmitiría: tono, desplazamiento y si está permitido */
+	txt_t s = { "", 0 };
+	if (c->modo == M_FM || c->modo == M_APRS) {
+		mas(&s, c->estrecho ? "NFM" : "FM");
+		if (c->tono) { mas(&s, "  T "); deci(&s, c->tono, 1); }
+		if (c->desplaza) { mas(&s, c->desplaza > 0 ? "  +" : "  -"); deci(&s, (c->desplaza < 0 ? -c->desplaza : c->desplaza) / 100000, 1); }
+	} else mas(&s, receptor_de(c->hz, (modo_t)c->modo) == RX_SI4732 ? "RX SI4732" : "RX BK4819");
+	mas(&s, "  STEP "); if (c->paso >= 1000000u || c->paso % 1000u == 0) num(&s, (int32_t)(c->paso / 1000u), 1); else deci(&s, (int32_t)(c->paso / 100u), 1); mas(&s, "k");
+	texto(l, &letra12, 14, y + 75, s.t, t->tenue);
+	const permiso_t p = (c->modo == M_FM || c->modo == M_APRS) ? tx_permiso(vfo_tx_hz(c), vfo_ancho(c)) : TX_FUERA;
+	texto_d(l, &letra12, 231, y + 75, tx_motivo(p), p == TX_SI ? t->verde : p == TX_FUERA ? t->tenue : t->ambar);
+}
+static void teclas(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	static const char *const n[5] = { "F", "BCN", "MSG", "S.LIST", "MAP" };
+	int x = 3;
+	for (int i = 0; i < 5; i++) {
+		const int w = i == 0 ? 34 : i == 3 ? 52 : 46, act = i == 1 && v->cual == P_BALIZA;
+		const color_t fo = i == 0 ? t->cian : t->tecla;
+		caja(l, x, 287, w, 30, 6, fo, act ? t->ambar : i == 0 ? t->cian : t->tborde);
+		texto_c(l, i ? &letra15 : &letra18, x + w / 2, i ? 293 : 291, n[i], i == 0 ? t->fondo : act ? t->ambar : t->texto);
+		x += w + 2;
+	}
+}
+static void baliza_linea(lienzo_t *l, const vista_t *v, const tema_t *t, int y)
+{
+	const bcn_espera_t e = baliza_espera(v->bcn, v->tx_abierta);
+	const bcn_cfg_t *c = &v->bcn->cfg;
+	static const char *const m[N_BCN] = { "OFF", "FIXED", "SMART", "SLOT" };
+	caja(l, 3, y, 234, 36, 6, t->panel, t->borde);
+	texto(l, &letra12, 10, y + 2, "BEACON", t->tenue);
+	txt_t q = { "", 0 };
+	mas(&q, c->indicativo[0] ? c->indicativo : "NOCALL"); if (c->ssid) { mas(&q, "-"); num(&q, c->ssid, 1); }
+	mas(&q, "  "); mas(&q, m[c->modo < N_BCN ? c->modo : 0]);
+	texto(l, &letra15, 10, y + 15, q.t, t->texto);
+	char lo[10] = "------"; int32_t la, ln;
+	if (c->a_mano) geo_locator(c->lat_e5, c->lon_e5, 6, lo); else if (gps.fix && gps_best(&la, &ln)) geo_locator(la, ln, 6, lo);
+	texto_d(l, &mono13, 231, y + 3, lo, gps.fix || c->a_mano ? t->tenue : t->apagado);
+	if (e == BCN_LISTA) {
+		const uint32_t f = baliza_falta_s(v->bcn);
+		txt_t r = { "", 0 }; hms(&r, (int)(f / 60 % 100), (int)(f % 60), -1);
+		texto_d(l, &mono13, 231, y + 17, r.t, t->verde);
+	} else texto_d(l, &letra12, 231, y + 17, baliza_motivo(e), e == BCN_APAGADA ? t->apagado : t->ambar);
+}
+static void operacion(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	int y = 21;
+	for (int i = 0; i < 2; i++) { banda(l, v, t, i, y); y += (v->vfo->activo == i ? 94 : 50) + 3; }
+	caja(l, 3, y, 234, 34, 6, t->panel, t->borde);
+	smetro(l, v, t, 9, y + 6);
+	y += 37;
+	static const uint8_t fila[6] = { M_FM, M_AM, M_LSB, M_USB, M_CW, M_APRS };
+	const canal_t *c = &v->vfo->l[v->vfo->activo].c;
+	const color_t k = v->vfo->activo ? t->cian : t->verde;
+	for (int i = 0; i < 6; i++) {
+		const int m = fila[i], act = c->modo == m || (m == M_FM && c->modo == M_WFM), vale = modo_vale(c->hz, (modo_t)m);
+		caja(l, 3 + i * 39, y, 38, 30, 6, act ? k : t->tecla, act ? k : t->tborde);
+		texto_c(l, &letra15, 22 + i * 39, y + 6, i == 0 && c->modo == M_WFM ? "WFM" : modos[m], act ? t->fondo : vale ? t->texto : t->apagado);
+	}
+	baliza_linea(l, v, t, 246);
+}
+
+/* ---- DISP: brújula, GPS y reloj ---- */
+static void pestanas(lienzo_t *l, const tema_t *t, int cual)
+{
+	static const char *const n[4] = { "COMPASS", "GPS", "ALTITUDE", "CLOCK" };
+	static const uint8_t w[4] = { 62, 46, 66, 52 };
+	int x = 3;
+	for (int i = 0; i < 4; i++) {
+		const int act = i == cual;
+		caja(l, x, 22, w[i], 20, 9, act ? t->cian : t->fondo, act ? t->cian : t->tborde);
+		texto_c(l, &letra15, x + w[i] / 2, 23, n[i], act ? t->fondo : t->tenue);
+		x += w[i] + 2;
+	}
+}
+static void dato(lienzo_t *l, const tema_t *t, int x, int y, int w, const char *nombre, const char *valor, color_t c)
+{
+	caja(l, x, y, w, 36, 6, t->panel, t->borde);
+	texto(l, &letra12, x + 7, y + 2, nombre, t->tenue);
+	texto(l, &mono18, x + 7, y + 14, valor, c);
+}
+static void polar(int cx, int cy, int r, int g, int *x, int *y)         /* octavos; g: grados desde arriba */
+{
+	const double a = g * M_PI_D / 180.0;
+	const double s = m_sin(a) * r, c = m_cos(a) * r;
+	*x = cx + (int)(s < 0 ? s - 0.5 : s + 0.5); *y = cy - (int)(c < 0 ? c - 0.5 : c + 0.5);
+}
+static void brujula(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	const int cx = 120 * 8, cy = 142 * 8, hay_rumbo = gps.hdg_conf != 0, rumbo = (gps.hdg10 + 5) / 10 % 360;
+	const int giro = v->rumbo_arriba && hay_rumbo ? rumbo : 0;
+	pestanas(l, t, 0);
+	caja(l, 3, 45, 234, 198, 6, t->panel, t->borde);
+	texto(l, &letra12, 10, 47, v->rumbo_arriba ? "HEADING UP" : "NORTH UP", t->tenue);
+	if (v->destino.hay) texto(l, &letra15, 10, 60, v->destino.nombre, t->ambar);
+	insignia(l, t, 188, 50, 42, v->rumbo_arriba ? "HDG-UP" : "N-UP", t->tenue, 0);
+	aro(l, cx, cy, 72 * 8, 12, t->tborde);
+	aro(l, cx, cy, 46 * 8, 6, t->borde);
+	for (int g = 0; g < 360; g += 10) {
+		int x0, y0, x1, y1;
+		polar(cx, cy, 71 * 8, g - giro, &x0, &y0); polar(cx, cy, (g % 90 == 0 ? 60 : g % 30 == 0 ? 63 : 67) * 8, g - giro, &x1, &y1);
+		linea(l, x0, y0, x1, y1, g % 30 ? 8 : 14, g % 30 ? t->apagado : t->tenue);
+	}
+	for (int i = 0; i < 4; i++) {
+		static const char *const n[4] = { "N", "E", "S", "W" };
+		int x, y;
+		polar(cx, cy, 53 * 8, i * 90 - giro, &x, &y);
+		texto_c(l, &letra18, x / 8, y / 8 - 11, n[i], i ? t->texto : t->rojo);
+	}
+	if (hay_rumbo) {        /* por dónde vamos: el GPS no es una brújula magnética; parado, es el último y va apagado */
+		int x, y, x2, y2, x3, y3;
+		const color_t c = gps.hdg_live ? t->verde : t->apagado;
+		polar(cx, cy, 34 * 8, rumbo - giro, &x, &y); polar(cx, cy, 12 * 8, rumbo - giro + 145, &x2, &y2); polar(cx, cy, 12 * 8, rumbo - giro - 145, &x3, &y3);
+		for (int i = 0; i <= 6; i++) linea(l, (x2 * i + x3 * (6 - i)) / 6, (y2 * i + y3 * (6 - i)) / 6, x, y, 20, c);
+	}
+	int32_t la, lo;
+	txt_t d = { "", 0 }, r = { "", 0 };
+	if (v->destino.hay && gps_best(&la, &lo)) {
+		const int g = geo_bearing_e5(la, lo, v->destino.lat_e5, v->destino.lon_e5);
+		const uint32_t m = geo_metres_e5(la, lo, v->destino.lat_e5, v->destino.lon_e5);
+		int x, y;
+		polar(cx, cy, 44 * 8, g - giro, &x, &y); linea(l, cx, cy, x, y, 24, t->ambar);
+		polar(cx, cy, 71 * 8, g - giro, &x, &y); aro(l, x, y, 44, 44, t->ambar);
+		num(&r, g, 3); mas(&r, "\xB0 "); mas(&r, rosa(g));
+		if (m < 1000) { num(&d, (int32_t)m, 1); mas(&d, " m"); } else if (m < 100000) { deci(&d, (int32_t)((m + 50) / 100), 1); mas(&d, " km"); } else { num(&d, (int32_t)((m + 500) / 1000), 1); mas(&d, " km"); }
+	} else { mas(&r, "---"); mas(&d, "---"); }
+	aro(l, cx, cy, 24, 24, t->verde);
+	texto(l, &letra12, 10, 208, "BEARING", t->tenue); texto(l, &mono18, 10, 219, r.t, t->ambar);
+	texto_d(l, &letra12, 230, 208, "DISTANCE", t->tenue); texto_d(l, &mono18, 230, 219, d.t, t->texto);
+	txt_t s = { "", 0 }, c = { "", 0 };
+	if (gps.fix) { num(&s, gps.speed_kmh10 / 10, 1); mas(&s, " km/h"); } else mas(&s, "---");
+	if (hay_rumbo) { num(&c, rumbo, 3); mas(&c, "\xB0 "); mas(&c, rosa(rumbo)); } else mas(&c, "MOVE");
+	dato(l, t, 3, 246, 116, "SPEED", s.t, t->texto);
+	dato(l, t, 121, 246, 116, gps.hdg_live || !hay_rumbo ? "COURSE (GPS)" : "LAST COURSE", c.t, gps.hdg_live ? t->texto : t->apagado);
+}
+static color_t color_sistema(const tema_t *t, int s) { return s == 0 ? t->verde : s == 2 ? t->rojo : s == 3 ? t->cian : t->tenue; }
+static void pantalla_gps(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	(void)v;
+	pestanas(l, t, 1);
+	txt_t a = { "", 0 }, b = { "", 0 }, q = { "", 0 };
+	caja(l, 3, 45, 234, 58, 6, t->panel, t->borde);
+	if (gps.fix || gps.had_fix) { int32_t la, lo; gps_best(&la, &lo); coordenada(&a, la, 'N', 'S', 2); coordenada(&b, lo, 'E', 'W', 3); }
+	else { mas(&a, "--\xB0--.---'"); mas(&b, "---\xB0--.---'"); }
+	const color_t cp = gps.fix ? t->texto : t->apagado;
+	texto(l, &letra12, 10, 48, "LAT", t->tenue); texto(l, &mono18, 40, 47, a.t, cp);
+	texto(l, &letra12, 10, 66, "LON", t->tenue); texto(l, &mono18, 32, 65, b.t, cp);
+	char lo[10] = "--------"; int32_t la, ln;
+	if (gps.had_fix && gps_best(&la, &ln)) geo_locator(la, ln, 8, lo);
+	texto(l, &letra12, 10, 84, "LOCATOR", t->tenue); texto(l, &mono18, 58, 83, lo, gps.fix ? t->cian : t->apagado);
+	mas(&q, !gps.fix ? "NO FIX" : gps.mode == 2 ? "2D" : "3D");
+	texto_d(l, &letra18, 230, 48, q.t, gps.fix ? gps_good() ? t->verde : t->ambar : t->rojo);
+	txt_t h = { "", 0 };
+	if (gps.fix) { mas(&h, "HDOP "); deci(&h, gps.hdop10, 1); } else if (gps.had_fix) { num(&h, (int32_t)(gps.age_s / 60), 1); mas(&h, " min ago"); }
+	texto_d(l, &letra12, 230, 68, h.t, t->tenue);
+	txt_t e = { "", 0 }; const int m = gps_error_m(); if (m) { mas(&e, "+/-"); num(&e, m, 1); mas(&e, " m"); }
+	texto_d(l, &letra12, 230, 84, e.t, t->tenue);
+
+	caja(l, 3, 106, 234, 98, 6, t->panel, t->borde);
+	txt_t n = { "", 0 }; mas(&n, "SATELLITES  "); num(&n, gps.used, 1); mas(&n, " used / "); num(&n, gps.in_view, 1); mas(&n, " in view");
+	texto(l, &letra12, 10, 108, n.t, t->tenue);
+	const int cab = 16;
+	int k = 0;
+	for (int i = 0; i < gps.nsat && k < cab; i++) {
+		const gps_sat_t *s = &gps.sat[i];
+		const int x = 10 + k * 14, alto = s->snr > 50 ? 50 : s->snr;
+		const color_t c = color_sistema(t, GPS_SYS(s));
+		rect(l, x, 186 - 56, 11, 56, t->tecla);
+		if (s->sys & GPS_SAT_USED) rect(l, x, 186 - alto - 6 * (alto > 0), 11, alto + 6 * (alto > 0), c);
+		else if (alto) caja(l, x, 186 - alto - 6, 11, alto + 6, 1, t->panel, c);
+		txt_t p = { "", 0 }; num(&p, s->prn, 1);
+		texto_c(l, &letra12, x + 6, 187, p.t, s->sys & GPS_SAT_USED ? t->texto : t->apagado);
+		k++;
+	}
+	if (!k) texto_c(l, &letra15, 120, 146, "NO SATELLITES", t->apagado);
+	texto(l, &letra12, 178, 108, "GPS", t->verde); texto(l, &letra12, 202, 108, "BEIDOU", t->rojo);
+
+	txt_t al = { "", 0 }, ve = { "", 0 };
+	if (gps.alt_ok) { num(&al, gps.alt_dm / 10, 1); mas(&al, " m"); } else mas(&al, "---");
+	if (gps.fix) { deci(&ve, gps.speed_kmh10, 1); mas(&ve, " km/h"); } else mas(&ve, "---");
+	dato(l, t, 3, 207, 116, "ALTITUDE", al.t, t->texto);
+	dato(l, t, 121, 207, 116, "SPEED", ve.t, t->texto);
+	baliza_linea(l, v, t, 246);
+}
+static int dia_semana(int y, int m, int d) { static const uint8_t t[] = { 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 }; if (m < 3) y--; return (y + y / 4 - y / 100 + y / 400 + t[m - 1] + d) % 7; }
+static void reloj(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	static const char *const ds[7] = { "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT" };
+	static const char *const ms[12] = { "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC" };
+	static const uint8_t dm[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+	pestanas(l, t, 3);
+	caja(l, 3, 45, 234, 86, 6, t->panel, t->borde);
+	texto(l, &letra12, 10, 48, "UTC", t->tenue);
+	txt_t h = { "", 0 }, f = { "", 0 }, z = { "", 0 }, zz = { "", 0 };
+	if (gps.tod_ok) hms(&h, gps.hour, gps.minute, gps.second); else mas(&h, "--:--:--");
+	texto_c(l, &num42, 120, 55, h.t, color_hora(t));
+	if (gps.have_time) { mas(&f, ds[dia_semana(2000 + gps.year, gps.month, gps.day)]); mas(&f, "  "); num(&f, gps.day, 2); mas(&f, " "); mas(&f, ms[(gps.month + 11) % 12]); mas(&f, " "); num(&f, 2000 + gps.year, 4); }
+	else mas(&f, "NO DATE");
+	texto_c(l, &letra18, 120, 105, f.t, gps.have_time ? t->texto : t->apagado);
+
+	caja(l, 3, 134, 234, 44, 6, t->panel, t->borde);
+	mas(&zz, "LOCAL  UTC"); if (v->huso >= 0) mas(&zz, "+"); num(&zz, v->huso, 1);
+	texto(l, &letra12, 10, 136, zz.t, t->tenue);
+	if (gps.tod_ok) {
+		const int hh = gps.hour + v->huso, otro = hh < 0 ? -1 : hh > 23 ? 1 : 0;
+		hms(&z, (hh + 24) % 24, gps.minute, -1);
+		if (otro && gps.have_time) {
+			const int bis = gps.month == 2 && gps.year % 4 == 0;
+			int d = gps.day + otro, m = gps.month;
+			if (d > dm[m - 1] + bis) { d = 1; m = m % 12 + 1; } else if (d < 1) { m = (m + 10) % 12 + 1; d = dm[m - 1] + (m == 2 && gps.year % 4 == 0); }
+			txt_t o = { "", 0 }; num(&o, d, 2); mas(&o, " "); mas(&o, ms[m - 1]);
+			texto_d(l, &letra15, 230, 152, o.t, t->tenue);
+		}
+	} else mas(&z, "--:--");
+	texto(l, &num28, 10, 146, z.t, t->texto);
+
+	/* de dónde sale la hora y cuánto puede fallar: de eso depende que valga para las balizas */
+	caja(l, 3, 181, 234, 62, 6, t->panel, t->borde);
+	static const char *const src[] = { "NONE", "GPS", "APRS", "BY HAND", "RDS", "RTC" };
+	texto(l, &letra12, 10, 183, "TIME SOURCE", t->tenue);
+	texto(l, &letra15, 10, 195, gps.time_src < 6 ? src[gps.time_src] : "?", color_hora(t));
+	txt_t er = { "", 0 }, tu = { "", 0 };
+	const uint32_t e = baliza_error_ms();
+	if (e < 1000) mas(&er, "< 1 s"); else if (e < 3600000u) { deci(&er, (int32_t)(e / 100), 1); mas(&er, " s"); } else mas(&er, "UNKNOWN");
+	texto_d(l, &letra12, 230, 183, "MAX ERROR", t->tenue); texto_d(l, &mono13, 230, 196, er.t, color_hora(t));
+	mas(&tu, baliza_hora_vale() ? "GOOD FOR TIMESTAMP AND SLOTS" : "NOT USED FOR BEACONS");
+	texto(l, &letra12, 10, 222, tu.t, baliza_hora_vale() ? t->verde : t->ambar);
+	baliza_linea(l, v, t, 246);
+}
+static void pantalla_baliza(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	const baliza_t *b = v->bcn;
+	const bcn_cfg_t *c = &b->cfg;
+	const bcn_espera_t e = baliza_espera(b, v->tx_abierta);
+	static const char *const modo[N_BCN] = { "OFF", "FIXED", "SMART", "SLOT" };
+	static const char *const perfil[N_SB] = { "STANDARD", "WALKING", "CYCLING", "DRIVING", "SAILING" };
+	texto(l, &letra18, 6, 21, "MY BEACON", t->texto);
+	texto_d(l, &mono13, 234, 25, "144.8000", t->tenue);
+
+	caja(l, 3, 45, 234, 62, 6, t->panel, e == BCN_LISTA ? t->verde : t->ambar);
+	texto(l, &letra12, 10, 47, "NEXT", t->tenue);
+	if (e == BCN_LISTA || e == BCN_TX_CERRADA) {
+		const uint32_t s = baliza_falta_s(b);
+		txt_t r = { "", 0 }; hms(&r, (int)(s / 60 % 100), (int)(s % 60), -1);
+		texto(l, &num42, 10, 57, r.t, e == BCN_LISTA ? t->verde : t->apagado);
+	} else texto(l, &num42, 10, 57, "--:--", t->apagado);
+	if (e != BCN_LISTA) insignia(l, t, 150, 51, 82, baliza_motivo(e), t->ambar, 1);
+	txt_t u = { "", 0 };
+	texto_d(l, &letra12, 230, 74, "LAST", t->tenue);
+	if (b->ult_hay) { hms(&u, b->ult_h, b->ult_m, b->ult_s); mas(&u, "z"); } else mas(&u, "--:--:--");
+	texto_d(l, &mono13, 230, 87, u.t, t->texto);
+
+	txt_t m = { "", 0 }, d = { "", 0 };
+	mas(&m, modo[c->modo < N_BCN ? c->modo : 0]);
+	if (c->modo == BCN_SMART) mas(&d, perfil[c->perfil < N_SB ? c->perfil : 0]);
+	else if (c->modo == BCN_TURNO) { const int s = baliza_turno(c); mas(&d, "+"); hms(&d, s / 60, s % 60, -1); mas(&d, "/"); num(&d, baliza_intervalo(c->cada_s) / 60, 1); mas(&d, "m"); }
+	else if (c->modo == BCN_FIJA) { num(&d, c->cada_s / 60, 1); mas(&d, " min"); }
+	dato(l, t, 3, 110, 116, "MODE", m.t, t->texto);
+	dato(l, t, 121, 110, 116, c->modo == BCN_TURNO ? "MY SLOT" : c->modo == BCN_SMART ? "PROFILE" : "EVERY", d.t, t->texto);
+
+	/* la trama, tal como saldría ahora */
+	caja(l, 3, 149, 234, 94, 6, t->panel, t->borde);
+	texto(l, &letra12, 10, 151, "PACKET ON THE AIR", t->tenue);
+	static uint8_t f[256]; static char tx[320];
+	const int n = baliza_trama(b, f, (int)sizeof f);
+	if (n && ax25_to_tnc2(f, n, tx, (int)sizeof tx)) {
+		int y = 165;
+		const char *p = tx;
+		while (*p && y < 230) {
+			char lin[33]; int k = 0;
+			while (*p && k < 32) { const uint8_t ch = (uint8_t)*p++; lin[k++] = (char)(ch >= 32 && ch < 127 ? ch : '\xB7'); }
+			lin[k] = 0;
+			texto(l, &mono13, 9, y, lin, y == 165 ? t->cian : t->texto);
+			y += 15;
+		}
+	} else texto(l, &letra15, 10, 185, "NOTHING TO SEND YET", t->apagado);
+	txt_t o = { "", 0 };
+	texto(l, &letra12, 10, 226, c->hora ? baliza_hora_vale() ? "TIMESTAMP: ON" : "TIMESTAMP: WAITING GPS TIME" : "TIMESTAMP: OFF", c->hora && !baliza_hora_vale() ? t->ambar : t->tenue);
+	mas(&o, "SENT "); num(&o, (int32_t)b->enviadas, 1);
+	texto_d(l, &letra12, 230, 226, o.t, t->tenue);
+	baliza_linea(l, v, t, 246);
+}
+
+void pantalla(lienzo_t *l, const void *vista)
+{
+	const vista_t *v = vista;
+	const tema_t *t = &temas[v->tema < N_TEMAS ? v->tema : TEMA_OSCURO];
+	rect(l, 0, l->y0, ANCHO, FRANJA, t->fondo);
+	estado(l, v, t);
+	switch (v->cual) {
+	case P_BRUJULA: brujula(l, v, t); break;
+	case P_GPS: pantalla_gps(l, v, t); break;
+	case P_RELOJ: reloj(l, v, t); break;
+	case P_BALIZA: pantalla_baliza(l, v, t); break;
+	default: operacion(l, v, t); break;
+	}
+	teclas(l, v, t);
+}

@@ -20,9 +20,10 @@ org=$(cd "$org" && pwd)		# (absoluta: abajo se cambia de carpeta)
 [ -z "$(git -C "$org" status --porcelain -- src tests)" ] || { echo "hay cambios sin guardar en $org"; exit 1; }
 SRC="adsp.c adsp.h afsk.c afsk.h ax25.c ax25.h fx25.c fx25.h il2p.c il2p.h aprs_fmt.c aprs_fmt.h fsk48.c fsk48.h txq.h
  analog.c analog.h cwkeyer.c cwkeyer.h tonefind.c tonefind.h same.c same.h same_tab.h dsc.c dsc.h b406.c b406.h imgmem.h
- aprs_symnames.h inbox.h rds.c rds.h pocsag.c pocsag.h flex.c flex.h sstv.c sstv.h mini.c mini.h"
+ aprs_symnames.h inbox.h rds.c rds.h pocsag.c pocsag.h flex.c flex.h sstv.c sstv.h mini.c mini.h
+ gps.c gps.h geo.c geo.h fmath.c fmath.h wmm_cof.h region.c region.h"
 TST="adsp_test.c aprs_test.c aprs_fmt_test.c fsk48_test.c elt_test.c cwkeyer_test.c tonefind_test.c same_test.c dsc_test.c
- b406_test.c rds_test.c pocsag_test.c flex_test.c flex_gen.py sstv_test.c aprs_vectors_test.c aprs.tsv"
+ b406_test.c rds_test.c pocsag_test.c flex_test.c flex_gen.py sstv_test.c aprs_vectors_test.c aprs.tsv gps_test.c geo_test.c locator.csv region_test.c"
 rm -rf "$dst/src" "$dst/tests"; mkdir -p "$dst/src" "$dst/tests"
 for f in $SRC; do cp "$org/src/$f" "$dst/src/"; done
 for f in $TST; do cp "$org/tests/$f" "$dst/tests/"; done
