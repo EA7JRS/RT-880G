@@ -1,5 +1,5 @@
 Copias sin cambios de https://github.com/EA7JRS/wavexplus (GPL-3.0-or-later).
-commit fc1940b79b30eb0efd6f5ba6b3ee7d70425481f5
+commit 9637c6f46dd81bf0d01e5c3347e60b79f5584e93
 No se editan aquí: el cambio se hace en WAVE-X+ y se vuelve a ejecutar core/sincronizar.sh.
 
 fb56b82e13e35a6b6adb77cc55bcf701cc90cd8b1f1318ca225eddbc9e82c3c7  src/adsp.c
