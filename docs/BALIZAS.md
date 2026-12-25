@@ -31,11 +31,11 @@ Código: [`emisora/src/baliza.c`](../emisora/src/baliza.c). Probado en el PC, **
 | Pendiente de giro | grados por mph | grados por mph (enteras) | **grados por km/h** | — | — | grados por mph |
 | Marca de hora | `HHMMSSh` si la hora vale | — | — | `HHMMSSh` | `HHMMSSh` (`timefix`) | — |
 
-Una raya: no lo tiene o no se ha revisado. Versiones miradas: Dire Wolf eda1383, aprx fd075bb (copia de EA7JRS) y WAVE-X+ 9637c6f.
+La tabla es de las versiones miradas, antes de las correcciones de abajo. Una raya: no lo tiene o no se ha revisado. Versiones miradas: Dire Wolf eda1383, aprx fd075bb (copia de EA7JRS) y WAVE-X+ 9637c6f.
 
 - **Dire Wolf**: `make -C emisora direwolf DW=<clon>` pasa por su función y por la nuestra 972 combinaciones de perfil y velocidad. Diferencia máxima: 1 s en el intervalo y 1° en el giro.
-- **Pendiente de giro**: HamHUD y Dire Wolf la dan en grados por mph. El tracker y la app la dividen entre km/h, así que balizan con giros menores: a 50 km/h y pendiente 240, 4,8° añadidos en vez de 7,7°.
-- **WAVE-X+** redondea a mph enteras. Andando a 3 km/h pide 90° de giro donde la fórmula da 62°.
+- **Pendiente de giro**: HamHUD y Dire Wolf la dan en grados por mph. El tracker y la app la dividían entre km/h y balizaban con giros menores: a 50 km/h y pendiente 240, 4,8° añadidos en vez de 7,7°. Corrección en [APRS-LoRa-Plus #30](https://github.com/EA7JRS/APRS-LoRa-Plus/pull/30) y [APRS-LoRa-Plus-Android #22](https://github.com/EA7JRS/APRS-LoRa-Plus-Android/pull/22).
+- **WAVE-X+** redondeaba a mph enteras. Andando a 3 km/h pedía 90° de giro donde la fórmula da 62°. Corrección en [wavexplus #167](https://github.com/EA7JRS/wavexplus/pull/167).
 
 ## Por contrastar
 - Los segmentos de FM de 10 m (29,100–29,200 y 29,520–29,700 MHz) están puestos de memoria: comprobar con el plan de la IARU Región 1.
