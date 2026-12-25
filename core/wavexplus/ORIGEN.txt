@@ -1,5 +1,5 @@
 Copias sin cambios de https://github.com/EA7JRS/wavexplus (GPL-3.0-or-later).
-commit c636a7a68d0d6c9a31bc366fb0939e9c28f51ac5
+commit d38c6000b7646b9e196751769674257347e2cbc8
 No se editan aquí: el cambio se hace en WAVE-X+ y se vuelve a ejecutar core/sincronizar.sh.
 
 fb56b82e13e35a6b6adb77cc55bcf701cc90cd8b1f1318ca225eddbc9e82c3c7  src/adsp.c
@@ -23,7 +23,7 @@ eb23a1a79439e57bd64ec104973ea89196accb67cd14ccb56741119b7f56d4e8  src/b406.h
 5ead3edd95a3dcfe16fdde76b13adb4a466c8e01fd3f65a33bbba70d0d4e3cd0  src/flex.h
 107bf5e7506b35d80528a6a0b7aee19e8b3ac40a8a72455d02bcd2d63c9e7833  src/fmath.c
 ffac19bc39abe4c22852e6a995d6a421f00b03b6be312572b1f1a8fd8951010a  src/fmath.h
-90147d175ece60bcfe2597ac1ea1eb9275953e1812067987eea4c1e99cd31010  src/fsk48.c
+aa3fba63ffd21e9a953b4d34b955dc130d271795a93ceb6060afa30cb6f17b36  src/fsk48.c
 6f7bf81cad9313e776c0d8a51039c831ff849c58165d481feb5d9c550405519a  src/fsk48.h
 8424056ecfbfc0b0d669ed630051286ac20a492b0750d58bd29df87d239210f1  src/fx25.c
 dfe861927829c3b6ec93702f1713a0411b4adf6a677dda88c3dadc36bb5df3e8  src/fx25.h

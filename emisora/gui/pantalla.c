@@ -131,13 +131,16 @@ static void banda(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 	}
 	/* lo que se transmitiría: tono, desplazamiento y si está permitido */
 	txt_t s = { "", 0 };
-	if (c->modo == M_FM || c->modo == M_APRS) {
-		mas(&s, c->estrecho ? "NFM" : "FM");
+	const modem_t md = c->modo == M_APRS ? modem_de(v->aj ? v->aj->modem : MODEM_1200, c->hz) : MD_NADA;
+	if (c->modo == M_APRS && md != MD_AFSK1200) mas(&s, modem_nombre(md));          /* cómo se escucha aquí el APRS */
+	else if (c->modo == M_FM || c->modo == M_APRS) {
+		mas(&s, c->modo == M_APRS ? modem_nombre(md) : c->estrecho ? "NFM" : "FM");
 		if (c->tono) { mas(&s, "  T "); deci(&s, c->tono, 1); }
 		if (c->desplaza) { mas(&s, c->desplaza > 0 ? "  +" : "  -"); deci(&s, (c->desplaza < 0 ? -c->desplaza : c->desplaza) / 100000, 1); }
 	} else mas(&s, receptor_de(c->hz, (modo_t)c->modo) == RX_SI4732 ? "RX SI4732" : "RX BK4819");
 	mas(&s, "  STEP "); if (c->paso >= 1000000u || c->paso % 1000u == 0) num(&s, (int32_t)(c->paso / 1000u), 1); else deci(&s, (int32_t)(c->paso / 100u), 1); mas(&s, "k");
 	texto(l, &letra12, 14, y + 75, s.t, t->tenue);
+	if (c->modo == M_APRS && !modem_emite(md)) { texto_d(l, &letra12, 231, y + 75, md == MD_NADA ? "" : "RX ONLY", t->tenue); return; }
 	const permiso_t p = (c->modo == M_FM || c->modo == M_APRS) ? tx_permiso(vfo_tx_hz(c), vfo_ancho(c)) : TX_FUERA;
 	texto_d(l, &letra12, 231, y + 75, tx_motivo(p), p == TX_SI ? t->verde : p == TX_FUERA ? t->tenue : t->ambar);
 }

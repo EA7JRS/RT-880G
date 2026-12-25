@@ -6,13 +6,14 @@
 #include "funciones.h"
 
 #define MARCA 0x52383830u       /* "R880" */
-#define VERSION 4
+#define VERSION 5
 
 const char *const aj_grupo[N_GRUPOS] = { "AM", "APRS", "AUDIO", "CW", "DISPLAY", "EQUALIZER", "FM", "KEYS", "RADIO", "SSB", "SYSTEM", "WATCH" };
 const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "Beacon, callsign, format", "AGC, blanker, noise, notch", "Filter and pitch", "Theme, compass, clock",
 	"Bass and treble", "Tone, shift, width", "Side, alarm and soft keys", "Squelch, step", "Filter", "About, factory settings", "DSC, 406, CH 16, SAME, MMSI" };
 static const char *const si_no[] = { "Off", "On" };
 static const char *const modos[] = { "Off", "Fixed", "Smart", "Slot" };
+static const char *const modems[] = { "AFSK 1200", "FSK 4800", "Off" };          /* MODEM_* */
 static const char *const formatos[] = { "Plain", "Compressed", "Mic-E" };
 static const char *const perfiles[] = { "Standard", "Walking", "Cycling", "Driving", "Sailing" };
 static const char *const rutas[] = { "Direct", "WIDE1-1", "WIDE2-1", "WIDE1-1,WIDE2-1" };
@@ -48,6 +49,7 @@ const ajuste_t ajuste[] = {
 	{ "DAO precision", "DAO: position to about 2 m", GR_APRS, AJ_LISTA, AJ_DAO, 0, 1 },
 	{ "Digi path", "Digipeaters asked to repeat it", GR_APRS, AJ_LISTA, AJ_RUTA, 0, N(rutas) },
 	{ "Format", "Mic-E is the shortest", GR_APRS, AJ_LISTA, AJ_FORMATO, 0, N(formatos) },
+	{ "Modem", "FSK 4800: LoRa+ trackers. HF is 300 bd", GR_APRS, AJ_LISTA, AJ_MODEM, 0, N(modems) },
 	{ "My symbol", "What others see on the map", GR_APRS, AJ_LISTA, AJ_SIMBOLO, 0, N(simb) },
 	{ "Slot", "Second of the interval, UTC", GR_APRS, AJ_NUMERO, AJ_TURNO, -1, 359 },
 	{ "SmartBeaconing", "Profile for the Smart mode", GR_APRS, AJ_LISTA, AJ_PERFIL, 0, N(perfiles) },
@@ -155,6 +157,7 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	case AJ_TEMA: return a->tema;
 	case AJ_HUSO: return a->huso;
 	case AJ_AUTOCANAL: return a->canal_auto;
+	case AJ_MODEM: return a->modem;
 	case AJ_VOR: return a->vor_aj;
 	case AJ_GRAVES: return a->son.graves;
 	case AJ_AGUDOS: return a->son.agudos;
@@ -190,6 +193,7 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	case AJ_TEMA: a->tema = (uint8_t)v; break;
 	case AJ_HUSO: a->huso = (int8_t)v; break;
 	case AJ_AUTOCANAL: a->canal_auto = (uint8_t)v; break;
+	case AJ_MODEM: a->modem = (uint8_t)v; break;
 	case AJ_VOR: a->vor_aj = (int16_t)v; break;
 	case AJ_GRAVES: a->son.graves = (int8_t)v; break;
 	case AJ_AGUDOS: a->son.agudos = (int8_t)v; break;
@@ -231,6 +235,7 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_CW_TONO: pon(o, max, cw_tono[v % 3]); break;
 	case AJ_SSB: pon(o, max, ssb[v % (N(ssb) + 1)]); break;
 	case AJ_SQL: if (v) cifra(o, max, v, "", 0); else pon(o, max, "Open"); break;
+	case AJ_MODEM: pon(o, max, modems[v >= 0 && v <= N(modems) ? v : 0]); break;
 	case AJ_GRAVES: case AJ_AGUDOS: if (v) cifra(o, max, v * 3, " dB", 1); else pon(o, max, "Flat"); break;
 	case AJ_AGC: case AJ_BLANKER: case AJ_NOTCH:
 	case AJ_ALTITUD: case AJ_DAO: case AJ_HORA: case AJ_AUTOCANAL: case AJ_G16: case AJ_GDSC: case AJ_G406: case AJ_GSAME: pon(o, max, si_no[v & 1]); break;

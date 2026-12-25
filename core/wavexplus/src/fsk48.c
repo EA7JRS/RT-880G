@@ -90,13 +90,13 @@ void fsk48_samples(const int16_t *x, int n)
 {
 	for (int i = 0; i < n; i++) {
 		now_s++;
-		int32_t s = (int32_t)x[i] << 8;
+		int32_t s = (int32_t)x[i] * 256;	// (not << 8: a shift of a negative value is undefined in C)
 		dc += (s - dc) >> 9;				// about 21 ms: a hundred bits
 		int32_t v = (s - dc) >> 8;
 		if ((v ^ prev_v) < 0) {				// a zero crossing: it should be at a bit edge (clk 0)
 			// where between the two samples it crossed (5 samples a bit: the sample grid alone is too coarse), so
 			// the clock's phase then; pulled a sixteenth of the way to 0
-			int32_t d = prev_v - v, fr = d ? (int32_t)(((int64_t)prev_v << 12) / d) : 2048;	// 0..4096: the crossing's place after the last sample
+			int32_t d = prev_v - v, fr = d ? (int32_t)((int64_t)prev_v * 4096 / d) : 2048;	// 0..4096: the crossing's place after the last sample
 			fr = fr < 0 ? 0 : fr > 4096 ? 4096 : fr;
 			int32_t e = (int32_t)(clk - (uint32_t)(((uint64_t)CLK_STEP * (uint32_t)(4096 - fr)) >> 12));	// the phase when it crossed
 			int64_t c = (int64_t)clk - e / 16;	// (not across the bit's end either way: no bit lost or doubled)

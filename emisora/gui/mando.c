@@ -7,6 +7,8 @@
 #include "vor.h"
 #include "vorid.h"
 #include "rds.h"
+#include "ax25.h"
+#include "modem.h"
 
 enum { ES_MENSAJE, ES_DESTINO, ES_AJUSTE };
 enum { PR_NADA, PR_FABRICA, PR_BORRAR, PR_MOB, PR_BALIZA };
@@ -305,6 +307,7 @@ static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los
 	int k;
 	same_msg_t q;
 	if (m->s != m->aprs.s) { m->s = m->aprs.s; dsc_tick_s(m->s); b406_tick_s(m->s); }
+	{ uint8_t f[AX25_MAX]; int n; while ((n = modem_saca(f, sizeof f)) > 0) mando_oida(m, f, n); }  /* lo que ha leído el módem del procesador */
 	if ((k = dsc_new()) >= 0 && k < ndsc) alerta_dsc(m, &dsc_list[k]);
 	if ((k = b406_new()) >= 0 && k < nb406) alerta_406(m, &b406_list[k]);
 	if (same_poll(&q)) alerta_same(m, &q);
@@ -338,6 +341,12 @@ static void sintoniza(mando_t *m, uint32_t ms)
 	const canal_t *c = vfo_ahora(&m->vfo);
 	sintonia_t s = { c->hz, c->modo, nav_de(c) ? DEC_VOR : DEC_NADA, 0, 0, 0 };
 	int solo = 1, leyendo = 0;
+	if (c->modo == M_APRS) switch (modem_de(m->aj.modem, c->hz)) {         /* el de 1200 es el CMX868: no pide decodificador */
+	case MD_HF300: s.modo = M_USB; s.dec = DEC_APRS300; break;
+	case MD_FSK4800: s.dec = DEC_APRS48; break;
+	case MD_NADA: s.modo = M_FM; break;                             /* sin módem: se oye como FM */
+	default: break;
+	}
 	switch (v->cual) {
 	case P_DSC: case P_DSC1: if (v->oir_canal) s = (sintonia_t){ dsc_ch_hz(v->oir_canal), M_FM, DEC_NADA, 0, 0, 0 }; else s = gu_sint[GU_DSC]; break;
 	case P_EPIRB: case P_EPIRB1: s = gu_sint[GU_406]; break;
@@ -349,7 +358,7 @@ static void sintoniza(mando_t *m, uint32_t ms)
 	case P_FM: s.busca = m->fm.busca; break;
 	default: solo = 0; break;
 	}
-	switch (m->sint.dec) { case DEC_DSC: leyendo = dsc_busy(); break; case DEC_406: leyendo = b406_busy(); break; case DEC_SAME: leyendo = same_busy(); break; default: break; }
+	switch (m->sint.dec) { case DEC_APRS300: case DEC_APRS48: leyendo = modem_ocupado(); break; case DEC_DSC: leyendo = dsc_busy(); break; case DEC_406: leyendo = b406_busy(); break; case DEC_SAME: leyendo = same_busy(); break; default: break; }
 	m->sint = escucha_tic(&m->esc, &s, solo, m->aj.guardia, ms, v->abierto, leyendo, v->dbm);
 }
 void mando_senal(mando_t *m, int dbm, int abierto) { if (!m->esc.mira) m->v.dbm = dbm; m->v.abierto = abierto != 0; }
@@ -459,7 +468,9 @@ void mando_funcion(mando_t *m, int f)
 	if (f == FN_NADA || f >= N_FN) return;
 	if (!fn_hecha(f)) { aviso(m, "NOT READY YET"); return; }
 	switch (f) {
-	case FN_BCN: { const bcn_espera_t e = aprs_baliza_ya(&m->aprs, v->tx_abierta); aviso(m, e == BCN_LISTA ? "BEACON ON ITS WAY" : baliza_motivo(e)); break; }
+	case FN_BCN: { const canal_t *cb = vfo_ahora(&m->vfo);
+		if (cb->modo == M_APRS && !modem_emite(modem_de(m->aj.modem, cb->hz))) { aviso(m, "THIS MODEM ONLY RECEIVES"); break; }
+		const bcn_espera_t e = aprs_baliza_ya(&m->aprs, v->tx_abierta); aviso(m, e == BCN_LISTA ? "BEACON ON ITS WAY" : baliza_motivo(e)); break; }
 	case FN_MSG: ir(m, P_MENSAJES); break;
 	case FN_SLIST: ir(m, P_ESTACIONES); v->solo_wx = 0; break;
 	case FN_WX: ir(m, P_ESTACIONES); v->solo_wx = 1; break;
@@ -878,5 +889,8 @@ int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 	}
 	sintoniza(m, ms);
 	if (m->v.cual == P_CHARLA) msj_leido(&m->aprs.msj, m->v.con);
-	return aprs_tic(&m->aprs, ms, m->v.tx_abierta, t, max);
+	/* en modo APRS con un módem que solo recibe (o sin ninguno), no sale nada */
+	const canal_t *c = vfo_ahora(&m->vfo);
+	const int puede = c->modo != M_APRS || modem_emite(modem_de(m->aj.modem, c->hz));
+	return aprs_tic(&m->aprs, ms, m->v.tx_abierta && puede, t, max);
 }

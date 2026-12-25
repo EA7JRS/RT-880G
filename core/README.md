@@ -113,6 +113,8 @@ Cómo se manejan en WAVE-X+ y qué haremos aquí: [DECODIFICADORES](../docs/DECO
 
 `analog.c` y `fsk48.c` incluyen también funciones para transmitir. **No están conectadas a nada**, y el enlazador descarta lo que no se usa.
 
+La recepción de APRS a 300 bd (`afsk.c`) y de FSK 4800 (`fsk48.c`) sí está ya conectada a la lógica de la emisora: [el módem del modo APRS](../docs/MANEJO.md#el-módem-del-modo-aprs).
+
 ## Autoría
 
 GPL-3.0-or-later. Cada archivo conserva su cabecera. `sstv.c` parte de PicoSSTV (Jonathan P Dawson, MIT); `pocsag.c`, según su cabecera, de Portsdown 4 y HTMOD; `dsc.c` sigue el decodificador de SDRangel (Jon Beniston M7RCE, GPL-3.0-or-later); `ssdv.c` usa el formato y las tablas de Philip Heron (GPL-3.0-or-later) y `rs8.c` es de Phil Karn KA9Q (LGPL); `sgp4.c` sale del modelo publicado en Spacetrack Report No. 3.

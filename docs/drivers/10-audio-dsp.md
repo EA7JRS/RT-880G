@@ -41,6 +41,15 @@ La frecuencia de muestreo tendrá hasta un ±2,5 % de error por el oscilador int
 
 Además hay que saber si llega audio **plano**, sin el filtro de graves ni el desénfasis: DSC, 406 MHz, POCSAG, FLEX, FSK 4800 y CTCSS lo necesitan. CW, SAME, APRS, DTMF y SSTV funcionan con el audio de altavoz.
 
+**Lo que pide ya la lógica de la radio** (`emisora/src/modem.c`, probado en el PC con audio hecho a propósito):
+
+| `mando_sintonia().dec` | Audio que hay que dar a `modem_audio()` |
+|---|---|
+| `DEC_APRS300` | el del receptor de onda corta en USB, a 8000 muestras por segundo. Filtro de 2,2 kHz o más ancho: los tonos son de 1600 y 1800 Hz |
+| `DEC_APRS48` | el del discriminador del BK4819 **sin** filtro de graves, de agudos ni desénfasis, a 24 000 muestras por segundo |
+
+Las tramas se recogen en el bucle principal (`modem_saca`); `modem_audio()` puede llamarse desde la interrupción del conversor.
+
 F2 ya tiene una herramienta equivalente (MIT), sin resultados publicados en su repositorio.
 
 ## Mientras tanto

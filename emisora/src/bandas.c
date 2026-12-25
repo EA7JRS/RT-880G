@@ -40,7 +40,7 @@ receptor_t receptor_de(uint32_t hz, modo_t m)
 	const int si_am = (hz >= 153000u && hz <= 279000u) || (hz >= 520000u && hz <= 1710000u) || (hz >= 2300000u && hz <= 30000000u);
 	switch (m) {
 	case M_FM: return bk ? RX_BK4819 : RX_NINGUNO;
-	case M_APRS: return bk && hz >= 28000000u ? RX_BK4819 : RX_NINGUNO;
+	case M_APRS: return hz >= 28000000u ? (bk ? RX_BK4819 : RX_NINGUNO) : hz >= 2300000u ? RX_SI4732 : RX_NINGUNO;      /* en onda corta, a 300 bd en banda lateral */
 	case M_WFM: return hz >= 64000000u && hz <= 108000000u ? RX_SI4732 : RX_NINGUNO;
 	case M_AM: return si_am ? RX_SI4732 : bk ? RX_BK4819 : RX_NINGUNO;      /* la onda corta, siempre por el receptor de onda corta */
 	case M_LSB: case M_USB: case M_CW: return si_am ? RX_SI4732 : RX_NINGUNO;
