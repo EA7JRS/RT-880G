@@ -43,12 +43,12 @@ static int8_t simbolo(void)     /* el siguiente: +1, -1, o 0 cuando ya no quedan
 	tx.i++;
 	return d == 1 ? 1 : d == 3 ? -1 : 0;
 }
-int modem_tx_pon(modem_t m, const uint8_t *f, int len)
+int modem_tx_pon(modem_t m, const uint8_t *f, int len, int fec)
 {
 	memset(&tx, 0, sizeof tx);
 	if (!fsk(m) || len <= 0 || len > AX25_MAX) return 0;
 	/* 100 ms de banderas antes de la trama, para que el receptor abra y enganche el reloj (fsk48 cuenta a 4800) */
-	if (!fsk48_tx_build(f, len, FEC_AX25, m == MD_FSK9600 ? 200 : 100)) return 0;
+	if (!fsk48_tx_build(f, len, fec >= 0 && fec < FEC_N ? fec : FEC_AX25, m == MD_FSK9600 ? 200 : 100)) return 0;
 	tx.hay = 1; tx.i = 144; tx.cola = 3;
 	return 1;
 }

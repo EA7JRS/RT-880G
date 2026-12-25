@@ -102,15 +102,27 @@ El modo APRS del VFO (`*` en Operación) escucha con un módem u otro según la 
 | *Modem* en **Off** | MODEM OFF | se oye como FM y no se decodifica ni sale nada |
 
 - En onda corta se sintoniza la frecuencia de dial en USB: 10,1476 MHz en 30 m (la de todo el mundo), 7,0476 en 40 m y 14,0996 en 20 m (Europa; es la misma que 14,103 en LSB).
-- **Los dos FSK reciben y emiten** con el mismo código, a cinco muestras por bit: 24 000 por segundo a 4800 y 48 000 a 9600. Reciben AX.25, FX.25 e IL2P; emiten AX.25. El de 300 bd solo recibe.
-- **Contra Dire Wolf, a 9600** (`tools/tnc_bench/fsk_bench`): lo que la radio daría al modulador, Dire Wolf lo lee. De 100 tramas de Dire Wolf con ruido creciente (`gen_packets -B 9600 -n 100`), la radio lee 54 y Dire Wolf, 66: el decodificador es más sencillo que el suyo y se puede mejorar, en WAVE-X+.
+- **Los dos FSK reciben y emiten** con el mismo código, a cinco muestras por bit: 24 000 por segundo a 4800 y 48 000 a 9600. El de 300 bd solo recibe.
+- **Corrección de errores** (*APRS > FEC*): AX.25 a secas (de fábrica), FX.25 con 16, 32 o 64 bytes de control, o IL2P+CRC. Son los mismos cinco, con los mismos nombres y el mismo orden, que en el DM-32 y en los trackers. Vale para AFSK 1200 y para los dos FSK. **Se reciben todos siempre**, sin elegir; el ajuste solo dice cómo se emite. Una trama que no cabe con corrección sale como AX.25: caben hasta 234, 218 y 186 bytes en FX.25 (16, 32 y 64) y hasta 269 en IL2P.
+- Con IL2P, una trama que ha hecho falta corregir solo se da por buena si trae su CRC y cuadra: es la regla de los trackers desde la 5.5.10.
+- **Contra Dire Wolf, a 9600** (`tools/tnc_bench/fsk_bench`). Lo que la radio daría al modulador, Dire Wolf lo lee en los cinco formatos. Al revés, de 100 tramas de Dire Wolf con ruido creciente (`gen_packets -B 9600 -n 100`):
+
+  | Formato | La radio | Dire Wolf |
+  |---|---|---|
+  | AX.25 | 54 | 66 |
+  | FX.25, 16 bytes | 63 | 67 |
+  | FX.25, 32 bytes | 67 | 70 |
+  | FX.25, 64 bytes | 70 | 74 |
+  | IL2P (el de Dire Wolf, sin CRC) | 58 | 77 |
+
+  El decodificador es más sencillo que el suyo y se puede mejorar, en WAVE-X+. En IL2P la diferencia es mayor porque el de Dire Wolf no lleva CRC y la radio no da por buena una trama corregida sin él.
 - **Una baliza solo sale donde el plan de la región pone datos** que salen solos (144,800 MHz en la Región 1, 144,390 en la 2…) y la radio emite limpio. En un canal de voz, BCN dice `NO DATA HERE`; en 70 cm, `TX UNTESTED` hasta medir los armónicos. Es lo mismo que hace el DM-32.
 - En el [simulador](../emisora/README.md) hay un velero en 10,1476 MHz y dos trackers en 432,500 MHz, a 4800 o a 9600 según el ajuste; el audio pasa de verdad por el decodificador.
 - **Sin probar en la radio**, y de ella depende: que el audio del discriminador llegue al procesador **plano hasta unos 5 kHz** (si el BK4819 lo recorta como la voz, no hay 9600), y que haya un camino al modulador que no pase por el filtro, el preénfasis y el limitador del micrófono ([ficha 10](drivers/10-audio-dsp.md)). A 9600 el decodificador gasta el doble de procesador que a 4800: un tercio del total.
 
 | | | | | |
 |---|---|---|---|---|
-| ![AFSK 1200](img/operacion_aprs.png) | ![FSK 4800](img/operacion_fsk4800.png) | ![FSK 9600](img/operacion_fsk9600.png) | ![300 bd](img/operacion_hf300.png) | ![El ajuste](img/ajustes_aprs_modem.png) |
+| ![AFSK 1200](img/operacion_aprs.png) | ![FSK 4800](img/operacion_fsk4800.png) | ![FSK 9600](img/operacion_fsk9600.png) | ![300 bd](img/operacion_hf300.png) | ![Modem y FEC](img/ajustes_aprs_fec.png) |
 
 ## Los cuatro modos analógicos
 
@@ -158,12 +170,12 @@ Las bandas y lo que se puede emitir dependen de la región. *RADIO > Region*: **
 
 ## Ajustes
 
-64 ajustes en doce grupos, todos en orden alfabético, grupos y ajustes (lo comprueban las pruebas):
+65 ajustes en doce grupos, todos en orden alfabético, grupos y ajustes (lo comprueban las pruebas):
 
 | Grupo | Ajustes |
 |---|---|
 | AM | AM filter (banda aérea: ancho o canales de 8,33 kHz), SW filter (onda corta, de 1 a 6 kHz) |
-| APRS | baliza, indicativo, formato, módem, ruta, símbolo… |
+| APRS | baliza, indicativo, formato, corrección de errores (FEC), módem, ruta, símbolo… |
 | AUDIO | AGC, Blanker, Noise reduction (Off, NR, NR2), Notch |
 | CW | Auto space, Break-in, CW filter (100, 225, 500 Hz), CW pitch (600, 700, 800 Hz), Keyer, Paddles, Practice, Sidetone, Speed, Weight |
 | DISPLAY | Compass, Theme, Time zone |

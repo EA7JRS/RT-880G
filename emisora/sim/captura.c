@@ -117,7 +117,7 @@ static void modems(void)
 	m.aj.modem = MODEM_9600; mando_tic(&m, 5, 0, 0); foto("operacion_fsk9600");
 	vfo_poner(&m.vfo, 10147600u); vfo_modo_poner(&m.vfo, M_APRS); mando_tic(&m, 5, 0, 0); foto("operacion_hf300");
 	m.aj.modem = MODEM_1200; vfo_poner(&m.vfo, 144800000u); vfo_modo_poner(&m.vfo, M_APRS); mando_tic(&m, 5, 0, 0); foto("operacion_aprs");
-	mando_funcion(&m, FN_SETAPRS); teclea("ddddddddd"); foto("ajustes_aprs_modem");
+	mando_funcion(&m, FN_SETAPRS); teclea("dddddddd"); foto("ajustes_aprs_fec"); teclea("dd"); foto("ajustes_aprs_modem");
 	m = antes; m.aviso_ms = 0; m.v.aviso[0] = 0;
 }
 static void manip(int ms, int a, int b) { while (ms--) mando_manipula(&m, 1, a, b); }

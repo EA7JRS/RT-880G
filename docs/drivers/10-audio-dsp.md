@@ -53,7 +53,7 @@ Las tramas se recogen en el bucle principal (`modem_saca`); `modem_audio()` pued
 
 **Y para emitir en FSK** (4800 y 9600): cuando `mando_tic()` da una trama y el módem de esa frecuencia es `MD_FSK4800` o `MD_FSK9600`, la placa:
 
-1. Prepara la trama con `modem_tx_pon()` y sube el transmisor **sin modulación de voz**: micrófono, preénfasis, limitador, filtro de graves y subtonos, fuera.
+1. Prepara la trama con `modem_tx_pon()`, con el ajuste *APRS > FEC* (`aj.fec`), y sube el transmisor **sin modulación de voz**: micrófono, preénfasis, limitador, filtro de graves y subtonos, fuera.
 2. Saca las muestras de `modem_tx_muestras()` por el conversor, a `modem_tx_hz()` por segundo (24 000 o 48 000), directas al modulador. `MODEM_TX_PICO` ha de dar la desviación de `modem_tx_desvio()`: 1,2 kHz a 4800 y 3 kHz a 9600. Ya llevan el filtro gaussiano (BT 0,5) y 100 ms de banderas delante.
 3. Cuando no quedan muestras, baja el transmisor.
 

@@ -20,11 +20,15 @@ const char *modem_nombre(modem_t m);
 int modem_emite(modem_t m);             /* 1: con este se puede emitir (todos menos el de onda corta) */
 uint32_t modem_ancho_hz(modem_t m);     /* lo que ocupa en el aire; 0: el del canal de FM (AFSK 1200) */
 
-/* Emisión en FSK. La trama que da mando_tic() (AX.25 sin FCS) se prepara con modem_tx_pon() y se va sacando con
- * modem_tx_muestras(): la señal para el modulador, con filtro gaussiano (BT 0,5), a modem_tx_hz() muestras por segundo.
- * MODEM_TX_PICO es la desviación nominal, modem_tx_desvio(). Antes y después de la trama, el centro (cero). */
+/* Emisión. La trama que da mando_tic() (AX.25 sin FCS) sale con la corrección de errores del ajuste APRS > FEC (FEC_* de
+ * ax25.h: AX.25 a secas, FX.25 con 16, 32 o 64 bytes de control, o IL2P+CRC), igual que en el DM-32 y en los trackers.
+ * Una trama que no cabe en FX.25 o en IL2P sale como AX.25. En recepción se leen todas, sin elegir.
+ *   AFSK 1200: los bits para el CMX868 los da ax25_tx_bits() con ese mismo FEC.
+ *   FSK: modem_tx_pon() prepara la trama y modem_tx_muestras() va sacando la señal para el modulador, con filtro
+ *        gaussiano (BT 0,5), a modem_tx_hz() muestras por segundo. MODEM_TX_PICO es la desviación nominal,
+ *        modem_tx_desvio(). Antes y después de la trama, el centro (cero). */
 #define MODEM_TX_PICO 16384
-int modem_tx_pon(modem_t m, const uint8_t *f, int len);        /* 0: ese módem no emite así, o la trama no cabe */
+int modem_tx_pon(modem_t m, const uint8_t *f, int len, int fec);       /* 0: ese módem no emite así, o la trama no cabe */
 int modem_tx_muestras(int16_t *x, int max);     /* cuántas ha puesto; 0: se acabó */
 uint32_t modem_tx_hz(modem_t m);                /* 24 000 o 48 000; 0 si no emite así */
 uint32_t modem_tx_desvio(modem_t m);            /* Hz */
