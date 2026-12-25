@@ -67,6 +67,8 @@ La DM-32 recibe el audio ya muestreado por su chip de radio; aquí muestrea el M
 
 Los de «sin corregir» que no llegan a 2,5 % fallarían en una parte de las radios, o según la temperatura. La prueba busca hasta 4 % sin corregir y hasta 3 % corregido, con un fallo de 200 ppm al medir el reloj.
 
+`nivel` lleva el audio a un nivel fijo antes del demodulador de APRS, que con audio flojo pierde tramas (88 bytes; medido con el [TNC Test CD](../docs/pruebas/APRS-TNC-CD.md)).
+
 `ecual` son los graves y agudos del altavoz (dos estantes de primer orden, 0,4 KB): [qué filtro lleva cada modo](../docs/SONIDO.md).
 
 `reloj_audio` devuelve el audio a 8000 muestras por segundo con interpolación cúbica. Hay que decirle cuánto se desvía el reloj; el plan es medirlo contra la hora del GPS durante un minuto y guardarlo con la temperatura. **Esa medida está por hacer.** SSTV no entra en la tabla: la prueba original pasa con ±0,4 %, así que también necesitará la corrección.

@@ -12,5 +12,7 @@ core-test.jar
 *.raw
 *.iso
 tools/tnc_bench/tnc_bench
+tools/tnc_bench/radio_bench
+tools/tnc_bench/radio_bench_san
 __pycache__/
 core/build/
