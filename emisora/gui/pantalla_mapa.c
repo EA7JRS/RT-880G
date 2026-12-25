@@ -19,6 +19,7 @@ static struct {
 	int hay, n, sel, fuera, giro;
 	struct { int16_t x, y; uint8_t i, nom; uint16_t g; uint32_t m; } e[N_EST];           /* la más cercana, primero */
 	struct { int16_t x, y; } r[N_RASTRO]; int nr;
+	struct { int16_t x, y; uint8_t dsc, grave; } s[NDSC + NB406]; int ns;   /* buques y balizas en apuros */
 	int16_t dx, dy, tx[N_EST]; uint8_t d; uint32_t dm; uint16_t dg;
 } c;
 static void situa(int32_t la, int32_t lo, int32_t a, int32_t o, uint32_t alc, int16_t *x, int16_t *y, uint32_t *m, uint16_t *g)
@@ -74,6 +75,8 @@ static void prepara(const vista_t *v)
 	for (int i = 0; i < v->rastro->n; i++) situa(la, lo, v->rastro->p[i].la, v->rastro->p[i].lo, alc, &c.r[i].x, &c.r[i].y, &m, &g);
 	c.nr = v->rastro->n;
 	if (v->destino.hay) { situa(la, lo, v->destino.lat_e5, v->destino.lon_e5, alc, &c.dx, &c.dy, &c.dm, &c.dg); c.d = 1; }
+	for (int i = 0; i < ndsc; i++) if (dsc_list[i].c.has_pos) { c.s[c.ns].dsc = 1; c.s[c.ns].grave = dsc_alarm(&dsc_list[i].c) != 0; situa(la, lo, dsc_list[i].c.lat_e5, dsc_list[i].c.lon_e5, alc, &c.s[c.ns].x, &c.s[c.ns].y, &m, &g); c.ns++; }
+	for (int i = 0; i < nb406; i++) if (b406_list[i].m.has_pos) { c.s[c.ns].dsc = 0; c.s[c.ns].grave = b406_distress(&b406_list[i].m) != 0; situa(la, lo, b406_list[i].m.lat_e5, b406_list[i].m.lon_e5, alc, &c.s[c.ns].x, &c.s[c.ns].y, &m, &g); c.ns++; }
 	nombres(v);
 }
 void mapa(lienzo_t *l, const vista_t *v, const tema_t *t)
@@ -119,6 +122,11 @@ void mapa(lienzo_t *l, const vista_t *v, const tema_t *t)
 			if (i < 0) rect(l, c.tx[k] - 1, yy, texto_ancho(&letra12, e->call) + 2, 11, t->panel);
 			texto(l, &letra12, c.tx[k], yy - 2, e->call, em ? t->rojo : i < 0 ? t->cian : t->tenue);
 		}
+	}
+	for (int i = 0; i < c.ns; i++) if (dentro(c.s[i].x, c.s[i].y)) {
+		const color_t k = c.s[i].grave ? t->rojo : t->cian;
+		aro(l, c.s[i].x * 8, c.s[i].y * 8, 68, 18, k); aro(l, c.s[i].x * 8, c.s[i].y * 8, 24, 24, k);
+		texto_c(l, &letra12, c.s[i].x, c.s[i].y + 9, c.s[i].dsc ? "DSC" : "406", k);
 	}
 	/* nosotros: hacia dónde vamos, o un punto si estamos parados */
 	if (gps.hdg_live && !v->aprs->bcn.cfg.a_mano) {

@@ -49,9 +49,9 @@ const char *rosa(int g)
 	static const char *const n[16] = { "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW" };
 	return n[((g * 4 + 45) / 90) & 15];
 }
-static void coordenada(txt_t *o, int32_t e5, char mas_, char menos, int cifras)         /* 36 31.872 N */
+void coordenada(txt_t *o, int32_t e5, char mas_, char menos, int cifras)         /* 36 31.872 N */
 {
-	const uint32_t v = (uint32_t)(e5 < 0 ? -e5 : e5), m = (v % 100000u) * 60u;
+	const uint32_t v = (uint32_t)(e5 < 0 ? -e5 : e5), m = (v % 100000u) * 60u + 50u;
 	num(o, (int32_t)(v / 100000u), cifras); mas(o, "\xB0");
 	num(o, (int32_t)(m / 100000u), 2); mas(o, "."); num(o, (int32_t)(m % 100000u / 100u), 3);
 	const char c[2] = { e5 < 0 ? menos : mas_, 0 };
@@ -123,7 +123,12 @@ static void banda(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 		texto_d(l, act ? &num42 : &num28, 212, act ? y + 24 : y + 19, f, act ? t->texto : t->tenue);
 		texto_d(l, &letra12, 233, act ? y + 50 : y + 31, "MHz", t->tenue);
 	}
-	if (!act) return;
+	if (!act) {             /* la guardia, donde se ve sin buscarla: y si no está escuchando, se dice */
+		txt_t g = { "", 0 }; color_t cg = t->tenue;
+		guardia_linea(v, t, &g, &cg);
+		if (g.n) texto_corta(l, &letra12, 14, y + 31, 92, g.t, cg);
+		return;
+	}
 	/* lo que se transmitiría: tono, desplazamiento y si está permitido */
 	txt_t s = { "", 0 };
 	if (c->modo == M_FM || c->modo == M_APRS) {
@@ -145,6 +150,12 @@ static int abierta(const vista_t *v, int f)     /* la función de la pantalla qu
 	case P_ESTACIONES: case P_FICHA: return f == (v->solo_wx ? FN_WX : FN_SLIST);
 	case P_BRUJULA: return f == FN_COMPASS;
 	case P_MAPA: return f == FN_MAP;
+	case P_GUARDIA: return f == FN_WATCH;
+	case P_DSC: case P_DSC1: return f == FN_DSC;
+	case P_EPIRB: case P_EPIRB1: case P_BUSCAR: return f == FN_EPIRB;
+	case P_SAME: return f == FN_SAME;
+	case P_SAT: case P_SAT1: return f == FN_SAT;
+	case P_VOR: return f == FN_VOR;
 	case P_GPS: return f == FN_GPS;
 	case P_ALTURA: return f == FN_ALT;
 	case P_RELOJ: return f == FN_CLOCK;
@@ -457,6 +468,16 @@ void pantalla(lienzo_t *l, const void *vista)
 	case P_ESCRIBIR: escribir(l, v, t); break;
 	case P_RAPIDOS: rapidos(l, v, t); break;
 	case P_MAPA: mapa(l, v, t); break;
+	case P_GUARDIA: guardia(l, v, t); break;
+	case P_DSC: dsc_pant(l, v, t); break;
+	case P_DSC1: dsc_ficha(l, v, t); break;
+	case P_EPIRB: epirb(l, v, t); break;
+	case P_EPIRB1: epirb_ficha(l, v, t); break;
+	case P_BUSCAR: buscar(l, v, t); break;
+	case P_SAME: same_pant(l, v, t); break;
+	case P_SAT: satelites(l, v, t); break;
+	case P_SAT1: satelite(l, v, t); break;
+	case P_VOR: radiofaro(l, v, t); break;
 	case P_ALTURA: altitud(l, v, t); break;
 	case P_FMENU: menu_f(l, v, t); break;
 	case P_AJUSTES: ajustes_grupos(l, v, t); break;
@@ -466,4 +487,5 @@ void pantalla(lienzo_t *l, const void *vista)
 	}
 	teclas(l, v, t);
 	avisar(l, v, t);
+	alerta_ventana(l, v, t);
 }

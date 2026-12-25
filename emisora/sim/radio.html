@@ -46,7 +46,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0}d
 </style>
 <section class="info"><h1>Simulador RT-880G</h1>
 <p>Maneja la radio con sus teclas. Las pantallas y los menús son el mismo código que irá en la RT-880G; el GPS, la señal y las estaciones son inventados.</p>
-<div class="op"><button id="gps" aria-pressed="true">GPS</button><button id="tx" aria-pressed="false">TX de mentira</button><button id="men">Recibir un mensaje</button><button id="pos">Recibir una estación</button><button id="off">Apagar y encender</button></div>
+<div class="op"><button id="gps" aria-pressed="true">GPS</button><button id="tx" aria-pressed="false">TX de mentira</button><button id="men">Recibir un mensaje</button><button id="pos">Recibir una estación</button><button data-mar="0">Socorro DSC</button><button data-mar="1">Llamada DSC a ti</button><button data-mar="3">Baliza 406</button><button id="son" aria-pressed="false">Sonido</button><button id="off">Apagar y encender</button></div>
 <p class="nota">En la radio, la TX está cerrada. «TX de mentira» deja ver qué saldría y quién contestaría; no se emite nada.</p>
 <h2>Teclas</h2>
 <dl><dt>OK</dt><dd>Abre el menú F. Después, cada número es una función.</dd>
@@ -56,6 +56,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0}d
 <dt>* y #</dt><dd>Izquierda y derecha. En Operación, modo y VFO/MR. Al escribir, borrar y Aa1.</dd>
 <dt>1 a 4 mantenidas</dt><dd>Las cuatro teclas de abajo de la pantalla.</dd>
 <dt>En el mapa</dt><dd>▲ ▼ eligen estación, * y # cambian el alcance, OK abre la ficha.</dd>
+<dt>Con una alerta</dt><dd>OK la abre, # escucha su canal, BACK la cierra. Otra tecla solo calla el sonido.</dd>
 <dt>Alarma mantenida</dt><dd>Hombre al agua: marca el sitio y guía de vuelta. Otra vez, para acabar.</dd>
 <dt>* mantenida</dt><dd>Bloquea y desbloquea.</dd></dl>
 <p class="nota">Con el teclado: números, * y #, Intro, Esc y flechas.</p>
@@ -93,6 +94,10 @@ WebAssembly.instantiate(W).then(({instance:{exports:w}})=>{
  $('pos').onclick=()=>{let s=E[n++%E.length];if(n>7)s=s.replace(/(\d\d)(\d\d\.\d\d)([NS])/,(a,b,c,d)=>b+(((+c+Math.random())%60).toFixed(2)).padStart(5,'0')+d);dbm=-88-Math.random()*20;oye(s)};
  $('men').onclick=()=>{const yo=lee(w.yo());if(!yo){apunta('Pon antes tu indicativo: OK, 0, Callsign',1);return}const q=['EA7ZZF-7','EA7ZZA-9'][num%2];dbm=-85;oye(`${q}>APY05D::${yo.padEnd(9)}:${J[num%5]}{${num++}`)};
  for(const[i,f]of[['gps',v=>gps=v],['tx',v=>tx=v]])$(i).onclick=e=>{const v=e.currentTarget.getAttribute('aria-pressed')!='true';e.currentTarget.setAttribute('aria-pressed',v);f(v)};
+ document.querySelectorAll('[data-mar]').forEach(b=>b.onclick=()=>{dbm=-90;w.mar(+b.dataset.mar);apunta('RX '+b.textContent+' (inventado)')});
+ let au=null,os,ga;$('son').onclick=e=>{const b=e.currentTarget,v=b.getAttribute('aria-pressed')!='true';b.setAttribute('aria-pressed',v);if(v&&!au){au=new AudioContext;os=au.createOscillator();ga=au.createGain();ga.gain.value=0;os.connect(ga).connect(au.destination);os.start()}if(au)v?au.resume():au.suspend()};
+ const suena=()=>{if(!au)return;const f=w.tono();if(f)os.frequency.value=f;ga.gain.value=f?.08:0};
+ document.querySelectorAll('.op button').forEach(b=>b.addEventListener('click',e=>{if(e.detail)b.blur()}));
  $('ptt').onclick=()=>w.ptt();
  const toca=(k,s)=>{const b=document.querySelector(`[data-k="${k}"]`);if(s){mask|=1<<k;b?.classList.add('on')}else{mask&=~(1<<k);b?.classList.remove('on')}};
  document.querySelectorAll('[data-k]').forEach(b=>{const k=+b.dataset.k;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);toca(k,1)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>toca(k,0);b.oncontextmenu=e=>e.preventDefault()});
@@ -102,7 +107,7 @@ WebAssembly.instantiate(W).then(({instance:{exports:w}})=>{
  const paso=t=>{let d=Math.min(ant?t-ant:16,2000);ant=t;
   while(d>0){const q=Math.min(d,20);d-=q;w.ajusta(Math.round(dbm+2*Math.sin(t/300)),82,tx?1:0);const l=w.tic(mask,q);if(l){const s=lee(w.buffer());apunta('TX '+s+'   (de mentira)',1);const m=s.match(/^([^>]+)>[^:]*::(.{9}):(.*)\{(\w+)$/);if(m)resp.push([t+4000,`${m[2].trim()}>APZWVX::${m[1].padEnd(9)}:ack${m[4]}`])}}
   dbm+=(-118-dbm)*.02;const s=Math.floor(t/1000);if(s!=seg){seg=s;if(gps)fija();salva()}
-  resp=resp.filter(([c,s])=>c>t||(dbm=-90,oye(s),false));pinta();requestAnimationFrame(paso)};
+  resp=resp.filter(([c,s])=>c>t||(dbm=-90,oye(s),false));suena();pinta();requestAnimationFrame(paso)};
  E.slice(0,4).forEach(()=>$('pos').click());requestAnimationFrame(paso);window.__listo=1;
 }).catch(e=>{apunta('Este navegador no ha podido cargar el simulador: '+e.message,1)});
 }

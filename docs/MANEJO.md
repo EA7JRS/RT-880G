@@ -46,7 +46,7 @@ Mantener la tecla de alarma marca el sitio y abre la brújula con la demora, la 
 
 ## Ajustes
 
-33 ajustes en cinco grupos, todos en orden alfabético: APRS, DISPLAY, KEYS, SYSTEM y TX/RX. Solo están los que ya hacen algo.
+42 ajustes en seis grupos, todos en orden alfabético: APRS, DISPLAY, KEYS, SYSTEM, TX/RX y WATCH. Solo están los que ya hacen algo.
 
 - **Búsqueda:** una pulsación por letra, como en un teléfono. 8-4-3-6 encuentra Theme.
 - El valor se ve mientras se elige. OK lo guarda y BACK lo deja como estaba.
@@ -59,12 +59,14 @@ Manuales de Yaesu FT-5D (avanzado y APRS), FT-270, FT-891 y FTA-850, de Icom IC-
 | Idea | De dónde | Aquí |
 |---|---|---|
 | Menú de funciones que se elige con el número | FTA-850 | Menú F |
-| Ajustes en grupos con nombre, no una lista numerada | FT-5D, FT-891 | Cinco grupos. Sin números: cambiarían al añadir otros |
+| Ajustes en grupos con nombre, no una lista numerada | FT-5D, FT-891 | Seis grupos. Sin números: cambiarían al añadir otros |
 | Nombres: Beacon interval, Digi path, My symbol, SmartBeaconing, RPT shift, Step | FT-5D | Los mismos |
 | Mantener la tecla de menú para los ajustes | FT-891 | OK mantenida |
 | BACK cambia de A a B, `#` VFO/MR, `*` borra, mantener `*` bloquea | RT-880G de fábrica | Igual |
 | Blancos alrededor del barco, alcance elegible, ▲▼ de cerca a lejos y ENT para el detalle | IC-M94D | Mapa |
 | MOB: marcar, volver y confirmar para acabar | IC-M94D | MOB |
+
+Alertas, guardia, DSC, balizas, SAME, satélites y VOR: [DECODIFICADORES](DECODIFICADORES.md).
 
 ### Ajustes que vendrán, cuando exista su función
 
@@ -75,7 +77,7 @@ Manuales de Yaesu FT-5D (avanzado y APRS), FT-270, FT-891 y FTA-850, de Icom IC-
 | DISPLAY | brillo, tiempo de luz, mensaje de inicio, volver solo a Operación |
 | MEMORY | nombre, saltar, escribir |
 | SCAN | reanudar, ancho, prioridad |
-| MARINE | tecla del canal 16, escucha doble y triple, grupos de canales, aviso por CPA y TCPA. DSC y AIS, solo recepción |
+| MARINE | grupos de canales. AIS y su aviso por CPA y TCPA, solo recepción |
 | SIGNALING | tipo de silenciador, DCS, 1750 Hz |
 
 Fuera, por decisión anterior: cifrado de voz, escucha remota y aturdir o matar por DTMF.

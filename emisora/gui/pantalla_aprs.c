@@ -57,7 +57,7 @@ void lejos(txt_t *o, uint32_t m)
 	else if (m < 100000) { deci(o, (int32_t)((m + 50) / 100), 1); mas(o, " km"); }
 	else { num(o, (int32_t)((m + 500) / 1000), 1); mas(o, " km"); }
 }
-static void aguja(lienzo_t *l, int cx, int cy, int r, int g, color_t c)         /* flecha rellena; en puntos */
+void aguja(lienzo_t *l, int cx, int cy, int r, int g, color_t c)         /* flecha rellena; en puntos */
 {
 	int x, y, x2, y2, x3, y3;
 	polar(cx * 8, cy * 8, r * 8, g, &x, &y); polar(cx * 8, cy * 8, r * 8, g + 145, &x2, &y2); polar(cx * 8, cy * 8, r * 8, g - 145, &x3, &y3);
@@ -69,7 +69,7 @@ int aqui(const vista_t *v, int32_t *la, int32_t *lo)
 	if (c->a_mano) { *la = c->lat_e5; *lo = c->lon_e5; return 1; }
 	return gps_best(la, lo);
 }
-static void botones(lienzo_t *l, const vista_t *v, const tema_t *t, const char *a, const char *b, const char *c)
+void botones(lienzo_t *l, const vista_t *v, const tema_t *t, const char *a, const char *b, const char *c)
 {
 	const char *const n[3] = { a, b, c };
 	for (int i = 0; i < 3; i++) {
@@ -159,12 +159,31 @@ void estaciones(lienzo_t *l, const vista_t *v, const tema_t *t)
 }
 
 /* ---- la ficha ---- */
-static void casilla(lienzo_t *l, const tema_t *t, int i, int y, const char *n, const txt_t *v)
+void casilla(lienzo_t *l, const tema_t *t, int i, int y, const char *n, const txt_t *v)
 {
 	const int x = 3 + i * 79;
 	caja(l, x, y, 76, 34, 6, t->panel, t->borde);
 	texto(l, &letra12, x + 6, y + 1, n, t->tenue);
 	texto(l, &letra18, x + 6, y + 12, v->n ? v->t : "---", v->n ? t->texto : t->apagado);
+}
+void rumbo_a(lienzo_t *l, const vista_t *v, const tema_t *t, int y, int32_t lat, int32_t lon, int hay)
+{
+	int32_t la, lo;
+	const int cy = y + 33;
+	caja(l, 3, y, 234, 66, 6, t->panel, t->borde);
+	aro(l, 38 * 8, cy * 8, 27 * 8, 10, t->tborde);
+	for (int g = 0; g < 360; g += 90) { int a, b, c, d; polar(304, cy * 8, 26 * 8, g, &a, &b); polar(304, cy * 8, 21 * 8, g, &c, &d); linea(l, a, b, c, d, 14, g ? t->tenue : t->rojo); }
+	txt_t r = { "", 0 }, d = { "", 0 };
+	if (hay && aqui(v, &la, &lo)) {
+		const int g = geo_bearing_e5(la, lo, lat, lon);
+		aguja(l, 38, cy, 17, g, t->ambar);
+		num(&r, g, 3); mas(&r, "\xB0 "); mas(&r, rosa(g)); lejos(&d, geo_metres_e5(la, lo, lat, lon));
+	}
+	texto(l, &letra12, 74, y + 3, "BEARING", t->tenue); texto(l, &mono18, 74, y + 14, r.n ? r.t : "---", r.n ? t->ambar : t->apagado);
+	texto_d(l, &letra12, 231, y + 3, "DISTANCE", t->tenue); texto_d(l, &mono18, 231, y + 14, d.n ? d.t : "---", d.n ? t->texto : t->apagado);
+	char loc[10] = "------";
+	if (hay) geo_locator(lat, lon, 6, loc);
+	texto(l, &letra12, 74, y + 35, "LOCATOR", t->tenue); texto(l, &mono13, 74, y + 49, loc, t->cian);
 }
 void ficha(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
@@ -190,21 +209,7 @@ void ficha(lienzo_t *l, const vista_t *v, const tema_t *t)
 	num(&w, e->veces, 1); mas(&w, e->veces == 1 ? " PACKET" : " PACKETS");
 	texto_d(l, &letra12, 231, 54, w.t, t->tenue);
 
-	caja(l, 3, 72, 234, 66, 6, t->panel, t->borde);
-	int32_t la, lo;
-	aro(l, 38 * 8, 105 * 8, 27 * 8, 10, t->tborde);
-	for (int g = 0; g < 360; g += 90) { int a, b, c, d; polar(304, 840, 26 * 8, g, &a, &b); polar(304, 840, 21 * 8, g, &c, &d); linea(l, a, b, c, d, 14, g ? t->tenue : t->rojo); }
-	txt_t r = { "", 0 }, d = { "", 0 };
-	if (e->lat != APRS_NOPOS && aqui(v, &la, &lo)) {
-		const int g = geo_bearing_e5(la, lo, e->lat, e->lon);
-		aguja(l, 38, 105, 17, g, t->ambar);
-		num(&r, g, 3); mas(&r, "\xB0 "); mas(&r, rosa(g)); lejos(&d, geo_metres_e5(la, lo, e->lat, e->lon));
-	}
-	texto(l, &letra12, 74, 75, "BEARING", t->tenue); texto(l, &mono18, 74, 86, r.n ? r.t : "---", r.n ? t->ambar : t->apagado);
-	texto_d(l, &letra12, 231, 75, "DISTANCE", t->tenue); texto_d(l, &mono18, 231, 86, d.n ? d.t : "---", d.n ? t->texto : t->apagado);
-	char loc[10] = "------";
-	if (e->lat != APRS_NOPOS) geo_locator(e->lat, e->lon, 6, loc);
-	texto(l, &letra12, 74, 107, "LOCATOR", t->tenue); texto(l, &mono13, 74, 121, loc, t->cian);
+	rumbo_a(l, v, t, 72, e->lat, e->lon, e->lat != APRS_NOPOS);
 	if (e->alt != -32768) { txt_t a = { "", 0 }; num(&a, e->alt, 1); mas(&a, " m"); texto_d(l, &letra12, 231, 107, "ALTITUDE", t->tenue); texto_d(l, &mono13, 231, 121, a.t, t->texto); }
 
 	int y = 141;

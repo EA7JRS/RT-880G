@@ -10,9 +10,10 @@
  *   mantener 1 a 4  las cuatro teclas de abajo de la pantalla */
 #pragma once
 #include "pantalla.h"
+#include "same.h"
 #include "teclas.h"
 
-typedef struct { uint8_t cual, sel, boton, con_obj, grupo, solo_wx; char con[10]; } paso_t;
+typedef struct { uint8_t cual, sel, boton, con_obj, grupo, solo_wx, pag; char con[10], elegida[16]; } paso_t;
 typedef struct {
 	ajustes_t aj;
 	vfo_t vfo;
@@ -28,11 +29,23 @@ typedef struct {
 	uint16_t aviso_ms;
 	uint8_t guardar;                /* 1: los ajustes han cambiado; el firmware los guarda y lo pone a 0 */
 	uint16_t rastro_ms;
+	alertas_t al;
+	escucha_t esc;
+	busca_t bus;
+	pasos_t pas;
+	same_oida_t same[N_SAME];
+	sintonia_t sint;                /* lo que hay que tener sintonizado ahora */
+	uint32_t vor_puesto;            /* la emisora para la que están los decodificadores */
+	uint32_t callado_ms, s;         /* canal marino sin señal; último segundo dado a los decodificadores */
 	uint8_t sigue;                  /* GO TO: la estación destino se mueve */
 } mando_t;
 
 void mando_inicio(mando_t *m, const ajustes_t *guardados, const memoria_t *mem, int n_mem, uint32_t semilla);   /* guardados: 0 o dañados, los de fábrica */
 void mando_tecla(mando_t *m, pulsa_t p);
+/* Lo que mide el receptor en lo que está sintonizado. Llamar antes de mando_tic(). */
+void mando_senal(mando_t *m, int dbm, int abierto);
+sintonia_t mando_sintonia(const mando_t *m);            /* después de mando_tic(): a dónde, en qué modo y con qué decodificador */
+uint16_t mando_tono(const mando_t *m);                  /* Hz que ha de sonar ahora por alerta o búsqueda; 0 nada */
 void mando_ptt(mando_t *m);             /* han apretado la PTT: aquí solo avisa de que está cerrada */
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *trama, int max);        /* como aprs_tic */
 int mando_oida(mando_t *m, const uint8_t *f, int len);
