@@ -41,6 +41,7 @@ MODULOS = {
     "SSTV": (["sstv.c"], '#include "sstv.h"\nvoid sstv_row(const uint16_t *p, int a, int b) { (void)p; (void)a; (void)b; }\n', "sstv_reset();", "sstv_samples(x, n);"),
     "SSDV (FSK 4800)": (["ssdv.c", "rs8.c"], '#include "ssdv.h"\nstatic void px(int x, int y, int w, int h, const color_t *p) { (void)x; (void)y; (void)w; (void)h; (void)p; }\n', "ssdvrx_start(4800); ssdv_dec_reset();", "uint8_t p[256]; ssdvrx_samples(x, n); if (ssdvrx_take(p)) ssdv_dec_packet(p, px);"),
     "VOR (a 24 kHz)": (["../../src/vor.c"], '#include "../src/vor.h"\nstatic void id(const int16_t *x, int n) { (void)x; (void)n; }\n', "vor_inicio();", "vor_muestras(x, n, id); vor_muestras(x, n, id); vor_muestras(x, n, id);"),
+    "Identificación de VOR": (["../../src/vorid.c"], '#include "../src/vorid.h"\n', "vorid_inicio();", "vorid_muestras(x, n);"),
     "Satélites (un cálculo)": (["sats.c", "sgp4.c", "fmath.c"], SAT, "sats_init();", "look_t L; look(&sats[0], 2461380.5 + x[0] * 1e-5, 36.5, -6.3, 0.05, &L); az = (int)doppler(145800000u, L.rate_kms, 0); if (n > 1000) sats_step(2461380.5, 36.5, -6.3, 1);"),
     "RDS (grupos)": (["rds.c"], '#include "rds.h"\n', "rds_reset();", "rds_group(0, (uint16_t)x[0], (uint16_t)x[1], (uint16_t)x[2], (uint16_t)x[3]);"),
     "Manipulador CW": (["cwkeyer.c"], '#include "cwkeyer.h"\n', "", "cwkeyer_tick(1, n & 1, 0);"),

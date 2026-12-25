@@ -2,10 +2,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "mando.h"
 #include <string.h>
-#include "analog.h"
 #include "geo.h"
 #include "gps.h"
 #include "vor.h"
+#include "vorid.h"
 
 enum { ES_MENSAJE, ES_DESTINO, ES_AJUSTE };
 enum { PR_NADA, PR_FABRICA, PR_BORRAR, PR_MOB, PR_BALIZA, PR_VOR };
@@ -326,7 +326,7 @@ static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los
 	int i = 0;
 	uint32_t hz = 0;
 	if (m->v.cual == P_VOR && vor_ahora(m, ix, &i)) hz = VOR_HZ(&vor_lista[ix[i]]);
-	if (hz != m->vor_puesto) { m->vor_puesto = hz; if (hz) { vor_inicio(); an_clear(); an_cw_pitch(1020); } }
+	if (hz != m->vor_puesto) { m->vor_puesto = hz; if (hz) { vor_inicio(); vorid_inicio(); } }
 }
 static void sintoniza(mando_t *m, uint32_t ms)
 {
@@ -718,7 +718,7 @@ void mando_tecla(mando_t *m, pulsa_t p)
 		int i = 0;
 		n = vor_ahora(m, jx, &i);
 		if (dir && n) copia(v->elegida, vor_lista[jx[(i + n - dir) % n]].id, sizeof v->elegida);
-		else if (k == T_OK) { if (vor.radial10 >= 0 && gps_good()) pregunta(m, "USE THE GPS RADIAL?", PR_VOR); else aviso(m, "NEEDS A GOOD RADIAL"); }
+		else if (k == T_OK) { if (n && vorid.estado == VID_SEGURO && strcmp(vorid.id, vor_lista[jx[i]].id)) aviso(m, "NOT THAT STATION"); else if (vor.radial10 >= 0 && gps_good()) pregunta(m, "USE THE GPS RADIAL?", PR_VOR); else aviso(m, "NEEDS A GOOD RADIAL"); }
 		break;
 	}
 	case P_BALIZA:

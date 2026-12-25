@@ -24,8 +24,7 @@ typedef struct {
 
 extern vor_t vor;
 void vor_inicio(void);
-/* id: si no es 0, recibe la identificación (Morse a 1020 Hz) ya sin los demás tonos, a 8000 muestras por segundo y en
- * trozos de 40, para an_samples() con an_cw_pitch(1020). Sin separarla, el decodificador de CW no la oye. */
+/* id: si no es 0, recibe el mismo audio a 8000 muestras por segundo, en trozos de 40: para vorid_muestras() */
 void vor_muestras(const int16_t *x, int n, void (*id)(const int16_t *x, int n));
 /* La radio puede girar la fase de 30 Hz (condensadores, filtros). Se mide una vez en un sitio conocido y se resta. */
 void vor_ajuste(int decimas);

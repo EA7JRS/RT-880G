@@ -24,8 +24,7 @@ static struct {
 	int32_t hi[MEDIA], hq[MEDIA];   /* referencia x variable conjugado, normalizado */
 	int32_t a30[MEDIA], a99[MEDIA], aref[MEDIA];
 	int h, nh;
-	int32_t y1, y2, x1, x2;         /* resonador de 1020 Hz */
-	int k3, nid;
+	int32_t s3; int k3, nid;
 	int16_t id[40];
 } s;
 
@@ -103,15 +102,13 @@ static void bloque(void)
 	s.vi = s.vq = s.ri = s.rq = 0; s.suma_sub = 0;
 	if (s.h % 5 == 0) mide();
 }
-/* paso banda de 1020 Hz y 120 Hz de ancho, de segundo orden; salida entre 3 */
+/* de 24 a 8 kHz, la media de tres: para el Morse de 1020 Hz basta (los 9960 caen en 1960, y con la cuarta parte) */
 static void identificacion(int32_t v, void (*id)(const int16_t *, int))
 {
-	const int32_t y = (int32_t)(((int64_t)(v - s.x2) * (16342 * 256) + (int64_t)s.y1 * 1991049 - (int64_t)s.y2 * 1015893) >> 20);
-	s.x2 = s.x1; s.x1 = v; s.y2 = s.y1; s.y1 = y;
+	s.s3 += v;
 	if (++s.k3 < 3) return;
-	s.k3 = 0;
-	const int32_t o = y >> 8;
-	s.id[s.nid++] = (int16_t)(o > 32767 ? 32767 : o < -32768 ? -32768 : o);
+	s.id[s.nid++] = (int16_t)(s.s3 / 3);
+	s.k3 = 0; s.s3 = 0;
 	if (s.nid == 40) { s.nid = 0; id(s.id, 40); }
 }
 void vor_muestras(const int16_t *x, int n, void (*id)(const int16_t *, int))

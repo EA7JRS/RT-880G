@@ -56,7 +56,7 @@ WEB(pinta) uint32_t pinta(void) { return refrescar(&r, pantalla, &m.v, enviar, 0
 /* Con la pantalla de VOR abierta, una emisora de mentira en el radial que toca más un grado y medio */
 static void emisora_vor(uint32_t ms)
 {
-	static uint32_t k;
+	static uint32_t k, t8, seg;
 	static int16_t x[480];
 	if (mando_sintonia(&m).dec != DEC_VOR) return;
 	uint8_t ix[8]; int32_t la, lo;
@@ -67,6 +67,11 @@ static void emisora_vor(uint32_t ms)
 		const double w = 2 * M_PI_D * 30 * k / 24000;
 		x[n % 480] = (int16_t)(2400 * (m_cos(w - rad) + m_cos(2 * M_PI_D * (9960. * k / 24000 - (uint32_t)(9960. * k / 24000)) + 16 * m_sin(w))));
 		if (n % 480 == 479 || n == ms * 24u - 1) vor_muestras(x, (int)(n % 480) + 1, 0);
+	}
+	for (uint32_t n = 0; n < ms * 8u; n++, t8 = (t8 + 1) % 80000u) {
+		seg = seg * 1664525u + 1013904223u;
+		x[n % 480] = (int16_t)((demo_ident(vor_lista[ix[i]].id, t8 / 8) ? 1200 * m_sin(2 * M_PI_D * (t8 % 400) * 51 / 400) : 0) + (int32_t)(seg >> 22) - 512);
+		if (n % 480 == 479 || n == ms * 8u - 1) vorid_muestras(x, (int)(n % 480) + 1);
 	}
 }
 WEB(mar) void mar(int n) { if (n < 3) demo_dsc_cual(n); else demo_406(n - 3); if (n == 1 && !m.aj.mmsi[0][0]) { strcpy(m.aj.mmsi[0], "224000099"); ajustes_sella(&m.aj); m.guardar = 1; } }

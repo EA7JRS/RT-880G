@@ -2,11 +2,11 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 /* Satélites y VOR */
 #include <string.h>
-#include "analog.h"
 #include "geo.h"
 #include "gps.h"
 #include "piezas.h"
 #include "vor.h"
+#include "vorid.h"
 
 static void hora(txt_t *o, double jd)   /* hh:mm:ss UTC */
 {
@@ -149,7 +149,6 @@ void satelite(lienzo_t *l, const vista_t *v, const tema_t *t)
 }
 
 /* ---- VOR ---- */
-static int contiene(const char *s, const char *q) { const size_t k = strlen(q); for (; *s; s++) if (!strncmp(s, q, k)) return 1; return 0; }
 int donde_vor(const vista_t *v, const uint8_t *ix, int n) { for (int i = 0; i < n; i++) if (!strcmp(vor_lista[ix[i]].id, v->elegida)) return i; return 0; }
 void radiofaro(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
@@ -161,21 +160,24 @@ void radiofaro(lienzo_t *l, const vista_t *v, const tema_t *t)
 	if (!n) { texto(l, &letra18, 6, 20, "VOR", t->texto); texto_c(l, &letra18, 120, 140, "WAITING FOR THE GPS", t->apagado); return; }
 	const vor_est_t *e = &vor_lista[ix[i]];
 	const int bien = vor.estado == VOR_BIEN;
+	/* la identificación solo vale leída igual dos veces; si es de otra, o TEST, el radial no se da por bueno */
+	const int leida = vorid.estado != VID_NADA, suya = leida && !strcmp(vorid.id, e->id), segura = vorid.estado == VID_SEGURO;
+	const uint16_t bueno = segura && !suya ? t->ambar : t->verde;
 	int x = texto(l, &letra18, 6, 20, "VOR", t->texto);
 	x = texto(l, &letra18, x + 8, 20, e->id, t->cian); texto_corta(l, &letra15, x + 6, 22, 168 - x, e->nombre, t->tenue);
 	txt_t f = { "", 0 }, d = { "", 0 }, r = { "", 0 }, g = { "", 0 }, q = { "", 0 };
 	deci(&f, e->c50 * 5, 2); texto_d(l, &mono18, 234, 21, f.t, t->texto);
 	const int cx = 74 * 8, cy = 118 * 8, R = 62 * 8;
-	caja(l, 3, 45, 234, 146, 6, t->panel, bien ? t->verde : t->borde);
+	caja(l, 3, 45, 234, 146, 6, t->panel, bien ? bueno : t->borde);
 	aro(l, cx, cy, R, 12, t->tborde);
 	for (int a = 0; a < 360; a += 30) { int x0, y0, x1, y1; polar(cx, cy, R, a, &x0, &y0); polar(cx, cy, R - (a % 90 ? 36 : 56), a, &x1, &y1); linea(l, x0, y0, x1, y1, 12, a ? t->tenue : t->rojo); }
 	/* la emisora en el centro: gris, dónde dice el GPS que estamos; verde, dónde dice la radio */
 	int px, py;
 	polar(cx, cy, R - 24, (rg + 5) / 10, &px, &py); linea(l, cx, cy, px, py, 16, t->tenue); aro(l, px, py, 36, 10, t->tenue);
-	if (bien) { polar(cx, cy, R - 24, (vor.radial10 + 5) / 10, &px, &py); linea(l, cx, cy, px, py, 28, t->verde); aro(l, px, py, 40, 40, t->verde); }
+	if (bien) { polar(cx, cy, R - 24, (vor.radial10 + 5) / 10, &px, &py); linea(l, cx, cy, px, py, 28, bueno); aro(l, px, py, 40, 40, bueno); }
 	aro(l, cx, cy, 30, 30, t->cian);
 	if (bien) deci(&r, vor.radial10, 1); else mas(&r, "---.-");
-	texto_d(l, &letra12, 230, 48, "RADIAL FROM", t->tenue); texto_d(l, &mono18, 230, 60, r.t, bien ? t->verde : t->apagado);
+	texto_d(l, &letra12, 230, 48, "RADIAL FROM", t->tenue); texto_d(l, &mono18, 230, 60, r.t, bien ? bueno : t->apagado);
 	deci(&g, rg, 1); texto_d(l, &letra12, 230, 84, "GPS SAYS", t->tenue); texto_d(l, &mono18, 230, 96, g.t, t->texto);
 	if (bien) { int k = vor.radial10 - rg; if (k > 1800) k -= 3600; if (k < -1800) k += 3600; if (k >= 0) mas(&q, "+"); deci(&q, k, 1); } else mas(&q, "---");
 	texto_d(l, &letra12, 230, 120, "DIFFERENCE", t->tenue); texto_d(l, &mono18, 230, 132, q.t, bien ? t->ambar : t->apagado);
@@ -184,15 +186,16 @@ void radiofaro(lienzo_t *l, const vista_t *v, const tema_t *t)
 
 	caja(l, 3, 194, 234, 52, 6, t->panel, t->borde);
 	static const char *const es[] = { "NO SIGNAL", "NO 30 Hz TONE: FILTERED AUDIO", "NO 9960 Hz TONE: FILTERED AUDIO", "WEAK OR UNSTEADY", "GOOD" };
-	texto(l, &letra15, 10, 194, es[vor.estado % 5], bien ? t->verde : vor.estado == VOR_NADA ? t->apagado : t->ambar);
+	texto(l, &letra15, 10, 194, es[vor.estado % 5], bien ? bueno : vor.estado == VOR_NADA ? t->apagado : t->ambar);
 	txt_t c = { "", 0 }; num(&c, vor.calidad, 1); mas(&c, "%"); if (vor.estado >= VOR_DUDOSO) texto_d(l, &mono13, 230, 197, c.t, t->texto);
 	static const char *const nt[2] = { "30", "9960" }; const int nv[2] = { vor.nivel30, vor.nivel9960 };
 	for (int k = 0; k < 2; k++) {
 		int w = 0; for (int z = nv[k]; z > 20 && w < 10; z /= 2) w++;
 		texto(l, &letra12, 10 + k * 62, 214, nt[k], t->tenue); rect(l, 30 + k * 72, 219, 30, 5, t->tecla); rect(l, 30 + k * 72, 219, 3 * w, 5, t->cian);
 	}
-	const int nc = (int)strlen(an_heard.cw);
-	texto(l, &letra12, 10, 230, "MORSE", t->tenue); texto_corta(l, &mono13, 48, 229, 182, nc ? an_heard.cw + (nc > 22 ? nc - 22 : 0) : "---", contiene(an_heard.cw, e->id) ? t->verde : t->texto);
+	const uint16_t tinta = !segura ? t->texto : suya ? t->verde : t->ambar;
+	texto(l, &letra12, 10, 230, "IDENT", t->tenue); texto(l, &mono13, 46, 229, leida ? vorid.id : "---", tinta);
+	texto_d(l, &letra12, 230, 230, !leida ? "LISTENING" : !segura ? "HEARD ONCE" : suya ? "CONFIRMED" : !strcmp(vorid.id, "TEST") ? "OUT OF SERVICE" : "NOT THIS STATION", leida ? tinta : t->apagado);
 	caja(l, 3, 249, 234, 34, 6, t->fondo, t->ambar);
 	texto_c(l, &letra15, 120, 249, "NOT FOR NAVIGATION", t->ambar);
 	texto_c(l, &letra12, 120, 267, "UP / DOWN STATION   OK CORRECT WITH THE GPS", t->tenue);

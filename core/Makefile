@@ -41,7 +41,9 @@ originales: | $(O)
 # El VOR es propio: WAVE-X+ no lo tiene
 vor: | $(O)
 	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -Isrc -I$(S) -Iport/src -c src/vor.c -o $(O)/vor.o
-	$(CC) -O2 -w -fsanitize=address,undefined -Isrc -I$(S) -Iport/src -o $(O)/vor test/vor.c $(O)/vor.o $(S)/analog.c -lm && ./$(O)/vor
+	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -Isrc -c src/vorid.c -o $(O)/vorid.o
+	$(CC) -O2 -w -fsanitize=address,undefined -Isrc -o $(O)/vor test/vor.c $(O)/vor.o $(O)/vorid.o -lm && ./$(O)/vor
+	$(CC) -O2 -w -Isrc -I$(S) -Iport/src -o $(O)/vorid test/vorid.c src/vorid.c $(S)/analog.c -lm && ./$(O)/vorid
 
 RJ = $(CC) -O2 -w -I$(S) -Iport/src -DCASO=$(1) -o $(O)/reloj$(1) test/reloj.c src/reloj_audio.c $(2) -lm && ./$(O)/reloj$(1)
 reloj: | $(O)

@@ -10,7 +10,7 @@ Leído en el código de [WAVE-X+](https://github.com/EA7JRS/wavexplus), commit `
 | **EPIRB 406** | 406,031 MHz; con P1 y P2, 406,025 / ,028 / ,037 / ,040 | con su pantalla abierta, o como guardia en VFO B en modo marino | lista por baliza, ficha y GO TO. Ventana solo si es una alerta real, no con autoprueba |
 | **121,5 MHz** | AM, con `*` desde la pantalla de EPIRB | a mano | barra de señal con pico, atenuador, pitido según la señal y detector del tono barrido |
 | **DSC / LSD** | canal 70, 156,525 MHz | con su pantalla abierta, o como guardia en VFO B | lista y ficha. Ventana con socorro, urgencia o llamada a tu MMSI (dos). `#` escucha el canal propuesto; con canal automático va solo y vuelve al 70 tras 5 min sin señal |
-| **VOR** | 108–117,975 MHz, AM | en modo aéreo | solo la identificación en Morse. **No da el radial** |
+| **VOR** | 108–117,975 MHz, AM | en modo aéreo | solo la identificación en Morse, y **no la lee por debajo de 10 palabras por minuto** ([medida](../core/README.md#identificación)); un VOR va a unas 7. No da el radial |
 | **Satélites** | bajada y subida del satélite | al elegirlo | próximos pasos con cuenta atrás, cielo, puntería y Doppler de los dos enlaces; corrige cada 400 Hz y admite ajuste fino |
 | **SSDV** | 434,000 MHz, 4800 o 2400 Bd | con su pantalla abierta | dibuja cada paquete al llegar y guarda la última imagen |
 

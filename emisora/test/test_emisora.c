@@ -12,6 +12,7 @@
 #include "satelites.h"
 #include "analog.h"
 #include "vor.h"
+#include "vorid.h"
 #include "geo.h"
 #include "pantalla.h"
 #include "smeter.h"
@@ -855,7 +856,7 @@ static void socorro(void)
 	/* VOR: el más cercano, su frecuencia, y el radial del GPS */
 	pulsa("!BOdd9"); EN(P_VOR); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 113000000 && mando_sintonia(&M).dec == DEC_VOR); pulsa("d"); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 117800000); pulsa("u"); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 113000000);
 	{ vor_est_t v_ = { "X", "X", 2300, 4000000, -400000 }; const int d = (int)(wmm_declination(40, -4, .3, 2026.98) * 10); int r = vor_radial_gps(&v_, 4100000, -400000, 2026.98); if (r > 1800) r -= 3600; V(abs(r + d) <= 2); V(abs(vor_radial_gps(&v_, 3900000, -400000, 2026.98) - 1800 + d) <= 2); }
-	pulsa("O"); V(!strcmp(M.v.aviso, "NEEDS A GOOD RADIAL")); vor.radial10 = (int16_t)((vor_radial_gps(&vor_lista[0], 0, 0, 2026) * 0 + 1234)); vor.estado = VOR_BIEN; pulsa("O"); V(M.v.pregunta); pulsa("O"); V(M.aj.vor_aj != 0); { int32_t la, lo; gps_best(&la, &lo); for (int k = 0; k < n_vor_lista; k++) if (!strcmp(vor_lista[k].id, "JRZ")) { int d = (1234 - M.aj.vor_aj - vor_radial_gps(&vor_lista[k], la, lo, wmm_year(2000 + gps.year, gps.month, gps.day)) + 7200) % 3600; V(d == 0); } }
+	pulsa("O"); V(!strcmp(M.v.aviso, "NEEDS A GOOD RADIAL")); vor.radial10 = (int16_t)((vor_radial_gps(&vor_lista[0], 0, 0, 2026) * 0 + 1234)); vor.estado = VOR_BIEN; strcpy(vorid.id, "TEST"); vorid.estado = VID_SEGURO; pulsa("O"); V(!M.v.pregunta && !strcmp(M.v.aviso, "NOT THAT STATION")); strcpy(vorid.id, "JRZ"); pulsa("O"); V(M.v.pregunta); pulsa("O"); V(M.aj.vor_aj != 0); { int32_t la, lo; gps_best(&la, &lo); for (int k = 0; k < n_vor_lista; k++) if (!strcmp(vor_lista[k].id, "JRZ")) { int d = (1234 - M.aj.vor_aj - vor_radial_gps(&vor_lista[k], la, lo, wmm_year(2000 + gps.year, gps.month, gps.day)) + 7200) % 3600; V(d == 0); } }
 	/* satélites: el orden, seguirlo, y que la bajada solo se sintonice con el satélite arriba */
 	pulsa("!BOdd7"); EN(P_SAT); mando_tic(&M, 1000, 0, 0); pulsa("O"); EN(P_SAT1); V(nsats == 10);
 	for (int k = 0; k < 6000; k++) mando_tic(&M, 100, 0, 0);

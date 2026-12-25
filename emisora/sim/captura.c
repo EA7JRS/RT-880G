@@ -55,6 +55,12 @@ static int n_pon(uint32_t d, const void *b, uint32_t n) { memcpy(nor_ + d - GU_B
 static int n_borra(uint32_t d) { memset(nor_ + d - GU_BASE, 0xFF, 4096); return 1; }
 static int hh = 14, mi = 33, ss = 0;
 static void corre(int s) { while (s--) { segundo(hh, mi, ss, 36.5477, -6.2624, 0.2, 52.0); if (++ss == 60) { ss = 0; if (++mi == 60) { mi = 0; hh = (hh + 1) % 24; } } mando_tic(&m, 1000, 0, 0); } }
+static void ident_de_mentira(const char *id)
+{
+	int16_t x[80];
+	vorid_inicio();
+	for (int i = 0; i < 8000 * 30; i++) { x[i % 80] = (int16_t)(demo_ident(id, (uint32_t)i / 8) * 1500 * sin(2 * M_PI * 1020 * i / 8000)); if (i % 80 == 79) vorid_muestras(x, 80); }
+}
 static void vor_de_mentira(double radial)       /* 3 s de emisora */
 {
 	int16_t x[240];
@@ -90,7 +96,7 @@ static void socorro(void)
 	foto("satelite_paso"); teclea("#"); foto("satelite_cielo"); teclea("#"); foto("satelite_apunta"); teclea("!B");
 	/* VOR */
 	mando_funcion(&m, FN_VOR); corre(1); foto("vor_nada"); { uint8_t ix[8]; int32_t la, lo; gps_best(&la, &lo); vor_cerca(la, lo, ix, 8); vor_de_mentira((vor_radial_gps(&vor_lista[ix[0]], la, lo, 2026.98) + 14) / 10.); }
-	strcpy(an_heard.cw, "JRZ JRZ JRZ"); foto("vor"); teclea("!B");
+	ident_de_mentira("JRZ"); foto("vor"); ident_de_mentira("TEST"); foto("vor_test"); teclea("!B");
 	m = antes; m.aviso_ms = 0; m.v.aviso[0] = 0;
 }
 
