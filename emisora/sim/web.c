@@ -84,6 +84,10 @@ WEB(tic) int tic(uint32_t apretadas, uint32_t ms)       /* >0: hay una trama en 
 	gps_tick(ms);
 	emisora_vor(ms);
 	const int n = mando_tic(&m, ms, f, (int)sizeof f);
+	for (int k = 0; k < 12; k++) {          /* SCOPE: doce puntos por tic; en la radio dependerá de lo que tarde en asentarse el nivel */
+		const sintonia_t q = mando_sintonia(&m);
+		if (!q.mide || mando_nivel(&m, q.hz, demo_espectro(q.hz, m.bar.pasadas))) break;
+	}
 	guardado |= memoria_tic(&me, &m, &nf, ms, !n);
 	if (!n) return 0;
 	aprs_salio(&m.aprs);

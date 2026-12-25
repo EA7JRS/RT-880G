@@ -20,11 +20,13 @@ typedef struct {
 	uint8_t guardia, canal_auto;    /* guardia: un bit por GU_*; canal_auto: DSC va solo al canal propuesto */
 	char mmsi[2][10], condado[7];
 	int16_t vor_aj;                 /* décimas de grado que esta radio gira el radial */
+	/* Sonido y filtros: índices de las listas del menú. Lo que pide cada modo lo dice sonido_de() */
+	struct { uint8_t agc, blanker, nr, notch, am_aire, am_oc, cw_ancho, cw_tono, ssb, sql; int8_t graves, agudos; } son;
 	uint32_t suma;
 } ajustes_t;
 
 typedef enum { AJ_LISTA, AJ_NUMERO, AJ_TEXTO, AJ_ACCION } aj_tipo_t;
-typedef enum { GR_APRS, GR_PANTALLA, GR_TECLAS, GR_SISTEMA, GR_CANAL, GR_GUARDIA, N_GRUPOS } aj_grupo_t;
+typedef enum { GR_AM, GR_APRS, GR_AUDIO, GR_CW, GR_PANTALLA, GR_ECUAL, GR_FM, GR_TECLAS, GR_RADIO, GR_SSB, GR_SISTEMA, GR_GUARDIA, N_GRUPOS } aj_grupo_t;
 typedef enum {
 	AJ_ALTITUD, AJ_AMBIG, AJ_BCN_MODO, AJ_INDICATIVO, AJ_COMENTARIO, AJ_DAO, AJ_FORMATO, AJ_CADA, AJ_RUTA, AJ_TURNO, AJ_PERFIL, AJ_SSID, AJ_SIMBOLO, AJ_HORA,
 	AJ_ANCHO, AJ_DESPL, AJ_PASO, AJ_TONO,
@@ -32,6 +34,7 @@ typedef enum {
 	AJ_ALARMA, AJ_ALARMA_L, AJ_LAT1, AJ_LAT1_L, AJ_LAT2, AJ_LAT2_L, AJ_P1, AJ_P2, AJ_P3, AJ_P4,
 	AJ_ACERCA, AJ_FABRICA,
 	AJ_AUTOCANAL, AJ_MMSI1, AJ_MMSI2, AJ_CONDADO, AJ_G16, AJ_GDSC, AJ_G406, AJ_GSAME, AJ_VOR,         /* los cuatro AJ_G, en el orden de GU_* */
+	AJ_AGC, AJ_BLANKER, AJ_NR, AJ_NOTCH, AJ_AM_AIRE, AJ_AM_OC, AJ_CW_ANCHO, AJ_CW_TONO, AJ_SSB, AJ_SQL, AJ_GRAVES, AJ_AGUDOS,       /* en el orden de ajustes_t.son */
 } aj_id_t;
 typedef struct {
 	const char *nombre, *ayuda;
@@ -40,13 +43,14 @@ typedef struct {
 } ajuste_t;
 extern const ajuste_t ajuste[];
 extern const int n_ajustes;
-extern const char *const aj_grupo[N_GRUPOS];
+extern const char *const aj_grupo[N_GRUPOS], *const aj_grupo_que[N_GRUPOS];
 
 void ajustes_fabrica(ajustes_t *a);
 void ajustes_sella(ajustes_t *a);
 int ajustes_buenos(const ajustes_t *a);         /* 0: dañados o de otra versión; usar los de fábrica */
 
-/* Los del grupo TX/RX son del canal que se tiene delante. */
+/* Paso, tono, desplazamiento y ancho de FM son del canal que se tiene delante. */
+int aj_del_canal(int id);
 int aj_lee(const ajustes_t *a, const canal_t *c, int id);
 void aj_pon(ajustes_t *a, canal_t *c, int id, int v);
 char *aj_texto(ajustes_t *a, int id, int *max);

@@ -4,6 +4,7 @@
 #pragma once
 #include "faros.h"
 #include "ajustes.h"
+#include "barrido.h"
 #include "alerta.h"
 #include "altura.h"
 #include "aprs.h"
@@ -18,7 +19,7 @@
 #include "b406.h"
 #include "dsc.h"
 
-enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, P_GUARDIA, P_DSC, P_DSC1, P_EPIRB, P_EPIRB1, P_BUSCAR, P_SAME, P_SAT, P_SAT1, N_PANTALLAS };
+enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, P_GUARDIA, P_DSC, P_DSC1, P_EPIRB, P_EPIRB1, P_BUSCAR, P_SAME, P_SAT, P_SAT1, P_SCOPE, N_PANTALLAS };
 enum { TEMA_OSCURO, TEMA_CLARO, TEMA_NOCHE, N_TEMAS };
 
 /* Búsqueda de una baliza por su señal: el último minuto, y dónde se ha oído más fuerte */
@@ -62,6 +63,7 @@ typedef struct {
 	const escucha_t *esc;
 	const busca_t *bus;
 	const pasos_t *pas;
+	const barrido_t *bar;
 	const same_oida_t *same; uint8_t n_same;
 	char elegida[16];       /* DSC y 406: cuál, por su nombre; si entra otra, la elección no se mueve */
 	uint16_t oir_canal;     /* DSC: escuchando en este canal en vez del 70 */

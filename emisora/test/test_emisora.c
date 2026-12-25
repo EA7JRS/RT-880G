@@ -8,6 +8,8 @@
 #include "ax25.h"
 #include "gps.h"
 #include "mando.h"
+#include "sonido.h"
+#include "adsp.h"
 #include "memoria.h"
 #include "satelites.h"
 #include "analog.h"
@@ -419,11 +421,14 @@ static void pantallas(void)
 	static ajustes_t aj; static altura_t al; static rastro_t ra; ajustes_fabrica(&aj); altura_inicio(&al);
 	w.vfo = &v; w.aprs = &b; w.ed = &ed; w.aj = &aj; w.alt = &al; w.rastro = &ra;
 	static alertas_t qa; static escucha_t qe; static busca_t qb; static pasos_t qp; static same_oida_t qs[N_SAME]; w.al = &qa; w.esc = &qe; w.bus = &qb; w.pas = &qp; w.same = qs;
+	static barrido_t qr; barrido_abre(&qr, 145500000u, 0, 0); w.bar = &qr;
 	uint32_t x = 7;
 	for (int i = 0; i < 700; i++) {
 		x = x * 1103515245u + 12345u;
 		const unsigned a = x >> 12;
 		w.cual = (uint8_t)(a % N_PANTALLAS); w.tema = (uint8_t)(a >> 3) % N_TEMAS; w.dbm = -(int)(a >> 5) % 160; w.bateria = (uint8_t)((a >> 7) % 101);
+		{ uint32_t hz; for (int k = 0; k < BAR_N && barrido_pide(&qr, &hz); k++) barrido_nivel(&qr, hz, 60 - (int)((a >> (k % 9)) % 270)); }
+		qr.marca = (uint8_t)(a % BAR_N); qr.ref = (int8_t)(a % 3 ? -1 : (int)(a >> 4) % BAR_N); qr.fija = a >> 2 & 1; qr.max = a >> 3 & 1; qr.oye = a >> 5 & 1; qr.pausa = a >> 6 & 1; qr.vano = (uint8_t)(a % BAR_VANOS);
 		w.tx_abierta = a >> 9 & 1; w.rumbo_arriba = a >> 10 & 1; w.huso = (int8_t)((int)(a % 27) - 12);
 		w.destino.hay = 1; w.destino.lat_e5 = (int32_t)(a % 17000) * 1000 - 8500000; w.destino.lon_e5 = (int32_t)(a % 35000) * 1000 - 17500000; strcpy(w.destino.nombre, "EA7RCC-10");
 		if (i % 3) gps_seg((int)(a % 86400), a % 300, a % 360); else gps_tick(a % 400000);
@@ -567,7 +572,7 @@ static void manejo(void)
 	k = ax25_from_tnc2("EA1ZZ-9>APRS:!3641.00N/00608.00W>", f, sizeof f); mando_tic(&M, 60000, 0, 0); mando_oida(&M, f, k); mando_tic(&M, 100, 0, 0); V(M.v.destino.lat_e5 > la + 1000);
 	pulsa("B"); EN(P_FICHA); pulsa("*O"); V(M.aprs.est.e[0].fl & EST_FAV); pulsa("BB"); EN(P_OPERACION);
 	/* ajustes de fábrica: pregunta antes */
-	pulsa("!OddddOdO"); V(M.v.pregunta); pulsa("B"); V(M.aj.bcn.indicativo[0]); pulsa("OO"); V(!M.aj.bcn.indicativo[0] && !M.aprs.yo[0]);
+	pulsa("!OuuOdO"); V(M.v.pregunta); pulsa("B"); V(M.aj.bcn.indicativo[0]); pulsa("OO"); V(!M.aj.bcn.indicativo[0] && !M.aprs.yo[0]);
 	/* lo guardado vuelve; lo dañado, no */
 	static ajustes_t g; g = M.aj; g.tema = 2; ajustes_sella(&g); mando_inicio(&M, &g, 0, 0, 1); V(M.v.tema == 2); g.suma++; mando_inicio(&M, &g, 0, 0, 1); V(M.v.tema == 0);
 	/* dedos de niño: cien mil pulsaciones al azar sin que nada se salga de sitio, y sin una sola trama con la TX cerrada */
@@ -769,7 +774,7 @@ static void alertas(void)
 static void escuchar(void)
 {
 	static escucha_t e;
-	const sintonia_t base_ = { 145500000u, M_FM, DEC_NADA, 0 };
+	const sintonia_t base_ = { 145500000u, M_FM, DEC_NADA, 0, 0 };
 	sintonia_t r;
 	int en[N_GUARDIAS] = { 0 }, base = 0, larga = 0, seg = 0;
 	/* sin guardia, ni se mueve; con A ocupado, tampoco, y se dice */
@@ -865,10 +870,112 @@ static void socorro(void)
 	pulsa("!B");
 }
 
+/* ---- SCOPE ---- */
+static int aire_de_prueba(uint32_t hz, int con30) { return hz == 145400000u && con30 ? -80 : hz == 145600000u ? -95 : -120 - (int)(hz / 5000u % 3); }
+static int pasada_de(barrido_t *b, int con30)
+{
+	uint32_t hz; int fin = 0, k = 0;
+	for (; k < BAR_N && barrido_pide(b, &hz); k++) fin = barrido_nivel(b, hz, aire_de_prueba(hz, con30));
+	return fin && k == BAR_N;
+}
+static void scope(void)
+{
+	static const memoria_t mem[] = { { "UNO", { 145600000u, 0, 0, M_FM, 0, 12500u } }, { "LEJOS", { 433500000u, 0, 0, M_FM, 0, 12500u } }, { "DOS", { 145601000u, 0, 0, M_FM, 0, 12500u } } };
+	static barrido_t b;
+	uint32_t hz = 0;
+	b.vano = 2; barrido_abre(&b, 145500000u, mem, 3);
+	V(b.centro == 145500000u && barrido_hz(&b, 0) == 145250000u && barrido_hz(&b, BAR_N - 1) == 145750000u && b.marca == BAR_N / 2 && !b.hay);
+	V(b.canal[70] == 1 && !b.canal[69] && !b.canal[71]);            /* la memoria cae en su punto; la segunda del mismo punto no la pisa */
+	V(barrido_dbm(&b, 30) == -200 && barrido_pide(&b, &hz) && hz == 145250000u);
+	V(!barrido_nivel(&b, 145255000u, -60) && b.i == 0);             /* un nivel de otra frecuencia no cuenta */
+	V(pasada_de(&b, 1) && b.hay && b.pasadas == 1 && barrido_dbm(&b, 30) == -80 && barrido_dbm(&b, 70) == -95 && b.ruido <= -120 && b.ruido >= -122);
+	V(barrido_senal(&b, 30) && barrido_senal(&b, 70) && !barrido_senal(&b, 10) && !barrido_senal(&b, 31));
+	V(barrido_salta(&b, 1) && b.marca == 70 && barrido_salta(&b, 1) && b.marca == 30 && barrido_salta(&b, -1) && b.marca == 70);
+	V(barrido_tono(&b, 0, 30) >= 11 && barrido_tono(&b, 0, 10) <= 2 && barrido_tono(&b, 1, 30) == 0 && b.n_agua == 1);
+	/* la señal se va: el pico baja 1 dB por pasada; con MAX, se queda */
+	V(pasada_de(&b, 0) && barrido_dbm(&b, 30) <= -120 && b.pico[30] == 200 - 81 && barrido_tono(&b, 0, 30) <= 2 && barrido_tono(&b, 1, 30) >= 11);
+	b.max = 1; for (int i = 0; i < 5; i++) pasada_de(&b, 0);
+	V(b.pico[30] == 200 - 81 && b.pasadas == 7);
+	barrido_borra_picos(&b); V(b.pico[30] == b.ahora[30]);
+	for (int i = 0; i < 200; i++) pasada_de(&b, i & 1);
+	V(b.n_agua == BAR_FILAS && b.arriba < BAR_FILAS && b.pasadas == 207);
+	{ int raro = 0; for (int f = -2; f < BAR_FILAS + 2; f++) for (int i = -2; i < BAR_N + 2; i++) if (barrido_tono(&b, f, i) < 0 || barrido_tono(&b, f, i) >= BAR_TONOS) raro++; V(!raro); }
+	/* pausa y escucha: no pide nada, y lo que llegue no entra */
+	b.pausa = 1; V(!barrido_pide(&b, &hz) && !barrido_nivel(&b, barrido_hz(&b, b.i), -50)); b.pausa = 0;
+	b.oye = 1; V(!barrido_pide(&b, &hz)); b.oye = 0;
+	/* más estrecho y más ancho, sobre la marca; mover; los límites */
+	b.marca = 70; V(barrido_vano(&b, -1, mem, 3) && b.vano == 1 && b.centro == 145600000u && b.marca == BAR_N / 2 && !b.hay && b.canal[50] == 1 && b.canal[51] == 3);
+	V(barrido_vano(&b, -1, mem, 3) && !barrido_vano(&b, -1, mem, 3) && b.vano == 0);
+	for (int i = 0; i < 8; i++) barrido_vano(&b, 1, mem, 3);
+	V(b.vano == BAR_VANOS - 1 && !barrido_vano(&b, 1, mem, 3));
+	barrido_mueve(&b, 1, mem, 3); V(b.centro == 145600000u + 25u * 40000u);
+	barrido_centra(&b, 1000000u, mem, 3); V(barrido_hz(&b, 0) == 18000000u);
+	barrido_centra(&b, 0xFFFFFFFFu, mem, 3); V(barrido_hz(&b, BAR_N - 1) == 1000000000u);
+	for (int i = 0; i < 100; i++) barrido_mueve(&b, 1, mem, 3);
+	V(barrido_hz(&b, BAR_N - 1) == 1000000000u);
+	/* un punto que no se puede medir no cuenta para el ruido */
+	b.vano = 2; barrido_abre(&b, 145500000u, 0, 0);
+	for (int k = 0; k < BAR_N && barrido_pide(&b, &hz); k++) barrido_nivel(&b, hz, k < 60 ? -200 : -118);
+	V(b.hay && barrido_dbm(&b, 10) == -200 && barrido_dbm(&b, 80) == -118 && b.ruido == -118 && !barrido_senal(&b, 10));
+
+	/* con las teclas */
+	static const memoria_t m1[] = { { "UNO", { 145600000u, 0, 0, M_FM, 0, 12500u } } };
+	mando_inicio(&M, 0, m1, 1, 3);
+	vfo_poner(&M.vfo, 7100000u); mando_funcion(&M, FN_SCOPE); EN(P_OPERACION); V(M.v.aviso[0]);       /* la onda corta va por otro receptor */
+	pulsa(" "); vfo_poner(&M.vfo, 145500000u); mando_funcion(&M, FN_SCOPE); EN(P_SCOPE);
+	mando_tic(&M, 5, 0, 0);
+	sintonia_t q = mando_sintonia(&M);
+	V(q.mide && q.mudo && q.hz == 145250000u && M.bar.vano == 2);
+	V(!mando_nivel(&M, 145000000u, -60) && mando_sintonia(&M).hz == 145250000u);       /* de otra frecuencia */
+	{ int fin = 0, k = 0; for (; k < 200 && !fin; k++) { q = mando_sintonia(&M); fin = mando_nivel(&M, q.hz, aire_de_prueba(q.hz, 1)); } V(fin && k == BAR_N && M.bar.hay); }
+	V(mando_sintonia(&M).hz == 145250000u && mando_sintonia(&M).mide);     /* y sigue con otra pasada */
+	pulsa("6"); V(M.bar.marca == 70); pulsa("#"); V(M.bar.marca == 71); pulsa("*"); V(M.bar.marca == 70 && M.v.bar->canal[70] == 1);
+	pulsa("7"); V(M.bar.ref == 70); pulsa("4"); V(M.bar.marca == 30); pulsa("7"); V(M.bar.ref == 30); pulsa("7"); V(M.bar.ref == -1);
+	pulsa("0"); mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(M.bar.pausa && !q.mide && q.mudo && q.hz == 145400000u);
+	pulsa("2"); mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(M.bar.oye && !M.bar.pausa && !q.mide && !q.mudo && q.hz == 145400000u && q.modo == M_FM);
+	V(!mando_nivel(&M, q.hz, -50));
+	pulsa("0"); mando_tic(&M, 5, 0, 0); V(!M.bar.oye && !M.bar.pausa && mando_sintonia(&M).mide);
+	pulsa("8"); V(M.bar.max); pulsa(" 9"); V(M.bar.fija); pulsa(" 89 ");
+	pulsa("u"); V(M.bar.centro == 145500000u + 25u * 5000u && !M.bar.hay); pulsa("d");
+	pulsa("3"); V(M.bar.vano == 3); pulsa("1111"); V(M.bar.vano == 0 && M.v.aviso[0]); pulsa(" ");
+	V(M.bar.centro == 145400000u);         /* al cambiar de anchura se centra en la marca */
+	M.bar.marca = 60; pulsa("5"); V(M.bar.marca == 50 && M.bar.centro == 145410000u);
+	pulsa("O"); EN(P_OPERACION); V(vfo_ahora(&M.vfo)->hz == 145410000u);
+	/* banda aérea: se escucha en AM. Y el hueco del receptor no cuelga nada */
+	vfo_poner(&M.vfo, 121500000u); mando_funcion(&M, FN_SCOPE); pulsa("2"); mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).modo == M_AM); pulsa("!B");
+	vfo_poner(&M.vfo, 600000000u); mando_funcion(&M, FN_SCOPE); barrido_centra(&M.bar, 700000000u, m1, 1);
+	mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(!q.mide && M.bar.hay && barrido_dbm(&M.bar, 50) == -200);
+	pulsa("!B"); EN(P_OPERACION);
+}
+static void filtros(void)
+{
+	ajustes_t a; sonido_t s;
+	ajustes_fabrica(&a);
+	sonido_de(&a, M_FM, 145500000u, &s); V(s.altavoz && s.adsp == ADSP_CLEAN && s.banda == 0 && !s.agc && !s.blanker && !s.graves && !s.agudos);
+	sonido_de(&a, M_CW, 7030000u, &s); V(s.banda == 1 && s.cw_ancho == 0 && s.cw_tono == 0);              /* 225 Hz y 700 Hz */
+	sonido_de(&a, M_USB, 14200000u, &s); V(s.banda == 2 && s.si_ssb == 2);                                /* 3 kHz */
+	sonido_de(&a, M_AM, 9500000u, &s); V(s.banda == 3 && s.si_am == 3);                                   /* 2 kHz */
+	sonido_de(&a, M_APRS, 144800000u, &s); V(!s.altavoz && s.adsp == ADSP_OFF);
+	sonido_de(&a, M_WFM, 98000000u, &s); V(!s.altavoz);
+	a.son.am_aire = 1; a.son.agc = 1; a.son.nr = 2; a.son.notch = 1; a.son.blanker = 1; a.son.graves = 2; a.son.agudos = -4; a.son.cw_ancho = 0; a.son.cw_tono = 2; a.son.am_oc = 6; a.son.ssb = 0;
+	sonido_de(&a, M_AM, 121500000u, &s); V(s.banda == 4 && s.agc && s.adsp == ADSP_BOTH2 && s.blanker && s.graves == 6 && s.agudos == -12 && s.si_am == 0);
+	sonido_de(&a, M_AM, 113000000u, &s); V(s.banda == 3);           /* un VOR no es un canal de voz de 8,33 kHz */
+	sonido_de(&a, M_AM, 9500000u, &s); V(s.banda == 3);
+	sonido_de(&a, M_FM, 145500000u, &s); V(!s.agc && s.adsp == ADSP_BOTH2);
+	sonido_de(&a, M_CW, 7030000u, &s); V(s.cw_ancho == 1 && s.cw_tono == 2 && s.agc);                     /* 100 Hz y 800 Hz */
+	sonido_de(&a, M_LSB, 7100000u, &s); V(s.si_ssb == 4);                                                 /* 0,5 kHz */
+	a.son.nr = 1; a.son.notch = 0; sonido_de(&a, M_FM, 145500000u, &s); V(s.adsp == ADSP_NR);
+	/* del menú: cada lista, del más estrecho al más ancho */
+	char o[24];
+	for (int i = 0; i < n_ajustes; i++) if (ajuste[i].id == AJ_GRAVES) { aj_pon(&a, 0, AJ_GRAVES, -4); aj_valor(&a, 0, &ajuste[i], o, sizeof o); V(!strcmp(o, "-12 dB")); aj_pon(&a, 0, AJ_GRAVES, 0); aj_valor(&a, 0, &ajuste[i], o, sizeof o); V(!strcmp(o, "Flat")); aj_pon(&a, 0, AJ_GRAVES, 9); V(a.son.graves == 0); }
+	for (int i = 0; i < n_ajustes; i++) if (ajuste[i].id == AJ_SQL) { aj_pon(&a, 0, AJ_SQL, 0); aj_valor(&a, 0, &ajuste[i], o, sizeof o); V(!strcmp(o, "Open")); aj_pon(&a, 0, AJ_SQL, 9); V(a.son.sql == 9 && aj_lee(&a, 0, AJ_SQL) == 9); }
+	V(aj_del_canal(AJ_PASO) && aj_del_canal(AJ_TONO) && aj_del_canal(AJ_ANCHO) && aj_del_canal(AJ_DESPL) && !aj_del_canal(AJ_SQL) && !aj_del_canal(AJ_TEMA));
+}
+
 int main(void)
 {
 	balizas();      /* la primera: necesita el GPS recién encendido */
-	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo(); guardado(); satelites(); mapa_y_memoria(); alertas(); escuchar(); satelites(); socorro();
+	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo(); guardado(); satelites(); mapa_y_memoria(); alertas(); escuchar(); satelites(); socorro(); scope(); filtros();
 	printf("%d comprobaciones, %d fallos\n", n, mal);
 	return mal != 0;
 }

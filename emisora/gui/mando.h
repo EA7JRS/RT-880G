@@ -33,6 +33,7 @@ typedef struct {
 	escucha_t esc;
 	busca_t bus;
 	pasos_t pas;
+	barrido_t bar;
 	same_oida_t same[N_SAME];
 	sintonia_t sint;                /* lo que hay que tener sintonizado ahora */
 	uint32_t vor_leido;             /* vorid.n con el que se buscó */
@@ -45,6 +46,8 @@ void mando_inicio(mando_t *m, const ajustes_t *guardados, const memoria_t *mem, 
 void mando_tecla(mando_t *m, pulsa_t p);
 /* Lo que mide el receptor en lo que está sintonizado. Llamar antes de mando_tic(). */
 void mando_senal(mando_t *m, int dbm, int abierto);
+/* SCOPE: el nivel medido en la frecuencia que pidió mando_sintonia() con mide a 1, ya asentado */
+int mando_nivel(mando_t *m, uint32_t hz, int dbm);     /* 1: acabó una pasada; es el momento de pintar */
 sintonia_t mando_sintonia(const mando_t *m);            /* después de mando_tic(): a dónde, en qué modo y con qué decodificador */
 uint16_t mando_tono(const mando_t *m);                  /* Hz que ha de sonar ahora por alerta o búsqueda; 0 nada */
 void mando_ptt(mando_t *m);             /* han apretado la PTT: aquí solo avisa de que está cerrada */

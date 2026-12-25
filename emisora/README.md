@@ -23,6 +23,8 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `src/alerta.c` | Cola de alertas: la más grave, delante |
 | `src/escucha.c` | Qué se sintoniza y con qué decodificador; la guardia y cuánto escucha de verdad |
 | `src/pasos.c` | Próximos pasos de satélites, camino por el cielo y Doppler |
+| `src/barrido.c` | SCOPE: barrido punto a punto, picos, suelo de ruido, cascada y marcas de las memorias |
+| `src/sonido.c` | Qué filtro lleva cada modo ([detalle](../docs/SONIDO.md)) |
 | `src/enlace.c` | El cable con el [instalador web](../instalador/README.md) |
 | `src/faros.c` | Los VOR del mundo en la flash externa: nombre, distancia y radial según el GPS |
 | `gui/memoria.c` | Qué se guarda y cuándo |
@@ -34,6 +36,7 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `gui/pantalla_mapa.c` | Mapa |
 | `gui/pantalla_socorro.c` | Ventana de alerta, guardia, DSC, balizas, búsqueda y SAME |
 | `gui/pantalla_cielo.c` | Satélites, y el panel de VOR de Operación |
+| `gui/pantalla_scope.c` | SCOPE |
 
 `make test` prueba, `make capturas` dibuja (en `docs/img`), `make tamano` mide para el Cortex-M4 y `make web` hace una radio que se maneja en el navegador.
 
@@ -41,7 +44,7 @@ Enviar menos a la pantalla es menos ruido en recepción. Pantalla entera: 153 60
 
 **TX BAND** quiere decir que la norma y el equipo lo permiten ahí. No abre la transmisión: eso lo dice **TX LOCKED**, arriba.
 
-Todo esto ocupa 211 KB de los 246 KB de flash que deja el cargador, y 29 KB de los 48 KB de RAM.
+Todo esto ocupa 221 KB de los 246 KB de flash que deja el cargador, y unos 32 KB de los 48 KB de RAM (el SCOPE, 3,3 KB: casi todo, su cascada).
 
 Falta: unir todo esto a la placa (pantalla, teclas, GPS y flash).
 
@@ -58,4 +61,6 @@ Fuentes Barlow Condensed y Share Tech Mono, SIL OFL 1.1 (`tools/fuentes`). Símb
 | ![](../docs/img/alerta_dsc.png) | ![](../docs/img/dsc_ficha.png) | ![](../docs/img/epirb_ficha.png) |
 | ![](../docs/img/guardia.png) | ![](../docs/img/buscar.png) | ![](../docs/img/same.png) |
 | ![](../docs/img/satelite_paso.png) | ![](../docs/img/satelite_cielo.png) | ![](../docs/img/vor.png) |
+| ![](../docs/img/scope.png) | ![](../docs/img/scope_ref.png) | ![](../docs/img/scope_escala_fija.png) |
+| ![](../docs/img/ajustes.png) | ![](../docs/img/ajustes_audio.png) | ![](../docs/img/ajustes_fm.png) |
 | ![](../docs/img/vor_nada.png) | ![](../docs/img/vor_test.png) | ![](../docs/img/vor_ils.png) |
