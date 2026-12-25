@@ -93,22 +93,25 @@ void menu_f(lienzo_t *l, const vista_t *v, const tema_t *t)
 /* ---- ajustes ---- */
 void ajustes_grupos(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
-	static const char *const que[N_GRUPOS] = { "Beacon, callsign, format", "Theme, compass, clock", "Side, alarm and soft keys", "About, factory settings", "Step, tone, shift, width", "DSC, 406, CH 16, SAME, MMSI" };
+	const int n = N_GRUPOS + 1, sel = v->sel < n ? v->sel : n - 1, a = primera(sel, n, 7);
 	texto(l, &letra18, 6, 20, "SETTINGS", t->texto);
-	for (int i = 0; i <= N_GRUPOS; i++) {
-		const int y = 45 + i * 34, act = i == v->sel;
+	{ txt_t k = { "", 0 }; num(&k, n_ajustes, 1); mas(&k, " IN "); num(&k, N_GRUPOS, 1); mas(&k, " GROUPS"); texto_d(l, &mono13, 234, 25, k.t, t->tenue); }
+	for (int i = a; i < n && i < a + 7; i++) {
+		const int y = 45 + (i - a) * 34, act = i == sel;
 		uint8_t ix[64];
-		caja(l, 3, y, 234, 32, 6, act ? t->tecla : t->panel, act ? t->cian : t->borde);
+		if (y >= l->y0 + FRANJA || y + 32 <= l->y0) continue;
+		caja(l, 3, y, 233, 32, 6, act ? t->tecla : t->panel, act ? t->cian : t->borde);
 		if (!i) {
 			texto(l, &letra15, 12, y, "SEARCH", t->cian);
 			texto(l, &letra12, 12, y + 16, "Type the name on the keypad", t->tenue);
 			continue;
 		}
-		txt_t n = { "", 0 }; num(&n, aj_en_grupo(i - 1, ix, 64), 1);
+		txt_t k = { "", 0 }; num(&k, aj_en_grupo(i - 1, ix, 64), 1);
 		texto(l, &letra15, 12, y, aj_grupo[i - 1], t->texto);
-		texto(l, &letra12, 12, y + 16, que[i - 1], t->tenue);
-		texto_d(l, &mono18, 228, y + 5, n.t, t->tenue);
+		texto(l, &letra12, 12, y + 16, aj_grupo_que[i - 1], t->tenue);
+		texto_d(l, &mono18, 228, y + 5, k.t, t->tenue);
 	}
+	barra(l, t, n, 7, a);
 }
 void ajustes_lista(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
@@ -124,7 +127,7 @@ void ajustes_lista(lienzo_t *l, const vista_t *v, const tema_t *t)
 		if (v->busca[0]) { txt_t k = { "", 0 }; num(&k, n, 1); texto_d(l, &letra15, 231, 23, k.t, t->tenue); }
 	} else {
 		texto(l, &letra18, 6, 20, aj_grupo[v->grupo % N_GRUPOS], t->texto);
-		if (v->grupo == GR_CANAL) { char f[12]; vfo_texto(c->hz, f); txt_t k = { "", 0 }; mas(&k, v->vfo->activo ? "VFO B  " : "VFO A  "); mas(&k, f); texto_d(l, &mono13, 234, 25, k.t, t->tenue); }
+		if (n && aj_del_canal(ajuste[ix[v->sel < n ? v->sel : n - 1]].id)) { char f[12]; vfo_texto(c->hz, f); txt_t k = { "", 0 }; mas(&k, v->vfo->activo ? "VFO B  " : "VFO A  "); mas(&k, f); texto_d(l, &mono13, 234, 25, k.t, t->tenue); }
 	}
 	if (b && !n) {
 		texto_c(l, &letra15, 120, 110, v->busca[0] ? "NOTHING FOUND" : "ONE KEY PER LETTER", t->tenue);

@@ -56,7 +56,7 @@ void mando_inicio(mando_t *m, const ajustes_t *g, const memoria_t *mem, int n, u
 	aprs_inicio(&m->aprs, &m->aj.bcn, semilla);
 	altura_inicio(&m->alt);
 	m->v.vfo = &m->vfo; m->v.aprs = &m->aprs; m->v.ed = &m->ed; m->v.aj = &m->aj; m->v.alt = &m->alt; m->v.rastro = &m->rastro; m->v.alcance = 4;
-	m->v.al = &m->al; m->v.esc = &m->esc; m->v.bus = &m->bus; m->v.pas = &m->pas; m->v.same = m->same;
+	m->v.al = &m->al; m->v.esc = &m->esc; m->v.bus = &m->bus; m->v.pas = &m->pas; m->v.same = m->same; m->v.bar = &m->bar; m->bar.vano = 2;
 	refleja(m);
 	if (m->aj.mob) { pon_mob(m); m->v.cual = P_BRUJULA; mando_aviso(m, "MOB IS ACTIVE"); }          /* se apagó con un hombre al agua: sigue, y a la vista */
 }
@@ -317,25 +317,45 @@ static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los
 	if (vorid.estado != VID_SEGURO) m->v.faro.hay = 0;
 	else if (vorid.n != m->vor_leido) { int32_t la = 0, lo = 0; const int hay = gps_best(&la, &lo); m->vor_leido = vorid.n; faros_busca(hz, vorid.id, hay, la, lo, &m->v.faro); }
 }
+static sintonia_t sint_scope(mando_t *m)        /* barre punto a punto, callado; al escuchar, se queda en la marca */
+{
+	barrido_t *b = &m->bar;
+	uint32_t hz = barrido_hz(b, b->marca);
+	const int ba = banda_de(hz);
+	sintonia_t s = { hz, ba >= 0 && bandas[ba].modo == M_AM ? M_AM : M_FM, DEC_NADA, !b->oye, 0 };
+	for (int k = 0; k < BAR_N && barrido_pide(b, &hz); k++) {
+		if (receptor_de(hz, M_FM) == RX_BK4819) return (sintonia_t){ hz, M_FM, DEC_NADA, 1, 1 };
+		barrido_nivel(b, hz, -200);     /* el hueco de 620 a 840 MHz: sin medir */
+	}
+	return s;
+}
 static void sintoniza(mando_t *m, uint32_t ms)
 {
 	const vista_t *v = &m->v;
 	const canal_t *c = vfo_ahora(&m->vfo);
-	sintonia_t s = { c->hz, c->modo, nav_de(c) ? DEC_VOR : DEC_NADA, 0 };
+	sintonia_t s = { c->hz, c->modo, nav_de(c) ? DEC_VOR : DEC_NADA, 0, 0 };
 	int solo = 1, leyendo = 0;
 	switch (v->cual) {
-	case P_DSC: case P_DSC1: if (v->oir_canal) s = (sintonia_t){ dsc_ch_hz(v->oir_canal), M_FM, DEC_NADA, 0 }; else s = gu_sint[GU_DSC]; break;
+	case P_DSC: case P_DSC1: if (v->oir_canal) s = (sintonia_t){ dsc_ch_hz(v->oir_canal), M_FM, DEC_NADA, 0, 0 }; else s = gu_sint[GU_DSC]; break;
 	case P_EPIRB: case P_EPIRB1: s = gu_sint[GU_406]; break;
-	case P_BUSCAR: if (m->bus.en406) s = gu_sint[GU_406]; else s = (sintonia_t){ 121500000u, M_AM, DEC_121, 0 }; break;
-	case P_SAME: s = (sintonia_t){ noaa_hz[m->esc.same_canal], M_FM, DEC_SAME, 0 }; break;
+	case P_BUSCAR: if (m->bus.en406) s = gu_sint[GU_406]; else s = (sintonia_t){ 121500000u, M_AM, DEC_121, 0, 0 }; break;
+	case P_SAME: s = (sintonia_t){ noaa_hz[m->esc.same_canal], M_FM, DEC_SAME, 0, 0 }; break;
 	case P_OPERACION: solo = nav_de(c) != NAV_NO; break;           /* la identificación y el radial piden escucha seguida */
-	case P_SAT1: if (m->pas.hay && m->pas.bajada && m->pas.ahora.el > 0) s = (sintonia_t){ m->pas.bajada, M_FM, DEC_NADA, 0 }; else solo = 0; break;
+	case P_SAT1: if (m->pas.hay && m->pas.bajada && m->pas.ahora.el > 0) s = (sintonia_t){ m->pas.bajada, M_FM, DEC_NADA, 0, 0 }; else solo = 0; break;
+	case P_SCOPE: s = sint_scope(m); break;
 	default: solo = 0; break;
 	}
 	switch (m->sint.dec) { case DEC_DSC: leyendo = dsc_busy(); break; case DEC_406: leyendo = b406_busy(); break; case DEC_SAME: leyendo = same_busy(); break; default: break; }
 	m->sint = escucha_tic(&m->esc, &s, solo, m->aj.guardia, ms, v->abierto, leyendo, v->dbm);
 }
 void mando_senal(mando_t *m, int dbm, int abierto) { if (!m->esc.mira) m->v.dbm = dbm; m->v.abierto = abierto != 0; }
+int mando_nivel(mando_t *m, uint32_t hz, int dbm)
+{
+	if (m->v.cual != P_SCOPE || !m->sint.mide) return 0;
+	const int fin = barrido_nivel(&m->bar, hz, dbm < -199 ? -199 : dbm);
+	m->sint = sint_scope(m);        /* el punto siguiente, sin esperar al tic */
+	return fin;
+}
 sintonia_t mando_sintonia(const mando_t *m) { return m->sint; }
 uint16_t mando_tono(const mando_t *m)
 {
@@ -442,10 +462,10 @@ void mando_funcion(mando_t *m, int f)
 	case FN_BAND: vfo_banda(&m->vfo, 1); casa(m); break;
 	case FN_MODE: vfo_modo(&m->vfo, 1); casa(m); break;
 	case FN_VFOMR: if (m->vfo.n_mem) { vfo_mr(&m->vfo); casa(m); } else aviso(m, "NO MEMORIES"); break;
-	case FN_STEP: case FN_TONE: case FN_OFFSET: {
+	case FN_STEP: case FN_TONE: case FN_OFFSET: case FN_SQL: {
 		uint8_t ix[64];
-		const int id = f == FN_STEP ? AJ_PASO : f == FN_TONE ? AJ_TONO : AJ_DESPL, n = aj_en_grupo(GR_CANAL, ix, 64);
-		ir(m, P_GRUPO); v->grupo = GR_CANAL;
+		const int id = f == FN_STEP ? AJ_PASO : f == FN_TONE ? AJ_TONO : f == FN_SQL ? AJ_SQL : AJ_DESPL, gr = f == FN_STEP || f == FN_SQL ? GR_RADIO : GR_FM, n = aj_en_grupo(gr, ix, 64);
+		ir(m, P_GRUPO); v->grupo = (uint8_t)gr;
 		for (int i = 0; i < n; i++) if (ajuste[ix[i]].id == id) v->sel = (uint8_t)i;
 		abre_ajuste(m, ajuste_sel(m));
 		break;
@@ -455,6 +475,12 @@ void mando_funcion(mando_t *m, int f)
 	case FN_EPIRB: ir(m, P_EPIRB); break;
 	case FN_SAME: ir(m, P_SAME); break;
 	case FN_SAT: ir(m, P_SAT); break;
+	case FN_SCOPE: {
+		const uint32_t hz = vfo_ahora(&m->vfo)->hz;
+		if (receptor_de(hz, M_FM) != RX_BK4819) { aviso(m, "SCOPE: FROM 18 MHz UP"); break; }
+		if (v->cual != P_SCOPE) { ir(m, P_SCOPE); barrido_abre(&m->bar, hz, m->vfo.mem, m->vfo.n_mem); }
+		break;
+	}
 	case FN_FM: vfo_poner(&m->vfo, 98000000u); casa(m); break;
 	case FN_AIR: vfo_poner(&m->vfo, 121500000u); casa(m); break;
 	case FN_MARINE: vfo_poner(&m->vfo, 156800000u); casa(m); break;
@@ -692,6 +718,22 @@ void mando_tecla(mando_t *m, pulsa_t p)
 		else if (lado) v->pag = (uint8_t)((v->pag + 3 + lado) % 3);
 		else if (k == T_OK && m->pas.bajada) { if (vfo_poner(&m->vfo, m->pas.bajada)) casa(m); }
 		break;
+	case P_SCOPE: {
+		barrido_t *b = &m->bar;
+		const memoria_t *me = m->vfo.mem; const int nm = m->vfo.n_mem;
+		if (dir) barrido_mueve(b, dir, me, nm);
+		else if (lado) { const int i = b->marca + lado; if (i >= 0 && i < BAR_N) b->marca = (uint8_t)i; }
+		else if (k == T_1 || k == T_3) { if (!barrido_vano(b, k == T_3 ? 1 : -1, me, nm)) aviso(m, k == T_3 ? "WIDEST SPAN" : "NARROWEST SPAN"); }
+		else if (k == T_2) { b->oye ^= 1; b->pausa = 0; if (!b->oye) b->i = 0; }
+		else if (k == T_4 || k == T_6) { if (!barrido_salta(b, k == T_6 ? 1 : -1)) aviso(m, "NO OTHER SIGNAL"); }
+		else if (k == T_5) { const uint32_t hz = barrido_hz(b, b->marca); b->marca = BAR_N / 2; barrido_centra(b, hz, me, nm); }
+		else if (k == T_7) b->ref = (int8_t)(b->ref == b->marca ? -1 : b->marca);
+		else if (k == T_8) { b->max ^= 1; barrido_borra_picos(b); aviso(m, b->max ? "PEAKS ARE KEPT" : "PEAKS FALL"); }
+		else if (k == T_9) { b->fija ^= 1; aviso(m, b->fija ? "SCALE -130 TO -40 dBm" : "SCALE FOLLOWS THE NOISE"); }
+		else if (k == T_0) { if (b->oye) b->oye = 0; else b->pausa ^= 1; b->i = 0; }
+		else if (k == T_OK) { if (vfo_poner(&m->vfo, barrido_hz(b, b->marca))) casa(m); }
+		break;
+	}
 	case P_BALIZA:
 		if (dir) { m->aj.bcn.modo = (uint8_t)((m->aj.bcn.modo + N_BCN - dir) % N_BCN); cambiado(m); }
 		else if (k == T_OK) mando_funcion(m, FN_BCN);

@@ -66,6 +66,26 @@ static void vor_de_mentira(double radial)       /* 3 s de emisora */
 	int16_t x[240];
 	for (int i = 0; i < 24000 * 3; i++) { const double t = i / 24000., w = 2 * M_PI * 30; x[i % 240] = (int16_t)(8000 * (.3 * cos(w * t - radial * M_PI / 180) + .3 * cos(2 * M_PI * 9960 * t + 16 * sin(w * t)))); if (i % 240 == 239) vor_muestras(x, 240, 0); }
 }
+static void barre(int pasadas)
+{
+	for (int k = 0; k < pasadas * (BAR_N + 2); k++) {
+		const sintonia_t q = mando_sintonia(&m);
+		if (q.mide) mando_nivel(&m, q.hz, demo_espectro(q.hz, m.bar.pasadas)); else mando_tic(&m, 5, 0, 0);
+	}
+}
+static void scope(void)
+{
+	const mando_t antes = m;
+	vfo_poner(&m.vfo, 145700000u);
+	mando_funcion(&m, FN_SCOPE); mando_tic(&m, 5, 0, 0); foto("scope_vacio");
+	barre(41); teclea("6"); foto("scope");
+	teclea("7"); teclea("4"); barre(3); foto("scope_ref"); teclea("67");
+	teclea("8 "); barre(25); foto("scope_max"); teclea("8 ");
+	teclea("2"); mando_tic(&m, 5, 0, 0); mando_senal(&m, -69, 1); mando_tic(&m, 5, 0, 0); foto("scope_escucha"); teclea("2");
+	teclea("1"); barre(30); foto("scope_estrecho"); teclea("33"); barre(30); teclea("9 "); foto("scope_escala_fija"); teclea("9 ");
+	m.v.tema = TEMA_NOCHE; foto("scope_noche"); m.v.tema = TEMA_CLARO; foto("scope_claro");
+	m = antes; m.aviso_ms = 0; m.v.aviso[0] = 0;
+}
 static void socorro(void)
 {
 	static uint8_t tle[16 + 176 * 8];
@@ -135,7 +155,9 @@ int main(int argc, char **argv)
 	teclea("O"); foto("menu_f_aprs"); teclea("d"); foto("menu_f_radio"); teclea("d"); foto("menu_f_nav"); teclea("d"); foto("menu_f_sistema");
 	teclea("!3"); foto("menu_f_asignar"); teclea("4 B");
 	teclea("!O"); foto("ajustes");
-	teclea("dO"); foto("ajustes_aprs"); teclea("dddOd"); foto("ajustes_cambiar"); teclea("BB");
+	teclea("ddO"); foto("ajustes_aprs"); teclea("dddOd"); foto("ajustes_cambiar"); teclea("BB");
+	teclea("dddddd"); foto("ajustes_abajo"); teclea("uuuuuO"); foto("ajustes_audio"); teclea("ddOd"); foto("ajustes_reduccion"); teclea("BB");
+	teclea("dO"); foto("ajustes_cw"); teclea("BddO"); foto("ajustes_ecualizador"); teclea("OuuO"); teclea("B"); teclea("dO"); foto("ajustes_fm"); teclea("BddO"); foto("ajustes_radio"); teclea("BdO"); foto("ajustes_ssb"); teclea("B"); teclea("uuuuuuuuuu");
 	teclea("8436"); foto("ajustes_buscar"); teclea("Odd"); foto("ajustes_tema_noche"); teclea("B!B");
 	teclea("!3#"); teclea("d"); foto("estaciones"); teclea("OO"); foto("brujula");
 	teclea("#"); foto("gps"); teclea("#"); foto("altitud"); teclea("#"); foto("reloj"); teclea("!B");
@@ -153,8 +175,9 @@ int main(int argc, char **argv)
 	foto("mob"); teclea("!BO4"); foto("mob_mapa"); teclea("!a"); foto("mob_acabar");
 	m = antes; m.aviso_ms = 0; }
 	teclea("!**"); foto("bloqueo"); teclea("!* ");
-	teclea("!OddddOdO"); foto("ajustes_fabrica"); teclea("BuO"); foto("acerca"); teclea("!B");
+	teclea("!OuuOdO"); foto("ajustes_fabrica"); teclea("BuO"); foto("acerca"); teclea("!B");
 	socorro();
+	scope();
 	m.v.dbm = -48; m.aj.tema = m.v.tema = TEMA_CLARO; foto("operacion_claro"); m.v.tema = TEMA_NOCHE; foto("operacion_noche");
 	teclea("!3"); foto("estaciones_noche"); m.v.tema = TEMA_OSCURO;
 	const char *f[] = { "EA7ZZA-9", "EA7ZZC-13" }, *n[] = { "ficha_movil", "ficha_meteo" };

@@ -1,6 +1,25 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #pragma once
+/* SCOPE: lo que habría en el aire alrededor de 145 MHz. Unas emisoras fijas y otras que van y vienen. */
+static int demo_espectro(uint32_t hz, uint32_t pasada)
+{
+	static const struct { uint32_t hz; int16_t dbm; uint16_t ancho; uint8_t cada, dura; } e[] = {
+		{ 145775000u, -68, 7000, 1, 1 }, { 145800000u, -97, 6000, 9, 5 }, { 144800000u, -82, 7000, 4, 1 }, { 145500000u, -101, 6000, 7, 4 },
+		{ 145612500u, -88, 6000, 1, 1 }, { 145337500u, -109, 5000, 1, 1 }, { 145987500u, -93, 6000, 11, 6 }, { 144950000u, -112, 5000, 1, 1 },
+		{ 433500000u, -84, 7000, 1, 1 }, { 121500000u, -99, 5000, 1, 1 }, { 156800000u, -90, 7000, 5, 2 },
+	};
+	uint32_t r = (hz / 250u) * 2654435761u + pasada * 40503u;
+	r ^= r >> 13; r *= 1274126177u; r ^= r >> 16;
+	int d = -125 + (int)(r % 6);
+	for (unsigned i = 0; i < sizeof e / sizeof *e; i++) {
+		const uint32_t lejos = hz > e[i].hz ? hz - e[i].hz : e[i].hz - hz;
+		if (pasada % e[i].cada >= e[i].dura || lejos > 4u * e[i].ancho) continue;
+		const int s = e[i].dbm - (int)(lejos * 28u / e[i].ancho) + (int)(r >> 8) % 3 - 1;
+		if (s > d) d = s;
+	}
+	return d;
+}
 #include <string.h>
 #include "analog.h"
 #include "b406.h"

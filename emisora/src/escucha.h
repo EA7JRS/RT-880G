@@ -5,7 +5,8 @@
 #pragma once
 #include <stdint.h>
 typedef enum { DEC_NADA, DEC_DSC, DEC_406, DEC_SAME, DEC_121, DEC_VOR } dec_t;
-typedef struct { uint32_t hz; uint8_t modo, dec, mudo; } sintonia_t;    /* modo: modo_t; mudo: el altavoz no debe sonar */
+/* modo: modo_t; mudo: el altavoz no debe sonar; mide: solo hace falta el nivel en hz, y se da con mando_nivel() */
+typedef struct { uint32_t hz; uint8_t modo, dec, mudo, mide; } sintonia_t;
 enum { GU_16, GU_DSC, GU_406, GU_SAME, N_GUARDIAS };
 typedef enum { GE_OFF, GE_GUARDIA, GE_OYENDO, GE_OCUPADO, GE_PANTALLA } guardia_estado_t;
 typedef struct {

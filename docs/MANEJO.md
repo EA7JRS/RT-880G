@@ -21,6 +21,9 @@ Código: [`emisora/gui/mando.c`](../emisora/gui/mando.c). Se prueba en el PC y e
 
 Cuatro páginas: APRS, RADIO, NAV y SYSTEM. Cada función está en el sitio de su tecla, así que «OK y número» es siempre lo mismo. Mantener el número la pone en una de las cuatro teclas de abajo. Lo que dice SOON aún no está hecho.
 
+- SCOPE está en la cuarta página, en `#`.
+- STEP, TONE, OFFSET y SQL abren su ajuste: Step y Squelch en RADIO; Tone y RPT shift en FM.
+
 La cuarta tecla de abajo es MAP, como en la app.
 
 ## Mapa
@@ -44,9 +47,49 @@ Mantener la tecla de alarma marca el sitio y abre la brújula con la demora, la 
 - Si en ese momento el GPS no tiene posición, usa la última y lo dice: LAST KNOWN PLACE.
 - **No avisa a nadie:** es una ayuda para volver al sitio, no una llamada de socorro.
 
+## SCOPE
+
+Menú F, cuarta página, `#` (o en cualquier tecla). La banda alrededor de la frecuencia del VFO: 101 puntos, barras con las unidades S, suelo de ruido, picos, cascada de las últimas 56 pasadas y una marca. Las memorias que caen en la ventana llevan una raya verde arriba, y su nombre sale al poner la marca encima.
+
+| Tecla | Hace |
+|---|---|
+| ▲ ▼ | mueve la ventana un cuarto |
+| `*` `#` | mueve la marca |
+| 1 · 3 | más estrecho · más ancho: de ±50 kHz a ±2 MHz, centrado en la marca |
+| 2 | escucha en la marca; otra vez, sigue barriendo |
+| 4 · 6 | la marca, a la señal anterior · siguiente |
+| 5 | centra la ventana en la marca |
+| 7 | marca de referencia: diferencia en kHz y en dB con la marca |
+| 8 | los picos se quedan (MAX) o bajan 1 dB por pasada |
+| 9 | escala fija de −130 a −40 dBm, o la que sigue al ruido |
+| 0 | pausa |
+| OK | la frecuencia de la marca, al VFO |
+
+- **Mientras barre no se oye nada**: hay un solo receptor. Para escuchar hay que parar en la marca (2).
+- Solo de 18 MHz para arriba: la onda corta va por otro receptor.
+- La pantalla solo cambia al acabar cada pasada, para no meter su ruido en lo que se mide.
+- Lo que tarda una pasada depende de lo que tarde el nivel en asentarse tras cada salto: **sin medir en la radio**.
+
 ## Ajustes
 
-42 ajustes en seis grupos, todos en orden alfabético: APRS, DISPLAY, KEYS, SYSTEM, TX/RX y WATCH. Solo están los que ya hacen algo.
+54 ajustes en doce grupos, todos en orden alfabético, grupos y ajustes (lo comprueban las pruebas):
+
+| Grupo | Ajustes |
+|---|---|
+| AM | AM filter (banda aérea: ancho o canales de 8,33 kHz), SW filter (onda corta, de 1 a 6 kHz) |
+| APRS | baliza, indicativo, formato, ruta, símbolo… |
+| AUDIO | AGC, Blanker, Noise reduction (Off, NR, NR2), Notch |
+| CW | CW filter (100, 225, 500 Hz), CW pitch (600, 700, 800 Hz) |
+| DISPLAY | Compass, Theme, Time zone |
+| EQUALIZER | Bass, Treble: de −12 a +12 dB, de 3 en 3 |
+| FM | RPT shift, Tone, Width: del canal que se tiene delante |
+| KEYS | laterales, alarma y las cuatro de abajo |
+| RADIO | Squelch (0 abierto, hasta 9), Step |
+| SSB | SSB filter (de 0,5 a 4 kHz) |
+| SYSTEM | About, Factory settings |
+| WATCH | guardias, MMSI, condado, VOR |
+
+Los de AM, AUDIO, CW, EQUALIZER y SSB, y Squelch, **se guardan pero aún no se oyen**: dicen qué filtro lleva cada modo ([SONIDO.md](SONIDO.md)), y sonarán cuando el audio pase por el procesador. El resto ya hace algo.
 
 - **Búsqueda:** una pulsación por letra, como en un teléfono. 8-4-3-6 encuentra Theme.
 - El valor se ve mientras se elige. OK lo guarda y BACK lo deja como estaba.
@@ -59,7 +102,8 @@ Manuales de Yaesu FT-5D (avanzado y APRS), FT-270, FT-891 y FTA-850, de Icom IC-
 | Idea | De dónde | Aquí |
 |---|---|---|
 | Menú de funciones que se elige con el número | FTA-850 | Menú F |
-| Ajustes en grupos con nombre, no una lista numerada | FT-5D, FT-891 | Seis grupos. Sin números: cambiarían al añadir otros |
+| SCOPE: barras, cascada, marca, picos, suelo de ruido, memorias de la zona | DM-32 con WAVE-X+ | SCOPE, con las mismas anchuras |
+| Ajustes en grupos con nombre, no una lista numerada | FT-5D, FT-891 | Doce grupos. Sin números: cambiarían al añadir otros |
 | Nombres: Beacon interval, Digi path, My symbol, SmartBeaconing, RPT shift, Step | FT-5D | Los mismos |
 | Mantener la tecla de menú para los ajustes | FT-891 | OK mantenida |
 | BACK cambia de A a B, `#` VFO/MR, `*` borra, mantener `*` bloquea | RT-880G de fábrica | Igual |
