@@ -1,0 +1,62 @@
+/* Copyright (C) 2026 Manuel - EA7JRS
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+/* Baliza APRS: cuándo toca y la trama. La posición y la hora vienen del GPS (core/wavexplus/src/gps.c).
+ *
+ * Cuatro formas de decidir el momento, y de dónde sale cada una:
+ *   FIJA    cada N segundos, sorteada entre el 80 y el 100 % para no coincidir siempre con el mismo (aprx)
+ *   SMART   SmartBeaconing de HamHUD, con las tablas de WAVE-X+; pendiente de giro en grados por mph (Dire Wolf)
+ *   TURNO   a un segundo fijo de la hora UTC (el SLOT de Dire Wolf): cada estación, el suyo. Necesita hora de GPS
+ *   OFF     solo a mano
+ * La marca de hora es HHMMSSh, como en el iGate. */
+#pragma once
+#include <stdint.h>
+
+enum { BCN_OFF, BCN_FIJA, BCN_SMART, BCN_TURNO, N_BCN };
+enum { SB_NORMAL, SB_PIE, SB_BICI, SB_COCHE, SB_BARCO, N_SB };
+enum { TURNO_AUTO = 0xFFFF };
+
+typedef struct {
+	char indicativo[7]; uint8_t ssid;
+	char ruta[32];          /* "WIDE1-1,WIDE2-1"; vacía, directa */
+	char comentario[44];
+	uint8_t modo;           /* BCN_* */
+	uint16_t cada_s;        /* FIJA y TURNO: 60 a 3600 */
+	uint16_t turno_s;       /* TURNO: segundo dentro del intervalo; TURNO_AUTO, el que da el indicativo */
+	uint8_t perfil;         /* SMART: SB_* */
+	uint8_t formato;        /* FMT_* de aprs_fmt.h */
+	uint8_t hora;           /* 1: con marca de hora (Mic-E no la admite) */
+	uint8_t dao, amb, altitud;
+	char sim_t, sim_c;      /* 0: el que corresponda al SSID */
+	int32_t lat_e5, lon_e5; /* posición escrita a mano */
+	uint8_t a_mano;         /* 1: usar esa, y no la del GPS */
+} bcn_cfg_t;
+
+typedef enum { BCN_LISTA, BCN_APAGADA, BCN_SIN_INDICATIVO, BCN_SIN_GPS, BCN_MAL_FIX, BCN_SIN_HORA, BCN_TX_CERRADA } bcn_espera_t;
+
+typedef struct {
+	bcn_cfg_t cfg;
+	uint32_t desde_ms;      /* desde la última */
+	uint32_t sorteo;        /* el azar de FIJA */
+	uint16_t objetivo_s;    /* lo sorteado */
+	uint16_t rumbo10;       /* el de la última */
+	int32_t turno_hecho;    /* último turno servido, -1 ninguno */
+	uint8_t primera;        /* ya hubo una desde el encendido */
+	uint16_t reintento_ms;
+	uint32_t enviadas;
+	uint8_t ult_h, ult_m, ult_s, ult_hay;
+} baliza_t;
+
+void baliza_inicio(baliza_t *b, const bcn_cfg_t *cfg, uint32_t semilla);
+/* Llamar a menudo. Devuelve 1 cuando toca: entonces baliza_trama() y, según salga, baliza_hecha() o baliza_ocupado(). */
+int baliza_tic(baliza_t *b, uint32_t ms, int tx_abierta);
+void baliza_hecha(baliza_t *b);
+void baliza_ocupado(baliza_t *b);               /* canal ocupado: otra vez en 5 s, sin mover los turnos */
+bcn_espera_t baliza_espera(const baliza_t *b, int tx_abierta);
+const char *baliza_motivo(bcn_espera_t e);
+uint32_t baliza_falta_s(const baliza_t *b);     /* segundos para la próxima, si nada la retiene */
+int baliza_trama(const baliza_t *b, uint8_t *out, int max);     /* AX.25 sin FCS; 0 si no hay qué enviar */
+
+uint32_t baliza_error_ms(void);                 /* lo que puede haberse ido el reloj desde la última hora del GPS */
+int baliza_hora_vale(void);                     /* 1: la hora sirve para marcar tramas y para los turnos */
+uint16_t baliza_turno(const bcn_cfg_t *c);      /* el segundo que toca dentro del intervalo */
+uint16_t baliza_intervalo(uint16_t s);          /* TURNO: el divisor de una hora más cercano */

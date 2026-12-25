@@ -2,6 +2,8 @@
 
 Tema táctico del ecosistema (oscuro #131A22, verde, cian, ámbar, Share Tech Mono), S-meter y brújula idénticos al resto. Botones y teclas **iguales a los de la app Android** (ver `../docs/mockups/app-android-compass-botones.jpg`).
 
+El código y las capturas están en [`emisora`](../emisora/README.md).
+
 ## Pantallas principales (vista previa aprobada)
 1. **Operación**: doble VFO A/B, frecuencia grande, fila de modos FM/AM/LSB/USB/CW/APRS, banda, VFO/MR, S-meter.
 2. **Menú táctico**: páginas [F] (APRS · RADIO · NAV · SISTEMA) con mosaico de funciones: satélite+Doppler, VOR, SAME, EPIRB 406, DSC/LSD, aviación, marina, brújula GPS.

@@ -18,6 +18,9 @@ originales: | $(O)
 	$(CC) $(HF) -o $(O)/adsp $(T)/adsp_test.c $(S)/adsp.c -lm && ./$(O)/adsp
 	$(CC) $(HF) -o $(O)/aprs $(T)/aprs_test.c $(T)/aprs_fmt_test.c $(AX) $(S)/afsk.c $(S)/fsk48.c $(S)/aprs_fmt.c -lm && ./$(O)/aprs
 	$(CC) $(HF) -o $(O)/aprs_vectores $(T)/aprs_vectors_test.c $(AX) $(S)/aprs_fmt.c -lm && ./$(O)/aprs_vectores $(T)/aprs.tsv
+	$(CC) $(HF) -o $(O)/gps $(T)/gps_test.c $(S)/gps.c && ./$(O)/gps
+	$(CC) $(HF) -o $(O)/geo $(T)/geo_test.c $(S)/geo.c -lm && cd wavexplus && ../$(O)/geo
+	$(CC) $(HF) -o $(O)/region $(T)/region_test.c $(S)/region.c && ./$(O)/region
 	$(CC) $(HF) -o $(O)/fsk48 $(T)/fsk48_test.c $(S)/fsk48.c $(AX) -lm && ./$(O)/fsk48
 	$(CC) $(HF) -o $(O)/elt $(T)/elt_test.c $(S)/analog.c -lm && ./$(O)/elt
 	$(CC) $(HF) -o $(O)/cwkeyer $(T)/cwkeyer_test.c $(S)/cwkeyer.c && ./$(O)/cwkeyer
