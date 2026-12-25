@@ -38,6 +38,7 @@ La RT-880G tiene la misma limitación: solo un receptor de VHF y UHF. El SI4732 
 | SAME | F, 4.ª página, 7 | cuatro últimas alertas; `#` pone el condado |
 | SAT | F, 3.ª página, 7 | pasos, cielo, puntería y Doppler |
 | VOR | sola, al sintonizar de 108 a 117,975 MHz | indicativo y radial en Operación. Con [los datos en la flash](GUARDADO.md#los-vor-del-mundo), también nombre, distancia y radial según el GPS. En las frecuencias de ILS, solo el indicativo |
+| FM RADIO | F, 2.ª página, `*` | radio comercial con RDS: [MANEJO](MANEJO.md#radio-comercial) |
 | SCOPE | F, 4.ª página, `#` | la banda alrededor del VFO, con cascada y marca. No decodifica nada: [MANEJO](MANEJO.md#scope) |
 
 ### Qué mejora respecto a WAVE-X+

@@ -7,7 +7,7 @@
 #define VISTAZO 60u             /* ms buscando portadora */
 #define ENTRE 130u              /* ms en lo principal entre dos vistazos */
 #define VENTANA 10000u
-const sintonia_t gu_sint[N_GUARDIAS] = { { 156800000u, M_FM, DEC_NADA, 0, 0 }, { 156525000u, M_FM, DEC_DSC, 1, 0 }, { 406031000u, M_FM, DEC_406, 1, 0 }, { 162400000u, M_FM, DEC_SAME, 1, 0 } };
+const sintonia_t gu_sint[N_GUARDIAS] = { { 156800000u, M_FM, DEC_NADA, 0, 0, 0 }, { 156525000u, M_FM, DEC_DSC, 1, 0, 0 }, { 406031000u, M_FM, DEC_406, 1, 0, 0 }, { 162400000u, M_FM, DEC_SAME, 1, 0, 0 } };
 const uint32_t noaa_hz[7] = { 162400000u, 162425000u, 162450000u, 162475000u, 162500000u, 162525000u, 162550000u };
 
 static int siguiente(escucha_t *e, int mask)     /* a cuál le toca, o -1 */

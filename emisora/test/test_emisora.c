@@ -10,6 +10,7 @@
 #include "mando.h"
 #include "sonido.h"
 #include "adsp.h"
+#include "rds.h"
 #include "memoria.h"
 #include "satelites.h"
 #include "analog.h"
@@ -422,12 +423,14 @@ static void pantallas(void)
 	w.vfo = &v; w.aprs = &b; w.ed = &ed; w.aj = &aj; w.alt = &al; w.rastro = &ra;
 	static alertas_t qa; static escucha_t qe; static busca_t qb; static pasos_t qp; static same_oida_t qs[N_SAME]; w.al = &qa; w.esc = &qe; w.bus = &qb; w.pas = &qp; w.same = qs;
 	static barrido_t qr; barrido_abre(&qr, 145500000u, 0, 0); w.bar = &qr;
+	static fm_radio_t qf; w.fm = &qf;
 	uint32_t x = 7;
 	for (int i = 0; i < 700; i++) {
 		x = x * 1103515245u + 12345u;
 		const unsigned a = x >> 12;
 		w.cual = (uint8_t)(a % N_PANTALLAS); w.tema = (uint8_t)(a >> 3) % N_TEMAS; w.dbm = -(int)(a >> 5) % 160; w.bateria = (uint8_t)((a >> 7) % 101);
 		{ uint32_t hz; for (int k = 0; k < BAR_N && barrido_pide(&qr, &hz); k++) barrido_nivel(&qr, hz, 60 - (int)((a >> (k % 9)) % 270)); }
+		qf.lista = a >> 7 & 1; qf.sel = (uint8_t)(a % 12); qf.busca = (int8_t)(a >> 8 & 1); qf.n_tec = (uint8_t)(a % 5); memcpy(qf.tec, "1045", 5); qf.tec[qf.n_tec] = 0; aj.fm_mem[a % FM_MEMORIAS] = (uint16_t)(a % 3 ? 875 + a % 200 : 0);
 		qr.marca = (uint8_t)(a % BAR_N); qr.ref = (int8_t)(a % 3 ? -1 : (int)(a >> 4) % BAR_N); qr.fija = a >> 2 & 1; qr.max = a >> 3 & 1; qr.oye = a >> 5 & 1; qr.pausa = a >> 6 & 1; qr.vano = (uint8_t)(a % BAR_VANOS);
 		w.tx_abierta = a >> 9 & 1; w.rumbo_arriba = a >> 10 & 1; w.huso = (int8_t)((int)(a % 27) - 12);
 		w.destino.hay = 1; w.destino.lat_e5 = (int32_t)(a % 17000) * 1000 - 8500000; w.destino.lon_e5 = (int32_t)(a % 35000) * 1000 - 17500000; strcpy(w.destino.nombre, "EA7RCC-10");
@@ -774,7 +777,7 @@ static void alertas(void)
 static void escuchar(void)
 {
 	static escucha_t e;
-	const sintonia_t base_ = { 145500000u, M_FM, DEC_NADA, 0, 0 };
+	const sintonia_t base_ = { 145500000u, M_FM, DEC_NADA, 0, 0, 0 };
 	sintonia_t r;
 	int en[N_GUARDIAS] = { 0 }, base = 0, larga = 0, seg = 0;
 	/* sin guardia, ni se mueve; con A ocupado, tampoco, y se dice */
@@ -878,6 +881,7 @@ static int pasada_de(barrido_t *b, int con30)
 	for (; k < BAR_N && barrido_pide(b, &hz); k++) fin = barrido_nivel(b, hz, aire_de_prueba(hz, con30));
 	return fin && k == BAR_N;
 }
+static int fm_cuantas(const ajustes_t *a) { int k = 0; while (k < FM_MEMORIAS && a->fm_mem[k]) k++; return k; }
 static void scope(void)
 {
 	static const memoria_t mem[] = { { "UNO", { 145600000u, 0, 0, M_FM, 0, 12500u } }, { "LEJOS", { 433500000u, 0, 0, M_FM, 0, 12500u } }, { "DOS", { 145601000u, 0, 0, M_FM, 0, 12500u } } };
@@ -946,6 +950,40 @@ static void scope(void)
 	vfo_poner(&M.vfo, 600000000u); mando_funcion(&M, FN_SCOPE); barrido_centra(&M.bar, 700000000u, m1, 1);
 	mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(!q.mide && M.bar.hay && barrido_dbm(&M.bar, 50) == -200);
 	pulsa("!B"); EN(P_OPERACION);
+	/* radio comercial: pantalla propia; el RDS es de la emisora sintonizada y al cambiar se empieza de cero */
+	vfo_poner(&M.vfo, 145500000u); mando_tic(&M, 5, 0, 0);
+	mando_funcion(&M, FN_FM); EN(P_FM); mando_tic(&M, 5, 0, 0); mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).modo == M_WFM && M.fm_puesta == 98000000u && !mando_sintonia(&M).mudo);
+	for (int s = 0; s < 4; s++) for (int r = 0; r < 2; r++) rds_group(0, 0xE21A, (uint16_t)(10 << 5 | s), (uint16_t)(0xE0CD + r), (uint16_t)("MAR  FM "[s * 2] << 8 | "MAR  FM "[s * 2 + 1]));
+	V(!strcmp(rds_name(), "MAR  FM ") && rds_pi() == 0xE21A && rds_pty() == 10);
+	mando_tic(&M, 5, 0, 0); V(rds_pi() == 0xE21A);                 /* sin moverse, se queda */
+	pulsa("u"); mando_tic(&M, 5, 0, 0); mando_tic(&M, 5, 0, 0); V(M.fm_puesta == 98100000u && !rds_pi() && !rds_name()[0]);
+	pulsa("d"); V(vfo_ahora(&M.vfo)->hz == 98000000u);
+	/* teclear: tres cifras, o cuatro si empieza por 1; * borra una; fuera de la banda, no */
+	pulsa("99"); V(M.fm.n_tec == 2 && vfo_ahora(&M.vfo)->hz == 98000000u); pulsa("*"); V(M.fm.n_tec == 1); pulsa("16"); V(!M.fm.n_tec && vfo_ahora(&M.vfo)->hz == 91600000u);
+	pulsa("1011"); V(vfo_ahora(&M.vfo)->hz == 101100000u); pulsa("109"); V(M.fm.n_tec == 3); pulsa("9"); V(!M.fm.n_tec && vfo_ahora(&M.vfo)->hz == 101100000u && M.v.aviso[0]); pulsa(" ");
+	pulsa("86"); pulsa("B"); V(!M.fm.n_tec); EN(P_FM); pulsa("860"); V(vfo_ahora(&M.vfo)->hz == 101100000u); pulsa(" ");
+	/* los extremos dan la vuelta */
+	pulsa("1080u"); V(vfo_ahora(&M.vfo)->hz == 87500000u); pulsa("d"); V(vfo_ahora(&M.vfo)->hz == 108000000u);
+	/* buscar: lo pide, y la radio dice dónde ha parado; cualquier tecla lo para */
+	pulsa("980O"); mando_tic(&M, 5, 0, 0); V(M.fm.busca == 1 && mando_sintonia(&M).busca == 1 && mando_sintonia(&M).hz == 98000000u);
+	mando_emisora(&M, 101100000u); mando_tic(&M, 5, 0, 0); V(!M.fm.busca && vfo_ahora(&M.vfo)->hz == 101100000u && !mando_sintonia(&M).busca);
+	mando_emisora(&M, 91600000u); V(vfo_ahora(&M.vfo)->hz == 101100000u);          /* sin búsqueda pedida, no mueve nada */
+	pulsa("O"); V(M.fm.busca); mando_emisora(&M, 0); V(!M.fm.busca && M.v.aviso[0] && vfo_ahora(&M.vfo)->hz == 101100000u); pulsa(" ");
+	pulsa("O"); V(M.fm.busca); pulsa("B"); V(!M.fm.busca); EN(P_FM);
+	/* guardar, la lista, sintonizar por su número y borrar */
+	pulsa("# "); V(M.aj.fm_mem[0] == 1011 && !M.aj.fm_mem[1] && ajustes_buenos(&M.aj)); pulsa("#"); V(!M.aj.fm_mem[1] && M.v.aviso[0]); pulsa(" ");
+	pulsa("916# 980# "); V(M.aj.fm_mem[1] == 916 && M.aj.fm_mem[2] == 980);
+	pulsa("*"); V(M.fm.lista && M.fm.sel == 2); pulsa("1"); V(!M.fm.lista && vfo_ahora(&M.vfo)->hz == 101100000u);
+	pulsa("*d"); V(M.fm.sel == 1); pulsa("O"); V(vfo_ahora(&M.vfo)->hz == 91600000u && !M.fm.lista);
+	pulsa("*7"); V(M.fm.lista && vfo_ahora(&M.vfo)->hz == 91600000u);              /* el 7 está vacío */
+	pulsa("*"); V(M.aj.fm_mem[0] == 1011 && M.aj.fm_mem[1] == 980 && !M.aj.fm_mem[2] && ajustes_buenos(&M.aj)); pulsa("B"); V(!M.fm.lista); EN(P_FM);
+	for (int i = 0; i < 12; i++) { char t[16]; snprintf(t, sizeof t, "%d# ", 900 + i); pulsa(t); }
+	V(M.aj.fm_mem[9] == 907 && fm_cuantas(&M.aj) == 10);
+	/* al salir, el VFO vuelve a donde estaba */
+	pulsa("B"); mando_tic(&M, 5, 0, 0); mando_tic(&M, 5, 0, 0); EN(P_OPERACION); V(vfo_ahora(&M.vfo)->hz == 145500000u && vfo_ahora(&M.vfo)->modo == M_FM && !M.fm_puesta && !M.fm_dentro);
+	/* si ya se estaba en una emisora comercial, se queda en ella */
+	vfo_poner(&M.vfo, 99500000u); mando_funcion(&M, FN_FM); EN(P_FM); V(vfo_ahora(&M.vfo)->hz == 99500000u); pulsa("u!B"); mando_tic(&M, 5, 0, 0); V(vfo_ahora(&M.vfo)->hz == 99600000u);
+	vfo_poner(&M.vfo, 145500000u); mando_tic(&M, 5, 0, 0);
 }
 static void filtros(void)
 {

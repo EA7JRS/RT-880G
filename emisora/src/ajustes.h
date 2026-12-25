@@ -6,6 +6,7 @@
 #include "baliza.h"
 #include "vfo.h"
 
+#define FM_MEMORIAS 10
 typedef struct {
 	uint32_t marca;
 	uint16_t version, largo;
@@ -22,6 +23,7 @@ typedef struct {
 	int16_t vor_aj;                 /* décimas de grado que esta radio gira el radial */
 	/* Sonido y filtros: índices de las listas del menú. Lo que pide cada modo lo dice sonido_de() */
 	struct { uint8_t agc, blanker, nr, notch, am_aire, am_oc, cw_ancho, cw_tono, ssb, sql; int8_t graves, agudos; } son;
+	uint16_t fm_mem[FM_MEMORIAS];   /* radio comercial: emisoras guardadas, en décimas de MHz; 0 libre */
 	uint32_t suma;
 } ajustes_t;
 
