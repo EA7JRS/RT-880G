@@ -49,13 +49,22 @@ Mantener la tecla de alarma marca el sitio y abre la brújula con la demora, la 
 
 ## Radio comercial
 
-Al sintonizar de 87,5 a 108 MHz (FM, en el menú F), Operación enseña lo que dice el RDS de la emisora: nombre, tipo de programa, texto, código PI, cuántas frecuencias alternativas anuncia y cuántas emisoras de su cadena (EON). Si da avisos de tráfico lo dice, y el panel se pone en rojo mientras hay uno en el aire.
+FM, en la segunda página del menú F (o en cualquier tecla), abre su pantalla, como en el DM-32 con WAVE-X+: nombre de la emisora, tipo de programa, frecuencia, señal, el texto que manda y, debajo, código PI, cuántas frecuencias alternativas anuncia y las emisoras de su cadena (EON). Con un aviso de tráfico en el aire, el recuadro se pone en rojo.
 
-- El nombre solo sale cuando han llegado sus cuatro partes; antes, puntos.
-- «% CLEAN»: los grupos RDS que llegan enteros.
+| Tecla | Hace |
+|---|---|
+| ▲ ▼ | 0,1 MHz; en los extremos da la vuelta |
+| OK | busca la emisora siguiente; cualquier tecla lo para |
+| cifras | la frecuencia: 999 o 1011; `*` borra una cifra |
+| `#` | guarda la emisora (hasta 10) |
+| `*` | las guardadas: ▲▼ eligen, OK o su número sintoniza, `*` borra, BACK cierra |
+| BACK | sale, y el VFO vuelve a donde estaba |
+
+- El nombre solo sale cuando han llegado sus cuatro partes; antes, puntos. El porcentaje de abajo son los grupos RDS que llegan enteros.
 - Al cambiar de emisora se empieza de cero.
-- El decodificador es el de WAVE-X+ (`rds.c`). Los grupos los dará el SI4732: **sin probar en la radio**. En el simulador hay una emisora inventada en 98,0 MHz.
-- Aún no cambia sola a una frecuencia alternativa ni sigue los avisos de tráfico de otra emisora de la cadena.
+- Si la frecuencia se sintoniza a mano en Operación (87,5 a 108 MHz), sale lo mismo en un panel.
+- El decodificador es el de WAVE-X+ (`rds.c`). Los grupos y la búsqueda los dará el SI4732: **sin probar en la radio**. En el simulador hay una emisora inventada en 98,0 MHz.
+- Pendiente: el nombre junto a cada emisora guardada, cambiar sola a una frecuencia alternativa, seguir los avisos de tráfico de otra emisora de la cadena, y las bandas de América y Japón.
 
 ## SCOPE
 

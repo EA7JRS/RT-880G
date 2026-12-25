@@ -4,6 +4,14 @@
 #include "rds.h"
 /* Radio comercial: una emisora inventada en 98,0 MHz. Cada llamada, un grupo RDS, como los daría el SI4732.
  * trafico: 1, está dando un aviso de tráfico */
+/* Las emisoras que encontraría la búsqueda. Solo la de 98,0 MHz lleva RDS */
+static uint32_t demo_busca(uint32_t hz, int dir)
+{
+	static const uint32_t e[] = { 91600000u, 98000000u, 101100000u, 105600000u };
+	if (dir > 0) { for (int i = 0; i < 4; i++) if (e[i] > hz) return e[i]; return e[0]; }
+	for (int i = 3; i >= 0; i--) if (e[i] < hz) return e[i];
+	return e[3];
+}
 static uint16_t dos(const char *c) { return (uint16_t)((unsigned char)c[0] << 8 | (unsigned char)c[1]); }
 static void demo_rds(uint32_t k, int trafico)
 {

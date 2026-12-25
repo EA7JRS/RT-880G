@@ -37,7 +37,7 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `gui/pantalla_socorro.c` | Ventana de alerta, guardia, DSC, balizas, búsqueda y SAME |
 | `gui/pantalla_cielo.c` | Satélites, y el panel de VOR de Operación |
 | `gui/pantalla_scope.c` | SCOPE |
-| `gui/pantalla_fm.c` | Radio comercial: el panel con el RDS |
+| `gui/pantalla_fm.c` | Radio comercial: su pantalla y el panel de Operación, con el RDS |
 
 `make test` prueba, `make capturas` dibuja (en `docs/img`), `make tamano` mide para el Cortex-M4 y `make web` hace una radio que se maneja en el navegador.
 
@@ -45,7 +45,7 @@ Enviar menos a la pantalla es menos ruido en recepción. Pantalla entera: 153 60
 
 **TX BAND** quiere decir que la norma y el equipo lo permiten ahí. No abre la transmisión: eso lo dice **TX LOCKED**, arriba.
 
-Todo esto ocupa 226 KB de los 246 KB de flash que deja el cargador, y unos 32 KB de los 48 KB de RAM (el SCOPE, 3,3 KB: casi todo, su cascada).
+Todo esto ocupa 229 KB de los 246 KB de flash que deja el cargador, y unos 32 KB de los 48 KB de RAM (el SCOPE, 3,3 KB: casi todo, su cascada).
 
 Falta: unir todo esto a la placa (pantalla, teclas, GPS y flash).
 
@@ -63,6 +63,6 @@ Fuentes Barlow Condensed y Share Tech Mono, SIL OFL 1.1 (`tools/fuentes`). Símb
 | ![](../docs/img/guardia.png) | ![](../docs/img/buscar.png) | ![](../docs/img/same.png) |
 | ![](../docs/img/satelite_paso.png) | ![](../docs/img/satelite_cielo.png) | ![](../docs/img/vor.png) |
 | ![](../docs/img/scope.png) | ![](../docs/img/scope_ref.png) | ![](../docs/img/scope_escala_fija.png) |
-| ![](../docs/img/radio_fm_espera.png) | ![](../docs/img/radio_fm.png) | ![](../docs/img/radio_fm_trafico.png) |
+| ![](../docs/img/radio_fm.png) | ![](../docs/img/radio_fm_trafico.png) | ![](../docs/img/radio_fm_guardadas.png) |
 | ![](../docs/img/ajustes.png) | ![](../docs/img/ajustes_audio.png) | ![](../docs/img/ajustes_fm.png) |
 | ![](../docs/img/vor_nada.png) | ![](../docs/img/vor_test.png) | ![](../docs/img/vor_ils.png) |

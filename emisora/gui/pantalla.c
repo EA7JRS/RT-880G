@@ -78,7 +78,7 @@ static void estado(lienzo_t *l, const vista_t *v, const tema_t *t)
 	caja(l, 213, 4, 20, 11, 2, t->fondo, cb); rect(l, 233, 7, 2, 5, cb);
 	rect(l, 215, 6, 16 * v->bateria / 100, 7, cb);
 }
-static void smetro(lienzo_t *l, const vista_t *v, const tema_t *t, int x, int y)
+void smetro(lienzo_t *l, const vista_t *v, const tema_t *t, int x, int y)
 {
 	const smeter_t m = smeter_de(v->dbm, v->vfo->l[v->vfo->activo].c.hz);
 	int px = x;
@@ -151,6 +151,7 @@ static int abierta(const vista_t *v, int f)     /* la función de la pantalla qu
 	case P_BRUJULA: return f == FN_COMPASS;
 	case P_MAPA: return f == FN_MAP;
 	case P_SCOPE: return f == FN_SCOPE;
+	case P_FM: return f == FN_FM;
 	case P_GUARDIA: return f == FN_WATCH;
 	case P_DSC: case P_DSC1: return f == FN_DSC;
 	case P_EPIRB: case P_EPIRB1: case P_BUSCAR: return f == FN_EPIRB;
@@ -480,6 +481,7 @@ void pantalla(lienzo_t *l, const void *vista)
 	case P_SAT: satelites(l, v, t); break;
 	case P_SAT1: satelite(l, v, t); break;
 	case P_SCOPE: scope_pant(l, v, t); break;
+	case P_FM: radio_fm(l, v, t); break;
 	case P_ALTURA: altitud(l, v, t); break;
 	case P_FMENU: menu_f(l, v, t); break;
 	case P_AJUSTES: ajustes_grupos(l, v, t); break;
