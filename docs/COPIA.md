@@ -38,6 +38,8 @@ nicsure publica [imágenes de fábrica de la flash externa](https://www.patreon.
 python3 tools/rt880_copia.py comprobar mi-radio
 ```
 
+También dice si están vacíos los últimos 128 KB (`0x3E0000`–`0x3FFFFF`), donde guardará el firmware nuevo. Con una copia ya hecha basta repetir esta orden; no hace falta volver a leer la radio.
+
 Con `--informe informe.txt` compara además la calibración con la que lea el [diagnóstico](DIAGNOSTICO.md).
 
 ## Imagen de fábrica

@@ -23,6 +23,7 @@ void memoria_arranca(memoria_estado_t *e, mando_t *m, const flash_t *f, const me
 	if (!guarda_lee(f, &gu_mensajes, &m->aprs.msj, (int)sizeof m->aprs.msj) || !msj_repasa(&m->aprs.msj)) msj_inicio(&m->aprs.msj, semilla);
 	e->vfo = e->vfo_visto = h_vfo(m); e->msj = e->msj_visto = h_msj(m);
 }
+void memoria_cierra(memoria_estado_t *e, mando_t *m, const char *motivo) { e->cerrada = 1; mando_aviso(m, motivo); }
 static int pon(memoria_estado_t *e, mando_t *m, const flash_t *f, const anillo_t *a, const void *b, unsigned n)
 {
 	if (guarda_pon(f, a, b, (int)n)) { e->fallos = 0; return 1; }
@@ -40,7 +41,7 @@ int memoria_tic(memoria_estado_t *e, mando_t *m, const flash_t *f, uint32_t ms, 
 		if (t != e->msj_visto) { e->msj_visto = t; e->msj_ms = 0; } else if (e->msj_ms < 100000u) e->msj_ms += e->ms;
 		e->ms = 0;
 	}
-	if (!puede || e->fallos >= 10) return 0;        /* uno por vuelta: cada uno para el programa unas decenas de ms */
+	if (!puede || e->cerrada || e->fallos >= 10) return 0;        /* uno por vuelta: cada uno para el programa unas decenas de ms */
 	if (e->aj_ms == 1 && !m->v.edita) {
 		if (pon(e, m, f, &gu_ajustes, &m->aj, sizeof m->aj)) e->aj_ms = 0; else e->aj_ms = 5001;
 		return 1;

@@ -1,10 +1,12 @@
 # Guardar en la flash externa
 
-Código: [`emisora/src/guarda.c`](../emisora/src/guarda.c) y [`emisora/gui/memoria.c`](../emisora/gui/memoria.c). La memoria está descrita en [07-flash-w25q32](drivers/07-flash-w25q32.md). Probado con una flash simulada; **falta el driver de la radio**.
+Código: [`emisora/src/guarda.c`](../emisora/src/guarda.c) y [`emisora/gui/memoria.c`](../emisora/gui/memoria.c). La memoria está descrita en [07-flash-w25q32](drivers/07-flash-w25q32.md). El driver es [`nor.c`](../emisora/src/nor.c). Probado todo contra un chip simulado; **sin probar en la radio**: falta unirlo al SPI de la placa.
 
 ## Dónde
 
-Solo en los últimos 128 KB (`0x3E0000`–`0x3FFFFF`). El código no escribe ni borra fuera de ahí, así que la calibración de fábrica queda intacta. Antes de activarlo en una radio hay que comprobar, en la copia de su flash, que esa zona está vacía.
+Solo en los últimos 128 KB (`0x3E0000`–`0x3FFFFF`). El código no escribe ni borra fuera de ahí, así que la calibración de fábrica queda intacta. El último sector (`0x3FF000`) lleva una marca que dice que la zona es nuestra.
+
+La primera vez, el driver mira los 128 KB enteros. Si encuentra un solo bit que no es suyo, no escribe nada y avisa: NOT SAVING: FLASH IN USE. Para saberlo antes de cargar el firmware, `rt880_copia.py` dice si esa zona está vacía ([guía](COPIA.md)).
 
 | Qué | Desde | Sectores | Registro | Guardados por vuelta |
 |---|---|---|---|---|
@@ -32,6 +34,19 @@ Nunca mientras se transmite ni con la batería baja: espera. Si falla tres veces
 
 Un mensaje que esperaba acuse al apagar vuelve como no confirmado. No se reenvía solo.
 
+## El driver
+
+- Usa solo siete órdenes: leer, estado, identificador, despertar, permiso, programar y borrar 4 KB. No existen en el código las que tocan registros, protegen para siempre o borran el chip.
+- Rechaza escribir o borrar fuera de la zona, cruzar una página o tocar la marca.
+- Acepta cualquier fabricante, pero solo chips de 4 MB.
+- Espera por BUSY, con tope: 50 ms al escribir y 1 s al borrar. Un chip colgado no para la radio.
+- Si el MCU se reinicia a mitad de un borrado, espera a que acabe antes de darlo por averiado.
+- Relee todo lo que escribe y borra.
+- Queda para cuando se pueda ensayar en un chip suelto: la protección por hardware de la calibración.
+
 ## Pruebas
+
+Contra el chip simulado, orden a orden: 1500 cortes de corriente, chip lento, colgado, dormido, ausente, protegido, de otro tamaño y con datos ajenos. En ningún caso cambió nada fuera de la zona.
+
 
 9000 cortes de corriente al azar: siempre queda el registro nuevo o el anterior, enteros. Además, 700 guardados seguidos de cada tipo, sectores gastados y basura de otro firmware.

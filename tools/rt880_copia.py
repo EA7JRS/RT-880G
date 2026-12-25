@@ -17,6 +17,7 @@ from pathlib import Path
 BLOCK, BLOCKS = 1024, 4096
 SIZE = BLOCK * BLOCKS
 CAL = 4096
+ZONE = 0x3E0000
 OPEN = bytes.fromhex("345205109b")
 CLOSE = bytes.fromhex("345205ee79")
 ACK = 0x06
@@ -170,6 +171,14 @@ def problems(d):
     return out
 
 
+def our_zone(d):
+    """Los últimos 128 KB, donde guardará nuestro firmware: solo se dice si hay algo, no qué."""
+    used = [a for a in range(ZONE, SIZE, 4096) if d[a:a + 4096].count(0xFF) != 4096]
+    if not used: return f"zona 0x{ZONE:06X}-0x{SIZE - 1:06X}: VACÍA"
+    return (f"zona 0x{ZONE:06X}-0x{SIZE - 1:06X}: CON DATOS en {len(used)} de {(SIZE - ZONE) // 4096} sectores ("
+            + ", ".join(f"0x{a:06X}" for a in used[:8]) + ("…)" if len(used) > 8 else ")"))
+
+
 def examine(folder, report=None):
     """Devuelve (vale, líneas)."""
     folder = Path(folder)
@@ -200,6 +209,7 @@ def examine(folder, report=None):
         lines.append(f"sha256 = {sha(a)}")
         crc = f"{zlib.crc32(a[:CAL]):08X}"
         lines.append(f"calibracion_crc32 = {crc}")
+        lines.append(our_zone(a))
         if report is not None:
             found = re.search(r"^calibracion_crc32=([0-9A-F]{8})\s*$", report, re.M)
             same = bool(found) and found[1] == crc

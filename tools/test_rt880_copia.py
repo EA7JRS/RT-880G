@@ -62,6 +62,12 @@ class Tests(unittest.TestCase):
         ok, lines = c.examine(self.dir); self.assertFalse(ok); self.assertIn("DAÑADA", lines[0])
         (self.dir / "manifiesto.json").write_text("[]"); self.assertFalse(c.examine(self.dir)[0])
 
+    def test_zona(self):
+        self.assertIn("CON DATOS en 32 de 32", c.our_zone(GOOD))
+        d = bytearray(b"\xff" * c.SIZE); d[c.ZONE - 1] = 0; self.assertIn("VACÍA", c.our_zone(d))
+        d[c.SIZE - 1] = 0xFE; self.assertIn("en 1 de 32 sectores (0x3FF000)", c.our_zone(d))
+        self.assertTrue(any("zona 0x3E0000" in x for x in self.copy(Fake(), Fake())[1]))
+
     def test_reintentos(self):
         bad = {0: ("suma", 2), 7: ("corta", 1), 99: ("nada", 2), 500: ("sobra", 1), 4095: ("otra", 1)}
         ok, lines = self.copy(Fake(bad=bad), Fake()); self.assertTrue(ok, lines)
