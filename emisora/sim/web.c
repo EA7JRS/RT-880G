@@ -87,7 +87,7 @@ static void emisora_aprs(uint32_t ms)
 	static uint32_t espera = 3000, cual;
 	static uint8_t antes;
 	const sintonia_t q = mando_sintonia(&m);
-	const int es300 = q.dec == DEC_APRS300 && q.hz == 10147600u, es48 = q.dec == DEC_APRS48 && q.hz == 432500000u;
+	const int es300 = q.dec == DEC_APRS300 && q.hz == 10147600u, es96 = q.dec == DEC_APRS96 && q.hz == 432500000u, es48 = (q.dec == DEC_APRS48 || es96) && q.hz == 432500000u;      /* a 9600, las mismas muestras al doble de ritmo */
 	if (q.dec != antes) { antes = q.dec; n = i = 0; espera = 3000; }
 	if (!es300 && !es48) return;
 	if (!n) {
@@ -96,7 +96,7 @@ static void emisora_aprs(uint32_t ms)
 		n = es300 ? aire_300(f, k, x, 26000) : aire_4800(f, k, FEC_AX25, x, 26000); i = 0; cual++;
 		if (!n) return;
 	}
-	int van = (int)(ms * (es300 ? 8u : 24u));
+	int van = (int)(ms * (es300 ? 8u : es96 ? 48u : 24u));
 	if (van > n - i) van = n - i;
 	for (int k = 0; k < van; k += 240) modem_audio((dec_t)q.dec, x + i + k, van - k < 240 ? van - k : 240);
 	if ((i += van) >= n) { n = 0; espera = 12000; }

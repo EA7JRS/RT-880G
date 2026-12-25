@@ -29,7 +29,7 @@ Compilado con `-O2` para Cortex-M4. Se cuentan instrucciones con ruido fuerte de
 | Notch adaptativo | 3,9 KB | 4,7 KB | 26,0 % | 26,0 % |
 | Notch + reductor espectral | 3,9 KB | 4,7 KB | 46,2 % | 58,0 % |
 | APRS 1200 (AFSK, FX.25, IL2P) | 8,5 KB | 3,4 KB | 21,6 % | 22,6 % |
-| FSK 4800 (solo RX) | 7,2 KB | 1,4 KB | 16,2 % | 17,2 % |
+| FSK 4800 (solo RX; a 9600, el doble de procesador) | 7,2 KB | 1,4 KB | 16,2 % | 17,2 % |
 | DTMF, MDC, CW y 121,5 | 6,8 KB | 0,7 KB | 13,0 % | 13,2 % |
 | CTCSS y DCS | 3,2 KB | 0,5 KB | 2,5 % | 2,6 % |
 | SAME | 3,3 KB | 1,8 KB | 2,7 % | 2,8 % |

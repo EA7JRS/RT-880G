@@ -1,20 +1,24 @@
 # Bancos de pruebas APRS en el PC.
 #   tnc_bench    el núcleo común: APRS_CORE = copia local de https://github.com/EA7JRS/aprs-core
 #   radio_bench  el código de la radio: las copias de WAVE-X+ (core/wavexplus) y la emisora
+#   fsk_bench    el módem FSK de la radio (4800 y 9600), para cruzarlo con Dire Wolf
 APRS_CORE ?= ../../../aprs-core
 CC ?= gcc
 SRC = $(addprefix $(APRS_CORE)/src/,ax25.c fx25.c il2p.c rs8.c aprs_fmt.c)
 W = ../../core/wavexplus/src
 E = ../../emisora/src
 RADIO = $(addprefix $(W)/,afsk.c ax25.c fx25.c il2p.c rs8.c aprs_fmt.c gps.c geo.c fmath.c mini.c) $(addprefix $(E)/,aprs.c estaciones.c mensajes.c baliza.c trama.c)
-todo: radio_bench
+FSK = $(E)/modem.c $(addprefix $(W)/,afsk.c fsk48.c ax25.c fx25.c il2p.c rs8.c mini.c)
+todo: radio_bench fsk_bench
 tnc_bench: tnc_bench.c $(SRC)
 	$(CC) -O3 -Wall -Wextra -Wno-unused-parameter -I $(APRS_CORE)/src -o $@ tnc_bench.c $(SRC) -lm
 radio_bench: radio_bench.c $(RADIO)
 	$(CC) -O3 -Wall -Wextra -w -I $(W) -I $(E) -I ../../core/src -o $@ radio_bench.c $(RADIO) -lm
+fsk_bench: fsk_bench.c $(FSK)
+	$(CC) -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -w -I $(W) -I $(E) -I ../../core/src -o $@ fsk_bench.c $(FSK) -lm
 # con vigilancia de memoria: más lento, para pasar las pistas enteras una vez
 radio_bench_san: radio_bench.c $(RADIO)
 	$(CC) -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -w -I $(W) -I $(E) -I ../../core/src -o $@ radio_bench.c $(RADIO) -lm
 clean:
-	rm -f tnc_bench radio_bench radio_bench_san
+	rm -f tnc_bench radio_bench radio_bench_san fsk_bench
 .PHONY: todo clean

@@ -153,7 +153,7 @@ static void franja(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 	if (c->modo == M_APRS && !modem_emite(md)) { texto_d(l, &letra12, 231, y + 75, md == MD_NADA ? "" : "RX ONLY", t->tenue); return; }
 	const tx_tipo_t q = c->modo == M_CW ? TX_CW : c->modo == M_APRS ? TX_DATOS : TX_FM;
 	permiso_t p = TX_FUERA;
-	if (c->modo == M_CW) p = tx_permiso(c->hz, CW_ANCHO, q); else if (c->modo == M_FM || c->modo == M_APRS) p = tx_permiso(vfo_tx_hz(c), vfo_ancho(c), q);
+	if (c->modo == M_CW) p = tx_permiso(c->hz, CW_ANCHO, q); else if (c->modo == M_FM || c->modo == M_APRS) p = tx_permiso(vfo_tx_hz(c), modem_ancho_hz(md) ? modem_ancho_hz(md) : vfo_ancho(c), q);
 	const char *mo = c->modo == M_CW && v->aj && v->aj->cw.practica ? "PRACTICE" : tx_motivo(p, q);
 	texto_d(l, &letra12, 231, y + 75, mo, p == TX_SI ? t->verde : p == TX_FUERA ? t->tenue : t->ambar);
 }

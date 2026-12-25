@@ -13,7 +13,7 @@ const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "B
 	"Bass and treble", "Tone, shift, width", "Side, alarm and soft keys", "Region, squelch, step", "Filter", "About, factory settings", "DSC, 406, CH 16, SAME, MMSI" };
 static const char *const si_no[] = { "Off", "On" };
 static const char *const modos[] = { "Off", "Fixed", "Smart", "Slot" };
-static const char *const modems[] = { "AFSK 1200", "FSK 4800", "Off" };          /* MODEM_* */
+static const char *const modems[] = { "AFSK 1200", "FSK 4800", "FSK 9600", "Off" };      /* MODEM_* */
 static const char *const formatos[] = { "Plain", "Compressed", "Mic-E" };
 static const char *const perfiles[] = { "Standard", "Walking", "Cycling", "Driving", "Sailing" };
 static const char *const rutas[] = { "Direct", "WIDE1-1", "WIDE2-1", "WIDE1-1,WIDE2-1" };
@@ -55,7 +55,7 @@ const ajuste_t ajuste[] = {
 	{ "DAO precision", "DAO: position to about 2 m", GR_APRS, AJ_LISTA, AJ_DAO, 0, 1 },
 	{ "Digi path", "Digipeaters asked to repeat it", GR_APRS, AJ_LISTA, AJ_RUTA, 0, N(rutas) },
 	{ "Format", "Mic-E is the shortest", GR_APRS, AJ_LISTA, AJ_FORMATO, 0, N(formatos) },
-	{ "Modem", "FSK 4800: LoRa+ trackers. HF is 300 bd", GR_APRS, AJ_LISTA, AJ_MODEM, 0, N(modems) },
+	{ "Modem", "FSK 9600: UHF only. HF is 300 bd", GR_APRS, AJ_LISTA, AJ_MODEM, 0, N(modems) },
 	{ "My symbol", "What others see on the map", GR_APRS, AJ_LISTA, AJ_SIMBOLO, 0, N(simb) },
 	{ "Slot", "Second of the interval, UTC", GR_APRS, AJ_NUMERO, AJ_TURNO, -1, 359 },
 	{ "SmartBeaconing", "Profile for the Smart mode", GR_APRS, AJ_LISTA, AJ_PERFIL, 0, N(perfiles) },
