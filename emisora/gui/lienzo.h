@@ -34,3 +34,8 @@ typedef struct { uint32_t huella[ALTO / FRANJA][ANCHO / CASILLA]; uint8_t valida
 typedef void (*dibuja_fn)(lienzo_t *l, const void *v);
 typedef void (*enviar_fn)(int x, int y, int w, int h, const color_t *px, int salto, void *ctx);
 uint32_t refrescar(refresco_t *r, dibuja_fn dibuja, const void *v, enviar_fn enviar, void *ctx);
+
+int texto_corta(lienzo_t *l, const fuente_t *f, int x, int y, int w, const char *s, color_t c); /* si no cabe, acaba en ".." */
+/* Parte s en líneas de w puntos, por los espacios. Devuelve cuántas; con l a 0 solo las cuenta. */
+int parrafo(lienzo_t *l, const fuente_t *f, int x, int y, int w, int alto, int max, const char *s, color_t c);
+void triangulo(lienzo_t *l, int ax, int ay, int bx, int by, int cx, int cy, color_t c);                 /* relleno; en octavos */

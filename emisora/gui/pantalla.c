@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "pantalla.h"
+#include "piezas.h"
 #include <string.h>
 #include "ax25.h"
 #include "fmath.h"
@@ -10,14 +11,13 @@
 #include "smeter.h"
 
 /* Los colores de la app (Theme.kt), y uno de noche que no estropea la vista a oscuras */
-typedef struct { color_t fondo, panel, borde, tecla, tborde, verde, cian, ambar, rojo, texto, tenue, apagado, panelb; } tema_t;
 static const tema_t temas[N_TEMAS] = {
 	{ RGB(0x131A22), RGB(0x18222D), RGB(0x263443), RGB(0x1E2A36), RGB(0x2E3E4F), RGB(0x3CE68A), RGB(0x28B5E1), RGB(0xFFB347), RGB(0xFF6B6B),
-	  RGB(0xE8EEF3), RGB(0x9FB0BF), RGB(0x4A5D70), RGB(0x142230) },
+	  RGB(0xE8EEF3), RGB(0x9FB0BF), RGB(0x4A5D70), RGB(0x142230), 0 },
 	{ RGB(0xF2F5F8), RGB(0xFFFFFF), RGB(0xD3DCE5), RGB(0xE7EDF3), RGB(0xC0CCD8), RGB(0x0B9A52), RGB(0x0779AB), RGB(0xB86200), RGB(0xD32F2F),
-	  RGB(0x14202B), RGB(0x52616F), RGB(0xA7B4C0), RGB(0xE6F2F9) },
+	  RGB(0x14202B), RGB(0x52616F), RGB(0xA7B4C0), RGB(0xE6F2F9), 0 },
 	{ RGB(0x0A0000), RGB(0x160404), RGB(0x380A0A), RGB(0x1E0505), RGB(0x481010), RGB(0xD83030), RGB(0xB02828), RGB(0xE05018), RGB(0xFF2010),
-	  RGB(0xE04038), RGB(0x982824), RGB(0x501414), RGB(0x1A0606) },
+	  RGB(0xE04038), RGB(0x982824), RGB(0x501414), RGB(0x1A0606), 1 },
 };
 static const color_t escala[S_SEGMENTOS] = {   /* la escala de la app: azul verdoso, verde, amarillo, naranja y rojo */
 	RGB(0x4FC3E0), RGB(0x52D4C0), RGB(0x5BDFA0), RGB(0x72E688), RGB(0x96EA74), RGB(0xD4E650), RGB(0xF2DE3E), RGB(0xFFCF33), RGB(0xFF9A2E),
@@ -25,9 +25,8 @@ static const color_t escala[S_SEGMENTOS] = {   /* la escala de la app: azul verd
 static const char *const modos[N_MODOS] = { "FM", "AM", "LSB", "USB", "CW", "APRS", "WFM" };
 
 /* ---- textos ---- */
-typedef struct { char t[64]; int n; } txt_t;
-static void mas(txt_t *o, const char *s) { while (*s && o->n < (int)sizeof o->t - 1) o->t[o->n++] = *s++; o->t[o->n] = 0; }
-static void num(txt_t *o, int32_t v, int cifras)
+void mas(txt_t *o, const char *s) { while (*s && o->n < (int)sizeof o->t - 1) o->t[o->n++] = *s++; o->t[o->n] = 0; }
+void num(txt_t *o, int32_t v, int cifras)
 {
 	char b[12]; int k = 0;
 	uint32_t u = v < 0 ? 0u - (uint32_t)v : (uint32_t)v;
@@ -36,7 +35,7 @@ static void num(txt_t *o, int32_t v, int cifras)
 	while (k < cifras) b[k++] = '0';
 	while (k) { char c[2] = { b[--k], 0 }; mas(o, c); }
 }
-static void deci(txt_t *o, int32_t v, int dec)          /* v x 10^dec */
+void deci(txt_t *o, int32_t v, int dec)          /* v x 10^dec */
 {
 	int32_t e = 1;
 	for (int i = 0; i < dec; i++) e *= 10;
@@ -44,8 +43,8 @@ static void deci(txt_t *o, int32_t v, int dec)          /* v x 10^dec */
 	num(o, v / e, 1);
 	if (dec) { mas(o, "."); num(o, v % e, dec); }
 }
-static void hms(txt_t *o, int h, int m, int s) { num(o, h, 2); mas(o, ":"); num(o, m, 2); if (s >= 0) { mas(o, ":"); num(o, s, 2); } }
-static const char *rosa(int g)
+void hms(txt_t *o, int h, int m, int s) { num(o, h, 2); mas(o, ":"); num(o, m, 2); if (s >= 0) { mas(o, ":"); num(o, s, 2); } }
+const char *rosa(int g)
 {
 	static const char *const n[16] = { "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW" };
 	return n[((g * 4 + 45) / 90) & 15];
@@ -96,7 +95,7 @@ static void smetro(lienzo_t *l, const vista_t *v, const tema_t *t, int x, int y)
 	txt_t d = { "", 0 }; num(&d, v->dbm, 1); mas(&d, " dBm");
 	texto_d(l, &letra12, 234, y + 13, d.t, t->tenue);
 }
-static void insignia(lienzo_t *l, const tema_t *t, int x, int y, int w, const char *s, color_t c, int llena)
+void insignia(lienzo_t *l, const tema_t *t, int x, int y, int w, const char *s, color_t c, int llena)
 {
 	caja(l, x, y, w, 17, 4, llena ? c : t->tecla, c);
 	texto_c(l, &letra12, x + w / 2, y + 1, s, llena ? t->fondo : c);
@@ -141,17 +140,21 @@ static void teclas(lienzo_t *l, const vista_t *v, const tema_t *t)
 	static const char *const n[5] = { "F", "BCN", "MSG", "S.LIST", "MAP" };
 	int x = 3;
 	for (int i = 0; i < 5; i++) {
-		const int w = i == 0 ? 34 : i == 3 ? 52 : 46, act = i == 1 && v->cual == P_BALIZA;
+		const int w = i == 0 ? 34 : i == 3 ? 52 : 46, act = (i == 1 && v->cual == P_BALIZA) || (i == 2 && v->cual >= P_MENSAJES && v->cual < N_PANTALLAS) || (i == 3 && (v->cual == P_ESTACIONES || v->cual == P_FICHA));
 		const color_t fo = i == 0 ? t->cian : t->tecla;
 		caja(l, x, 287, w, 30, 6, fo, act ? t->ambar : i == 0 ? t->cian : t->tborde);
 		texto_c(l, i ? &letra15 : &letra18, x + w / 2, i ? 293 : 291, n[i], i == 0 ? t->fondo : act ? t->ambar : t->texto);
+		if (i == 2) {           /* mensajes sin leer */
+			const int k = msj_sin_leer(&v->aprs->msj, 0);
+			if (k) { txt_t q = { "", 0 }; num(&q, k > 9 ? 9 : k, 1); caja(l, x + w - 13, 284, 15, 15, 7, t->rojo, t->rojo); texto_c(l, &letra12, x + w - 5, 284, q.t, t->fondo); }
+		}
 		x += w + 2;
 	}
 }
 static void baliza_linea(lienzo_t *l, const vista_t *v, const tema_t *t, int y)
 {
-	const bcn_espera_t e = baliza_espera(v->bcn, v->tx_abierta);
-	const bcn_cfg_t *c = &v->bcn->cfg;
+	const bcn_espera_t e = baliza_espera((&v->aprs->bcn), v->tx_abierta);
+	const bcn_cfg_t *c = &(&v->aprs->bcn)->cfg;
 	static const char *const m[N_BCN] = { "OFF", "FIXED", "SMART", "SLOT" };
 	caja(l, 3, y, 234, 36, 6, t->panel, t->borde);
 	texto(l, &letra12, 10, y + 2, "BEACON", t->tenue);
@@ -163,7 +166,7 @@ static void baliza_linea(lienzo_t *l, const vista_t *v, const tema_t *t, int y)
 	if (c->a_mano) geo_locator(c->lat_e5, c->lon_e5, 6, lo); else if (gps.fix && gps_best(&la, &ln)) geo_locator(la, ln, 6, lo);
 	texto_d(l, &mono13, 231, y + 3, lo, gps.fix || c->a_mano ? t->tenue : t->apagado);
 	if (e == BCN_LISTA) {
-		const uint32_t f = baliza_falta_s(v->bcn);
+		const uint32_t f = baliza_falta_s((&v->aprs->bcn));
 		txt_t r = { "", 0 }; hms(&r, (int)(f / 60 % 100), (int)(f % 60), -1);
 		texto_d(l, &mono13, 231, y + 17, r.t, t->verde);
 	} else texto_d(l, &letra12, 231, y + 17, baliza_motivo(e), e == BCN_APAGADA ? t->apagado : t->ambar);
@@ -199,13 +202,13 @@ static void pestanas(lienzo_t *l, const tema_t *t, int cual)
 		x += w[i] + 2;
 	}
 }
-static void dato(lienzo_t *l, const tema_t *t, int x, int y, int w, const char *nombre, const char *valor, color_t c)
+void dato(lienzo_t *l, const tema_t *t, int x, int y, int w, const char *nombre, const char *valor, color_t c)
 {
 	caja(l, x, y, w, 36, 6, t->panel, t->borde);
 	texto(l, &letra12, x + 7, y + 2, nombre, t->tenue);
 	texto(l, &mono18, x + 7, y + 14, valor, c);
 }
-static void polar(int cx, int cy, int r, int g, int *x, int *y)         /* octavos; g: grados desde arriba */
+void polar(int cx, int cy, int r, int g, int *x, int *y)         /* octavos; g: grados desde arriba */
 {
 	const double a = g * M_PI_D / 180.0;
 	const double s = m_sin(a) * r, c = m_cos(a) * r;
@@ -237,7 +240,7 @@ static void brujula(lienzo_t *l, const vista_t *v, const tema_t *t)
 		int x, y, x2, y2, x3, y3;
 		const color_t c = gps.hdg_live ? t->verde : t->apagado;
 		polar(cx, cy, 34 * 8, rumbo - giro, &x, &y); polar(cx, cy, 12 * 8, rumbo - giro + 145, &x2, &y2); polar(cx, cy, 12 * 8, rumbo - giro - 145, &x3, &y3);
-		for (int i = 0; i <= 6; i++) linea(l, (x2 * i + x3 * (6 - i)) / 6, (y2 * i + y3 * (6 - i)) / 6, x, y, 20, c);
+		triangulo(l, x, y, x2, y2, x3, y3, c);
 	}
 	int32_t la, lo;
 	txt_t d = { "", 0 }, r = { "", 0 };
@@ -355,7 +358,7 @@ static void reloj(lienzo_t *l, const vista_t *v, const tema_t *t)
 }
 static void pantalla_baliza(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
-	const baliza_t *b = v->bcn;
+	const baliza_t *b = (&v->aprs->bcn);
 	const bcn_cfg_t *c = &b->cfg;
 	const bcn_espera_t e = baliza_espera(b, v->tx_abierta);
 	static const char *const modo[N_BCN] = { "OFF", "FIXED", "SMART", "SLOT" };
@@ -418,6 +421,12 @@ void pantalla(lienzo_t *l, const void *vista)
 	case P_GPS: pantalla_gps(l, v, t); break;
 	case P_RELOJ: reloj(l, v, t); break;
 	case P_BALIZA: pantalla_baliza(l, v, t); break;
+	case P_ESTACIONES: estaciones(l, v, t); break;
+	case P_FICHA: ficha(l, v, t); break;
+	case P_MENSAJES: mensajes(l, v, t); break;
+	case P_CHARLA: charla(l, v, t); break;
+	case P_ESCRIBIR: escribir(l, v, t); break;
+	case P_RAPIDOS: rapidos(l, v, t); break;
 	default: operacion(l, v, t); break;
 	}
 	teclas(l, v, t);

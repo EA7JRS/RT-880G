@@ -3,10 +3,9 @@
 #include "baliza.h"
 #include <string.h>
 #include "aprs_fmt.h"
-#include "ax25.h"
 #include "gps.h"
+#include "trama.h"
 
-#define TOCALL "APZ880"         /* bloque experimental, sin registrar. El definitivo se pide a aprs-deviceid */
 #define NUNCA 0x0FFFFFFFu
 #define MINIMO_MS 10000u        /* nunca dos balizas automáticas más seguidas que esto */
 
@@ -150,26 +149,6 @@ void baliza_hecha(baliza_t *b)
 void baliza_ocupado(baliza_t *b) { b->reintento_ms = 5000; }
 
 /* ---- la trama ---- */
-static int direcciones(const bcn_cfg_t *c, const char *destino, uint8_t *f)
-{
-	int n = 0, ultima = 7;
-	ax25_put_addr(f, destino, 0, 0, 0); n += 7;
-	ax25_put_addr(f + n, c->indicativo, c->ssid & 15, 0, 0); n += 7;
-	const char *s = c->ruta;
-	for (int k = 0; *s && k < 8; k++) {
-		int l = 0, ssid = 0;
-		char call[10];
-		while (s[l] && s[l] != ',') l++;
-		if (!ax25_parse_call(s, l, call, &ssid)) return 0;      /* ruta mal escrita: no se envía a medias */
-		ax25_put_addr(f + n, call, ssid, 0, 0);
-		ultima = n; n += 7;
-		s += l;
-		if (*s == ',') s++;
-	}
-	if (*s) return 0;
-	f[ultima + 6] |= 1;             /* fin de las direcciones */
-	return n;
-}
 int baliza_trama(const baliza_t *b, uint8_t *out, int max)
 {
 	const bcn_cfg_t *c = &b->cfg;
@@ -198,10 +177,5 @@ int baliza_trama(const baliza_t *b, uint8_t *out, int max)
 		info[7] = 'h';
 		n += 7;
 	}
-	int k = direcciones(c, destino, out);
-	if (!k) return 0;
-	out[k++] = 0x03; out[k++] = 0xF0;
-	memcpy(out + k, info, (size_t)n);
-	ax25_normalize(out, k + n);
-	return k + n;
+	return trama_arma(c->indicativo, c->ssid, c->ruta, destino, info, n, out, max);
 }

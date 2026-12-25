@@ -152,3 +152,73 @@ uint32_t refrescar(refresco_t *r, dibuja_fn dibuja, const void *v, enviar_fn env
 	r->valida = 1;
 	return bytes;
 }
+
+int texto_corta(lienzo_t *l, const fuente_t *f, int x, int y, int w, const char *s, color_t c)
+{
+	if (texto_ancho(f, s) <= w) return texto(l, f, x, y, s, c);
+	char b[72];
+	int n = 0, k = texto_ancho(f, "..");
+	for (; s[n] && n < (int)sizeof b - 3; n++) {
+		const glifo_t *g = glifo(f, (uint8_t)s[n]);
+		if (g && (k += g->av) > w) break;
+		b[n] = s[n];
+	}
+	while (n && b[n - 1] == ' ') n--;
+	b[n++] = '.'; b[n++] = '.'; b[n] = 0;
+	return texto(l, f, x, y, b, c);
+}
+int parrafo(lienzo_t *l, const fuente_t *f, int x, int y, int w, int alto, int max, const char *s, color_t c)
+{
+	int lin = 0;
+	while (*s && lin < max) {
+		int n = 0, corte = 0, k = 0;
+		for (; s[n]; n++) {
+			const glifo_t *g = glifo(f, (uint8_t)s[n]);
+			if (g) k += g->av;
+			if (s[n] == ' ') corte = n;
+			if (k > w && s[n] != ' ') break;
+		}
+		if (s[n] && corte) n = corte;
+		if (!n) n = 1;
+		if (l) {
+			char b[96];
+			int m = 0;
+			for (; m < n && m < (int)sizeof b - 1; m++) b[m] = s[m];
+			b[m] = 0;
+			texto(l, f, x, y + lin * alto, b, c);
+		}
+		s += n;
+		while (*s == ' ') s++;
+		lin++;
+	}
+	return lin;
+}
+
+void triangulo(lienzo_t *l, int ax, int ay, int bx, int by, int cx, int cy, color_t c)
+{
+	int X[3] = { ax, bx, cx }, Y[3] = { ay, by, cy }, nx[3], ny[3], L[3];
+	int x0 = ax, x1 = ax, y0 = ay, y1 = ay;
+	const int giro = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+	if (!giro) return;
+	for (int i = 0; i < 3; i++) {
+		const int j = (i + 1) % 3, s = giro > 0 ? 1 : -1;
+		nx[i] = -(Y[j] - Y[i]) * s; ny[i] = (X[j] - X[i]) * s;          /* hacia dentro */
+		L[i] = (int)raiz((uint32_t)(nx[i] * nx[i] + ny[i] * ny[i]));
+		if (!L[i]) L[i] = 1;
+		if (X[i] < x0) x0 = X[i];
+		if (X[i] > x1) x1 = X[i];
+		if (Y[i] < y0) y0 = Y[i];
+		if (Y[i] > y1) y1 = Y[i];
+	}
+	int y = (y0 >> 3) - 1, fin = (y1 >> 3) + 1;
+	if (y < l->y0) y = l->y0;
+	if (fin >= l->y0 + FRANJA) fin = l->y0 + FRANJA - 1;
+	for (; y <= fin; y++) for (int x = (x0 >> 3) - 1; x <= (x1 >> 3) + 1; x++) {
+		int k = 15;
+		for (int i = 0; i < 3; i++) {
+			const int d = ((8 * x + 4 - X[i]) * nx[i] + (8 * y + 4 - Y[i]) * ny[i]) / L[i], q = borde(d, 0);
+			if (q < k) k = q;
+		}
+		if (k) punto(l, x, y, c, k);
+	}
+}
