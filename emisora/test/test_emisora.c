@@ -8,6 +8,7 @@
 #include "ax25.h"
 #include "gps.h"
 #include "mando.h"
+#include "memoria.h"
 #include "pantalla.h"
 #include "smeter.h"
 
@@ -410,8 +411,8 @@ static void pantallas(void)
 	strcpy(c.comentario, "123456789012345678901234567890123456789012");
 	vfo_inicio(&v, 0, 0); aprs_inicio(&b, &c, 1); llenar(&b);
 	static editor_t ed; editor_inicio(&ed, MSJ_LARGO, "");
-	static ajustes_t aj; static altura_t al; ajustes_fabrica(&aj); altura_inicio(&al);
-	w.vfo = &v; w.aprs = &b; w.ed = &ed; w.aj = &aj; w.alt = &al;
+	static ajustes_t aj; static altura_t al; static rastro_t ra; ajustes_fabrica(&aj); altura_inicio(&al);
+	w.vfo = &v; w.aprs = &b; w.ed = &ed; w.aj = &aj; w.alt = &al; w.rastro = &ra;
 	uint32_t x = 7;
 	for (int i = 0; i < 700; i++) {
 		x = x * 1103515245u + 12345u;
@@ -424,7 +425,7 @@ static void pantallas(void)
 		w.sel = (uint8_t)(a % 40); w.orden = (uint8_t)(a >> 2) % N_ORD; w.boton = (uint8_t)(a >> 6) % 3; w.con_obj = a >> 11 & 1;
 		if (a & 64) strcpy(w.con, b.est.e[a % b.est.n].call); else strcpy(w.con, b.msj.m[a % b.msj.n].con);
 		editor_tecla(&ed, "0123456789*<"[a % 12]); b.s += a % 5000;
-		altura_tic(&al, 3000 + a % 8000); w.fpag = (uint8_t)(a >> 5) % 4; w.asigna = a % 5 ? 0 : (uint8_t)(a % N_FN); w.grupo = (uint8_t)(a >> 6) % N_GRUPOS; w.edita = a >> 8 & 1;
+		altura_tic(&al, 3000 + a % 8000); rastro_tic(&ra); w.alcance = (uint8_t)(a >> 4) % 10; aj.mob = a % 9 == 0; w.mob_s = a & 1 ? b.s : 0; w.fpag = (uint8_t)(a >> 5) % 4; w.asigna = a % 5 ? 0 : (uint8_t)(a % N_FN); w.grupo = (uint8_t)(a >> 6) % N_GRUPOS; w.edita = a >> 8 & 1;
 		w.busca[0] = (char)(a & 1 ? '2' + a % 8 : 0); w.busca[1] = 0; w.bloqueo = a >> 7 & 1; w.solo_wx = a >> 9 & 1; w.desliza = (uint8_t)(a % 6);
 		for (int q = 0; q < 4; q++) aj.programa[q] = (uint8_t)((a >> q) % N_FN);
 		strcpy(w.aviso, a % 7 ? "" : "NOT READY YET"); w.pregunta = a % 14 == 0; w.titulo = a & 32 ? "Callsign" : 0;
@@ -525,7 +526,7 @@ static void manejo(void)
 	pulsa("B"); V(M.vfo.activo == 1); pulsa("*"); V(vfo_ahora(&M.vfo)->modo == M_AM); pulsa("#"); V(M.vfo.l[1].mr); pulsa("#B"); V(!M.vfo.l[1].mr && M.vfo.activo == 0);
 	/* menú F: el número es la función, y se vuelve a donde se estaba */
 	pulsa("O"); EN(P_FMENU); pulsa("5"); EN(P_BALIZA); pulsa("B"); EN(P_OPERACION); pulsa("Od2"); EN(P_OPERACION); V(vfo_ahora(&M.vfo)->hz != 7100000);
-	pulsa("O4"); V(!strcmp(M.v.aviso, "NOT READY YET")); EN(P_FMENU); pulsa("B"); EN(P_OPERACION);
+	pulsa("O8"); V(!strcmp(M.v.aviso, "NOT READY YET")); EN(P_FMENU); pulsa("B"); EN(P_OPERACION);
 	pulsa("Odd1##"); EN(P_ALTURA); pulsa("####"); EN(P_ALTURA); pulsa("*"); EN(P_GPS); pulsa("!B"); EN(P_OPERACION);
 	/* asignar una tecla */
 	pulsa("Oddd!34"); V(M.aj.programa[3] == FN_THEME); pulsa("B!4"); V(M.v.tema == TEMA_CLARO && M.guardar); pulsa("!4!4"); V(M.v.tema == TEMA_OSCURO);
@@ -581,10 +582,129 @@ static void manejo(void)
 	pulsa("B"); if (M.v.bloqueo) pulsa("!*"); if (M.v.pregunta) pulsa("B"); pulsa("!B"); EN(P_OPERACION);      /* mantener BACK siempre saca de donde sea */
 }
 
+/* ---- la flash, de mentira: solo pasa unos a ceros, y se le puede cortar la corriente a mitad de lo que sea ---- */
+#define ZONA (GU_FIN - GU_BASE)
+static uint8_t F[ZONA], F0[ZONA];
+static int32_t vida = -1;               /* bytes que quedan antes del corte; -1 sin corte */
+static int borrados[ZONA / GU_SECTOR], fuera_f, rotos[ZONA / GU_SECTOR];
+static int f_lee(uint32_t d, void *b, uint32_t k) { if (d < GU_BASE || d + k > GU_FIN) { fuera_f++; return 0; } memcpy(b, F + d - GU_BASE, k); return 1; }
+static int f_escribe(uint32_t d, const void *b, uint32_t k)
+{
+	const uint8_t *p = b;
+	if (d < GU_BASE || d + k > GU_FIN || k > 256 || (d & 255) + k > 256) { fuera_f++; return 0; }
+	for (uint32_t i = 0; i < k; i++) {
+		if (vida == 0) return 0;
+		if (vida > 0) vida--;
+		if (!rotos[(d - GU_BASE) / GU_SECTOR]) F[d - GU_BASE + i] &= p[i];
+	}
+	return 1;
+}
+static int f_borra(uint32_t d)
+{
+	if (d < GU_BASE || d >= GU_FIN || d % GU_SECTOR) { fuera_f++; return 0; }
+	const uint32_t s = (d - GU_BASE) / GU_SECTOR;
+	if (vida == 0) return 0;
+	if (vida > 0 && vida < 100) { memset(F + s * GU_SECTOR, 0xFF, 1000); memset(F + s * GU_SECTOR + 1000, 0x5A, 700); vida = 0; return 0; }       /* cortado: basura */
+	if (vida > 0) vida -= 100;
+	borrados[s]++;
+	if (!rotos[s]) memset(F + s * GU_SECTOR, 0xFF, GU_SECTOR);
+	return 1;
+}
+static const flash_t fl = { f_lee, f_escribe, f_borra };
+static void guardado(void)
+{
+	static uint8_t a[4096], b[4096];
+	const anillo_t *an[3] = { &gu_ajustes, &gu_vfo, &gu_mensajes };
+	/* los anillos no se pisan ni se salen */
+	for (int i = 0; i < 3; i++) { V(an[i]->base >= GU_BASE && an[i]->base + an[i]->sectores * GU_SECTOR <= GU_FIN && an[i]->base % GU_SECTOR == 0); if (i) V(an[i]->base >= an[i - 1]->base + an[i - 1]->sectores * GU_SECTOR); }
+	for (int i = 0; i < 3; i++) {
+		const anillo_t *r = an[i];
+		const int m = r->hueco - GU_CABECERA;
+		memset(F, 0xFF, sizeof F); memset(borrados, 0, sizeof borrados); vida = -1;
+		V(!guarda_lee(&fl, r, b, m));
+		for (int k = 0; k < 700; k++) {         /* muchas vueltas: siempre vuelve lo último, y el desgaste se reparte */
+			for (int j = 0; j < m; j++) a[j] = (uint8_t)(k * 7 + j);
+			V(guarda_pon(&fl, r, a, m) && guarda_lee(&fl, r, b, m) && !memcmp(a, b, (size_t)m));
+		}
+		int mi = 1 << 30, ma = 0;
+		for (uint32_t s = (r->base - GU_BASE) / GU_SECTOR, q = 0; q < r->sectores; q++) { if (borrados[s + q] < mi) mi = borrados[s + q]; if (borrados[s + q] > ma) ma = borrados[s + q]; }
+		V(ma - mi <= 1); V(!guarda_lee(&fl, r, b, m - 1)); V(!guarda_pon(&fl, r, a, m + 1));
+		/* cortar la corriente en cualquier punto: queda lo nuevo entero o lo viejo entero, y se puede seguir guardando */
+		uint32_t x = 3; int viejo = 0, nuevo_ = 0, mal_ = 0;
+		for (int k = 0; k < 3000; k++) {
+			x = x * 1103515245u + 12345u;
+			for (int j = 0; j < m; j++) a[j] = (uint8_t)(k + j * 3);
+			memcpy(b, a, (size_t)m); static uint8_t ant[4096]; const int habia = guarda_lee(&fl, r, ant, m);
+			vida = (int32_t)((x >> 8) % (unsigned)(m + 200)); guarda_pon(&fl, r, a, m); vida = -1;
+			if (!guarda_lee(&fl, r, b, m)) { mal_++; continue; }
+			if (!memcmp(a, b, (size_t)m)) nuevo_++; else if (habia && !memcmp(ant, b, (size_t)m)) viejo++; else mal_++;
+		}
+		V(!mal_ && viejo > 100 && nuevo_ > 5);
+		/* un sector gastado: se salta */
+		rotos[(r->base - GU_BASE) / GU_SECTOR + 1] = 1; memset(F + r->base - GU_BASE + GU_SECTOR, 0, GU_SECTOR);
+		for (int k = 0; k < 300; k++) { a[0] = (uint8_t)k; V(guarda_pon(&fl, r, a, m) && guarda_lee(&fl, r, b, m) && b[0] == (uint8_t)k); }
+		memset(rotos, 0, sizeof rotos);
+	}
+	/* basura de otro firmware: no se toma por nuestra */
+	uint32_t x = 1;
+	for (uint32_t i = 0; i < ZONA; i++) { x = x * 1103515245u + 12345u; F[i] = (uint8_t)(x >> 16); }
+	V(!guarda_lee(&fl, &gu_ajustes, b, 200)); V(guarda_pon(&fl, &gu_ajustes, a, 200) && guarda_lee(&fl, &gu_ajustes, b, 200) && !memcmp(a, b, 200));
+	V(!fuera_f);
+}
+static void deja_pasar(memoria_estado_t *e, int s, int puede) { for (int i = 0; i < s; i++) { mando_tic(&M, 1000, 0, 0); memoria_tic(e, &M, &fl, 1000, puede); } }
+static void mapa_y_memoria(void)
+{
+	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u } } };
+	static memoria_estado_t e;
+	uint8_t f[256];
+	memset(F, 0xFF, sizeof F);
+	gps_seg(50000, 0, 0);
+	memoria_arranca(&e, &M, &fl, mem, 1, 3);
+	EN(P_OPERACION); V(!M.aj.bcn.indicativo[0]);
+	deja_pasar(&e, 60, 1); memcpy(F0, F, sizeof F); V(F[0] == 0xFF);        /* sin cambios no se escribe nada */
+	strcpy(M.aj.bcn.indicativo, "EA7JRS"); ajustes_sella(&M.aj); aprs_config(&M.aprs, &M.aj.bcn); M.guardar = 1;
+	pulsa("145600"); V(aprs_mensaje(&M.aprs, "EA1ZZ", "hola"));
+	deja_pasar(&e, 60, 0); V(!memcmp(F, F0, sizeof F));                     /* transmitiendo o sin batería, no */
+	deja_pasar(&e, 60, 1); V(memcmp(F, F0, sizeof F));
+	memcpy(F0, F, sizeof F); deja_pasar(&e, 300, 1); V(!memcmp(F, F0, sizeof F));     /* una vez */
+	/* mapa: elegir por cercanía, alcance y ficha */
+	static const char *const t[] = { "EA1ZZ-9>APRS:!3632.78N/00617.54W>", "EA2ZZ>APRS:!3641.78N/00617.54W-", "EA3ZZ>APRS:>sin posicion", "EA4ZZ>APRS:!3831.78N/00617.54W-" };
+	for (int i = 0; i < 4; i++) { const int k = ax25_from_tnc2(t[i], f, sizeof f); mando_oida(&M, f, k); }
+	pulsa("O4"); EN(P_MAPA); V(alcance_m[M.v.alcance] >= 18000 && M.v.sel == 0);
+	pulsa("O"); EN(P_FICHA); V(!strcmp(M.v.con, "EA1ZZ-9")); pulsa("Bu"); EN(P_MAPA); pulsa("O"); V(!strcmp(M.v.con, "EA2ZZ")); pulsa("BuuO"); V(!strcmp(M.v.con, "EA1ZZ-9")); pulsa("B");
+	for (int i = 0; i < 20; i++) pulsa("*");
+	V(M.v.alcance == 0);
+	for (int i = 0; i < 20; i++) pulsa("#");
+	V(M.v.alcance == n_alcances - 1);
+	/* hombre al agua: también bloqueada y escribiendo; nada le quita el sitio hasta acabarlo */
+	pulsa("!BO6"); EN(P_ESCRIBIR); pulsa("!a"); EN(P_BRUJULA); V(M.aj.mob && !strcmp(M.v.destino.nombre, "MOB")); const int32_t la = M.v.destino.lat_e5;
+	pulsa("d"); V(!strcmp(M.v.destino.nombre, "MOB")); pulsa("!B!4O"); EN(P_FICHA); pulsa("O"); V(!strcmp(M.v.aviso, "MOB IS ACTIVE") && M.v.destino.lat_e5 == la);
+	deja_pasar(&e, 30, 1);
+	/* se apaga y se enciende: el indicativo, la frecuencia, los mensajes y el MOB siguen ahí; el mensaje pendiente ya no sale solo */
+	memset(&M, 0x33, sizeof M); memoria_arranca(&e, &M, &fl, mem, 1, 4);
+	V(!strcmp(M.aprs.yo, "EA7JRS-7") && M.vfo.l[0].c.hz == 145600000 && M.aprs.msj.n == 1 && M.aprs.msj.m[0].estado == MSJ_SIN_ACUSE && M.aprs.msj.m[0].viejo);
+	EN(P_BRUJULA); V(M.aj.mob && M.v.destino.hay && M.v.destino.lat_e5 == la);
+	M.v.tx_abierta = 1; for (int i = 0; i < 100; i++) V(!mando_tic(&M, 1000, f, sizeof f)); M.v.tx_abierta = 0;
+	pulsa("!a"); V(M.v.pregunta && M.aj.mob); pulsa("B"); V(M.aj.mob); pulsa("!a"); pulsa("O"); V(!M.aj.mob && !M.v.destino.hay);
+	pulsa("!*!a"); V(M.v.bloqueo && M.aj.mob); pulsa("!*");
+	/* mensajes u otros datos dañados en la flash: no se cargan */
+	static msj_t j; j = M.aprs.msj; j.n = 200; V(!msj_repasa(&j)); j = M.aprs.msj; j.m[0].estado = 77; V(!msj_repasa(&j)); j = M.aprs.msj; memset(j.m[0].texto, 'a', sizeof j.m[0].texto); V(!msj_repasa(&j));
+	static vfo_guardado_t g; static vfo_t v; vfo_inicio(&v, mem, 1); memset(&g, 0xEE, sizeof g); vfo_recupera(&v, &g); V(v.l[0].c.hz == 145500000 && !v.l[0].mr && !v.activo);
+	vfo_mr(&v); vfo_a_guardar(&v, &g); vfo_inicio(&v, mem, 1); vfo_recupera(&v, &g); V(v.l[0].mr && v.l[0].c.hz == 144800000); vfo_mr(&v); V(v.l[0].c.hz == 145500000);
+	vfo_inicio(&v, 0, 0); vfo_recupera(&v, &g); V(!v.l[0].mr && v.l[0].c.hz == 145500000);          /* la memoria ya no existe */
+	/* la flash no va: avisa y no insiste sin fin */
+	for (uint32_t i = 0; i < ZONA / GU_SECTOR; i++) rotos[i] = 1;
+	memset(F, 0, sizeof F); M.guardar = 1; deja_pasar(&e, 14, 1); V(e.fallos >= 3); deja_pasar(&e, 200, 1); V(e.fallos <= 10);
+	memset(rotos, 0, sizeof rotos);
+	/* rastro: 64 puntos bastan para un camino largo */
+	static rastro_t ra;
+	V(!fuera_f && M.rastro.n <= N_RASTRO); (void)ra;
+}
+
 int main(void)
 {
 	balizas();      /* la primera: necesita el GPS recién encendido */
-	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo();
+	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo(); guardado(); mapa_y_memoria();
 	printf("%d comprobaciones, %d fallos\n", n, mal);
 	return mal != 0;
 }

@@ -24,6 +24,7 @@ typedef struct {
 	uint16_t serie;         /* su nombre: el sitio en la lista cambia */
 	uint8_t estado, envios, leido;
 	uint8_t h, m;           /* UTC; h 255 si no había hora */
+	uint8_t viejo;          /* de antes de encender: su edad no se sabe */
 	uint32_t s, prox_s;     /* cuándo (desde el encendido); el siguiente envío */
 } mensaje_t;
 typedef struct {
@@ -34,6 +35,7 @@ typedef struct {
 	uint8_t n_acuse;
 } msj_t;
 
+int msj_repasa(msj_t *t);                       /* lo leído de la flash: 0 si está mal. Lo que esperaba salir o acuse, ya no se envía */
 void msj_inicio(msj_t *t, uint32_t semilla);
 /* yo: "EA7JRS-7". 1 si hay un mensaje nuevo que enseñar. h 255: sin hora. */
 int msj_recibe(msj_t *t, const char *yo, const aprs_pkt_t *p, uint32_t ahora_s, int h, int m);

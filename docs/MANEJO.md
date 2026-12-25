@@ -21,7 +21,28 @@ Código: [`emisora/gui/mando.c`](../emisora/gui/mando.c). Se prueba en el PC y e
 
 Cuatro páginas: APRS, RADIO, NAV y SYSTEM. Cada función está en el sitio de su tecla, así que «OK y número» es siempre lo mismo. Mantener el número la pone en una de las cuatro teclas de abajo. Lo que dice SOON aún no está hecho.
 
-La cuarta tecla de abajo es COMPASS hasta que haya mapa; entonces será MAP, como en la app.
+La cuarta tecla de abajo es MAP, como en la app.
+
+## Mapa
+
+Nosotros en el centro y las estaciones alrededor, a escala. No lleva fondo cartográfico.
+
+- ▲ ▼ eligen estación (▲, la siguiente más lejana). OK abre su ficha, y desde ahí GO TO.
+- `*` y `#` cambian el alcance: de 500 m a 500 km. Al abrirlo, se elige uno en el que caben tres de cada cuatro.
+- Arriba dice cuántas estaciones quedan fuera.
+- Línea verde: por donde hemos ido. Raya corta en una estación: hacia dónde va.
+- Un nombre que taparía a otro no se escribe; el de la elegida, siempre.
+- Con rumbo del GPS señala hacia dónde vamos; parados, un punto.
+
+## Hombre al agua (MOB)
+
+Mantener la tecla de alarma marca el sitio y abre la brújula con la demora, la distancia y los minutos que han pasado. También funciona con el teclado bloqueado o a medio escribir un mensaje.
+
+- Mientras está activo, no se puede poner otro destino.
+- Para acabarlo hay que mantener la alarma otra vez y confirmar.
+- Se guarda: si la radio se apaga y se enciende, sigue activo.
+- Si en ese momento el GPS no tiene posición, usa la última y lo dice: LAST KNOWN PLACE.
+- **No avisa a nadie:** es una ayuda para volver al sitio, no una llamada de socorro.
 
 ## Ajustes
 
@@ -29,11 +50,11 @@ La cuarta tecla de abajo es COMPASS hasta que haya mapa; entonces será MAP, com
 
 - **Búsqueda:** una pulsación por letra, como en un teléfono. 8-4-3-6 encuentra Theme.
 - El valor se ve mientras se elige. OK lo guarda y BACK lo deja como estaba.
-- Se guardan con versión y suma de control: si están dañados, se usan los de fábrica. Falta escribirlos en la flash.
+- Se guardan con versión y suma de control: si están dañados, se usan los de fábrica. Cómo se escriben: [GUARDADO.md](GUARDADO.md).
 
 ## Qué se ha mirado de otros equipos
 
-Manuales de Yaesu FT-5D (avanzado y APRS), FT-270, FT-891 y FTA-850, y el de fábrica de la RT-880G. Se toman ideas y nombres corrientes; las pantallas son propias.
+Manuales de Yaesu FT-5D (avanzado y APRS), FT-270, FT-891 y FTA-850, de Icom IC-M94D, y el de fábrica de la RT-880G. Se toman ideas y nombres corrientes; las pantallas son propias.
 
 | Idea | De dónde | Aquí |
 |---|---|---|
@@ -42,16 +63,19 @@ Manuales de Yaesu FT-5D (avanzado y APRS), FT-270, FT-891 y FTA-850, y el de fá
 | Nombres: Beacon interval, Digi path, My symbol, SmartBeaconing, RPT shift, Step | FT-5D | Los mismos |
 | Mantener la tecla de menú para los ajustes | FT-891 | OK mantenida |
 | BACK cambia de A a B, `#` VFO/MR, `*` borra, mantener `*` bloquea | RT-880G de fábrica | Igual |
+| Blancos alrededor del barco, alcance elegible, ▲▼ de cerca a lejos y ENT para el detalle | IC-M94D | Mapa |
+| MOB: marcar, volver y confirmar para acabar | IC-M94D | MOB |
 
 ### Ajustes que vendrán, cuando exista su función
 
 | Grupo | Ajustes |
 |---|---|
 | APRS | filtro por tipo, grupos y boletines, avisos y sonidos, unidades, estado, posición a mano y P1–P10, textos rápidos |
-| CONFIG | APO, BCLO, pitido, TOT (siempre activo), ahorro en espera |
-| DISPLAY | brillo, tiempo de luz, mensaje de inicio |
+| CONFIG | APO, BCLO, pitido, TOT (siempre activo), ahorro en espera, aviso de batería baja |
+| DISPLAY | brillo, tiempo de luz, mensaje de inicio, volver solo a Operación |
 | MEMORY | nombre, saltar, escribir |
 | SCAN | reanudar, ancho, prioridad |
+| MARINE | tecla del canal 16, escucha doble y triple, grupos de canales, aviso por CPA y TCPA. DSC y AIS, solo recepción |
 | SIGNALING | tipo de silenciador, DCS, 1750 Hz |
 
 Fuera, por decisión anterior: cifrado de voz, escucha remota y aturdir o matar por DTMF.

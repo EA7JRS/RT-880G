@@ -23,6 +23,7 @@ typedef struct {
 	canal_t por_banda[24];  /* lo último de cada banda (hz 0: aún sin usar) */
 } lado_t;
 
+typedef struct { lado_t l[2]; uint8_t activo; } vfo_guardado_t;         /* lo que se recuerda al apagar */
 typedef struct {
 	lado_t l[2];
 	uint8_t activo;         /* 0 A, 1 B */
@@ -31,6 +32,8 @@ typedef struct {
 } vfo_t;
 
 void vfo_inicio(vfo_t *v, const memoria_t *mem, uint16_t n);
+void vfo_a_guardar(const vfo_t *v, vfo_guardado_t *g);
+void vfo_recupera(vfo_t *v, const vfo_guardado_t *g);    /* solo lo que siga siendo válido */
 canal_t *vfo_ahora(vfo_t *v);
 int vfo_poner(vfo_t *v, uint32_t hz);           /* 0: no la recibe nadie, no cambia nada */
 void vfo_girar(vfo_t *v, int pasos);            /* un paso (VFO) o una memoria (MR) */

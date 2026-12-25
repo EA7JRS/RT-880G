@@ -8,9 +8,10 @@
 #include "editor.h"
 #include "funciones.h"
 #include "lienzo.h"
+#include "rastro.h"
 #include "vfo.h"
 
-enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, N_PANTALLAS };
+enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, N_PANTALLAS };
 enum { TEMA_OSCURO, TEMA_CLARO, TEMA_NOCHE, N_TEMAS };
 
 typedef struct {
@@ -40,9 +41,14 @@ typedef struct {
 	char busca[10];
 	uint8_t bloqueo;
 	char aviso[28];         /* "" ninguno */
+	const rastro_t *rastro;
+	uint8_t alcance;        /* mapa: índice en alcance_m */
+	uint32_t mob_s;         /* mapa y brújula: desde cuándo, si es de esta vez */
 	uint8_t pregunta;       /* el aviso espera OK o BACK */
 } vista_t;
 
+extern const uint32_t alcance_m[];
+extern const int n_alcances;
 extern const char *const textos_rapidos[];
 extern const int n_rapidos;
 int lista_est(const vista_t *v, uint8_t idx[N_EST]);      /* las de S.LIST, en su orden */

@@ -16,7 +16,7 @@ static color_t rojizo(color_t c)        /* de noche, la luz del color, en rojo *
 	const int y = ((c >> 11) * 2 * 5 + (c >> 5 & 63) * 9 + (c & 31) * 2 * 2) / 16;
 	return (color_t)((8 + y * 20 / 63) << 11 | (y / 6) << 5 | y / 12);
 }
-static void simbolo(lienzo_t *l, const tema_t *t, int x, int y, char tab, char cod)
+void simbolo(lienzo_t *l, const tema_t *t, int x, int y, char tab, char cod)
 {
 	const uint8_t k = tab != '/';
 	int i = 0;
@@ -45,13 +45,13 @@ static void simbolo(lienzo_t *l, const tema_t *t, int x, int y, char tab, char c
 		texto(l, &letra15, x + 12 - w / 2, y + 3, c, RGB(0xFFFFFF));
 	}
 }
-static void edad(txt_t *o, uint32_t s)
+void edad(txt_t *o, uint32_t s)
 {
 	if (s < 60) { num(o, (int32_t)s, 1); mas(o, "s"); }
 	else if (s < 3600) { num(o, (int32_t)(s / 60), 1); mas(o, "m"); }
 	else { num(o, (int32_t)(s / 3600 > 99 ? 99 : s / 3600), 1); mas(o, "h"); }
 }
-static void lejos(txt_t *o, uint32_t m)
+void lejos(txt_t *o, uint32_t m)
 {
 	if (m < 1000) { num(o, (int32_t)m, 1); mas(o, " m"); }
 	else if (m < 100000) { deci(o, (int32_t)((m + 50) / 100), 1); mas(o, " km"); }
@@ -63,7 +63,7 @@ static void aguja(lienzo_t *l, int cx, int cy, int r, int g, color_t c)         
 	polar(cx * 8, cy * 8, r * 8, g, &x, &y); polar(cx * 8, cy * 8, r * 8, g + 145, &x2, &y2); polar(cx * 8, cy * 8, r * 8, g - 145, &x3, &y3);
 	triangulo(l, x, y, x2, y2, x3, y3, c);
 }
-static int aqui(const vista_t *v, int32_t *la, int32_t *lo)
+int aqui(const vista_t *v, int32_t *la, int32_t *lo)
 {
 	const bcn_cfg_t *c = &v->aprs->bcn.cfg;
 	if (c->a_mano) { *la = c->lat_e5; *lo = c->lon_e5; return 1; }
@@ -113,9 +113,17 @@ void estaciones(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
 	static const char *const on[N_ORD] = { "TIME", "DIST", "CALL" };
 	const est_t *s = &v->aprs->est;
-	uint8_t ix[N_EST];
-	int32_t la = 0, lo = 0;
-	const int hay = aqui(v, &la, &lo), n = lista_est(v, ix);
+	/* las distancias se calculan una vez por pantalla, en la primera franja, y no en las cuarenta */
+	static uint8_t ix[N_EST]; static uint32_t dist[N_EST]; static int16_t dem[N_EST]; static int n, hay;
+	if (l->y0 == 0) {
+		int32_t la = 0, lo = 0;
+		hay = aqui(v, &la, &lo); n = lista_est(v, ix);
+		for (int i = 0; i < n && hay; i++) {
+			const estacion_t *e = &s->e[ix[i]];
+			if (e->lat == APRS_NOPOS) continue;
+			dist[i] = geo_metres_e5(la, lo, e->lat, e->lon); dem[i] = (int16_t)geo_bearing_e5(la, lo, e->lat, e->lon);
+		}
+	}
 	int x = texto(l, &letra18, 6, 20, v->solo_wx ? "WEATHER" : "STATIONS", t->texto);
 	txt_t c = { "", 0 }; num(&c, n, 1);
 	texto(l, &letra15, x + 6, 22, c.t, t->tenue);
@@ -142,9 +150,9 @@ void estaciones(lienzo_t *l, const vista_t *v, const tema_t *t)
 		texto_corta(l, &letra12, 38, y + 21, 158, r.t, em ? t->rojo : est_wx(e) ? t->cian : e->vel > 0 ? t->verde : t->tenue);
 		texto_d(l, &letra12, 230, y + 21, h.t, t->tenue);
 		if (hay && e->lat != APRS_NOPOS) {
-			lejos(&d, geo_metres_e5(la, lo, e->lat, e->lon));
+			lejos(&d, dist[i]);
 			texto_d(l, &mono13, 214, y + 5, d.t, t->texto);
-			aguja(l, 224, y + 12, 8, geo_bearing_e5(la, lo, e->lat, e->lon), t->ambar);
+			aguja(l, 224, y + 12, 8, dem[i], t->ambar);
 		}
 	}
 	barra(l, t, n, 6, a);
@@ -264,7 +272,7 @@ void mensajes(lienzo_t *l, const vista_t *v, const tema_t *t)
 		int x = texto(l, &letra18, 38, y + 1, m->con, t->texto);
 		if (k) { txt_t q = { "", 0 }; num(&q, k, 1); caja(l, x + 6, y + 5, 16, 15, 7, t->ambar, t->ambar); texto_c(l, &letra12, x + 14, y + 5, q.t, t->fondo); }
 		txt_t h = { "", 0 }, r = { "", 0 };
-		edad(&h, v->aprs->s - m->s);
+		if (m->viejo) { if (m->h < 24) { hms(&h, m->h, m->m, -1); mas(&h, "z"); } } else edad(&h, v->aprs->s - m->s);
 		texto_d(l, &letra12, 230, y + 4, h.t, t->tenue);
 		int w = 192;
 		if (nuestro(m)) { estado_msj(v, m, &r); texto_d(l, &letra12, 230, y + 30, r.t, color_msj(t, m)); w -= texto_ancho(&letra12, r.t) + 6; }
@@ -297,7 +305,7 @@ void charla(lienzo_t *l, const vista_t *v, const tema_t *t)
 		int w = n > 1 ? 176 : texto_ancho(&letra15, m->texto);
 		txt_t p = { "", 0 }, r = { "", 0 };
 		if (m->autor[0]) { mas(&p, m->autor); mas(&p, "  "); }
-		if (m->h < 24) { hms(&p, m->h, m->m, -1); mas(&p, "z"); } else { edad(&p, v->aprs->s - m->s); mas(&p, " ago"); }
+		if (m->h < 24) { hms(&p, m->h, m->m, -1); mas(&p, "z"); } else if (!m->viejo) { edad(&p, v->aprs->s - m->s); mas(&p, " ago"); }
 		if (!suyo) { mas(&p, "  "); estado_msj(v, m, &r); }
 		const int wp = texto_ancho(&letra12, p.t) + texto_ancho(&letra12, r.t);
 		if (w < wp) w = wp;

@@ -31,6 +31,8 @@ static const char *pie(const vista_t *v, int f, txt_t *o)       /* la segunda l√
 		for (int i = 0; i < n_ajustes; i++) if (ajuste[i].id == id) { aj_valor(v->aj, c, &ajuste[i], b, sizeof b); mas(o, b); }
 		break;
 	}
+	case FN_MAP: { uint32_t a = alcance_m[v->alcance % n_alcances]; lejos(o, a); break; }
+	case FN_MOB: mas(o, v->aj->mob ? "ACTIVE" : "MARK HERE"); break;
 	case FN_FM: mas(o, "87.5-108"); break;
 	case FN_AIR: mas(o, "118-137"); break;
 	case FN_MARINE: mas(o, "CH 16"); break;

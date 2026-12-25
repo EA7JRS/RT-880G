@@ -15,6 +15,19 @@ static int en_curso(const mensaje_t *m) { return m->estado == MSJ_ESPERA || m->e
 
 void msj_inicio(msj_t *t, uint32_t semilla) { memset(t, 0, sizeof *t); t->numero = (uint8_t)(semilla % 99u); }    /* no siempre desde 01: otros recuerdan los números de antes de apagar */
 
+int msj_repasa(msj_t *t)
+{
+	if (t->n > N_MSJ || t->numero > 99) return 0;
+	for (int i = 0; i < t->n; i++) {
+		mensaje_t *m = &t->m[i];
+		if (m->estado > MSJ_PARADO || !m->con[0] || !memchr(m->con, 0, sizeof m->con) || !memchr(m->autor, 0, sizeof m->autor)
+		    || !memchr(m->texto, 0, sizeof m->texto) || !memchr(m->id, 0, sizeof m->id)) return 0;
+		m->s = m->prox_s = 0; m->viejo = 1;
+		if (en_curso(m)) m->estado = MSJ_SIN_ACUSE;
+	}
+	t->n_acuse = 0;
+	return 1;
+}
 static uint16_t serie(msj_t *t) { if (!++t->serie || t->serie > 30000) t->serie = 1; return t->serie; }
 static mensaje_t *nuevo(msj_t *t)       /* 0 si están todos por enviar: no se pierde uno nuestro sin avisar */
 {
@@ -122,7 +135,7 @@ int msj_otra_vez(msj_t *t, int i, uint32_t s)
 	mensaje_t *m = &t->m[i];
 	if (m->estado != MSJ_SIN_ACUSE && m->estado != MSJ_PARADO && m->estado != MSJ_RECHAZADO) return 0;
 	if (m->id[0]) numerar(t, m);
-	m->estado = MSJ_ESPERA; m->envios = 0; m->prox_s = s;
+	m->estado = MSJ_ESPERA; m->envios = 0; m->prox_s = s; m->viejo = 0; m->s = s;
 	return 1;
 }
 void msj_borra(msj_t *t, const char *con)

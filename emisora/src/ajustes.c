@@ -79,10 +79,10 @@ void ajustes_fabrica(ajustes_t *a)
 	a->marca = MARCA; a->version = VERSION; a->largo = (uint16_t)sizeof *a;
 	a->bcn.ssid = 7; a->bcn.modo = BCN_OFF; a->bcn.cada_s = 600; a->bcn.turno_s = TURNO_AUTO; a->bcn.hora = 1; a->bcn.altitud = 1;
 	strcpy(a->bcn.ruta, "WIDE1-1,WIDE2-1"); strcpy(a->bcn.comentario, "RT-880G");
-	static const uint8_t p[4] = { FN_BCN, FN_MSG, FN_SLIST, FN_COMPASS };
+	static const uint8_t p[4] = { FN_BCN, FN_MSG, FN_SLIST, FN_MAP };
 	memcpy(a->programa, p, 4);
 	a->lateral[0][0] = FN_AB; a->lateral[0][1] = FN_BAND; a->lateral[1][0] = FN_MODE; a->lateral[1][1] = FN_THEME;
-	a->alarma[0] = FN_NADA; a->alarma[1] = FN_NADA;
+	a->alarma[0] = FN_NADA; a->alarma[1] = FN_MOB;
 	ajustes_sella(a);
 }
 void ajustes_sella(ajustes_t *a) { a->suma = suma(a); }
