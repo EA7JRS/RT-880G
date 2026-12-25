@@ -20,7 +20,7 @@ Hay un primer programa: un [**diagnóstico solo de recepción**](docs/DIAGNOSTIC
 
 ## Qué hará
 
-Emisora completa: **FM / AM / LSB / USB / CW / APRS**, selección de bandas, VFO/MR, satélite con Doppler, brújula GPS, banda aérea y marina, **SAME**, **EPIRB 406**, **VOR**, **DSC / LSD**, radio comercial con **RDS/EON**, y casi todo lo portable del DM-32/WAVE-X+. Interfaz táctica en tres pantallas (Operación · Menú · Receptor DSP) y un menú de ajustes agrupado y en orden alfabético con búsqueda rápida. Lleva un **SCOPE** como el del DM-32. Arquitectura en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
+Emisora completa: **FM / AM / LSB / USB / CW / APRS**, selección de bandas, VFO/MR, satélite con Doppler, brújula GPS, banda aérea y marina, **SAME**, **EPIRB 406**, **VOR**, **DSC / LSD**, radio comercial con **RDS/EON**, y casi todo lo portable del DM-32/WAVE-X+. Interfaz táctica en tres pantallas (Operación · Menú · Receptor DSP) y un menú de ajustes agrupado y en orden alfabético con búsqueda rápida. Lleva un **SCOPE** como el del DM-32, y la radio comercial enseña el RDS de la emisora. Arquitectura en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
 > Los filtros y decodificadores de WAVE-X+ ya están importados y probados en PC ([núcleo](core/README.md)), sin conectar aún a la radio. También la [**lógica de la emisora y sus pantallas**](emisora/README.md), el [**instalador web**](instalador/README.md), con la [hora del GPS y las balizas APRS](docs/BALIZAS.md). Cómo se maneja, el SCOPE y los doce grupos de ajustes: [MANEJO](docs/MANEJO.md). Qué filtro lleva cada modo y el ecualizador: [SONIDO](docs/SONIDO.md).
 >

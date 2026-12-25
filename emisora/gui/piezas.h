@@ -43,6 +43,7 @@ void same_pant(lienzo_t *l, const vista_t *v, const tema_t *t);
 void satelites(lienzo_t *l, const vista_t *v, const tema_t *t);
 void satelite(lienzo_t *l, const vista_t *v, const tema_t *t);
 void scope_pant(lienzo_t *l, const vista_t *v, const tema_t *t);
+void emisora_fm(lienzo_t *l, const vista_t *v, const tema_t *t, int y);
 void radiofaro(lienzo_t *l, const vista_t *v, const tema_t *t, int y);
 void altitud(lienzo_t *l, const vista_t *v, const tema_t *t);
 void menu_f(lienzo_t *l, const vista_t *v, const tema_t *t);

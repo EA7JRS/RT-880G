@@ -10,6 +10,7 @@
 #include "mando.h"
 #include "sonido.h"
 #include "adsp.h"
+#include "rds.h"
 #include "memoria.h"
 #include "satelites.h"
 #include "analog.h"
@@ -946,6 +947,13 @@ static void scope(void)
 	vfo_poner(&M.vfo, 600000000u); mando_funcion(&M, FN_SCOPE); barrido_centra(&M.bar, 700000000u, m1, 1);
 	mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(!q.mide && M.bar.hay && barrido_dbm(&M.bar, 50) == -200);
 	pulsa("!B"); EN(P_OPERACION);
+	/* radio comercial: el RDS es de la emisora sintonizada; al cambiar, se empieza de cero */
+	mando_funcion(&M, FN_FM); mando_tic(&M, 5, 0, 0); mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).modo == M_WFM && M.fm_puesta == 98000000u);
+	for (int s = 0; s < 4; s++) for (int r = 0; r < 2; r++) rds_group(0, 0xE21A, (uint16_t)(10 << 5 | s), (uint16_t)(0xE0CD + r), (uint16_t)("MAR  FM "[s * 2] << 8 | "MAR  FM "[s * 2 + 1]));
+	V(!strcmp(rds_name(), "MAR  FM ") && rds_pi() == 0xE21A && rds_pty() == 10);
+	mando_tic(&M, 5, 0, 0); V(rds_pi() == 0xE21A);                 /* sin moverse, se queda */
+	pulsa("u"); mando_tic(&M, 5, 0, 0); mando_tic(&M, 5, 0, 0); V(M.fm_puesta == 98100000u && !rds_pi() && !rds_name()[0]);
+	rds_group(0, 0xE21A, (uint16_t)(10 << 5), 0xE0CD, 0x4D41); vfo_poner(&M.vfo, 145500000u); mando_tic(&M, 5, 0, 0); mando_tic(&M, 5, 0, 0); V(!M.fm_puesta && !rds_pi());
 }
 static void filtros(void)
 {

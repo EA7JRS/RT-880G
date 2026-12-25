@@ -213,7 +213,8 @@ static void operacion(lienzo_t *l, const vista_t *v, const tema_t *t)
 	caja(l, 3, y, 234, 34, 6, t->panel, t->borde);
 	smetro(l, v, t, 9, y + 6);
 	y += 37;
-	if (nav_de(&v->vfo->l[v->vfo->activo].c)) { radiofaro(l, v, t, y); return; }      /* ahí solo hay AM, y es solo escucha */
+	if (nav_de(&v->vfo->l[v->vfo->activo].c)) { radiofaro(l, v, t, y); return; }
+	if (v->vfo->l[v->vfo->activo].c.modo == M_WFM) { emisora_fm(l, v, t, y); return; }        /* radio comercial: lo que dice su RDS */      /* ahí solo hay AM, y es solo escucha */
 	static const uint8_t fila[6] = { M_FM, M_AM, M_LSB, M_USB, M_CW, M_APRS };
 	const canal_t *c = &v->vfo->l[v->vfo->activo].c;
 	const color_t k = v->vfo->activo ? t->cian : t->verde;

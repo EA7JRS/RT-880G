@@ -6,6 +6,7 @@
 #include "gps.h"
 #include "vor.h"
 #include "vorid.h"
+#include "rds.h"
 
 enum { ES_MENSAJE, ES_DESTINO, ES_AJUSTE };
 enum { PR_NADA, PR_FABRICA, PR_BORRAR, PR_MOB, PR_BALIZA };
@@ -312,6 +313,8 @@ static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los
 		else if (m->v.abierto) m->callado_ms = 0;
 		else if ((m->callado_ms += ms) >= 300000u) m->v.oir_canal = 0;         /* cinco minutos callado: al 70 */
 	}
+	const uint32_t fm = m->sint.modo == M_WFM ? m->sint.hz : 0;     /* otra emisora comercial: su RDS, desde cero */
+	if (fm != m->fm_puesta) { m->fm_puesta = fm; rds_reset(); }
 	const uint32_t hz = m->sint.dec == DEC_VOR ? m->sint.hz : 0;    /* si se va a otra cosa, vuelve a empezar */
 	if (hz != m->vor_puesto) { m->vor_puesto = hz; m->vor_leido = 0; m->v.faro.hay = 0; if (hz) { vor_inicio(); vorid_inicio(); } }
 	if (vorid.estado != VID_SEGURO) m->v.faro.hay = 0;

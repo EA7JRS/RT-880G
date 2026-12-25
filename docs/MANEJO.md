@@ -47,6 +47,16 @@ Mantener la tecla de alarma marca el sitio y abre la brújula con la demora, la 
 - Si en ese momento el GPS no tiene posición, usa la última y lo dice: LAST KNOWN PLACE.
 - **No avisa a nadie:** es una ayuda para volver al sitio, no una llamada de socorro.
 
+## Radio comercial
+
+Al sintonizar de 87,5 a 108 MHz (FM, en el menú F), Operación enseña lo que dice el RDS de la emisora: nombre, tipo de programa, texto, código PI, cuántas frecuencias alternativas anuncia y cuántas emisoras de su cadena (EON). Si da avisos de tráfico lo dice, y el panel se pone en rojo mientras hay uno en el aire.
+
+- El nombre solo sale cuando han llegado sus cuatro partes; antes, puntos.
+- «% CLEAN»: los grupos RDS que llegan enteros.
+- Al cambiar de emisora se empieza de cero.
+- El decodificador es el de WAVE-X+ (`rds.c`). Los grupos los dará el SI4732: **sin probar en la radio**. En el simulador hay una emisora inventada en 98,0 MHz.
+- Aún no cambia sola a una frecuencia alternativa ni sigue los avisos de tráfico de otra emisora de la cadena.
+
 ## SCOPE
 
 Menú F, cuarta página, `#` (o en cualquier tecla). La banda alrededor de la frecuencia del VFO: 101 puntos, barras con las unidades S, suelo de ruido, picos, cascada de las últimas 56 pasadas y una marca. Las memorias que caen en la ventana llevan una raya verde arriba, y su nombre sale al poner la marca encima.

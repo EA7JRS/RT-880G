@@ -1,6 +1,23 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #pragma once
+#include "rds.h"
+/* Radio comercial: una emisora inventada en 98,0 MHz. Cada llamada, un grupo RDS, como los daría el SI4732.
+ * trafico: 1, está dando un aviso de tráfico */
+static uint16_t dos(const char *c) { return (uint16_t)((unsigned char)c[0] << 8 | (unsigned char)c[1]); }
+static void demo_rds(uint32_t k, int trafico)
+{
+	static const char ps[] = "MAR  FM ", rt[] = "Now playing: Sea Breeze, by The Tide Callers. Requests: 555 0100", on[2][9] = { "MAR NEWS", "MAR GOLD" };
+	static const uint16_t af[4] = { 230 << 8 | 41, 56 << 8 | 79, 130 << 8 | 155, 181 << 8 | 205 };    /* seis: 91,6 93,1 95,4 100,5 103,0 y 105,6 MHz, y relleno */
+	const uint16_t pi = 0xE21A, b = (uint16_t)(1 << 10 | 10 << 5 | (trafico ? 1 << 4 : 0));        /* con avisos de tráfico; POP */
+	const unsigned f = k % 42;
+	if (f < 16) rds_group(0, pi, (uint16_t)(b | f / 4), af[(f / 4 + f / 2 % 2 * 2) % 4], dos(ps + f / 4 * 2));          /* 0A: nombre y frecuencias alternativas */
+	else if (f < 32) rds_group(0, pi, (uint16_t)(0x2000 | b | (f - 16)), dos(rt + (f - 16) * 4), dos(rt + (f - 16) * 4 + 2));   /* 2A: texto */
+	else {          /* 14A: otras dos emisoras de la misma cadena */
+		const unsigned cual = k / 42 % 2, q = (f - 32) / 2;     /* cada parte, dos veces */
+		rds_group(0, pi, (uint16_t)(0xE000 | (b & ~0x10u) | (f & 1) << 4 | (q < 4 ? q : 5)), q < 4 ? dos(on[cual] + q * 2) : (uint16_t)(41 << 8 | (cual ? 155 : 79)), (uint16_t)(0xE21B + cual));
+	}
+}
 /* SCOPE: lo que habría en el aire alrededor de 145 MHz. Unas emisoras fijas y otras que van y vienen. */
 static int demo_espectro(uint32_t hz, uint32_t pasada)
 {

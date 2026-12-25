@@ -37,6 +37,7 @@ typedef struct {
 	same_oida_t same[N_SAME];
 	sintonia_t sint;                /* lo que hay que tener sintonizado ahora */
 	uint32_t vor_leido;             /* vorid.n con el que se buscó */
+	uint32_t fm_puesta;             /* la emisora comercial de la que es el RDS que se enseña */
 	uint32_t vor_puesto;            /* la emisora para la que están los decodificadores */
 	uint32_t callado_ms, s;         /* canal marino sin señal; último segundo dado a los decodificadores */
 	uint8_t sigue;                  /* GO TO: la estación destino se mueve */
