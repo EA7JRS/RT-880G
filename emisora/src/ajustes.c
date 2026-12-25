@@ -6,7 +6,7 @@
 #include "funciones.h"
 
 #define MARCA 0x52383830u       /* "R880" */
-#define VERSION 3
+#define VERSION 4
 
 const char *const aj_grupo[N_GRUPOS] = { "AM", "APRS", "AUDIO", "CW", "DISPLAY", "EQUALIZER", "FM", "KEYS", "RADIO", "SSB", "SYSTEM", "WATCH" };
 const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "Beacon, callsign, format", "AGC, blanker, noise, notch", "Filter and pitch", "Theme, compass, clock",

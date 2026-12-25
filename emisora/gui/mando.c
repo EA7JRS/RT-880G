@@ -6,6 +6,7 @@
 #include "gps.h"
 #include "vor.h"
 #include "vorid.h"
+#include "rds.h"
 
 enum { ES_MENSAJE, ES_DESTINO, ES_AJUSTE };
 enum { PR_NADA, PR_FABRICA, PR_BORRAR, PR_MOB, PR_BALIZA };
@@ -56,7 +57,7 @@ void mando_inicio(mando_t *m, const ajustes_t *g, const memoria_t *mem, int n, u
 	aprs_inicio(&m->aprs, &m->aj.bcn, semilla);
 	altura_inicio(&m->alt);
 	m->v.vfo = &m->vfo; m->v.aprs = &m->aprs; m->v.ed = &m->ed; m->v.aj = &m->aj; m->v.alt = &m->alt; m->v.rastro = &m->rastro; m->v.alcance = 4;
-	m->v.al = &m->al; m->v.esc = &m->esc; m->v.bus = &m->bus; m->v.pas = &m->pas; m->v.same = m->same; m->v.bar = &m->bar; m->bar.vano = 2;
+	m->v.al = &m->al; m->v.esc = &m->esc; m->v.bus = &m->bus; m->v.pas = &m->pas; m->v.same = m->same; m->v.bar = &m->bar; m->bar.vano = 2; m->v.fm = &m->fm;
 	refleja(m);
 	if (m->aj.mob) { pon_mob(m); m->v.cual = P_BRUJULA; mando_aviso(m, "MOB IS ACTIVE"); }          /* se apagó con un hombre al agua: sigue, y a la vista */
 }
@@ -312,6 +313,8 @@ static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los
 		else if (m->v.abierto) m->callado_ms = 0;
 		else if ((m->callado_ms += ms) >= 300000u) m->v.oir_canal = 0;         /* cinco minutos callado: al 70 */
 	}
+	const uint32_t fm = m->sint.modo == M_WFM ? m->sint.hz : 0;     /* otra emisora comercial: su RDS, desde cero */
+	if (fm != m->fm_puesta) { m->fm_puesta = fm; rds_reset(); }
 	const uint32_t hz = m->sint.dec == DEC_VOR ? m->sint.hz : 0;    /* si se va a otra cosa, vuelve a empezar */
 	if (hz != m->vor_puesto) { m->vor_puesto = hz; m->vor_leido = 0; m->v.faro.hay = 0; if (hz) { vor_inicio(); vorid_inicio(); } }
 	if (vorid.estado != VID_SEGURO) m->v.faro.hay = 0;
@@ -322,9 +325,9 @@ static sintonia_t sint_scope(mando_t *m)        /* barre punto a punto, callado;
 	barrido_t *b = &m->bar;
 	uint32_t hz = barrido_hz(b, b->marca);
 	const int ba = banda_de(hz);
-	sintonia_t s = { hz, ba >= 0 && bandas[ba].modo == M_AM ? M_AM : M_FM, DEC_NADA, !b->oye, 0 };
+	sintonia_t s = { hz, ba >= 0 && bandas[ba].modo == M_AM ? M_AM : M_FM, DEC_NADA, !b->oye, 0, 0 };
 	for (int k = 0; k < BAR_N && barrido_pide(b, &hz); k++) {
-		if (receptor_de(hz, M_FM) == RX_BK4819) return (sintonia_t){ hz, M_FM, DEC_NADA, 1, 1 };
+		if (receptor_de(hz, M_FM) == RX_BK4819) return (sintonia_t){ hz, M_FM, DEC_NADA, 1, 1, 0 };
 		barrido_nivel(b, hz, -200);     /* el hueco de 620 a 840 MHz: sin medir */
 	}
 	return s;
@@ -333,16 +336,17 @@ static void sintoniza(mando_t *m, uint32_t ms)
 {
 	const vista_t *v = &m->v;
 	const canal_t *c = vfo_ahora(&m->vfo);
-	sintonia_t s = { c->hz, c->modo, nav_de(c) ? DEC_VOR : DEC_NADA, 0, 0 };
+	sintonia_t s = { c->hz, c->modo, nav_de(c) ? DEC_VOR : DEC_NADA, 0, 0, 0 };
 	int solo = 1, leyendo = 0;
 	switch (v->cual) {
-	case P_DSC: case P_DSC1: if (v->oir_canal) s = (sintonia_t){ dsc_ch_hz(v->oir_canal), M_FM, DEC_NADA, 0, 0 }; else s = gu_sint[GU_DSC]; break;
+	case P_DSC: case P_DSC1: if (v->oir_canal) s = (sintonia_t){ dsc_ch_hz(v->oir_canal), M_FM, DEC_NADA, 0, 0, 0 }; else s = gu_sint[GU_DSC]; break;
 	case P_EPIRB: case P_EPIRB1: s = gu_sint[GU_406]; break;
-	case P_BUSCAR: if (m->bus.en406) s = gu_sint[GU_406]; else s = (sintonia_t){ 121500000u, M_AM, DEC_121, 0, 0 }; break;
-	case P_SAME: s = (sintonia_t){ noaa_hz[m->esc.same_canal], M_FM, DEC_SAME, 0, 0 }; break;
+	case P_BUSCAR: if (m->bus.en406) s = gu_sint[GU_406]; else s = (sintonia_t){ 121500000u, M_AM, DEC_121, 0, 0, 0 }; break;
+	case P_SAME: s = (sintonia_t){ noaa_hz[m->esc.same_canal], M_FM, DEC_SAME, 0, 0, 0 }; break;
 	case P_OPERACION: solo = nav_de(c) != NAV_NO; break;           /* la identificación y el radial piden escucha seguida */
-	case P_SAT1: if (m->pas.hay && m->pas.bajada && m->pas.ahora.el > 0) s = (sintonia_t){ m->pas.bajada, M_FM, DEC_NADA, 0, 0 }; else solo = 0; break;
+	case P_SAT1: if (m->pas.hay && m->pas.bajada && m->pas.ahora.el > 0) s = (sintonia_t){ m->pas.bajada, M_FM, DEC_NADA, 0, 0, 0 }; else solo = 0; break;
 	case P_SCOPE: s = sint_scope(m); break;
+	case P_FM: s.busca = m->fm.busca; break;
 	default: solo = 0; break;
 	}
 	switch (m->sint.dec) { case DEC_DSC: leyendo = dsc_busy(); break; case DEC_406: leyendo = b406_busy(); break; case DEC_SAME: leyendo = same_busy(); break; default: break; }
@@ -355,6 +359,12 @@ int mando_nivel(mando_t *m, uint32_t hz, int dbm)
 	const int fin = barrido_nivel(&m->bar, hz, dbm < -199 ? -199 : dbm);
 	m->sint = sint_scope(m);        /* el punto siguiente, sin esperar al tic */
 	return fin;
+}
+void mando_emisora(mando_t *m, uint32_t hz)
+{
+	if (m->v.cual != P_FM || !m->fm.busca) return;
+	m->fm.busca = 0;
+	if (!hz || !vfo_poner(&m->vfo, hz)) aviso(m, "NO STATION FOUND");
 }
 sintonia_t mando_sintonia(const mando_t *m) { return m->sint; }
 uint16_t mando_tono(const mando_t *m)
@@ -481,7 +491,13 @@ void mando_funcion(mando_t *m, int f)
 		if (v->cual != P_SCOPE) { ir(m, P_SCOPE); barrido_abre(&m->bar, hz, m->vfo.mem, m->vfo.n_mem); }
 		break;
 	}
-	case FN_FM: vfo_poner(&m->vfo, 98000000u); casa(m); break;
+	case FN_FM:             /* la radio comercial tiene su pantalla; al salir, el VFO vuelve a donde estaba */
+		if (v->cual == P_FM) break;
+		if (!m->fm_dentro) { m->fm_dentro = 1; m->fm_lado = m->vfo.activo; m->fm_antes = *vfo_ahora(&m->vfo); }
+		if (vfo_ahora(&m->vfo)->modo != M_WFM) vfo_poner(&m->vfo, 98000000u);
+		memset(&m->fm, 0, sizeof m->fm);
+		ir(m, P_FM);
+		break;
 	case FN_AIR: vfo_poner(&m->vfo, 121500000u); casa(m); break;
 	case FN_MARINE: vfo_poner(&m->vfo, 156800000u); casa(m); break;
 	case FN_GPS: ir(m, P_GPS); break;
@@ -571,6 +587,41 @@ static void t_fmenu(mando_t *m, int k, int g, int dir)
 		else mando_funcion(m, f);
 	} else if (k == T_OK) v->fpag = (uint8_t)((v->fpag + 1) % 4);
 }
+/* Radio comercial. Devuelve 0 si la tecla no es suya (BACK, para salir) */
+static int fm_dmhz(const mando_t *m) { return (int)((m->vfo.l[m->vfo.activo].c.hz + 50000u) / 100000u); }
+static int fm_ir(mando_t *m, int dmhz) { return dmhz >= 875 && dmhz <= 1080 && vfo_poner(&m->vfo, (uint32_t)dmhz * 100000u); }
+static int t_fm(mando_t *m, int k, int dir)
+{
+	fm_radio_t *f = &m->fm;
+	uint16_t *g = m->aj.fm_mem;
+	int n = 0;
+	while (n < FM_MEMORIAS && g[n]) n++;
+	if (f->busca) { f->busca = 0; if (k == T_ATRAS || k == T_OK) return 1; }      /* cualquier tecla para la búsqueda */
+	if (f->lista) {
+		if (dir) mueve(&f->sel, n, -dir);
+		else if (k == T_ATRAS) f->lista = 0;
+		else if (k == T_AST && n) { const int i = f->sel < n ? f->sel : n - 1; memmove(&g[i], &g[i + 1], sizeof g[0] * (unsigned)(FM_MEMORIAS - 1 - i)); g[FM_MEMORIAS - 1] = 0; cambiado(m); if (f->sel && f->sel >= n - 1) f->sel--; }
+		else if (k == T_OK || k <= T_9) { const int i = k == T_OK ? f->sel : (k + 9) % 10; if (i < n && fm_ir(m, g[i])) f->lista = 0; }
+		return 1;
+	}
+	if (k <= T_9) {         /* 999 o 1011: tres cifras, o cuatro si empieza por 1 */
+		if (f->n_tec < 4) { f->tec[f->n_tec++] = (char)('0' + k); f->tec[f->n_tec] = 0; }
+		if (f->n_tec == (f->tec[0] == '1' ? 4 : 3)) { int d = 0; for (int i = 0; i < f->n_tec; i++) d = d * 10 + f->tec[i] - '0'; f->n_tec = 0; f->tec[0] = 0; if (!fm_ir(m, d)) aviso(m, "FROM 87.5 TO 108.0"); }
+		return 1;
+	}
+	if (f->n_tec) { if (k == T_AST || k == T_ATRAS) f->tec[k == T_AST ? --f->n_tec : (f->n_tec = 0)] = 0; return 1; }
+	if (dir) { if (!fm_ir(m, fm_dmhz(m) + dir)) fm_ir(m, dir > 0 ? 875 : 1080); }           /* da la vuelta */
+	else if (k == T_OK) f->busca = 1;
+	else if (k == T_AST) { f->lista = 1; f->sel = 0; for (int i = 0; i < n; i++) if (g[i] == fm_dmhz(m)) f->sel = (uint8_t)i; }
+	else if (k == T_ALM) {
+		int ya = 0;
+		for (int i = 0; i < n; i++) if (g[i] == fm_dmhz(m)) ya = 1;
+		if (ya) aviso(m, "ALREADY SAVED");
+		else if (n == FM_MEMORIAS) aviso(m, "10 SAVED: DELETE ONE");
+		else { g[n] = (uint16_t)fm_dmhz(m); cambiado(m); aviso(m, "STATION SAVED"); }
+	} else return 0;
+	return 1;
+}
 static void responde(mando_t *m, int si)
 {
 	const int q = m->v.pregunta;
@@ -633,6 +684,7 @@ void mando_tecla(mando_t *m, pulsa_t p)
 	if (v->cual == P_OPERACION) { t_operacion(m, k, g, dir); return; }
 	if (g == G_LARGA) return;
 	if (k == T_ATRAS && v->oir_canal) { v->oir_canal = 0; return; }
+	if (v->cual == P_FM && t_fm(m, k, dir)) return;
 	if (k == T_ATRAS && !v->edita) { atras(m); return; }
 
 	const int lado = k == T_AST ? -1 : k == T_ALM ? 1 : 0;
@@ -820,6 +872,10 @@ int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 		if (b->a_mano || gps_best(&la, &lo)) pasos_tic(&m->pas, ms, la, lo);
 	}
 	busca_tic(m, ms);
+	if (m->fm_dentro && m->v.cual != P_FM) {          /* se ha salido de la radio comercial: el VFO, como estaba */
+		if (m->fm_antes.modo != M_WFM) m->vfo.l[m->fm_lado & 1].c = m->fm_antes;
+		m->fm_dentro = 0; m->fm.busca = 0;
+	}
 	sintoniza(m, ms);
 	if (m->v.cual == P_CHARLA) msj_leido(&m->aprs.msj, m->v.con);
 	return aprs_tic(&m->aprs, ms, m->v.tx_abierta, t, max);

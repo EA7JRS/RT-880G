@@ -86,6 +86,27 @@ static void scope(void)
 	m.v.tema = TEMA_NOCHE; foto("scope_noche"); m.v.tema = TEMA_CLARO; foto("scope_claro");
 	m = antes; m.aviso_ms = 0; m.v.aviso[0] = 0;
 }
+static void radio_fm(void)
+{
+	const mando_t antes = m;
+	/* la pantalla propia */
+	mando_funcion(&m, FN_FM); mando_senal(&m, -62, 1); corre(1); foto("radio_fm_espera");
+	for (uint32_t k = 0; k < 7; k++) demo_rds(k, 0);
+	foto("radio_fm_llegando");
+	for (uint32_t k = 0; k < 420; k++) demo_rds(k, 0);
+	foto("radio_fm");
+	teclea("# "); teclea("10"); foto("radio_fm_tecleo"); teclea("11"); corre(1); mando_senal(&m, -71, 1); foto("radio_fm_sin_rds"); teclea("# ");
+	teclea("O"); mando_tic(&m, 5, 0, 0); foto("radio_fm_busca");
+	{ const sintonia_t q = mando_sintonia(&m); if (q.busca) mando_emisora(&m, demo_busca(q.hz, q.busca)); else printf("no busca\n"); }
+	corre(1); teclea("# "); teclea("*"); foto("radio_fm_guardadas"); teclea("1"); corre(1); mando_senal(&m, -62, 1);
+	for (uint32_t k = 0; k < 420; k++) demo_rds(k, 0);
+	for (uint32_t k = 0; k < 84; k++) demo_rds(k, 1);
+	foto("radio_fm_trafico");
+	m.v.tema = TEMA_NOCHE; foto("radio_fm_noche"); m.v.tema = TEMA_CLARO; for (uint32_t k = 0; k < 84; k++) demo_rds(k, 0); foto("radio_fm_claro"); m.v.tema = TEMA_OSCURO;
+	/* y en Operación, si se sintoniza a mano */
+	teclea("!B"); corre(1); vfo_poner(&m.vfo, 98000000u); corre(1); for (uint32_t k = 0; k < 420; k++) demo_rds(k, 0); foto("operacion_fm");
+	m = antes; m.aviso_ms = 0; m.v.aviso[0] = 0; rds_reset();
+}
 static void socorro(void)
 {
 	static uint8_t tle[16 + 176 * 8];
@@ -178,6 +199,7 @@ int main(int argc, char **argv)
 	teclea("!OuuOdO"); foto("ajustes_fabrica"); teclea("BuO"); foto("acerca"); teclea("!B");
 	socorro();
 	scope();
+	radio_fm();
 	m.v.dbm = -48; m.aj.tema = m.v.tema = TEMA_CLARO; foto("operacion_claro"); m.v.tema = TEMA_NOCHE; foto("operacion_noche");
 	teclea("!3"); foto("estaciones_noche"); m.v.tema = TEMA_OSCURO;
 	const char *f[] = { "EA7ZZA-9", "EA7ZZC-13" }, *n[] = { "ficha_movil", "ficha_meteo" };

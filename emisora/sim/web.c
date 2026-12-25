@@ -84,6 +84,9 @@ WEB(tic) int tic(uint32_t apretadas, uint32_t ms)       /* >0: hay una trama en 
 	gps_tick(ms);
 	emisora_vor(ms);
 	const int n = mando_tic(&m, ms, f, (int)sizeof f);
+	{ static uint32_t g, ms_; const sintonia_t q = mando_sintonia(&m);      /* radio comercial: en 98,0 MHz, una emisora inventada; unos 11 grupos por segundo */
+	  if (q.modo == M_WFM && q.hz == 98000000u) for (ms_ += ms; ms_ >= 88; ms_ -= 88) demo_rds(g++, 0); }
+	{ const sintonia_t q = mando_sintonia(&m); static uint32_t espera; if (!q.busca) espera = 0; else if ((espera += ms) > 600) { espera = 0; mando_emisora(&m, demo_busca(q.hz, q.busca)); } }       /* la búsqueda tarda un poco */
 	for (int k = 0; k < 12; k++) {          /* SCOPE: doce puntos por tic; en la radio dependerá de lo que tarde en asentarse el nivel */
 		const sintonia_t q = mando_sintonia(&m);
 		if (!q.mide || mando_nivel(&m, q.hz, demo_espectro(q.hz, m.bar.pasadas))) break;

@@ -19,7 +19,7 @@
 #include "b406.h"
 #include "dsc.h"
 
-enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, P_GUARDIA, P_DSC, P_DSC1, P_EPIRB, P_EPIRB1, P_BUSCAR, P_SAME, P_SAT, P_SAT1, P_SCOPE, N_PANTALLAS };
+enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, P_GUARDIA, P_DSC, P_DSC1, P_EPIRB, P_EPIRB1, P_BUSCAR, P_SAME, P_SAT, P_SAT1, P_SCOPE, P_FM, N_PANTALLAS };
 enum { TEMA_OSCURO, TEMA_CLARO, TEMA_NOCHE, N_TEMAS };
 
 /* Búsqueda de una baliza por su señal: el último minuto, y dónde se ha oído más fuerte */
@@ -27,6 +27,9 @@ enum { TEMA_OSCURO, TEMA_CLARO, TEMA_NOCHE, N_TEMAS };
 typedef struct { int16_t h[N_SENAL]; uint8_t n, hay_pico, atenua, pita; int16_t pico; int32_t pla, plo; uint16_t ms; uint8_t en406; } busca_t;
 #define N_SAME 4
 typedef struct { same_msg_t m; uint32_t s; uint8_t mia; } same_oida_t;
+
+/* Radio comercial: lo que se está tecleando, la lista de guardadas y la búsqueda en marcha */
+typedef struct { char tec[5]; uint8_t n_tec, lista, sel; int8_t busca; } fm_radio_t;
 
 typedef struct {
 	uint8_t cual, tema;
@@ -64,6 +67,7 @@ typedef struct {
 	const busca_t *bus;
 	const pasos_t *pas;
 	const barrido_t *bar;
+	const fm_radio_t *fm;
 	const same_oida_t *same; uint8_t n_same;
 	char elegida[16];       /* DSC y 406: cuál, por su nombre; si entra otra, la elección no se mueve */
 	uint16_t oir_canal;     /* DSC: escuchando en este canal en vez del 70 */
