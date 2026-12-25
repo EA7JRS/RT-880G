@@ -19,6 +19,7 @@ typedef struct {
 	aprs_t aprs;
 	editor_t ed;
 	altura_t alt;
+	rastro_t rastro;
 	vista_t v;
 	paso_t hist[8]; uint8_t n_hist;
 	int16_t antes;                  /* el valor de un ajuste antes de tocarlo */
@@ -26,6 +27,7 @@ typedef struct {
 	uint8_t id_texto;
 	uint16_t aviso_ms;
 	uint8_t guardar;                /* 1: los ajustes han cambiado; el firmware los guarda y lo pone a 0 */
+	uint16_t rastro_ms;
 	uint8_t sigue;                  /* GO TO: la estación destino se mueve */
 } mando_t;
 
@@ -34,4 +36,5 @@ void mando_tecla(mando_t *m, pulsa_t p);
 void mando_ptt(mando_t *m);             /* han apretado la PTT: aquí solo avisa de que está cerrada */
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *trama, int max);        /* como aprs_tic */
 int mando_oida(mando_t *m, const uint8_t *f, int len);
+void mando_aviso(mando_t *m, const char *s);
 void mando_funcion(mando_t *m, int fn);

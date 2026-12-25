@@ -46,7 +46,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0}d
 </style>
 <section class="info"><h1>Simulador RT-880G</h1>
 <p>Maneja la radio con sus teclas. Las pantallas y los menús son el mismo código que irá en la RT-880G; el GPS, la señal y las estaciones son inventados.</p>
-<div class="op"><button id="gps" aria-pressed="true">GPS</button><button id="tx" aria-pressed="false">TX de mentira</button><button id="men">Recibir un mensaje</button><button id="pos">Recibir una estación</button></div>
+<div class="op"><button id="gps" aria-pressed="true">GPS</button><button id="tx" aria-pressed="false">TX de mentira</button><button id="men">Recibir un mensaje</button><button id="pos">Recibir una estación</button><button id="off">Apagar y encender</button></div>
 <p class="nota">En la radio, la TX está cerrada. «TX de mentira» deja ver qué saldría y quién contestaría; no se emite nada.</p>
 <h2>Teclas</h2>
 <dl><dt>OK</dt><dd>Abre el menú F. Después, cada número es una función.</dd>
@@ -55,6 +55,8 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0}d
 <dt>▲ ▼</dt><dd>Sintoniza, mueve la lista o cambia el valor.</dd>
 <dt>* y #</dt><dd>Izquierda y derecha. En Operación, modo y VFO/MR. Al escribir, borrar y Aa1.</dd>
 <dt>1 a 4 mantenidas</dt><dd>Las cuatro teclas de abajo de la pantalla.</dd>
+<dt>En el mapa</dt><dd>▲ ▼ eligen estación, * y # cambian el alcance, OK abre la ficha.</dd>
+<dt>Alarma mantenida</dt><dd>Hombre al agua: marca el sitio y guía de vuelta. Otra vez, para acabar.</dd>
 <dt>* mantenida</dt><dd>Bloquea y desbloquea.</dd></dl>
 <p class="nota">Con el teclado: números, * y #, Intro, Esc y flechas.</p>
 <h2>Para empezar</h2>
@@ -72,7 +74,11 @@ WebAssembly.instantiate(W).then(({instance:{exports:w}})=>{
  const lee=p=>{const m=M();let s='';while(m[p])s+=String.fromCharCode(m[p++]);return s};
  const nmea=s=>{let x=0;for(const c of s)x^=c.charCodeAt(0);pon(`$${s}*${x.toString(16).toUpperCase().padStart(2,'0')}\r\n`);w.nmea()};
  const oye=s=>{pon(s);w.oye();apunta('RX '+s)};
- w.inicio((Date.now()/997)>>>0);w.huso(-Math.round(new Date().getTimezoneOffset()/60));
+ const NF=()=>new Uint8Array(w.memory.buffer,w.flash(),131072),CL='rt880g-flash';NF().fill(255);
+ try{const s=atob(localStorage.getItem(CL)||''),q=NF();for(let i=0;i<s.length&&i<q.length;i++)q[i]=s.charCodeAt(i)}catch(e){}
+ const enciende=()=>{if(!w.inicio((Date.now()/997)>>>0))w.huso(-Math.round(new Date().getTimezoneOffset()/60))};enciende();
+ const salva=()=>{if(!w.cambio())return;try{const q=NF();let s='',f=q.length;while(f&&q[f-1]==255)f--;for(let i=0;i<f;i+=8192)s+=String.fromCharCode(...q.subarray(i,Math.min(f,i+8192)));localStorage.setItem(CL,btoa(s))}catch(e){}};
+ $('off').onclick=()=>{enciende();apunta('Apagada y encendida',1)};
  const x=$('c').getContext('2d'),im=x.createImageData(240,320);
  const pinta=()=>{if(w.pinta()){im.data.set(new Uint8Array(w.memory.buffer,w.pantalla_(),307200));x.putImageData(im,0,0)}};
  const g=(v,d)=>{const a=Math.abs(v),k=Math.floor(a);return String(k).padStart(d,'0')+((a-k)*60).toFixed(4).padStart(7,'0')};
@@ -95,7 +101,7 @@ WebAssembly.instantiate(W).then(({instance:{exports:w}})=>{
  addEventListener('keyup',e=>{const k=tk(e);if(k!==null)toca(k,0)});addEventListener('blur',()=>{for(let k=0;k<19;k++)toca(k,0)});
  const paso=t=>{let d=Math.min(ant?t-ant:16,2000);ant=t;
   while(d>0){const q=Math.min(d,20);d-=q;w.ajusta(Math.round(dbm+2*Math.sin(t/300)),82,tx?1:0);const l=w.tic(mask,q);if(l){const s=lee(w.buffer());apunta('TX '+s+'   (de mentira)',1);const m=s.match(/^([^>]+)>[^:]*::(.{9}):(.*)\{(\w+)$/);if(m)resp.push([t+4000,`${m[2].trim()}>APZWVX::${m[1].padEnd(9)}:ack${m[4]}`])}}
-  dbm+=(-118-dbm)*.02;const s=Math.floor(t/1000);if(s!=seg){seg=s;if(gps)fija()}
+  dbm+=(-118-dbm)*.02;const s=Math.floor(t/1000);if(s!=seg){seg=s;if(gps)fija();salva()}
   resp=resp.filter(([c,s])=>c>t||(dbm=-90,oye(s),false));pinta();requestAnimationFrame(paso)};
  E.slice(0,4).forEach(()=>$('pos').click());requestAnimationFrame(paso);window.__listo=1;
 }).catch(e=>{apunta('Este navegador no ha podido cargar el simulador: '+e.message,1)});

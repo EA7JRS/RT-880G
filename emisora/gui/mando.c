@@ -2,13 +2,15 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "mando.h"
 #include <string.h>
+#include "geo.h"
 #include "gps.h"
 
 enum { ES_MENSAJE, ES_DESTINO, ES_AJUSTE };
-enum { PR_NADA, PR_FABRICA, PR_BORRAR };
+enum { PR_NADA, PR_FABRICA, PR_BORRAR, PR_MOB };
 
 static void copia(char *d, const char *s, unsigned max) { unsigned i = 0; for (; s[i] && i < max - 1; i++) d[i] = s[i]; d[i] = 0; }
 static void aviso(mando_t *m, const char *s) { copia(m->v.aviso, s, sizeof m->v.aviso); m->aviso_ms = 2000; m->v.pregunta = PR_NADA; }
+void mando_aviso(mando_t *m, const char *s) { if (!m->v.pregunta) aviso(m, s); }
 static void pregunta(mando_t *m, const char *s, int que) { aviso(m, s); m->v.pregunta = (uint8_t)que; m->aviso_ms = 0; }
 static void refleja(mando_t *m) { m->v.tema = m->aj.tema; m->v.huso = m->aj.huso; m->v.rumbo_arriba = m->aj.rumbo_arriba; }
 
@@ -38,6 +40,12 @@ static void atras(mando_t *m)
 static void casa(mando_t *m) { m->n_hist = 0; pon(m, P_OPERACION); }
 static void cambiado(mando_t *m) { ajustes_sella(&m->aj); m->guardar = 1; refleja(m); aprs_config(&m->aprs, &m->aj.bcn); }
 
+static void pon_mob(mando_t *m)
+{
+	copia(m->v.destino.nombre, "MOB", sizeof m->v.destino.nombre);
+	m->v.destino.lat_e5 = m->aj.mob_lat; m->v.destino.lon_e5 = m->aj.mob_lon; m->v.destino.hay = 1;
+	m->sigue = 0;
+}
 void mando_inicio(mando_t *m, const ajustes_t *g, const memoria_t *mem, int n, uint32_t semilla)
 {
 	memset(m, 0, sizeof *m);
@@ -45,8 +53,9 @@ void mando_inicio(mando_t *m, const ajustes_t *g, const memoria_t *mem, int n, u
 	vfo_inicio(&m->vfo, mem, (uint16_t)n);
 	aprs_inicio(&m->aprs, &m->aj.bcn, semilla);
 	altura_inicio(&m->alt);
-	m->v.vfo = &m->vfo; m->v.aprs = &m->aprs; m->v.ed = &m->ed; m->v.aj = &m->aj; m->v.alt = &m->alt;
+	m->v.vfo = &m->vfo; m->v.aprs = &m->aprs; m->v.ed = &m->ed; m->v.aj = &m->aj; m->v.alt = &m->alt; m->v.rastro = &m->rastro; m->v.alcance = 4;
 	refleja(m);
+	if (m->aj.mob) { pon_mob(m); m->v.cual = P_BRUJULA; mando_aviso(m, "MOB IS ACTIVE"); }          /* se apagó con un hombre al agua: sigue, y a la vista */
 }
 
 /* ---- textos ---- */
@@ -116,6 +125,7 @@ static const estacion_t *elegida(const mando_t *m)
 }
 static int fijar_destino(mando_t *m, const estacion_t *e)
 {
+	if (m->aj.mob) { aviso(m, "MOB IS ACTIVE"); return 0; }         /* lo primero es volver a por él */
 	if (!e || e->lat == APRS_NOPOS) { aviso(m, "NO POSITION"); return 0; }
 	copia(m->v.destino.nombre, e->call, sizeof m->v.destino.nombre);
 	m->v.destino.lat_e5 = e->lat; m->v.destino.lon_e5 = e->lon; m->v.destino.hay = 1;
@@ -134,6 +144,7 @@ static void otro_destino(mando_t *m, int dir)  /* brújula: pasa por las estacio
 {
 	uint8_t ix[N_EST];
 	vista_t w = m->v;
+	if (m->aj.mob) return;
 	w.orden = ORD_DIST; w.solo_wx = 0;
 	const int n = lista_est(&w, ix);
 	int k = -1;
@@ -157,6 +168,47 @@ static void abrir_charla(mando_t *m, const char *con)
 	copia(c, con, sizeof c);
 	if (m->v.cual != P_CHARLA) ir(m, P_CHARLA);
 	copia(m->v.con, c, sizeof m->v.con);
+}
+
+/* ---- mapa y hombre al agua ---- */
+static int en_mapa(const mando_t *m, uint8_t ix[N_EST], uint32_t d[N_EST])     /* las que tienen posición, la más cercana primero */
+{
+	const bcn_cfg_t *b = &m->aprs.bcn.cfg;
+	int32_t la = b->lat_e5, lo = b->lon_e5;
+	int k = 0;
+	if (!b->a_mano && !gps_best(&la, &lo)) return 0;
+	const int n = est_orden(&m->aprs.est, ORD_DIST, 1, la, lo, ix);
+	for (int i = 0; i < n; i++) {
+		const estacion_t *e = &m->aprs.est.e[ix[i]];
+		if (e->lat == APRS_NOPOS) continue;
+		ix[k] = ix[i]; d[k++] = geo_metres_e5(la, lo, e->lat, e->lon);
+	}
+	return k;
+}
+static void abrir_mapa(mando_t *m)
+{
+	uint8_t ix[N_EST];
+	uint32_t d[N_EST];
+	const int n = en_mapa(m, ix, d);
+	ir(m, P_MAPA);
+	uint32_t lejos_m = n ? d[(n * 3 + 3) / 4 - 1] : 0;      /* un alcance en el que quepan tres de cada cuatro */
+	int32_t la, lo;
+	if (m->aj.mob && gps_best(&la, &lo)) lejos_m = geo_metres_e5(la, lo, m->aj.mob_lat, m->aj.mob_lon) + 1;         /* o el hombre al agua */
+	if (lejos_m) {
+		int a = 0;
+		while (a < n_alcances - 1 && alcance_m[a] < lejos_m) a++;
+		m->v.alcance = (uint8_t)a;
+	}
+}
+static void hombre_al_agua(mando_t *m)
+{
+	if (m->aj.mob) { pregunta(m, "END THE MOB?", PR_MOB); return; }
+	if (!gps_best(&m->aj.mob_lat, &m->aj.mob_lon)) { aviso(m, "NO POSITION TO MARK"); return; }
+	const int vieja = !gps.fix;
+	m->aj.mob = 1; m->aj.mob_h = gps.hour; m->aj.mob_m = gps.minute;
+	m->v.mob_s = m->aprs.s + 1;
+	cambiado(m); pon_mob(m); casa(m); ir(m, P_BRUJULA);
+	aviso(m, vieja ? "MOB: LAST KNOWN PLACE" : "MOB MARKED");
 }
 
 /* ---- ajustes ---- */
@@ -206,6 +258,8 @@ void mando_funcion(mando_t *m, int f)
 	case FN_SLIST: ir(m, P_ESTACIONES); v->solo_wx = 0; break;
 	case FN_WX: ir(m, P_ESTACIONES); v->solo_wx = 1; break;
 	case FN_BEACON: ir(m, P_BALIZA); break;
+	case FN_MAP: abrir_mapa(m); break;
+	case FN_MOB: hombre_al_agua(m); break;
 	case FN_WRITE: pedir_destino(m); break;
 	case FN_GOTO: case FN_COMPASS: ir(m, P_BRUJULA); if (f == FN_GOTO) otro_destino(m, 1); break;
 	case FN_AB: vfo_cambiar(&m->vfo); casa(m); break;
@@ -226,7 +280,7 @@ void mando_funcion(mando_t *m, int f)
 	case FN_GPS: ir(m, P_GPS); break;
 	case FN_ALT: ir(m, P_ALTURA); break;
 	case FN_CLOCK: ir(m, P_RELOJ); break;
-	case FN_NUP: m->aj.rumbo_arriba ^= 1; cambiado(m); ir(m, P_BRUJULA); break;
+	case FN_NUP: m->aj.rumbo_arriba ^= 1; cambiado(m); if (m->v.cual != P_MAPA) ir(m, P_BRUJULA); break;
 	case FN_SETTINGS: ir(m, P_AJUSTES); break;
 	case FN_SETAPRS: ir(m, P_GRUPO); v->grupo = GR_APRS; break;
 	case FN_KEYS: ir(m, P_GRUPO); v->grupo = GR_TECLAS; break;
@@ -315,6 +369,7 @@ static void responde(mando_t *m, int si)
 	const int q = m->v.pregunta;
 	m->v.pregunta = PR_NADA; m->v.aviso[0] = 0;
 	if (!si) return;
+	if (q == PR_MOB) { m->aj.mob = 0; m->v.destino.hay = 0; m->v.destino.nombre[0] = 0; m->v.mob_s = 0; cambiado(m); }
 	if (q == PR_FABRICA) { ajustes_fabrica(&m->aj); cambiado(m); aviso(m, "FACTORY SETTINGS"); }
 	if (q == PR_BORRAR) {
 		uint8_t ix[N_MSJ];
@@ -337,6 +392,11 @@ void mando_tecla(mando_t *m, pulsa_t p)
 	if (k == T_AST && g == G_LARGA && !escribiendo) {
 		v->bloqueo ^= 1; aviso(m, v->bloqueo ? "LOCKED: HOLD *" : "UNLOCKED");
 		return;
+	}
+	/* el hombre al agua no espera a que se desbloquee ni a que se acabe de escribir */
+	if (k >= T_LAT1 && !dir) {
+		const int f = k == T_ALARMA ? m->aj.alarma[g == G_LARGA] : m->aj.lateral[k - T_LAT1][g == G_LARGA];
+		if (f == FN_MOB && !(m->aj.mob && v->bloqueo)) { hombre_al_agua(m); return; }
 	}
 	if (v->bloqueo) { aviso(m, "LOCKED: HOLD *"); return; }
 	if (k == T_ATRAS && g == G_LARGA) {
@@ -372,6 +432,14 @@ void mando_tecla(mando_t *m, pulsa_t p)
 		else if (v->cual == P_BRUJULA && dir) otro_destino(m, -dir);
 		else if (v->cual == P_BRUJULA && k == T_OK) { m->aj.rumbo_arriba ^= 1; cambiado(m); }
 		break;
+	case P_MAPA: {
+		uint32_t d[N_EST];
+		n = en_mapa(m, ix, d);
+		if (dir) mueve(&v->sel, n, dir);
+		else if (lado) { if (lado < 0 ? v->alcance > 0 : v->alcance < n_alcances - 1) v->alcance = (uint8_t)(v->alcance + lado); }
+		else if (k == T_OK && n) abrir_ficha(m, &m->aprs.est.e[ix[v->sel < n ? v->sel : n - 1]]);
+		break;
+	}
 	case P_BALIZA:
 		if (dir) { m->aj.bcn.modo = (uint8_t)((m->aj.bcn.modo + N_BCN - dir) % N_BCN); cambiado(m); }
 		else if (k == T_OK) mando_funcion(m, FN_BCN);
@@ -447,6 +515,8 @@ int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 	if (m->aviso_ms) { if (m->aviso_ms <= ms) { m->aviso_ms = 0; m->v.aviso[0] = 0; } else m->aviso_ms = (uint16_t)(m->aviso_ms - ms); }
 	editor_tic(&m->ed, ms);
 	altura_tic(&m->alt, ms);
+	m->rastro_ms = (uint16_t)(m->rastro_ms + (ms > 5000u ? 5000u : ms));
+	if (m->rastro_ms >= 5000u) { m->rastro_ms = 0; rastro_tic(&m->rastro); }
 	seguir_destino(m);
 	if (m->v.cual == P_CHARLA) msj_leido(&m->aprs.msj, m->v.con);
 	return aprs_tic(&m->aprs, ms, m->v.tx_abierta, t, max);

@@ -15,6 +15,8 @@ typedef struct {
 	uint8_t programa[4];            /* las cuatro teclas de abajo (funcion_t) */
 	uint8_t lateral[2][2];          /* lateral 1 y 2: corta, larga */
 	uint8_t alarma[2];
+	uint8_t mob, mob_h, mob_m;      /* hombre al agua: se guarda, por si la radio se apaga */
+	int32_t mob_lat, mob_lon;
 	uint32_t suma;
 } ajustes_t;
 

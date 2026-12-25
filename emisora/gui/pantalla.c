@@ -144,6 +144,7 @@ static int abierta(const vista_t *v, int f)     /* la función de la pantalla qu
 	case P_MENSAJES: case P_CHARLA: case P_RAPIDOS: return f == FN_MSG;
 	case P_ESTACIONES: case P_FICHA: return f == (v->solo_wx ? FN_WX : FN_SLIST);
 	case P_BRUJULA: return f == FN_COMPASS;
+	case P_MAPA: return f == FN_MAP;
 	case P_GPS: return f == FN_GPS;
 	case P_ALTURA: return f == FN_ALT;
 	case P_RELOJ: return f == FN_CLOCK;
@@ -244,7 +245,12 @@ static void brujula(lienzo_t *l, const vista_t *v, const tema_t *t)
 	pestanas(l, t, 0);
 	caja(l, 3, 45, 234, 198, 6, t->panel, t->borde);
 	texto(l, &letra12, 10, 47, v->rumbo_arriba ? "HEADING UP" : "NORTH UP", t->tenue);
-	if (v->destino.hay) texto(l, &letra15, 10, 60, v->destino.nombre, t->ambar);
+	if (v->destino.hay) texto(l, &letra15, 10, 60, v->destino.nombre, v->aj->mob ? t->rojo : t->ambar);
+	if (v->aj->mob) {
+		txt_t q = { "", 0 };
+		if (v->mob_s) { const int mi = (int)((v->aprs->s + 1 - v->mob_s) / 60); if (mi >= 60) { num(&q, mi / 60, 1); mas(&q, " h "); } num(&q, mi % 60, 1); mas(&q, " min"); } else { hms(&q, v->aj->mob_h % 24, v->aj->mob_m % 60, -1); mas(&q, "z"); }
+		texto(l, &letra18, 10, 76, q.t, t->rojo);
+	}
 	insignia(l, t, 188, 50, 42, v->rumbo_arriba ? "HDG-UP" : "N-UP", t->tenue, 0);
 	aro(l, cx, cy, 72 * 8, 12, t->tborde);
 	aro(l, cx, cy, 46 * 8, 6, t->borde);
@@ -271,8 +277,8 @@ static void brujula(lienzo_t *l, const vista_t *v, const tema_t *t)
 		const int g = geo_bearing_e5(la, lo, v->destino.lat_e5, v->destino.lon_e5);
 		const uint32_t m = geo_metres_e5(la, lo, v->destino.lat_e5, v->destino.lon_e5);
 		int x, y;
-		polar(cx, cy, 44 * 8, g - giro, &x, &y); linea(l, cx, cy, x, y, 24, t->ambar);
-		polar(cx, cy, 71 * 8, g - giro, &x, &y); aro(l, x, y, 44, 44, t->ambar);
+		polar(cx, cy, 44 * 8, g - giro, &x, &y); linea(l, cx, cy, x, y, 24, v->aj->mob ? t->rojo : t->ambar);
+		polar(cx, cy, 71 * 8, g - giro, &x, &y); aro(l, x, y, 44, 44, v->aj->mob ? t->rojo : t->ambar);
 		num(&r, g, 3); mas(&r, "\xB0 "); mas(&r, rosa(g));
 		if (m < 1000) { num(&d, (int32_t)m, 1); mas(&d, " m"); } else if (m < 100000) { deci(&d, (int32_t)((m + 50) / 100), 1); mas(&d, " km"); } else { num(&d, (int32_t)((m + 500) / 1000), 1); mas(&d, " km"); }
 	} else { mas(&r, "---"); mas(&d, "---"); }
@@ -450,6 +456,7 @@ void pantalla(lienzo_t *l, const void *vista)
 	case P_CHARLA: charla(l, v, t); break;
 	case P_ESCRIBIR: escribir(l, v, t); break;
 	case P_RAPIDOS: rapidos(l, v, t); break;
+	case P_MAPA: mapa(l, v, t); break;
 	case P_ALTURA: altitud(l, v, t); break;
 	case P_FMENU: menu_f(l, v, t); break;
 	case P_AJUSTES: ajustes_grupos(l, v, t); break;

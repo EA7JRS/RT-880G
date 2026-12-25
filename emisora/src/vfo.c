@@ -26,6 +26,25 @@ static void guardar(lado_t *l)
 	const int b = banda_de(l->c.hz);
 	if (!l->mr && b >= 0) l->por_banda[b] = l->c;
 }
+void vfo_a_guardar(const vfo_t *v, vfo_guardado_t *g)
+{
+	memset(g, 0, sizeof *g);
+	memcpy(g->l, v->l, sizeof g->l);
+	g->activo = v->activo;
+}
+static int bueno(const canal_t *c) { return c->modo < N_MODOS && modo_vale(c->hz, (modo_t)c->modo) && c->paso && c->paso <= 1000000u && c->estrecho < 2 && c->tono <= 2541 && c->desplaza > -100000000 && c->desplaza < 100000000; }
+void vfo_recupera(vfo_t *v, const vfo_guardado_t *g)
+{
+	for (int i = 0; i < 2; i++) {
+		const lado_t *a = &g->l[i];
+		lado_t *l = &v->l[i];
+		const canal_t *c = a->mr == 1 ? &a->vfo : &a->c;
+		if (bueno(c)) l->c = *c;
+		for (int b = 0; b < n_bandas; b++) if (bueno(&a->por_banda[b]) && banda_de(a->por_banda[b].hz) == b) l->por_banda[b] = a->por_banda[b];
+		if (a->mr == 1 && a->mem < v->n_mem) { l->vfo = l->c; l->mr = 1; l->mem = a->mem; l->c = v->mem[a->mem].c; }
+	}
+	v->activo = g->activo == 1;
+}
 /* Modo que valga en esa frecuencia: el que había, si vale; si no, el de la banda. Desplazamiento y tono no cruzan de banda. */
 int vfo_poner(vfo_t *v, uint32_t hz)
 {

@@ -21,6 +21,11 @@ void baliza_linea(lienzo_t *l, const vista_t *v, const tema_t *t, int y);
 void barra(lienzo_t *l, const tema_t *t, int n, int ver, int arriba);     /* por dónde va la lista */
 int primera(int sel, int n, int ver);
 
+void mapa(lienzo_t *l, const vista_t *v, const tema_t *t);
+void simbolo(lienzo_t *l, const tema_t *t, int x, int y, char tab, char cod);
+void lejos(txt_t *o, uint32_t m);
+void edad(txt_t *o, uint32_t s);
+int aqui(const vista_t *v, int32_t *la, int32_t *lo);
 void altitud(lienzo_t *l, const vista_t *v, const tema_t *t);
 void menu_f(lienzo_t *l, const vista_t *v, const tema_t *t);
 void ajustes_grupos(lienzo_t *l, const vista_t *v, const tema_t *t);

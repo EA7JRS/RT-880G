@@ -6,7 +6,7 @@
 #   make tamano    lo que ocupa en el Cortex-M4
 O := build
 W := ../core/wavexplus/src
-NUESTRO := src/bandas.c src/vfo.c src/smeter.c src/baliza.c src/trama.c src/estaciones.c src/mensajes.c src/aprs.c src/editor.c src/teclas.c src/ajustes.c src/funciones.c src/altura.c gui/lienzo.c gui/pantalla.c gui/pantalla_aprs.c gui/pantalla_menu.c gui/mando.c gui/fuentes.c gui/simbolos.c
+NUESTRO := src/bandas.c src/vfo.c src/smeter.c src/baliza.c src/trama.c src/estaciones.c src/mensajes.c src/aprs.c src/editor.c src/teclas.c src/ajustes.c src/funciones.c src/altura.c src/rastro.c src/guarda.c gui/lienzo.c gui/pantalla.c gui/pantalla_aprs.c gui/pantalla_menu.c gui/pantalla_mapa.c gui/mando.c gui/memoria.c gui/fuentes.c gui/simbolos.c
 NUCLEO := $(W)/gps.c $(W)/geo.c $(W)/fmath.c $(W)/ax25.c $(W)/fx25.c $(W)/il2p.c $(W)/aprs_fmt.c
 # en la radio y en el navegador no hay biblioteca de C
 LIBRE := $(W)/mini.c ../core/port/src/cadenas.c

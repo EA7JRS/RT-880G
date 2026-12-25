@@ -90,6 +90,14 @@ int main(int argc, char **argv)
 	teclea("dO "); teclea("O855 666 999 0333 33 0222 2 6 444 66 666 1B "); 
 	teclea("O888 666 999 03 33 0222 2 6 444 66 666 "); foto("escribir"); teclea("O "); foto("conversacion"); teclea("#O"); foto("rapidos"); teclea("3uuuO"); foto("mensaje_guardado"); teclea("!B");
 	teclea("O5"); foto("baliza"); teclea("!B");
+	m.aj.programa[3] = FN_MAP;
+	teclea("O4"); foto("mapa"); teclea("**"); foto("mapa_cerca"); teclea("##"); teclea("!B");
+	m.aj.rumbo_arriba = m.v.rumbo_arriba = 1; teclea("O4d"); foto("mapa_rumbo"); teclea("!B"); m.aj.rumbo_arriba = m.v.rumbo_arriba = 0;
+	{ const mando_t antes = m;             /* hombre al agua, y dos minutos después */
+	teclea("!a ");
+	for (int i = 0; i < 130; i++) { segundo(14, 32 + (i + 2) / 60, (i + 2) % 60, 36.5477 + i * 0.00002, -6.2624 + i * 0.00004, 6.2, 58.0); mando_tic(&m, 1000, 0, 0); }
+	foto("mob"); teclea("!BO4"); foto("mob_mapa"); teclea("!a"); foto("mob_acabar");
+	m = antes; m.aviso_ms = 0; }
 	teclea("!**"); foto("bloqueo"); teclea("!* ");
 	teclea("!OddddOdO"); foto("ajustes_fabrica"); teclea("BuO"); foto("acerca"); teclea("!B");
 	m.v.dbm = -48; m.aj.tema = m.v.tema = TEMA_CLARO; foto("operacion_claro"); m.v.tema = TEMA_NOCHE; foto("operacion_noche");

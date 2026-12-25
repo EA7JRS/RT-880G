@@ -6,7 +6,7 @@
 #include "ax25.h"
 #include "gps.h"
 #include "mando.h"
-
+#include "memoria.h"
 
 #define WEB(n) __attribute__((export_name(#n)))
 static mando_t m;
@@ -28,7 +28,23 @@ static void enviar(int x, int y, int w, int h, const color_t *p, int salto, void
 		fb[y + j][x + i] = 0xFF000000u | b << 16 | g << 8 | a;
 	}
 }
-WEB(inicio) void inicio(uint32_t semilla) { mando_inicio(&m, 0, mem, 3, semilla); teclas_inicio(&t); m.v.bateria = 82; m.v.dbm = -118; }
+/* La flash: la página la guarda en el navegador */
+static uint8_t nor[GU_FIN - GU_BASE];
+static int guardado;
+static memoria_estado_t me;
+static int n_lee(uint32_t d, void *b, uint32_t n) { memcpy(b, nor + d - GU_BASE, n); return 1; }
+static int n_escribe(uint32_t d, const void *b, uint32_t n) { for (uint32_t i = 0; i < n; i++) nor[d - GU_BASE + i] &= ((const uint8_t *)b)[i]; return 1; }
+static int n_borra(uint32_t d) { memset(nor + d - GU_BASE, 0xFF, GU_SECTOR); return 1; }
+static const flash_t nf = { n_lee, n_escribe, n_borra };
+WEB(flash) void *flash(void) { return nor; }
+WEB(cambio) int cambio(void) { const int g = guardado; guardado = 0; return g; }
+WEB(inicio) int inicio(uint32_t semilla)        /* 1 si había ajustes guardados */
+{
+	memoria_arranca(&me, &m, &nf, mem, 3, semilla);
+	teclas_inicio(&t); r.valida = 0; m.v.bateria = 82; m.v.dbm = -118;
+	ajustes_t a;
+	return guarda_lee(&nf, &gu_ajustes, &a, (int)sizeof a);
+}
 WEB(pantalla_) void *pantalla_(void) { return fb; }
 WEB(buffer) char *buffer(void) { return texto_; }
 WEB(pinta) uint32_t pinta(void) { return refrescar(&r, pantalla, &m.v, enviar, 0); }
@@ -38,6 +54,7 @@ WEB(tic) int tic(uint32_t apretadas, uint32_t ms)       /* >0: hay una trama en 
 	if (p.gesto) mando_tecla(&m, p);
 	gps_tick(ms);
 	const int n = mando_tic(&m, ms, f, (int)sizeof f);
+	guardado |= memoria_tic(&me, &m, &nf, ms, !n);
 	if (!n) return 0;
 	aprs_salio(&m.aprs);
 	return ax25_to_tnc2(f, n, texto_, (int)sizeof texto_);
