@@ -1,5 +1,83 @@
-# core/ — núcleo compartido
+# core/ · núcleo de señal
 
-Código C puro, sin dependencias de hardware, **idéntico al del resto del ecosistema** (fuente única de verdad, por submódulo). Compila y se prueba en PC con `make test`. Aquí NO va nada específico de la placa (eso en `board/`).
+Filtros, demoduladores y decodificadores en C, **solo con enteros** y sin nada de la placa. Se prueban en el PC.
 
-Módulos: APRS (normas), filtros/DSP, CW, CAT, S-meter, geodesia/WMM, astro/propagación. Reglas y vectores de prueba comunes a tracker, iGate, DM-32/WAVE-X+, app y sat-aprs.
+> **Nada de esto suena todavía en la radio.** Depende de que el audio llegue al MCU por PA5, que lo dirá el [diagnóstico](../docs/DIAGNOSTICO.md). Los filtros en el altavoz necesitan además una salida ([ficha 10](../docs/drivers/10-audio-dsp.md)).
+
+```
+make -C core test     # copias intactas, pruebas originales y tolerancia de reloj
+make -C core medir    # flash, RAM y carga (arm-none-eabi-gcc y unicorn)
+```
+
+| Carpeta | Contenido |
+|---|---|
+| `wavexplus/` | Copias **sin cambios** de [WAVE-X+](https://github.com/EA7JRS/wavexplus). Commit y sumas en `ORIGEN.txt` |
+| `port/` | Lo mínimo que esas copias piden a la placa: hora, contador, memoria de trabajo y `string.h` |
+| `src/` | Lo propio de esta radio: el corrector de reloj |
+| `test/` | Pruebas propias |
+
+Las copias **no se editan aquí**: el cambio va a WAVE-X+ y se repite `core/sincronizar.sh`. La CI falla si alguien toca una.
+
+## Qué se ha traído y cuánto cuesta
+
+Compilado con `-O2` para Cortex-M4. Se cuentan instrucciones con ruido fuerte de entrada; el porcentaje supone 1,5 ciclos por instrucción y **48 MHz**, la velocidad de fábrica. El chip llega a 150 MHz: a esa velocidad sería la tercera parte. Falta confirmarlo en la radio.
+
+| Módulo | Flash | RAM | CPU a 48 MHz | Peor 10 ms |
+|---|---|---|---|---|
+| Filtro CW + ZIN | 3,9 KB | 4,7 KB | 1,9 % | 1,9 % |
+| SSB 300-2700 + AGC + blanker | 3,9 KB | 4,7 KB | 3,3 % | 3,3 % |
+| Notch adaptativo | 3,9 KB | 4,7 KB | 26,0 % | 26,0 % |
+| Notch + reductor espectral | 3,9 KB | 4,7 KB | 46,2 % | 58,0 % |
+| APRS 1200 (AFSK, FX.25, IL2P) | 8,5 KB | 3,4 KB | 21,6 % | 22,6 % |
+| FSK 4800 (solo RX) | 7,2 KB | 1,4 KB | 16,2 % | 17,2 % |
+| DTMF, MDC, CW y 121,5 | 6,8 KB | 0,7 KB | 13,0 % | 13,2 % |
+| CTCSS y DCS | 3,2 KB | 0,5 KB | 2,5 % | 2,6 % |
+| SAME | 3,3 KB | 1,8 KB | 2,7 % | 2,8 % |
+| DSC / LSD | 4,8 KB | 1,0 KB | 8,0 % | 8,6 % |
+| Radiobaliza 406 | 6,1 KB | 2,9 KB | 5,1 % | 6,0 % |
+| POCSAG | 2,5 KB | 4,9 KB | 7,0 % | 7,0 % |
+| FLEX 1600 | 3,2 KB | 4,3 KB | 1,8 % | 1,9 % |
+| SSTV | 5,3 KB | 2,1 KB | 17,2 % | 17,3 % |
+| RDS (grupos) | 3,2 KB | 0,4 KB | — | — |
+| Manipulador CW | 0,7 KB | 0,0 KB | — | — |
+| Corrector de reloj | 0,4 KB | 0,0 KB | 1,7 % | 1,7 % |
+
+De los 4,7 KB de los filtros, 4 son del reductor espectral. La memoria no se suma: solo funciona a la vez lo que pida el modo elegido. SSTV y 406 MHz comparten 2 KB, y no pueden coincidir.
+
+**El notch y el reductor son lo más caro.** Buena parte se va en calcular el resto de una división por cada coeficiente. Es una mejora clara para hacer en WAVE-X+, y la aprovecharían las dos radios.
+
+## El reloj de la RT-880G
+
+La DM-32 recibe el audio ya muestreado por su chip de radio; aquí muestrea el MCU, con un oscilador interno de ±1 a ±2,5 %. Error que aguanta cada decodificador, con algo de ruido:
+
+| Decodificador | Sin corregir | Con `reloj_audio` |
+|---|---|---|
+| APRS 1200 | -1,50 a +3,00 % | -3,00 a +3,00 % |
+| SAME | -3,25 a +3,00 % | -3,00 a +3,00 % |
+| DSC / LSD | -1,00 a +0,25 % | -3,00 a +3,00 % |
+| POCSAG 1200 | -0,25 a +0,50 % | -3,00 a +3,00 % |
+| Radiobaliza 406 | -2,00 a +2,00 % | -3,00 a +3,00 % |
+| FSK 4800 | -1,00 a +1,00 % | -3,00 a +3,00 % |
+| Tono CTCSS | -0,50 a +0,50 % | -3,00 a +3,00 % |
+| CW 20 ppm | -4,00 a +4,00 % | -3,00 a +3,00 % |
+| DTMF | -1,25 a +1,25 % | -3,00 a +3,00 % |
+
+Los de «sin corregir» que no llegan a 2,5 % fallarían en una parte de las radios, o según la temperatura. La prueba busca hasta 4 % sin corregir y hasta 3 % corregido, con un fallo de 200 ppm al medir el reloj.
+
+`reloj_audio` devuelve el audio a 8000 muestras por segundo con interpolación cúbica. Hay que decirle cuánto se desvía el reloj; el plan es medirlo contra la hora del GPS durante un minuto y guardarlo con la temperatura. **Esa medida está por hacer.** SSTV no entra en la tabla: la prueba original pasa con ±0,4 %, así que también necesitará la corrección.
+
+## Qué no se ha traído
+
+| Qué | Por qué |
+|---|---|
+| Voz digital: DMR, YSF, P25, NXDN, D-STAR, M17 | Hace falta audio plano de buena calidad, y el BK4819 no tiene módem para transmitirla. DMR en la DM-32 lo hace un chip que aquí no existe. Los códecs AMBE e IMBE pueden tener patentes |
+| Cifrado (`crypt.c`) | Decisión de Manuel |
+| Emisión de SSTV y SSDV | Es transmisión: después de la puerta P3 |
+| AIS por radio | Necesita 9600 baudios y un canal ancho y plano; en WAVE-X+ solo se lee por cable |
+| VOR | WAVE-X+ no lo tiene: habrá que hacerlo |
+
+`analog.c` y `fsk48.c` incluyen también funciones para transmitir. **No están conectadas a nada**, y el enlazador descarta lo que no se usa.
+
+## Autoría
+
+GPL-3.0-or-later. Cada archivo conserva su cabecera. `sstv.c` parte de PicoSSTV (Jonathan P Dawson, MIT); `pocsag.c`, según su cabecera, de Portsdown 4 y HTMOD; `dsc.c` sigue el decodificador de SDRangel (Jon Beniston M7RCE, GPL-3.0-or-later).

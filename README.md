@@ -22,6 +22,8 @@ Hay un primer programa: un [**diagnóstico solo de recepción**](docs/DIAGNOSTIC
 
 Emisora completa: **FM / AM / LSB / USB / CW / APRS**, selección de bandas, VFO/MR, satélite con Doppler, brújula GPS, banda aérea y marina, **SAME**, **EPIRB 406**, **VOR**, **DSC / LSD**, radio comercial con **RDS/EON**, y casi todo lo portable del DM-32/WAVE-X+. Interfaz táctica en tres pantallas (Operación · Menú · Receptor DSP) y un menú de ajustes agrupado y en orden alfabético con búsqueda rápida. Arquitectura en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
+> Los filtros y decodificadores de WAVE-X+ ya están importados y probados en PC ([núcleo](core/README.md)), sin conectar aún a la radio.
+>
 > LSB, USB y CW de onda corta son solo recepción. CW decodificado, SAME, EPIRB 406 y VOR dependen de poder llevar el audio al MCU, aún sin confirmar ([ficha 10](docs/drivers/10-audio-dsp.md)).
 
 ## Firma y verificación

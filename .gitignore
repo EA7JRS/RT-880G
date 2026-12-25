@@ -13,3 +13,4 @@ core-test.jar
 *.iso
 tools/tnc_bench/tnc_bench
 __pycache__/
+core/build/

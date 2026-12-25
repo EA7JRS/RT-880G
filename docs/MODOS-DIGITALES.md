@@ -15,7 +15,7 @@ Revisados [WSJT-X](https://github.com/WSJTX/wsjtx) (`967c85a`) y [fldigi](https:
 | APRS 1200, FX.25, IL2P | **sí** | CMX868 + `aprs-core` |
 | DSC de VHF | **sí**, RX | modo V.23 del CMX868 |
 | QAM-16 a 2400 bps (V.22 bis) | el CMX868 lo trae; **no se usará para APRS** | ver abajo |
-| CW, decodificar | si se confirma PA5 | cabe de sobra |
+| CW, SAME, DSC, 406 MHz, POCSAG, FLEX, SSTV, DTMF | si se confirma PA5 | **ya importados de WAVE-X+**, probados en PC ([núcleo](../core/README.md)) |
 | RTTY, NAVTEX | posible si se confirma PA5 | FSK lenta; la señal llega por el SI4732 en onda corta |
 | WEFAX | no en pantalla completa | una imagen no cabe en la RAM. Ya existe el proyecto Wefax |
 | FT8, FT4, JT65, WSPR | **no**: por PC | WSJT-X guarda 180 000 muestras por periodo de FT8, unos 360 KB en 16 bits |
@@ -49,7 +49,7 @@ Con `c` cercano a 1 promedia más; con `c` menor responde antes. Vale para el um
 2. Velocidad deducida de parejas punto-raya, que funciona sin conocerla de antemano.
 3. Comparación del carácter con una tabla de patrones ideales, más tolerante con manipulación irregular.
 
-`aprs-core` tiene hoy el manipulador y el filtro de CW, **pero no un decodificador**, aunque su README lo menciona. El sitio natural es `aprs-core`, para que sirva igual en todos los equipos.
+`aprs-core` tiene el manipulador y el filtro de CW, pero no un decodificador. **WAVE-X+ sí lo tiene** (`analog.c`) y es el que se ha importado: aguanta un ±4 % de error de reloj. Estas ideas quedan como mejoras suyas, y su sitio natural es `aprs-core`.
 
 **De WSJT-X y fldigi: que la radio se entienda con ellos.** Los dos controlan el equipo mediante Hamlib:
 

@@ -21,3 +21,7 @@ jobs:
         run: sh diag/test/mutantes.sh
       - name: Copia de seguridad
         run: python3 tools/test_rt880_copia.py
+      - name: Núcleo de señal (filtros, decodificadores y reloj)
+        run: make -C core test
+      - name: Tamaño y carga en el Cortex-M4
+        run: make -C core medir

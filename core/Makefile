@@ -1,0 +1,54 @@
+# Copyright (C) 2026 Manuel - EA7JRS
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Núcleo de señal: pruebas en el PC y medidas para el Cortex-M4.
+#   make test     copias intactas, pruebas de WAVE-X+, tolerancia de reloj
+#   make medir    flash, RAM e instrucciones por muestra (arm-none-eabi-gcc y unicorn)
+O := build
+S := wavexplus/src
+T := wavexplus/tests
+CC := gcc
+HF := -O2 -Wall -Wextra -Wno-unused-parameter -I$(S) -Iport/src
+AX := $(S)/ax25.c $(S)/fx25.c $(S)/il2p.c
+
+test: copias originales reloj
+copias:
+	sh sincronizar.sh --comprobar
+
+originales: | $(O)
+	$(CC) $(HF) -o $(O)/adsp $(T)/adsp_test.c $(S)/adsp.c -lm && ./$(O)/adsp
+	$(CC) $(HF) -o $(O)/aprs $(T)/aprs_test.c $(T)/aprs_fmt_test.c $(AX) $(S)/afsk.c $(S)/fsk48.c $(S)/aprs_fmt.c -lm && ./$(O)/aprs
+	$(CC) $(HF) -o $(O)/fsk48 $(T)/fsk48_test.c $(S)/fsk48.c $(AX) -lm && ./$(O)/fsk48
+	$(CC) $(HF) -o $(O)/elt $(T)/elt_test.c $(S)/analog.c -lm && ./$(O)/elt
+	$(CC) $(HF) -o $(O)/cwkeyer $(T)/cwkeyer_test.c $(S)/cwkeyer.c && ./$(O)/cwkeyer
+	$(CC) $(HF) -o $(O)/tonefind $(T)/tonefind_test.c $(S)/tonefind.c -lm && ./$(O)/tonefind
+	$(CC) $(HF) -o $(O)/same $(T)/same_test.c $(S)/same.c $(S)/mini.c && ./$(O)/same
+	$(CC) $(HF) -o $(O)/dsc $(T)/dsc_test.c $(S)/dsc.c -lm && ./$(O)/dsc
+	$(CC) $(HF) -o $(O)/b406 $(T)/b406_test.c $(S)/b406.c $(S)/dsc.c -lm && ./$(O)/b406 -c
+	$(CC) $(HF) -o $(O)/rds $(T)/rds_test.c $(S)/rds.c && ./$(O)/rds
+	$(CC) $(HF) -o $(O)/pocsag $(T)/pocsag_test.c $(S)/pocsag.c $(S)/mini.c && ./$(O)/pocsag
+	python3 -I $(T)/flex_gen.py $(O)/flex_casos
+	$(CC) $(HF) -Dpager_add=pocsag_pager_add -c -o $(O)/flex_pocsag.o $(S)/pocsag.c
+	$(CC) -O1 -w -Iport/src -I$(S) -DFLEX_DEDUP=0 -o $(O)/flex $(T)/flex_test.c $(O)/flex_pocsag.o && ./$(O)/flex $(O)/flex_casos
+	$(CC) $(HF) -w -o $(O)/sstv $(T)/sstv_test.c $(S)/sstv.c -lm && ./$(O)/sstv
+
+RJ = $(CC) -O2 -w -I$(S) -Iport/src -DCASO=$(1) -o $(O)/reloj$(1) test/reloj.c src/reloj_audio.c $(2) -lm && ./$(O)/reloj$(1)
+reloj: | $(O)
+	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -o $(O)/reloj_audio test/reloj_audio.c src/reloj_audio.c -lm && ./$(O)/reloj_audio
+	$(call RJ,1,$(AX) $(S)/afsk.c $(S)/fsk48.c $(S)/aprs_fmt.c $(T)/aprs_fmt_test.c)
+	$(call RJ,2,$(S)/same.c)
+	$(call RJ,3,$(S)/dsc.c)
+	$(call RJ,4,$(S)/pocsag.c)
+	$(call RJ,5,$(S)/b406.c $(S)/dsc.c)
+	$(call RJ,6,$(S)/fsk48.c $(AX))
+	$(call RJ,7,$(S)/tonefind.c)
+	$(call RJ,8,$(S)/analog.c)
+	$(call RJ,9,$(S)/analog.c)
+
+medir: | $(O)
+	python3 test/medir.py
+
+$(O):
+	mkdir -p $(O)
+clean:
+	rm -rf $(O)
+.PHONY: test copias originales reloj medir clean
