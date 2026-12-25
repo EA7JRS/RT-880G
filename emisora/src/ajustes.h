@@ -4,6 +4,7 @@
 #pragma once
 #include <stdint.h>
 #include "baliza.h"
+#include "cw.h"
 #include "vfo.h"
 
 #define FM_MEMORIAS 10
@@ -25,6 +26,8 @@ typedef struct {
 	/* Sonido y filtros: índices de las listas del menú. Lo que pide cada modo lo dice sonido_de() */
 	struct { uint8_t agc, blanker, nr, notch, am_aire, am_oc, cw_ancho, cw_tono, ssb, sql; int8_t graves, agudos; } son;
 	uint16_t fm_mem[FM_MEMORIAS];   /* radio comercial: emisoras guardadas, en décimas de MHz; 0 libre */
+	cw_cfg_t cw;                    /* el manipulador (cw.h) */
+	uint8_t region;                 /* 0: la de la posición; 1 a 3: la región de la IARU puesta a mano */
 	uint32_t suma;
 } ajustes_t;
 
@@ -39,6 +42,8 @@ typedef enum {
 	AJ_AUTOCANAL, AJ_MMSI1, AJ_MMSI2, AJ_CONDADO, AJ_G16, AJ_GDSC, AJ_G406, AJ_GSAME, AJ_VOR,         /* los cuatro AJ_G, en el orden de GU_* */
 	AJ_AGC, AJ_BLANKER, AJ_NR, AJ_NOTCH, AJ_AM_AIRE, AJ_AM_OC, AJ_CW_ANCHO, AJ_CW_TONO, AJ_SSB, AJ_SQL, AJ_GRAVES, AJ_AGUDOS,       /* en el orden de ajustes_t.son */
 	AJ_MODEM,
+	AJ_CW_MANIP, AJ_CW_WPM, AJ_CW_PALAS, AJ_CW_PESO, AJ_CW_ACS, AJ_CW_PAUSA, AJ_CW_LOCAL, AJ_CW_PRACT,     /* en el orden de cw_cfg_t */
+	AJ_REGION,
 } aj_id_t;
 typedef struct {
 	const char *nombre, *ayuda;

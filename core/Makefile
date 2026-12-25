@@ -23,6 +23,7 @@ originales: | $(O)
 	$(CC) $(HF) -o $(O)/gps $(T)/gps_test.c $(S)/gps.c && ./$(O)/gps
 	$(CC) $(HF) -o $(O)/geo $(T)/geo_test.c $(S)/geo.c -lm && cd wavexplus && ../$(O)/geo
 	$(CC) $(HF) -o $(O)/region $(T)/region_test.c $(S)/region.c && ./$(O)/region
+	$(CC) $(HF) -o $(O)/bandplan $(T)/bandplan_test.c $(S)/bandplan.c && ./$(O)/bandplan > /dev/null
 	$(CC) $(HF) -o $(O)/fsk48 $(T)/fsk48_test.c $(S)/fsk48.c $(AX) -lm && ./$(O)/fsk48
 	$(CC) $(HF) -o $(O)/elt $(T)/elt_test.c $(S)/analog.c -lm && ./$(O)/elt
 	$(CC) $(HF) -o $(O)/cwkeyer $(T)/cwkeyer_test.c $(S)/cwkeyer.c && ./$(O)/cwkeyer

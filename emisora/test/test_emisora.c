@@ -5,6 +5,7 @@
 #include <strings.h>
 #include <stdlib.h>
 #include "aprs.h"
+#include "cwkeyer.h"
 #include "ax25.h"
 #include "gps.h"
 #include "mando.h"
@@ -53,30 +54,72 @@ static bcn_cfg_t cfg(int modo, int cada)
 
 static void bandas_y_tx(void)
 {
-	for (int i = 0; i < n_bandas; i++) {
-		V(bandas[i].de < bandas[i].a && bandas[i].inicio >= bandas[i].de && bandas[i].inicio <= bandas[i].a);
-		V(modo_vale(bandas[i].inicio, (modo_t)bandas[i].modo));
-		V(banda_de(bandas[i].inicio) == i);
+	for (int r = 3; r >= 1; r--) for (int i = 0; i < n_bandas; i++) {      /* acaba en la Región 1, que es la de fábrica */
+		const banda_t *q = banda(i);
+		bandas_region(r); q = banda(i);
+		if (!q->a) { V(banda_de(q->inicio) != i); continue; }           /* en esa región no existe */
+		V(q->de < q->a && q->inicio >= q->de && q->inicio <= q->a);
+		V(modo_vale(q->inicio, (modo_t)q->modo));
+		V(banda_de(q->inicio) == i);
 	}
 	V(receptor_de(7100000, M_LSB) == RX_SI4732); V(receptor_de(145500000, M_FM) == RX_BK4819);
 	V(receptor_de(145500000, M_USB) == RX_NINGUNO); V(receptor_de(98000000, M_WFM) == RX_SI4732);
 	V(receptor_de(121500000, M_AM) == RX_BK4819); V(receptor_de(700000000, M_FM) == RX_NINGUNO);
-	/* La señal entera dentro: a 12 kHz de ancho, el borde está 6 kHz más adentro */
-	V(tx_permiso(145500000, 12000) == TX_SI); V(tx_permiso(144506000, 12000) == TX_SI); V(tx_permiso(144505999, 12000) == TX_SEGMENTO);
-	V(tx_permiso(145994000, 12000) == TX_SI); V(tx_permiso(145994001, 12000) != TX_SI); V(tx_permiso(146000000, 12000) != TX_SI);
-	V(tx_permiso(144300000, 12000) == TX_SEGMENTO); V(tx_permiso(146006001, 12000) == TX_FUERA);
-	V(tx_permiso(29600000, 6000) == TX_SI); V(tx_permiso(29400000, 6000) == TX_SEGMENTO);
-	V(tx_permiso(51510000, 12000) == TX_EQUIPO); V(tx_permiso(70200000, 12000) == TX_EQUIPO); V(tx_permiso(433500000, 12000) == TX_MEDIR);
-	V(tx_permiso(432200000, 12000) == TX_SEGMENTO);
-	V(tx_permiso(156800000, 12000) == TX_FUERA); V(tx_permiso(446006250, 12000) == TX_FUERA); V(tx_permiso(27065000, 6000) == TX_FUERA);
-	V(tx_permiso(0, 12000) == TX_FUERA); V(tx_permiso(0xFFFFFFFFu, 12000) == TX_FUERA); V(tx_permiso(5, 12000) == TX_FUERA);
-	/* Barrido: nunca se da permiso con parte de la señal fuera de 10 m o de 2 m */
+	/* Región 1. La portadora, en un tramo que lo admita; y la señal entera, dentro de la banda */
+	#define P(hz, an, q) tx_permiso(hz, an, q)
+	V(P(145500000, 12000, TX_FM) == TX_SI); V(P(144500000, 12000, TX_FM) == TX_SI); V(P(144499999, 12000, TX_FM) == TX_SEGMENTO);
+	V(P(145994000, 12000, TX_FM) == TX_SI); V(P(145994001, 12000, TX_FM) != TX_SI); V(P(146000000, 12000, TX_FM) != TX_SI);
+	V(P(144300000, 12000, TX_FM) == TX_SEGMENTO); V(P(146006001, 12000, TX_FM) == TX_FUERA); V(P(147000000, 12000, TX_FM) == TX_FUERA);
+	V(P(29600000, 6000, TX_FM) == TX_SI); V(P(29400000, 6000, TX_FM) == TX_SEGMENTO); V(P(29150000, 6000, TX_FM) == TX_SI); V(P(29515000, 6000, TX_FM) == TX_SEGMENTO);
+	V(P(51510000, 12000, TX_FM) == TX_EQUIPO); V(P(70200000, 12000, TX_FM) == TX_EQUIPO); V(P(433500000, 12000, TX_FM) == TX_MEDIR);
+	V(P(432200000, 12000, TX_FM) == TX_SEGMENTO); V(P(223500000, 12000, TX_FM) == TX_FUERA); V(P(53000000, 12000, TX_FM) == TX_FUERA);
+	V(P(156800000, 12000, TX_FM) == TX_FUERA); V(P(446006250, 12000, TX_FM) == TX_FUERA); V(P(27065000, 6000, TX_FM) == TX_FUERA);
+	V(P(0, 12000, TX_FM) == TX_FUERA); V(P(0xFFFFFFFFu, 12000, TX_FM) == TX_FUERA); V(P(5, 12000, TX_FM) == TX_FUERA);
+	/* APRS, que sale solo: donde el plan pone datos y deja estaciones sin operador */
+	V(P(144800000, 12000, TX_DATOS) == TX_SI); V(P(144600000, 12000, TX_DATOS) == TX_SEGMENTO); V(P(145500000, 12000, TX_DATOS) == TX_SEGMENTO);
+	V(P(432500000, 12000, TX_DATOS) == TX_MEDIR); V(P(29250000, 6000, TX_DATOS) == TX_SI); V(P(29150000, 6000, TX_DATOS) == TX_SEGMENTO);
+	/* Telegrafía: su tramo de 10 m, y los de 2 m y 70 cm del plan; nunca en las balizas. Por debajo de 10 m, la radio no llega */
+	V(P(28030000, CW_ANCHO, TX_CW) == TX_SI); V(P(28000100, CW_ANCHO, TX_CW) == TX_SI); V(P(28000099, CW_ANCHO, TX_CW) == TX_SEGMENTO); V(P(28070000, CW_ANCHO, TX_CW) == TX_SI);
+	V(P(28070001, CW_ANCHO, TX_CW) == TX_SEGMENTO); V(P(28200000, CW_ANCHO, TX_CW) == TX_SEGMENTO); V(P(29600000, CW_ANCHO, TX_CW) == TX_SEGMENTO);
+	V(P(144050000, CW_ANCHO, TX_CW) == TX_SI); V(P(144450000, CW_ANCHO, TX_CW) == TX_SEGMENTO); V(P(145500000, CW_ANCHO, TX_CW) == TX_SEGMENTO); V(P(432050000, CW_ANCHO, TX_CW) == TX_MEDIR);
+	V(P(14050000, CW_ANCHO, TX_CW) == TX_EQUIPO); V(P(21050000, CW_ANCHO, TX_CW) == TX_EQUIPO); V(P(10110000, CW_ANCHO, TX_CW) == TX_EQUIPO);
+	V(P(6000000, CW_ANCHO, TX_CW) == TX_FUERA); V(P(27065000, CW_ANCHO, TX_CW) == TX_FUERA); V(P(14050000, 6000, TX_FM) == TX_FUERA);
+	V(!strcmp(tx_motivo(TX_SEGMENTO, TX_CW), "NO CW HERE") && !strcmp(tx_motivo(TX_SEGMENTO, TX_DATOS), "NO DATA HERE") && !strcmp(tx_motivo(TX_SEGMENTO, TX_FM), "NO FM HERE"));
+	V(!strcmp(tx_motivo(TX_SI, TX_CW), "TX BAND") && !strcmp(tx_motivo((permiso_t)99, TX_FM), "RX ONLY"));
+	/* Región 2: 2 m hasta 148, 1,25 m, 70 cm de 420 a 450, 6 m hasta 54 y sin 4 m; APRS en 144,390 */
+	bandas_region(2); V(bandas_region_ahora() == 2);
+	V(P(146520000, 12000, TX_FM) == TX_SI); V(P(147000000, 12000, TX_FM) == TX_SI); V(P(147994000, 12000, TX_FM) == TX_SI); V(P(147994001, 12000, TX_FM) == TX_SEGMENTO); V(P(148006001, 12000, TX_FM) == TX_FUERA);
+	V(P(144390000, 12000, TX_DATOS) == TX_SI); V(P(144800000, 12000, TX_DATOS) == TX_SEGMENTO); V(P(144200000, 12000, TX_FM) == TX_SEGMENTO); V(P(144200000, CW_ANCHO, TX_CW) == TX_SI);
+	V(P(223500000, 12000, TX_FM) == TX_MEDIR); V(P(446000000, 12000, TX_FM) == TX_MEDIR); V(P(425000000, 12000, TX_FM) == TX_SEGMENTO); V(P(451000000, 12000, TX_FM) == TX_FUERA);
+	V(P(52525000, 12000, TX_FM) == TX_EQUIPO); V(P(53500000, 12000, TX_FM) == TX_EQUIPO); V(P(70200000, 12000, TX_FM) == TX_FUERA);
+	V(P(29150000, 6000, TX_FM) == TX_SEGMENTO); V(P(29250000, 6000, TX_FM) == TX_SI); V(P(29600000, 6000, TX_FM) == TX_SI); V(P(28030000, CW_ANCHO, TX_CW) == TX_SI);
+	V(banda_de(147000000) == banda_de(145000000) && banda_de(223500000) >= 0 && !strcmp(banda(banda_de(223500000))->nombre, "1.25 m") && banda_de(70200000) < 0);
+	V(!strcmp(banda(banda_de(446006250))->nombre, "70 cm") && banda(banda_de(1000000))->paso == 10000u && banda(banda_de(3950000))->a == 4000000u && banda_de(7250000) == banda_de(7100000));
+	/* Región 3: 2 m hasta 148 y 70 cm de 430 a 440, casi todo para todos los modos */
+	bandas_region(3);
+	V(P(147000000, 12000, TX_FM) == TX_SI); V(P(144640000, 12000, TX_DATOS) == TX_SI); V(P(144020000, 12000, TX_FM) == TX_SEGMENTO); V(P(144020000, CW_ANCHO, TX_CW) == TX_SI);
+	V(P(438500000, 12000, TX_FM) == TX_MEDIR); V(P(445000000, 12000, TX_FM) == TX_FUERA); V(P(53000000, 12000, TX_FM) == TX_EQUIPO); V(P(223500000, 12000, TX_FM) == TX_FUERA);
+	V(P(29150000, 6000, TX_FM) == TX_SI); V(P(29515000, 6000, TX_FM) == TX_SI); V(P(29400000, 6000, TX_FM) == TX_SEGMENTO); V(P(28030000, CW_ANCHO, TX_CW) == TX_SI);
+	V(banda_de(223500000) < 0 && banda_de(446006250) < 0 && banda(banda_de(3850000))->a == 3900000u && banda(banda_de(1000000))->paso == 9000u);
+	bandas_region(7); V(bandas_region_ahora() == 1); bandas_region(0); V(bandas_region_ahora() == 1);   /* una región que no existe: la 1, la más estrecha */
+	V(banda_de(147000000) < 0 && banda_de(223500000) < 0 && !strcmp(banda(banda_de(446006250))->nombre, "PMR") && !banda(-1)->a && !banda(n_bandas)->a);
+	/* Barrido en las tres regiones: nunca se da permiso con parte de la señal fuera de las bandas que la radio emite limpio */
 	int fuera = 0;
-	for (uint32_t f = 1000000; f < 1000000000u; f += 1250) if (tx_permiso(f, 12000) == TX_SI) {
-		const uint32_t a = f - 6000, b = f + 6000;
-		if (!((a >= 28000000 && b <= 29700000) || (a >= 144000000 && b <= 146000000))) fuera++;
+	for (int r = 3; r >= 1; r--) {
+		bandas_region(r);
+		for (uint32_t f = 1000000; f < 1000000000u; f += 1250) {
+			const uint32_t tope = r == 1 ? 146000000u : 148000000u;
+			for (int q = 0; q < 3; q++) {
+				const uint32_t an = q == TX_CW ? CW_ANCHO : 12000u, a = f - an / 2, b = f + an / 2;
+				if (P(f, an, (tx_tipo_t)q) != TX_SI) continue;
+				if (a >= 144000000 && b <= tope) continue;
+				if (q == TX_CW ? a >= 28000000 && f <= 28070000 : a >= 29094000 && b <= 29700000) continue;
+				fuera++;
+			}
+		}
 	}
 	V(fuera == 0);
+	#undef P
 }
 static void vfos(void)
 {
@@ -108,8 +151,26 @@ static void vfos(void)
 	vfo_banda(&v, 1); V(vfo_ahora(&v)->hz == 156800000 && !vfo_ahora(&v)->desplaza);
 	vfo_banda(&v, -1); V(vfo_ahora(&v)->hz == 145700000 && vfo_ahora(&v)->desplaza == -600000 && vfo_ahora(&v)->tono == 885);
 	vfo_poner(&v, 433500000); V(!vfo_ahora(&v)->desplaza && !vfo_ahora(&v)->tono);
-	for (int i = 0; i < n_bandas; i++) { vfo_banda(&v, 1); V(modo_vale(vfo_ahora(&v)->hz, (modo_t)vfo_ahora(&v)->modo)); }
+	int hay = 0;
+	for (int i = 0; i < n_bandas; i++) hay += banda(i)->a != 0;
+	V(hay == n_bandas - 1);         /* en la Región 1 no hay 1,25 m */
+	for (int i = 0; i < hay; i++) { vfo_banda(&v, 1); V(modo_vale(vfo_ahora(&v)->hz, (modo_t)vfo_ahora(&v)->modo) && banda(banda_de(vfo_ahora(&v)->hz))->a); }
 	V(vfo_ahora(&v)->hz == 433500000);
+	/* en las otras regiones, la vuelta pasa por las suyas y se salta las que no tienen */
+	for (int rg = 2; rg <= 3; rg++) {
+		int v125 = 0, v4 = 0, pmr = 0;
+		bandas_region(rg); hay = 0;
+		for (int i = 0; i < n_bandas; i++) hay += banda(i)->a != 0;
+		V(hay == (rg == 2 ? n_bandas - 2 : n_bandas - 3));
+		for (int i = 0; i < hay; i++) {
+			vfo_banda(&v, -1);
+			const char *nb = banda(banda_de(vfo_ahora(&v)->hz))->nombre;
+			v125 += !strcmp(nb, "1.25 m"); v4 += !strcmp(nb, "4 m"); pmr += !strcmp(nb, "PMR");
+			V(modo_vale(vfo_ahora(&v)->hz, (modo_t)vfo_ahora(&v)->modo));
+		}
+		V(vfo_ahora(&v)->hz == 433500000 && v125 == (rg == 2) && !v4 && !pmr);
+	}
+	bandas_region(1);
 	V(!vfo_modo_poner(&v, M_USB)); vfo_modo(&v, 1); V(vfo_ahora(&v)->modo == M_AM);
 	vfo_mr(&v); V(vfo_ahora(&v)->hz == 144800000); vfo_girar(&v, 1); V(vfo_ahora(&v)->tono == 885); vfo_girar(&v, 1); V(vfo_ahora(&v)->hz == 144800000);
 	vfo_girar(&v, -1); V(vfo_ahora(&v)->hz == 145600000); vfo_mr(&v); V(vfo_ahora(&v)->hz == 433500000);
@@ -1068,6 +1129,129 @@ static void modems(void)
 	  V(k < n_ajustes && ajuste[k].grupo == GR_APRS && ajuste[k].max == N_MODEM - 1); aj_pon(&a, 0, AJ_MODEM, MODEM_4800); V(aj_lee(&a, 0, AJ_MODEM) == MODEM_4800);
 	  aj_valor(&a, 0, &ajuste[k], o, sizeof o); V(!strcmp(o, "FSK 4800")); }
 }
+static int cw_antes;
+static int abajo_ms(int lat1, int lat2, int ms, int *flancos)   /* cuánto hay portadora en ese tiempo, de milisegundo en milisegundo */
+{
+	int t = 0;
+	for (int i = 0; i < ms; i++) { const int e = mando_manipula(&M, 1, lat1, lat2) == CW_ABAJO; t += e; if (e && !cw_antes && flancos) ++*flancos; cw_antes = e; }
+	return t;
+}
+static void suelta_y_espera(void) { for (int i = 0; i < 3000; i++) mando_manipula(&M, 1, 0, 0); cw_antes = 0; }
+static void telegrafia(void)
+{
+	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u } } };
+	int nf = 0, t;
+	mando_inicio(&M, 0, mem, 1, 3);
+	V(M.aj.cw.manip == CWK_STRAIGHT && M.aj.cw.wpm == 20 && M.aj.cw.peso == 2 && M.aj.cw.pausa == 1 && M.aj.cw.local == 2 && !M.aj.cw.practica && cw_pausa_ms(&M.aj.cw) == 800);
+	V(vfo_poner(&M.vfo, 28030000u) && vfo_modo_poner(&M.vfo, M_CW) && vfo_ahora(&M.vfo)->modo == M_CW);
+	/* con la TX cerrada no sale ni suena nada, y se dice por qué */
+	V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx && M.cw.abajo && !M.cw.suena && !mando_tono(&M) && !strcmp(M.v.aviso, "TX LOCKED"));
+	suelta_y_espera(); M.v.aviso[0] = 0; M.aviso_ms = 0;
+	/* en práctica suena la nota de «CW pitch» y no sale nada, ni con la TX abierta */
+	M.aj.cw.practica = 1; M.v.tx_abierta = 1;
+	V(mando_manipula(&M, 1, 1, 0) == CW_RX && M.cw.suena == 2 && mando_tono(&M) == 700 && !M.v.aviso[0] && !M.cw.tx);
+	M.aj.son.cw_tono = 2; V(mando_tono(&M) == 800); M.aj.son.cw_tono = 1;
+	M.aj.cw.local = 0; V(mando_manipula(&M, 1, 0, 1) == CW_RX && M.cw.suena == 2);         /* en práctica se oye aunque el tono local esté quitado */
+	M.aj.cw.local = 3; V(mando_manipula(&M, 1, 0, 1) == CW_RX && M.cw.suena == 3);
+	V(mando_manipula(&M, 1, 0, 0) == CW_RX && !M.cw.suena && !mando_tono(&M));
+	M.aj.cw.practica = 0; M.aj.cw.local = 2;
+	/* vertical, con la TX abierta: portadora mientras se aprieta cualquiera de las dos, y la pausa antes de volver a recibir */
+	V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO && M.cw.tx && M.cw.suena == 2 && mando_tono(&M) == 700);
+	V(mando_manipula(&M, 1, 0, 1) == CW_ABAJO && mando_manipula(&M, 1, 1, 1) == CW_ABAJO);
+	t = 0; while (mando_manipula(&M, 1, 0, 0) == CW_ARRIBA && t < 5000) { V(!M.cw.suena && M.cw.tx); t++; }
+	V(t == 799 || t == 800); V(!M.cw.tx && mando_manipula(&M, 1, 0, 0) == CW_RX);
+	M.aj.cw.pausa = 4; V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); t = 0; while (mando_manipula(&M, 1, 0, 0) == CW_ARRIBA && t < 5000) t++;
+	V(t == 1999 || t == 2000); M.aj.cw.pausa = 1;
+	/* volver a manipular dentro de la pausa la empieza de nuevo */
+	V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); for (int i = 0; i < 700; i++) V(mando_manipula(&M, 1, 0, 0) == CW_ARRIBA);
+	V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); for (int i = 0; i < 700; i++) V(mando_manipula(&M, 1, 0, 0) == CW_ARRIBA);
+	suelta_y_espera();
+	M.aj.cw.local = 0; V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO && !M.cw.suena && !mando_tono(&M)); M.aj.cw.local = 2; suelta_y_espera();
+	/* si la TX se cierra a medias, se corta ya, sin pausa */
+	V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); M.v.tx_abierta = 0; V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx); M.v.tx_abierta = 1; suelta_y_espera();
+	/* fuera del tramo de telegrafía: nada, y el motivo. El tramo es el mismo en las tres regiones */
+	V(vfo_poner(&M.vfo, 28100000u)); M.v.aviso[0] = 0;
+	V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.suena && !strcmp(M.v.aviso, "NO CW HERE")); suelta_y_espera();
+	V(vfo_poner(&M.vfo, 10110000u) && vfo_ahora(&M.vfo)->modo == M_CW); M.v.aviso[0] = 0;        /* 30 m: la radio no emite ahí */
+	V(mando_manipula(&M, 1, 1, 0) == CW_RX && !strcmp(M.v.aviso, "NO TX: RADIO")); suelta_y_espera();
+	V(vfo_poner(&M.vfo, 28030000u) && vfo_modo_poner(&M.vfo, M_CW));
+	for (int r = 1; r <= 3; r++) { M.aj.region = (uint8_t)r; mando_tic(&M, 10, 0, 0); V(bandas_region_ahora() == r && M.v.region == r); V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); suelta_y_espera(); }
+	M.aj.region = 0; mando_tic(&M, 10, 0, 0); V(bandas_region_ahora() == 1);
+	/* yámbico A a 20 palabras por minuto: el punto dura 60 ms y la raya, 180; entre elementos, 60 */
+	M.aj.cw.manip = CWK_IAMBIC_A; cw_config(&M.aj.cw);
+	nf = 0; t = abajo_ms(1, 0, 1200, &nf); V(nf == 10 && t == 600);                 /* puntos seguidos: 60 sí, 60 no */
+	suelta_y_espera(); nf = 0; t = abajo_ms(0, 1, 1200, &nf); V(nf == 5 && t == 900);       /* rayas: 180 sí, 60 no */
+	suelta_y_espera(); nf = 0; t = abajo_ms(1, 1, 1200, &nf); V(nf == 7 && t == 780);       /* las dos apretadas: punto y raya alternados (360 ms el par) */
+	suelta_y_espera(); nf = 0; t = abajo_ms(1, 0, 5, &nf) + abajo_ms(0, 0, 400, &nf); V(nf == 1 && t == 60);       /* un toque corto: el punto sale entero */
+	M.aj.cw.palas = 1; suelta_y_espera(); nf = 0; t = abajo_ms(1, 0, 1200, &nf); V(nf == 5 && t == 900); M.aj.cw.palas = 0;          /* al revés: lateral 1, rayas */
+	M.aj.cw.wpm = 10; cw_config(&M.aj.cw); suelta_y_espera(); nf = 0; t = abajo_ms(1, 0, 1200, &nf); V(nf == 5 && t == 600);       /* a 10: 120 ms */
+	M.aj.cw.wpm = 20; M.aj.cw.peso = 5; cw_config(&M.aj.cw); suelta_y_espera(); nf = 0; t = abajo_ms(0, 1, 5, &nf) + abajo_ms(0, 0, 600, &nf); V(nf == 1 && t == 240);     /* peso 4,0 */
+	M.aj.cw.peso = 2; M.aj.cw.wpm = 200; cw_config(&M.aj.cw); suelta_y_espera(); nf = 0; t = abajo_ms(1, 0, 400, &nf); V(nf == 5 && t == 200);     /* un ajuste dañado no pasa de 30 */
+	M.aj.cw.wpm = 20;
+	/* yámbico B: al soltar las dos a medio elemento, sale uno más, el contrario */
+	M.aj.cw.manip = CWK_IAMBIC_B; cw_config(&M.aj.cw); suelta_y_espera();
+	nf = 0; t = abajo_ms(1, 1, 30, &nf) + abajo_ms(0, 0, 800, &nf); V(nf == 2 && t == 240);
+	M.aj.cw.manip = CWK_IAMBIC_A; cw_config(&M.aj.cw); suelta_y_espera();
+	nf = 0; t = abajo_ms(1, 1, 30, &nf) + abajo_ms(0, 0, 800, &nf); V(nf == 1 && t == 60);
+	/* las laterales, en telegrafía, no hacen su función; la PTT no manipula y lo dice; la de alarma sigue siendo la suya */
+	M.aj.cw.manip = CWK_STRAIGHT; cw_config(&M.aj.cw); suelta_y_espera();
+	{ const uint8_t act = M.vfo.activo; const uint32_t hz = vfo_ahora(&M.vfo)->hz;
+	  pulsa("x"); V(M.vfo.activo == act && vfo_ahora(&M.vfo)->modo == M_CW); pulsa("y"); V(vfo_ahora(&M.vfo)->modo == M_CW && vfo_ahora(&M.vfo)->hz == hz); pulsa("!x!y"); V(vfo_ahora(&M.vfo)->hz == hz); EN(P_OPERACION); }
+	M.v.aviso[0] = 0; mando_ptt(&M); V(!strcmp(M.v.aviso, "CW: KEY WITH SIDE 1 / 2"));
+	/* al salir de Operación, al bloquear o al cambiar de modo, se suelta todo aunque la tecla siga apretada */
+	V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); pulsa("!O"); V(M.v.cual != P_OPERACION); V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx && !M.cw.abajo && !mando_tono(&M));
+	pulsa("!B"); EN(P_OPERACION); V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); M.v.bloqueo = 1; V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx); M.v.bloqueo = 0;
+	V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); V(vfo_modo_poner(&M.vfo, M_USB)); V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx);
+	M.v.aviso[0] = 0; mando_ptt(&M); V(strcmp(M.v.aviso, "CW: KEY WITH SIDE 1 / 2"));
+	pulsa("x"); V(M.vfo.activo == 1); pulsa("x");           /* fuera de la telegrafía, la lateral 1 vuelve a ser A/B */
+	/* a ciegas: haya lo que haya en el VFO y en los ajustes, solo hay portadora en telegrafía, dentro de su tramo y con la TX abierta */
+	uint32_t z = 12345; int malo = 0;
+	for (int i = 0; i < 60000; i++) {
+		z = z * 1664525u + 1013904223u;
+		if (z >> 28 == 0) { vfo_poner(&M.vfo, 27900000u + (z >> 8) % 400000u); vfo_modo_poner(&M.vfo, (modo_t)((z >> 4) % N_MODOS)); }
+		if (z >> 27 == 3) { M.aj.cw.manip = (uint8_t)(z >> 3 & 3); M.aj.cw.practica = (uint8_t)(z >> 5 & 1); M.aj.cw.palas = (uint8_t)(z >> 6); M.aj.cw.peso = (uint8_t)(z >> 7); M.aj.cw.pausa = (uint8_t)(z >> 9); cw_config(&M.aj.cw); }
+		if (z >> 26 == 9) M.v.tx_abierta ^= 1;
+		if (z >> 25 == 21) { M.aj.region = (uint8_t)(z >> 10 & 3); mando_tic(&M, 1, 0, 0); }
+		const cw_estado_t e = mando_manipula(&M, 1 + (z >> 12 & 7), z >> 16 & 1, z >> 17 & 1);
+		const canal_t *c = vfo_ahora(&M.vfo);
+		if (e != CW_RX && !(M.v.tx_abierta && !M.aj.cw.practica && c->modo == M_CW && c->hz >= 28000100u && c->hz <= 28070000u)) malo++;
+		if (e == CW_ABAJO && !M.cw.tx) malo++;
+		if (M.cw.suena > 3) malo++;
+	}
+	V(!malo);
+	M.v.tx_abierta = 0; M.aj.region = 0; cw_suelta(&M.cw); mando_inicio(&M, 0, mem, 1, 3); V(bandas_region_ahora() == 1);
+	/* la región, sin ponerla a mano: la de la posición (la fija o la del GPS) y, sin ninguna, la del huso horario */
+	V(mando_region(&M) == 1);
+	M.aj.bcn.a_mano = 1; M.aj.bcn.lat_e5 = 4071000; M.aj.bcn.lon_e5 = -7400000; V(mando_region(&M) == 2);          /* Nueva York */
+	mando_tic(&M, 10, 0, 0); V(bandas_region_ahora() == 2 && M.v.region == 2 && banda_de(147000000) >= 0);
+	M.aj.bcn.lat_e5 = 3568000; M.aj.bcn.lon_e5 = 13969000; V(mando_region(&M) == 3);                                 /* Tokio */
+	M.aj.bcn.lat_e5 = -3390000; M.aj.bcn.lon_e5 = 15120000; V(mando_region(&M) == 3);                                /* Sídney */
+	M.aj.bcn.lat_e5 = 3640000; M.aj.bcn.lon_e5 = -630000; V(mando_region(&M) == 1);                                  /* Cádiz */
+	M.aj.region = 2; V(mando_region(&M) == 2); M.aj.region = 9; V(mando_region(&M) == 1);                            /* a mano manda; un valor dañado no cuenta */
+	M.aj.region = 0; M.aj.bcn.a_mano = 0; mando_tic(&M, 10, 0, 0); V(bandas_region_ahora() == 1);
+	/* los ajustes: los del manipulador, en el grupo CW y por orden alfabético; la región, en RADIO */
+	{ const ajuste_t *jr = 0, *jw = 0, *jp = 0; char o[24]; uint8_t ix[32]; canal_t *c = vfo_ahora(&M.vfo);
+	  for (int i = 0; i < n_ajustes; i++) { if (ajuste[i].id == AJ_REGION) jr = &ajuste[i]; if (ajuste[i].id == AJ_CW_WPM) jw = &ajuste[i]; if (ajuste[i].id == AJ_PASO) jp = &ajuste[i]; }
+	  V(jr && jw && jp && jr->grupo == GR_RADIO && jw->grupo == GR_CW);
+	  const int nc = aj_en_grupo(GR_CW, ix, sizeof ix); V(nc == 10);
+	  for (int i = 1; i < nc; i++) V(strcasecmp(ajuste[ix[i - 1]].nombre, ajuste[ix[i]].nombre) < 0);
+	  aj_valor(&M.aj, c, jr, o, sizeof o); V(!strcmp(o, "Auto: 1"));
+	  aj_pon(&M.aj, c, AJ_REGION, 2); aj_valor(&M.aj, c, jr, o, sizeof o); V(!strcmp(o, "2") && M.aj.region == 2);
+	  aj_pon(&M.aj, c, AJ_REGION, 4); V(M.aj.region == 2); aj_pon(&M.aj, c, AJ_REGION, 0); V(!M.aj.region);
+	  aj_pon(&M.aj, c, AJ_CW_WPM, 9); V(M.aj.cw.wpm == 20); aj_pon(&M.aj, c, AJ_CW_WPM, 31); V(M.aj.cw.wpm == 20); aj_pon(&M.aj, c, AJ_CW_WPM, 25); V(M.aj.cw.wpm == 25);
+	  aj_valor(&M.aj, c, jw, o, sizeof o); V(!strcmp(o, "25 WPM"));
+	  aj_pon(&M.aj, c, AJ_CW_MANIP, 2); aj_pon(&M.aj, c, AJ_CW_PALAS, 1); aj_pon(&M.aj, c, AJ_CW_PESO, 6); aj_pon(&M.aj, c, AJ_CW_ACS, 1); aj_pon(&M.aj, c, AJ_CW_PAUSA, 4); aj_pon(&M.aj, c, AJ_CW_LOCAL, 3); aj_pon(&M.aj, c, AJ_CW_PRACT, 1);
+	  V(M.aj.cw.manip == 2 && M.aj.cw.palas == 1 && M.aj.cw.peso == 6 && M.aj.cw.acs == 1 && M.aj.cw.pausa == 4 && M.aj.cw.local == 3 && M.aj.cw.practica == 1);
+	  for (int id = AJ_CW_MANIP; id <= AJ_CW_PRACT; id++) V(aj_lee(&M.aj, c, id) == (&M.aj.cw.manip)[id - AJ_CW_MANIP]);
+	  aj_pon(&M.aj, c, AJ_CW_MANIP, 3); aj_pon(&M.aj, c, AJ_CW_PESO, 7); aj_pon(&M.aj, c, AJ_CW_PAUSA, 5); V(M.aj.cw.manip == 2 && M.aj.cw.peso == 6 && M.aj.cw.pausa == 4);
+	  /* el paso de 100 Hz, para sintonizar la telegrafía y la banda lateral */
+	  aj_pon(&M.aj, c, AJ_PASO, 0); V(c->paso == 100u); aj_valor(&M.aj, c, jp, o, sizeof o); V(!strcmp(o, "100 Hz"));
+	  V(vfo_poner(&M.vfo, 28030000u) && vfo_modo_poner(&M.vfo, M_CW)); c = vfo_ahora(&M.vfo); c->paso = 100; vfo_girar(&M.vfo, 3); V(c->hz == 28030300u); vfo_girar(&M.vfo, -5); V(c->hz == 28029800u);
+	  /* guardados: los de la versión anterior no valen (cambia el tamaño); los nuevos, sí */
+	  ajustes_t g = M.aj; ajustes_sella(&g); V(ajustes_buenos(&g)); g.version = 5; ajustes_sella(&g); V(!ajustes_buenos(&g));
+	  V(sizeof(ajustes_t) == 224); }
+	mando_inicio(&M, 0, mem, 1, 3);
+}
 static void filtros(void)
 {
 	ajustes_t a; sonido_t s;
@@ -1096,7 +1280,7 @@ static void filtros(void)
 int main(void)
 {
 	balizas();      /* la primera: necesita el GPS recién encendido */
-	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo(); guardado(); satelites(); mapa_y_memoria(); alertas(); escuchar(); satelites(); socorro(); scope(); filtros(); modems();
+	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo(); guardado(); satelites(); mapa_y_memoria(); alertas(); escuchar(); satelites(); socorro(); scope(); filtros(); modems(); telegrafia();
 	printf("%d comprobaciones, %d fallos\n", n, mal);
 	return mal != 0;
 }

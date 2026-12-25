@@ -103,10 +103,31 @@ static void emisora_aprs(uint32_t ms)
 }
 WEB(mar) void mar(int n) { if (n < 3) demo_dsc_cual(n); else demo_406(n - 3); if (n == 1 && !m.aj.mmsi[0][0]) { strcpy(m.aj.mmsi[0], "224000099"); ajustes_sella(&m.aj); m.guardar = 1; } }
 WEB(tono) int tono(void) { return mando_tono(&m); }
+/* Telegrafía: el manipulador, de milisegundo en milisegundo, y lo que ha salido en puntos y rayas, para «En el aire» */
+static char cw_txt[48];
+static uint8_t cw_n, cw_fin_;
+static void manipula(uint32_t apretadas, uint32_t ms)
+{
+	static uint16_t dura, hueco;
+	static uint8_t antes;
+	const uint32_t punto = 1200u / (m.aj.cw.wpm >= CW_WPM_MIN ? m.aj.cw.wpm : 20u);
+	while (ms--) {
+		const cw_estado_t e = mando_manipula(&m, 1, apretadas >> T_LAT1 & 1, apretadas >> T_LAT2 & 1);
+		if (e == CW_ABAJO) { if (antes != CW_ABAJO) { if (hueco >= 2 * punto && cw_n && cw_n < sizeof cw_txt - 2) cw_txt[cw_n++] = ' '; dura = 0; } dura++; hueco = 0; }
+		else if (antes == CW_ABAJO && cw_n < sizeof cw_txt - 2) cw_txt[cw_n++] = dura >= 2 * punto ? '-' : '.';
+		if (e == CW_ARRIBA && hueco < 60000) hueco++;
+		if (e == CW_RX && antes != CW_RX) { cw_txt[cw_n] = 0; cw_n = 0; cw_fin_ = 1; hueco = 0; }
+		antes = (uint8_t)e;
+	}
+}
+WEB(cw_fin) int cw_fin(void) { const int f = cw_fin_; cw_fin_ = 0; return f; }      /* 1: ha acabado una transmisión; está en cw_texto() */
+WEB(cw_texto) const char *cw_texto(void) { return cw_txt; }
+WEB(cw_tx) int cw_tx(void) { return m.cw.tx; }
 WEB(tic) int tic(uint32_t apretadas, uint32_t ms)       /* >0: hay una trama en buffer, en texto */
 {
 	const pulsa_t p = teclas_lee(&t, apretadas, ms);
 	if (p.gesto) mando_tecla(&m, p);
+	manipula(apretadas, ms);
 	gps_tick(ms);
 	emisora_vor(ms);
 	emisora_aprs(ms);

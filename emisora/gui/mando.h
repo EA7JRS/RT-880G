@@ -7,7 +7,8 @@
  *   subir / bajar   sintoniza, mueve la lista o cambia el valor
  *   *  #      izquierda y derecha; en Operación, modo y VFO/MR; al escribir, borrar y Aa1
  *   mantener *      bloquea y desbloquea
- *   mantener 1 a 4  las cuatro teclas de abajo de la pantalla */
+ *   mantener 1 a 4  las cuatro teclas de abajo de la pantalla
+ *   laterales 1 y 2 en CW (Operación): el manipulador; ahí no hacen su función */
 #pragma once
 #include "pantalla.h"
 #include "same.h"
@@ -43,6 +44,7 @@ typedef struct {
 	uint32_t vor_puesto;            /* la emisora para la que están los decodificadores */
 	uint32_t callado_ms, s;         /* canal marino sin señal; último segundo dado a los decodificadores */
 	uint8_t sigue;                  /* GO TO: la estación destino se mueve */
+	cw_t cw;                        /* telegrafía: el manipulador y el transmisor */
 } mando_t;
 
 void mando_inicio(mando_t *m, const ajustes_t *guardados, const memoria_t *mem, int n_mem, uint32_t semilla);   /* guardados: 0 o dañados, los de fábrica */
@@ -55,6 +57,12 @@ void mando_emisora(mando_t *m, uint32_t hz);            /* radio comercial: la b
 sintonia_t mando_sintonia(const mando_t *m);            /* después de mando_tic(): a dónde, en qué modo y con qué decodificador */
 uint16_t mando_tono(const mando_t *m);                  /* Hz que ha de sonar ahora por alerta o búsqueda; 0 nada */
 void mando_ptt(mando_t *m);             /* han apretado la PTT: aquí solo avisa de que está cerrada */
+/* Telegrafía. Cada milisegundo (o poco más), con lo que hay apretado en las dos teclas laterales, sin esperar a
+ * mando_tecla(). CW_ABAJO: portadora en la frecuencia del VFO (rampa de 5 ms en la potencia). CW_ARRIBA: sigue en
+ * transmisión, sin portadora. CW_RX: a recibir. Nunca da portadora con la TX cerrada, fuera del tramo de telegrafía
+ * de la región o en práctica. El tono local, por mando_tono(); su volumen (1 a 3), en m->cw.suena. */
+cw_estado_t mando_manipula(mando_t *m, uint32_t ms, int lat1, int lat2);
+int mando_region(const mando_t *m);     /* 1 a 3: la puesta a mano, o la de la posición, o la del huso horario */
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *trama, int max);        /* como aprs_tic */
 int mando_oida(mando_t *m, const uint8_t *f, int len);
 void mando_aviso(mando_t *m, const char *s);

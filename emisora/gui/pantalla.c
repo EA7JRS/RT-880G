@@ -101,7 +101,7 @@ void insignia(lienzo_t *l, const tema_t *t, int x, int y, int w, const char *s, 
 	caja(l, x, y, w, 17, 4, llena ? c : t->tecla, c);
 	texto_c(l, &letra12, x + w / 2, y + 1, s, llena ? t->fondo : c);
 }
-static void banda(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
+static void franja(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 {
 	const lado_t *a = &v->vfo->l[i];
 	const canal_t *c = &a->c;
@@ -113,7 +113,7 @@ static void banda(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 	insignia(l, t, 12, y + 5, 18, i ? "B" : "A", k, act);
 	txt_t n = { "", 0 };
 	if (a->mr) { mas(&n, "M"); num(&n, a->mem + 1, 3); mas(&n, " "); mas(&n, v->vfo->mem[a->mem].nombre); }
-	else { mas(&n, "VFO \xB7 "); mas(&n, b >= 0 ? bandas[b].nombre : "GEN"); }
+	else { mas(&n, "VFO \xB7 "); mas(&n, b >= 0 ? banda(b)->nombre : "GEN"); }
 	texto(l, &letra15, 36, y + 4, n.t, t->texto);
 	texto_d(l, &letra15, 231, y + 4, modos[c->modo], act ? k : t->tenue);
 	char f[12];
@@ -137,12 +137,25 @@ static void banda(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 		mas(&s, c->modo == M_APRS ? modem_nombre(md) : c->estrecho ? "NFM" : "FM");
 		if (c->tono) { mas(&s, "  T "); deci(&s, c->tono, 1); }
 		if (c->desplaza) { mas(&s, c->desplaza > 0 ? "  +" : "  -"); deci(&s, (c->desplaza < 0 ? -c->desplaza : c->desplaza) / 100000, 1); }
+	} else if (c->modo == M_CW && v->aj) {           /* el manipulador, que es lo que cambia al emitir */
+		static const char *const mn[] = { "STRAIGHT", "IAMBIC A", "IAMBIC B" };
+		mas(&s, mn[v->aj->cw.manip % 3]);
+		if (v->aj->cw.manip) { mas(&s, " "); num(&s, v->aj->cw.wpm, 1); }
 	} else mas(&s, receptor_de(c->hz, (modo_t)c->modo) == RX_SI4732 ? "RX SI4732" : "RX BK4819");
+	if (c->modo == M_CW && v->cw && (v->cw->tx || v->cw->suena)) {      /* manipulando: se ve si sale o solo suena */
+		const int sale = v->cw->tx;
+		texto(l, &letra12, 14, y + 75, s.t, t->tenue);
+		insignia(l, t, sale ? 177 : 163, y + 73, sale ? 54 : 68, sale ? "TX CW" : "PRACTICE", sale ? t->rojo : t->ambar, v->cw->abajo);
+		return;
+	}
 	mas(&s, "  STEP "); if (c->paso >= 1000000u || c->paso % 1000u == 0) num(&s, (int32_t)(c->paso / 1000u), 1); else deci(&s, (int32_t)(c->paso / 100u), 1); mas(&s, "k");
 	texto(l, &letra12, 14, y + 75, s.t, t->tenue);
 	if (c->modo == M_APRS && !modem_emite(md)) { texto_d(l, &letra12, 231, y + 75, md == MD_NADA ? "" : "RX ONLY", t->tenue); return; }
-	const permiso_t p = (c->modo == M_FM || c->modo == M_APRS) ? tx_permiso(vfo_tx_hz(c), vfo_ancho(c)) : TX_FUERA;
-	texto_d(l, &letra12, 231, y + 75, tx_motivo(p), p == TX_SI ? t->verde : p == TX_FUERA ? t->tenue : t->ambar);
+	const tx_tipo_t q = c->modo == M_CW ? TX_CW : c->modo == M_APRS ? TX_DATOS : TX_FM;
+	permiso_t p = TX_FUERA;
+	if (c->modo == M_CW) p = tx_permiso(c->hz, CW_ANCHO, q); else if (c->modo == M_FM || c->modo == M_APRS) p = tx_permiso(vfo_tx_hz(c), vfo_ancho(c), q);
+	const char *mo = c->modo == M_CW && v->aj && v->aj->cw.practica ? "PRACTICE" : tx_motivo(p, q);
+	texto_d(l, &letra12, 231, y + 75, mo, p == TX_SI ? t->verde : p == TX_FUERA ? t->tenue : t->ambar);
 }
 static int abierta(const vista_t *v, int f)     /* la función de la pantalla que se ve */
 {
@@ -213,7 +226,7 @@ void baliza_linea(lienzo_t *l, const vista_t *v, const tema_t *t, int y)
 static void operacion(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
 	int y = 21;
-	for (int i = 0; i < 2; i++) { banda(l, v, t, i, y); y += (v->vfo->activo == i ? 94 : 50) + 3; }
+	for (int i = 0; i < 2; i++) { franja(l, v, t, i, y); y += (v->vfo->activo == i ? 94 : 50) + 3; }
 	caja(l, 3, y, 234, 34, 6, t->panel, t->borde);
 	smetro(l, v, t, 9, y + 6);
 	y += 37;

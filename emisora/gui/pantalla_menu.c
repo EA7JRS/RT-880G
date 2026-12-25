@@ -22,7 +22,7 @@ static const char *pie(const vista_t *v, int f, txt_t *o)       /* la segunda lÃ
 	case FN_WRITE: mas(o, "MESSAGE"); break;
 	case FN_GOTO: mas(o, v->destino.hay ? v->destino.nombre : "NOWHERE"); break;
 	case FN_AB: mas(o, v->vfo->activo ? "NOW B" : "NOW A"); break;
-	case FN_BAND: { const int b = banda_de(c->hz); mas(o, b < 0 ? "GEN" : bandas[b].nombre); break; }
+	case FN_BAND: { const int b = banda_de(c->hz); mas(o, b < 0 ? "GEN" : banda(b)->nombre); break; }
 	case FN_MODE: mas(o, mo[c->modo % N_MODOS]); break;
 	case FN_VFOMR: mas(o, v->vfo->l[v->vfo->activo].mr ? "NOW MR" : "NOW VFO"); break;
 	case FN_STEP: case FN_TONE: case FN_OFFSET: {

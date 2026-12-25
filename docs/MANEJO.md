@@ -11,11 +11,11 @@ Código: [`emisora/gui/mando.c`](../emisora/gui/mando.c). Se prueba en el PC y e
 | ▲ ▼ | sintoniza, mueve la lista o cambia el valor | lo mismo, cada vez más deprisa |
 | `*` `#` | izquierda y derecha; en Operación, modo y VFO/MR; al escribir, borrar y Aa1 | `*` bloquea y desbloquea; al escribir, borra todo |
 | 1 a 4 | cifra | las cuatro teclas de abajo de la pantalla |
-| Laterales y alarma | la función elegida en KEYS | la función elegida en KEYS |
+| Laterales y alarma | la función elegida en KEYS; en CW, las laterales son el manipulador | la función elegida en KEYS |
 
 - Frecuencia: seis cifras (145500), o con punto (`#`) y OK: 7`#`1 OK = 7,1 MHz. `*` borra.
 - Pulsación larga: 600 ms. Dos teclas a la vez no hacen nada. Lo que esté apretado al encender no cuenta.
-- La PTT va por otro camino. De momento solo avisa: TX LOCKED.
+- La PTT va por otro camino. De momento solo avisa: TX LOCKED; en CW, que se manipula con las laterales.
 
 ## Menú F
 
@@ -110,26 +110,55 @@ El modo APRS del VFO (`*` en Operación) escucha con un módem u otro según la 
 |---|---|---|---|
 | ![AFSK 1200](img/operacion_aprs.png) | ![FSK 4800](img/operacion_fsk4800.png) | ![300 bd](img/operacion_hf300.png) | ![El ajuste](img/ajustes_aprs_modem.png) |
 
+## Telegrafía (CW A1A)
+
+Como en el DM-32 con WAVE-X+: la portadora, manipulada. Se emite con el transmisor de la radio (antena 1) y se escucha con el receptor de onda corta (antena 2): **hacen falta las dos antenas**.
+
+- **Dónde:** en modo CW, de **28,000 a 28,070 MHz**, el tramo de telegrafía de 10 m, que es el mismo en las tres regiones de la IARU. En el resto de 10 m sale `NO CW HERE`; por debajo, `NO TX: RADIO` (el transmisor empieza en 18 MHz y ahí no sale limpio). En 2 m y 70 cm el plan tiene tramo de telegrafía, pero la radio no puede escucharla ahí y el modo CW no se deja poner.
+- **El manipulador son las dos teclas laterales** (en el simulador, S1 y S2, o `[` y `]` del teclado). En Operación y en CW dejan de hacer su función. La PTT no manipula: avisa de con qué se hace.
+- **Keyer:** *Straight* (cualquiera de las dos es el manipulador vertical), *Iambic A* o *Iambic B* (lateral 1 puntos, lateral 2 rayas; *Paddles* las cambia). Es el manipulador de `cwkeyer.c` de WAVE-X+, sin tocar: velocidad de 10 a 30 palabras por minuto, *Weight* (raya de 2,5 a 4,5 puntos) y *Auto space*.
+- **Break-in:** el transmisor sigue arriba entre elementos y vuelve a recibir de 0,5 a 2 s después del último (0,8 de fábrica).
+- **Sidetone:** se oye lo que sale, con la nota de *CW pitch*. **Practice:** suena y no sale nada.
+- Con la TX cerrada no sale ni suena nada, y la pantalla dice `TX LOCKED`. Para probar el manipulador, *Practice*.
+
+| | | | | |
+|---|---|---|---|---|
+| ![En su tramo](img/operacion_cw.png) | ![Con portadora](img/operacion_cw_tx.png) | ![Entre elementos](img/operacion_cw_pausa.png) | ![Práctica](img/operacion_cw_practica.png) | ![Fuera del tramo](img/operacion_cw_fuera.png) |
+
+Lo que el firmware pide a la placa está en `mando_manipula()` (`emisora/gui/mando.h`): cada milisegundo, con lo apretado, y devuelve si hay portadora, si se sigue en transmisión sin ella o si se vuelve a recibir. La rampa de 5 ms de cada flanco (coseno alzado en la potencia, para no dar chasquidos) y apagar el amplificador con el manipulador arriba son cosa de la placa: ficha [02](drivers/02-bk4819.md). **Nada de esto está probado en una radio**, y la TX sigue cerrada.
+
+## Región de la IARU
+
+Las bandas y lo que se puede emitir dependen de la región. *RADIO > Region*: **Auto**, 1, 2 o 3.
+
+- **Auto** toma la de la posición (la fija, la del GPS o la última que dio) y, mientras no ha habido ninguna, la del huso horario: de UTC−10 a UTC−3, la 2; de UTC+5 en adelante, la 3; el resto, la 1. Es lo que hace el DM-32. El ajuste enseña cuál ha salido: `Auto: 1`.
+- El plan de 2 m y 70 cm es `bandplan.c` de WAVE-X+, **el mismo archivo del DM-32**, y las regiones, su `region.c`. El de 10 m va aparte, en `bandas.c`. Detalle y fuentes: [normas/BANDAS.md](normas/BANDAS.md).
+- Cambia: los bordes de 80 m, 40 m, 6 m, 2 m y 70 cm; la onda media (canales de 10 kHz en la Región 2); las bandas que solo hay en una (4 m y PMR en la 1; 1,25 m en la 2); y dónde hay FM, datos y telegrafía.
+
+| | | |
+|---|---|---|
+| ![146,520 MHz en la Región 1](img/operacion_146_r1.png) | ![La misma en la Región 2](img/operacion_146_r2.png) | ![El ajuste](img/ajustes_radio.png) |
+
 ## Ajustes
 
-55 ajustes en doce grupos, todos en orden alfabético, grupos y ajustes (lo comprueban las pruebas):
+64 ajustes en doce grupos, todos en orden alfabético, grupos y ajustes (lo comprueban las pruebas):
 
 | Grupo | Ajustes |
 |---|---|
 | AM | AM filter (banda aérea: ancho o canales de 8,33 kHz), SW filter (onda corta, de 1 a 6 kHz) |
 | APRS | baliza, indicativo, formato, módem, ruta, símbolo… |
 | AUDIO | AGC, Blanker, Noise reduction (Off, NR, NR2), Notch |
-| CW | CW filter (100, 225, 500 Hz), CW pitch (600, 700, 800 Hz) |
+| CW | Auto space, Break-in, CW filter (100, 225, 500 Hz), CW pitch (600, 700, 800 Hz), Keyer, Paddles, Practice, Sidetone, Speed, Weight |
 | DISPLAY | Compass, Theme, Time zone |
 | EQUALIZER | Bass, Treble: de −12 a +12 dB, de 3 en 3 |
 | FM | RPT shift, Tone, Width: del canal que se tiene delante |
 | KEYS | laterales, alarma y las cuatro de abajo |
-| RADIO | Squelch (0 abierto, hasta 9), Step |
+| RADIO | Region (Auto, 1, 2, 3), Squelch (0 abierto, hasta 9), Step (desde 100 Hz) |
 | SSB | SSB filter (de 0,5 a 4 kHz) |
 | SYSTEM | About, Factory settings |
 | WATCH | guardias, MMSI, condado, VOR |
 
-Los de AM, AUDIO, CW, EQUALIZER y SSB, y Squelch, **se guardan pero aún no se oyen**: dicen qué filtro lleva cada modo ([SONIDO.md](SONIDO.md)), y sonarán cuando el audio pase por el procesador. El resto ya hace algo.
+Los de AM, AUDIO, EQUALIZER y SSB, *CW filter* y Squelch **se guardan pero aún no se oyen**: dicen qué filtro lleva cada modo ([SONIDO.md](SONIDO.md)), y sonarán cuando el audio pase por el procesador. El resto ya hace algo.
 
 - **Búsqueda:** una pulsación por letra, como en un teléfono. 8-4-3-6 encuentra Theme.
 - El valor se ve mientras se elige. OK lo guarda y BACK lo deja como estaba.

@@ -18,7 +18,7 @@ La primera vez, el driver mira esos 128 KB enteros. Si encuentra un solo bit que
 ## Cómo
 
 - Cada registro lleva marca, número de orden, versión, largo y CRC-32. Al encender vale el último que esté entero.
-- Los ajustes van por la **versión 5** (25-12-2026: sonido, filtros, silenciador, diez emisoras comerciales guardadas y el módem de APRS; 212 de 236 bytes). Los de una versión anterior no se leen: se usan los de fábrica.
+- Los ajustes van por la **versión 6** (25-12-2026: el manipulador de telegrafía y la región de la IARU; 224 de 236 bytes). Los de una versión anterior no se leen: se usan los de fábrica.
 - El nuevo va en el hueco siguiente. El anterior no se toca hasta tener el nuevo escrito y releído.
 - Los datos se escriben primero y la cabecera al final: un guardado cortado no existe.
 - Un sector gastado se salta.
