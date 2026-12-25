@@ -35,6 +35,20 @@ int main(void)
 	assert(cwkeyer_tick(60, 0, 0) == 0); // released during dit -> space (60 ms)
 	assert(cwkeyer_tick(60, 0, 0) == 1); // Iambic B sends latched dah!
 
+	// 4b. EA7JRS: iambic A stops at the element being sent when the squeeze is let go (it did as B); held, it alternates
+	cwkeyer_config(CWK_IAMBIC_A, 20, 30);
+	cwkeyer_reset();
+	assert(cwkeyer_tick(10, 1, 1) == 1);	// dit, squeezed
+	assert(cwkeyer_tick(60, 0, 0) == 0);	// let go during it: the space
+	assert(cwkeyer_tick(60, 0, 0) == 0);	// and nothing more
+	assert(cwkeyer_tick(200, 0, 0) == 0);
+	cwkeyer_reset();
+	assert(cwkeyer_tick(10, 1, 1) == 1);	// dit
+	assert(cwkeyer_tick(60, 1, 1) == 0);
+	assert(cwkeyer_tick(60, 1, 1) == 1);	// still held: the dah
+	assert(cwkeyer_tick(180, 0, 0) == 0);	// let go during the dah: the space
+	assert(cwkeyer_tick(60, 0, 0) == 0);	// no extra dit
+
 	// 5. EA7JRS: weight (dash/dot ratio). dit stays 80 ms at 15 WPM; the dash scales.
 	cwkeyer_config(CWK_IAMBIC_A, 15, 45);	// dash = 80 * 4.5 = 360 ms
 	cwkeyer_reset();

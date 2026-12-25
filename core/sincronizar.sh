@@ -20,7 +20,7 @@ SRC="adsp.c adsp.h afsk.c afsk.h ax25.c ax25.h fx25.c fx25.h il2p.c il2p.h aprs_
  analog.c analog.h cwkeyer.c cwkeyer.h tonefind.c tonefind.h same.c same.h same_tab.h dsc.c dsc.h b406.c b406.h imgmem.h
  aprs_symnames.h inbox.h rds.c rds.h pocsag.c pocsag.h flex.c flex.h sstv.c sstv.h mini.c mini.h"
 TST="adsp_test.c aprs_test.c aprs_fmt_test.c fsk48_test.c elt_test.c cwkeyer_test.c tonefind_test.c same_test.c dsc_test.c
- b406_test.c rds_test.c pocsag_test.c flex_test.c flex_gen.py sstv_test.c"
+ b406_test.c rds_test.c pocsag_test.c flex_test.c flex_gen.py sstv_test.c aprs_vectors_test.c aprs.tsv"
 rm -rf "$dst/src" "$dst/tests"; mkdir -p "$dst/src" "$dst/tests"
 for f in $SRC; do cp "$org/src/$f" "$dst/src/"; done
 for f in $TST; do cp "$org/tests/$f" "$dst/tests/"; done

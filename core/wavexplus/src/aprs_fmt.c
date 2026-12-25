@@ -9,10 +9,12 @@
 
 // Mic-E status names in the APRS 1.0.1 spelling (shared across the ecosystem). The on-air "EMERGENCY" comment keyword
 // (aprs.c, matched by has()) is a separate interop convention and keeps its capitals.
-const char *const aprs_mice_names[9] = { "Off Duty", "En Route", "In Service", "Returning", "Committed", "Special",
-					 "Priority", "Emergency", "Custom" };
+const char *const aprs_mice_names[MICE_N] = { "Off Duty", "En Route", "In Service", "Returning", "Committed", "Special",
+					 "Priority", "Emergency", "Custom-0", "Custom-1", "Custom-2", "Custom-3", "Custom-4",
+					 "Custom-5", "Custom-6", "Unknown" };
 
 static int isdig(char c) { return c >= '0' && c <= '9'; }
+static int alnum(char c) { return isdig(c) || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'); }
 // the UTC time of a 7-character stamp: DDHHMMz or HHMMSSh (DDHHMM/ is local time: not taken)
 static void stamp(aprs_pkt_t *p, const char *t)
 {
@@ -75,13 +77,13 @@ static int b91(const char *p, int n, int32_t *v)
 
 static void wx_fields(aprs_pkt_t *p, const char *s, int n, int start_wind);
 static void comment(aprs_pkt_t *p, const char *s, int n)	// the rest: /A= altitude, DAO, EMERGENCY, the text
-{
+{	// (all of it is read: the altitude or the telemetry can come after more text than is kept)
 	char t[80];
 	int k = 0;
-	for (int i = 0; i < n && k < (int)sizeof t - 1; i++) {
+	for (int i = 0; i < n; i++) {
 		if (s[i] == '/' && i + 9 <= n && s[i + 1] == 'A' && s[i + 2] == '=') {	// /A=001234 feet (may be -01234)
 			int v;
-			if (num(s + i + 3, 6, &v)) { p->alt = (int32_t)v * 3048 / 10000; i += 8; continue; }
+			if (num(s + i + 3, 6, &v)) { p->alt = (int32_t)((int64_t)v * 3048 / 10000); i += 8; continue; }
 		}
 		if (s[i] == '!' && i + 5 <= n && s[i + 4] == '!' && (s[i + 1] == 'W' || s[i + 1] == 'w') && p->lat != APRS_NOPOS) {
 			int dy, dx;					// DAO: one more digit of each coordinate's minutes
@@ -109,33 +111,49 @@ static void comment(aprs_pkt_t *p, const char *s, int n)	// the rest: /A= altitu
 				p->telem = (uint8_t)na; i = e; continue;
 			}
 		}
-		t[k++] = s[i] >= 32 && s[i] < 127 ? s[i] : ' ';
+		if (k < (int)sizeof t - 1) t[k++] = s[i] >= 32 && s[i] < 127 ? s[i] : ' ';
 	}
 	t[k] = 0;
-	if (has(t, k, "EMERGENCY")) p->emergency = 1;
+	if (has(s, n, "EMERGENCY")) p->emergency = 1;
 	int b = 0; while (t[b] == ' ') b++;
 	cpy(p->text, t + b, k - b, sizeof p->text);
 }
 
 // after a position (plain or compressed): the data extension, then the comment (or the weather)
+static int blank3(const char *s) { return (s[0] == '.' && s[1] == '.' && s[2] == '.') || (s[0] == ' ' && s[1] == ' ' && s[2] == ' '); }
 static void after_pos(aprs_pkt_t *p, const char *s, int n, int plain)
 {
 	int v1, v2;
+	if (p->sym_c == '_') {					// a weather station: the course and speed are its wind
+		if (plain && n >= 7 && s[3] == '/') {		// DIR/SPD in degrees and mph; "..." or blanks: not known
+			int d = num(s, 3, &v1), w = num(s + 4, 3, &v2);
+			if ((d || blank3(s)) && (w || blank3(s + 4))) {
+				if (d) p->wx_dir = (int16_t)v1;
+				if (w) p->wx_wind = (int16_t)MPH2KMH(v2);
+				p->type = AP_WX; wx_fields(p, s + 7, n - 7, 0); return;
+			}
+		} else if (!plain && p->speed >= 0) {
+			p->wx_dir = p->course; p->wx_wind = p->speed; p->type = AP_WX;
+			p->course = p->speed = -1;
+			wx_fields(p, s, n, 0); return;
+		}
+	}
 	if (plain && n >= 7 && s[3] == '/' && num(s, 3, &v1) && num(s + 4, 3, &v2)) {	// CSE/SPD (wind for a weather station)
-		if (p->sym_c == '_') { p->wx_dir = (int16_t)v1; p->wx_wind = (int16_t)MPH2KMH(v2); p->type = AP_WX; s += 7; n -= 7; wx_fields(p, s, n, 0); return; }
 		if (v1 >= 1 && v1 <= 360) p->course = (int16_t)v1;
 		p->speed = (int16_t)KN2KMH(v2);
 		s += 7; n -= 7;
 		if (n >= 8 && s[0] == '/' && s[4] == '/') { s += 8; n -= 8; }	// /BRG/NRQ (direction finding)
-	} else if (plain && n >= 7 && !memcmp(s, "PHG", 3) && isdig(s[3]) && s[4] >= '0' && isdig(s[5]) && isdig(s[6])) {
+	} else if (plain && n >= 7 && !memcmp(s, "PHG", 3) && isdig(s[3]) && s[4] >= '0' && s[4] <= '~' && isdig(s[5]) && isdig(s[6])) {
 		// PHGphgd: power p^2 W, height 10 x 2^h ft, gain g dB; range = sqrt(2 x height x sqrt(P / 10 x gain / 2)) miles
 		static const uint16_t g100[10] = { 100, 126, 158, 200, 251, 316, 398, 501, 631, 794 };
 		int pw = (s[3] - '0') * (s[3] - '0');
 		double ht = 10.0; for (int h = s[4] - '0'; h > 0; h--) ht *= 2;
 		double mi = fsqrt(2.0 * ht * fsqrt(pw / 10.0 * g100[s[5] - '0'] / 200.0));
-		p->phg_km = (int16_t)(mi * 1.609 + 0.5);
+		p->phg_km = (int16_t)(mi < 12000 ? mi * 1.609 + 0.5 : 20000);	// (half the Earth round at most)
 		s += 7; n -= 7;
-		if (n > 0 && s[0] >= '0' && s[0] <= 'Z' && (n == 1 || s[1] == '/' || s[1] == ' ')) { s++; n--; }	// PHGR: the beacon rate
+		// PHGR (aprs.org/aprs12/probes.txt): a beacon rate, 0..9 or A..Z, and only with the "/" that marks it; without it, it is text
+		if (n > 1 && (isdig(s[0]) || (s[0] >= 'A' && s[0] <= 'Z')) && s[1] == '/') { s++; n--; }
+		if (n > 0 && s[0] == '/' && !(n > 2 && s[1] == 'A' && s[2] == '=')) { s++; n--; }	// the separator (not that of /A=)
 	} else if (plain && n >= 7 && (!memcmp(s, "RNG", 3) || !memcmp(s, "DFS", 3))) {
 		if (s[0] == 'R') { int v; if (num(s + 3, 4, &v)) p->phg_km = (int16_t)(v * 1609 / 1000); }	// RNGrrrr: miles
 		s += 7; n -= 7;
@@ -164,12 +182,13 @@ static int compressed_pos(aprs_pkt_t *p, const char *s, int n)	// 13 chars
 	char t = s[0];
 	if (t >= 'a' && t <= 'j') t = (char)(t - 'a' + '0');		// overlay digits are sent as a..j
 	p->sym_t = t; p->sym_c = s[9];
-	p->lat = (int32_t)(9000000 - (int64_t)y * 100000 / 380926);
-	p->lon = (int32_t)(-18000000 + (int64_t)x * 100000 / 190463);
+	p->lat = (int32_t)(9000000 - ((int64_t)y * 100000 + 190463) / 380926);
+	p->lon = (int32_t)(-18000000 + ((int64_t)x * 100000 + 95231) / 190463);
+	if (p->lat < -9000000 || p->lon > 18000000) { p->lat = p->lon = APRS_NOPOS; return 0; }
 	if (p->type == AP_NONE) p->type = AP_POS;
 	char c = s[10], sp = s[11];
 	int typ = s[12] - 33;
-	if (c != ' ' && c >= 33 && sp >= 33 && sp <= 124) {
+	if (c >= 33 && c <= 124 && sp >= 33 && sp <= 124) {
 		if (((typ >> 3) & 3) == 2) { int e = (c - 33) * 91 + (sp - 33); p->alt = (int32_t)(powi(1.002, e) * 0.3048); }	// GGA: altitude
 		else if (c >= '!' && c <= 'z') {
 			int crs = (c - 33) * 4;
@@ -190,23 +209,25 @@ static int any_pos(aprs_pkt_t *p, const char *s, int n)
 static void wx_fields(aprs_pkt_t *p, const char *s, int n, int start_wind)
 {
 	int i = 0;
+	char prev = 0;
 	while (i < n) {
 		char k = s[i];
+		if (k == '#' && i + 1 < n && isdig(s[i + 1])) { i++; while (i < n && isdig(s[i])) i++; continue; }	// the raw rain counter
 		int w = k == 'b' ? 5 : k == 'h' ? 2 : (k == 'c' || k == 's' || k == 'g' || k == 't' || k == 'r' || k == 'p' || k == 'P' || k == 'L' || k == 'l') ? 3 : 0;
 		if (!w || i + 1 + w > n) break;
 		int v, ok = num(s + i + 1, w, &v);
 		if (ok) switch (k) {
 		case 'c': p->wx_dir = (int16_t)v; break;
-		case 's': p->wx_wind = (int16_t)MPH2KMH(v); break;
+		case 's': if (prev == 'c' || (start_wind && !prev)) p->wx_wind = (int16_t)MPH2KMH(v); break;	// (elsewhere: snowfall)
 		case 'g': p->wx_gust = (int16_t)MPH2KMH(v); break;
 		case 't': p->wx_temp = (int16_t)((v - 32) * 50 / 9); break;
 		case 'r': p->wx_rain = (int16_t)(v * 254 / 100); break;
 		case 'h': p->wx_hum = (int16_t)(v ? v : 100); break;
-		case 'b': p->wx_press = (int16_t)v; break;
+		case 'b': if (v <= 20000) p->wx_press = (int16_t)v; break;
 		}
+		prev = k;
 		i += 1 + w;
 	}
-	(void)start_wind;
 	int b = i; while (b < n && s[b] == ' ') b++;
 	cpy(p->text, s + b, n - b, sizeof p->text);
 }
@@ -229,9 +250,9 @@ static void mice(aprs_pkt_t *p, const char *s, int n)
 		dg[i] = v;
 		if (i < 3) abc = abc << 1 | bit;
 	}
+	if (dg[2] > 5 || (dg[0] * 10 + dg[1]) * 6000 + (dg[2] * 10 + dg[3]) * 100 + dg[4] * 10 + dg[5] > 90 * 6000) { p->type = AP_OTHER; return; }
 	int north = d[3] >= 'P' && d[3] <= 'Z', offs = d[4] >= 'P' && d[4] <= 'Z', west = d[5] >= 'P' && d[5] <= 'Z';
 	int32_t la = (dg[0] * 10 + dg[1]) * 100000 + ((dg[2] * 10 + dg[3]) * 100 + dg[4] * 10 + dg[5]) * 50 / 3;
-	p->lat = north ? la : -la;
 	// the longitude: degrees, minutes, hundredths (Dire Wolf's ranges)
 	int c0 = (uint8_t)s[1], c1 = (uint8_t)s[2], c2 = (uint8_t)s[3], deg, min;
 	if (offs && c0 >= 118 && c0 <= 127) deg = c0 - 118;
@@ -242,18 +263,19 @@ static void mice(aprs_pkt_t *p, const char *s, int n)
 	if (c1 >= 88 && c1 <= 97) min = c1 - 88; else if (c1 >= 38 && c1 <= 87) min = c1 - 38 + 10; else { p->type = AP_OTHER; return; }
 	if (c2 < 28 || c2 > 127) { p->type = AP_OTHER; return; }
 	int32_t lo = deg * 100000 + (min * 100 + c2 - 28) * 50 / 3;
-	p->lon = west ? -lo : lo;
+	p->lat = north ? la : -la; p->lon = west ? -lo : lo;	// (both or neither)
 	int sp = ((uint8_t)s[4] - 28) * 10 + ((uint8_t)s[5] - 28) / 10, cr = (((uint8_t)s[5] - 28) % 10) * 100 + ((uint8_t)s[6] - 28);
 	if (sp >= 800) sp -= 800;
 	if (cr >= 400) cr -= 400;
-	p->speed = (int16_t)KN2KMH(sp);
-	p->course = (int16_t)(cr >= 1 && cr <= 360 ? cr : -1);
+	int moved = (uint8_t)s[4] >= 28 && (uint8_t)s[5] >= 28 && (uint8_t)s[6] >= 28 && sp < 800;	// (else those bytes are damaged)
+	p->speed = (int16_t)(moved ? KN2KMH(sp) : -1);
+	p->course = (int16_t)(moved && cr >= 1 && cr <= 360 ? cr : -1);
 	p->sym_c = s[7]; p->sym_t = s[8];
 	p->msg_cap = 1;
 	p->type = AP_MICE;
-	if (std && cust) p->mice = MICE_CUSTOM;
-	else if (!abc) { p->mice = MICE_EMERG; p->emergency = 1; }
-	else if (cust) p->mice = MICE_CUSTOM;
+	if (!abc) { p->mice = MICE_EMERG; p->emergency = 1; }
+	else if (std && cust) p->mice = MICE_UNKNOWN;
+	else if (cust) p->mice = (uint8_t)(MICE_CUSTOM + 7 - abc);
 	else p->mice = (uint8_t)(7 - abc);
 	// the rest: a device prefix or suffix, an altitude "xxx}", the comment
 	const char *c = s + 9; int cn = n - 9;
@@ -309,25 +331,32 @@ static void message(aprs_pkt_t *p, const char *s, int n)	// after ':'
 	if (!memcmp(p->to, "BLN", 3) || !memcmp(p->to, "NWS", 3) || !memcmp(p->to, "SKY", 3) || !memcmp(p->to, "CWA", 3) || aprs_group_addr(p->to)) {
 		p->type = AP_BULLETIN; cpy(p->text, t, tn, sizeof p->text); return;
 	}
-	if (tn >= 3 && (!memcmp(t, "ack", 3) || !memcmp(t, "rej", 3))) {
-		p->type = t[0] == 'a' ? AP_ACK : AP_REJ;
-		int k = 0;
-		for (int i = 3; i < tn && k < 5 && t[i] != '}' && t[i] != ' '; i++) p->id[k++] = t[i];
+	if (tn >= 4 && (!memcmp(t, "ack", 3) || !memcmp(t, "rej", 3))) {	// and 1 to 5 letters or digits, then nothing (or "}", a reply-ack):
+		int k = 0, i = 3;						// "acknowledged, thanks" is a message
+		while (i < tn && k < 5 && alnum(t[i])) p->id[k++] = t[i++];
 		p->id[k] = 0;
-		return;
+		int e = i; while (e < tn && t[e] == ' ') e++;
+		if (k && (e == tn || t[i] == '}')) { p->type = t[0] == 'a' ? AP_ACK : AP_REJ; return; }
+		p->id[0] = 0;
 	}
 	if (tn >= 5 && (!memcmp(t, "PARM.", 5) || !memcmp(t, "UNIT.", 5) || !memcmp(t, "EQNS.", 5) || !memcmp(t, "BITS.", 5))) {
 		p->type = AP_TELEM; cpy(p->text, t, tn, sizeof p->text); return;
 	}
 	p->type = AP_MSG;
+	int e = tn; while (e > 0 && t[e - 1] == ' ') e--;
 	int br = -1;
-	for (int i = tn - 1; i >= 0 && i >= tn - 12; i--) if (t[i] == '{') { br = i; break; }
-	if (br >= 0) {				// {MM or, APRS 1.1 reply-ack, {MM}AA
-		int k = 0, i = br + 1;
-		for (; i < tn && t[i] != '}' && k < 5; i++) p->id[k++] = t[i];
-		p->id[k] = 0;
-		if (i < tn && t[i] == '}') { k = 0; for (i++; i < tn && k < 5; i++) p->ackid[k++] = t[i]; p->ackid[k] = 0; }
-		tn = br;
+	for (int i = e - 1; i >= 0 && i >= e - 12; i--) if (t[i] == '{') { br = i; break; }
+	if (br >= 0) {				// {MM or, APRS 1.1 reply-ack, {MM}AA: 1 to 5 letters or digits, and nothing after: "{so} it goes" is text
+		int i = br + 1, id = i, ack;
+		while (i < e && alnum(t[i])) i++;
+		int k = i - id, k2 = 0;
+		ack = i;
+		if (i < e && t[i] == '}') { ack = ++i; while (i < e && alnum(t[i])) i++; k2 = i - ack; }
+		if (i == e && k >= 1 && k <= 5 && k2 <= 5) {
+			memcpy(p->id, t + id, (size_t)k); p->id[k] = 0;
+			memcpy(p->ackid, t + ack, (size_t)k2); p->ackid[k2] = 0;
+			tn = br;
+		}
 	}
 	if (tn > 0 && t[0] == '?') p->type = AP_QUERY;	// a directed query (?APRSP, ?APRSS, ...)
 	cpy(p->text, t, tn, sizeof p->text);
@@ -348,7 +377,7 @@ static int32_t nmea_coord(const char *f, int k, int deg)	// "4916.45" style
 	int dot = 0; while (dot < k && f[dot] != '.') dot++;
 	if (dot != deg + 2) return APRS_NOPOS;
 	int d, m, frac = 0, fl = 0;
-	if (!num(f, deg, &d) || !num(f + deg, 2, &m)) return APRS_NOPOS;
+	if (!num(f, deg, &d) || !num(f + deg, 2, &m) || m > 59 || d < 0) return APRS_NOPOS;
 	for (int i = dot + 1; i < k && fl < 4; i++, fl++) { if (!isdig(f[i])) return APRS_NOPOS; frac = frac * 10 + f[i] - '0'; }
 	while (fl < 4) { frac *= 10; fl++; }			// 1/10000 minute
 	return d * 100000 + (int32_t)(((int64_t)m * 10000 + frac) / 6);
@@ -359,10 +388,12 @@ static void nmea(aprs_pkt_t *p, const char *s, int n)
 	if (n >= 6 && !memcmp(s + 3, "RMC", 3)) { li = 3; ni = 5; }
 	else if (n >= 6 && !memcmp(s + 3, "GGA", 3)) { li = 2; ni = 4; }
 	else { p->type = AP_OTHER; return; }
+	k = field(s, n, li == 3 ? 2 : 6, &f);			// RMC: A valid, V not; GGA: 0 no fix
+	if (!k || f[0] == 'V' || f[0] == '0') { p->type = AP_OTHER; return; }
 	int32_t la, lo;
 	k = field(s, n, li, &f); la = k ? nmea_coord(f, k, 2) : APRS_NOPOS;
 	k = field(s, n, li + 2, &f); lo = k ? nmea_coord(f, k, 3) : APRS_NOPOS;
-	if (la == APRS_NOPOS || lo == APRS_NOPOS) { p->type = AP_OTHER; return; }
+	if (la == APRS_NOPOS || lo == APRS_NOPOS || la > 9000000 || lo > 18000000) { p->type = AP_OTHER; return; }
 	k = field(s, n, li + 1, &f); if (k && f[0] == 'S') la = -la;
 	k = field(s, n, ni + 1, &f); if (k && f[0] == 'W') lo = -lo;
 	p->lat = la; p->lon = lo; p->type = AP_POS; p->sym_t = '/'; p->sym_c = '/';
@@ -435,7 +466,8 @@ void aprs_parse_info(const char *s, int n, aprs_pkt_t *p)
 	}
 	case '?': p->type = AP_QUERY; cpy(p->text, s, n, sizeof p->text); return;
 	case '$': nmea(p, s, n); return;
-	case '}': {					// third party: SRC>DST,PATH:info
+	case '}': {					// third party: SRC>DST,PATH:info (one deep: the stack is small)
+		if (p->third) { p->type = AP_OTHER; cpy(p->text, s, n, sizeof p->text); return; }
 		const char *gt = 0, *co = 0;
 		for (int i = 1; i < n; i++) { if (s[i] == '>' && !gt) gt = s + i; if (s[i] == ':') { co = s + i; break; } }
 		if (!gt || !co || gt - (s + 1) > 9) break;
@@ -488,19 +520,23 @@ int aprs_info_pos(const aprs_pos_t *q, int fmt, char *info, int max, char *dest)
 	int crs = q->course >= 0 ? (q->course % 360 ? q->course % 360 : 360) : 0;
 	int amb = q->amb > 4 ? 4 : q->amb;
 	if (amb && fmt == FMT_COMPRESSED) fmt = FMT_PLAIN;	// (EA7JRS: compressed has no ambiguity)
+	int dao = q->dao && !amb;
+	// minutes x 100 in all, to the nearest (cutting moved a position up to 18 m each time it was written); with ambiguity, cut
+	int32_t lah = (int32_t)(((int64_t)la * 6000 + (amb ? 0 : 50000)) / 100000), loh = (int32_t)(((int64_t)lo * 6000 + (amb ? 0 : 50000)) / 100000);
 	if (fmt == FMT_MICE && dest) {
 		// destination: the latitude's six digits, carrying the message bits, N/S, the longitude offset, W/E
-		int32_t lam = (la % 100000) * 6000 / 100000;			// minutes x 100
-		int dg[6] = { (int)(la / 100000 / 10), (int)(la / 100000 % 10), (int)(lam / 1000), (int)(lam / 100 % 10), (int)(lam / 10 % 10), (int)(lam % 10) };
+		if (loh > 180 * 6000 - 1) loh = 180 * 6000 - 1;			// (180 degrees has no code: 179 59.99)
+		int32_t lam = lah % 6000;					// minutes x 100
+		int dg[6] = { (int)(lah / 6000 / 10), (int)(lah / 6000 % 10), (int)(lam / 1000), (int)(lam / 100 % 10), (int)(lam / 10 % 10), (int)(lam % 10) };
 		int bits = q->mice == MICE_EMERG ? 0 : 7 - (q->mice > 6 ? 1 : q->mice);
-		int deg = (int)(lo / 100000), offs = deg < 10 || deg >= 100;
+		int deg = (int)(loh / 6000), offs = deg < 10 || deg >= 100;
 		for (int i = 0; i < 6; i++) {
 			int on = i < 3 ? (bits >> (2 - i)) & 1 : i == 3 ? q->lat >= 0 : i == 4 ? offs : q->lon < 0;
 			dest[i] = (char)(on ? 'P' + dg[i] : '0' + dg[i]);
 			if (i >= 6 - amb) dest[i] = on ? 'Z' : 'L';	// (EA7JRS: an ambiguous digit, a space: Z with the bit, L without)
 		}
 		dest[6] = 0;
-		int32_t lom = (lo % 100000) * 6000 / 100000;
+		int32_t lom = loh % 6000;
 		int mn = (int)(lom / 100), hh = (int)(lom % 100);
 		*p++ = '`';
 		*p++ = (char)(deg < 10 ? deg + 118 : deg < 100 ? deg + 28 : deg < 110 ? deg + 8 : deg - 72);
@@ -515,7 +551,7 @@ int aprs_info_pos(const aprs_pos_t *q, int fmt, char *info, int max, char *dest)
 	} else if (fmt == FMT_COMPRESSED) {
 		*p++ = q->msg_cap ? '=' : '!';
 		*p++ = q->sym_t;
-		int32_t y = (int32_t)((int64_t)(9000000 - q->lat) * 380926 / 100000), x = (int32_t)((int64_t)(18000000 + q->lon) * 190463 / 100000);
+		int32_t y = (int32_t)(((int64_t)(9000000 - q->lat) * 380926 + 50000) / 100000), x = (int32_t)(((int64_t)(18000000 + q->lon) * 190463 + 50000) / 100000);
 		b91_put(p, y, 4); p += 4; b91_put(p, x, 4); p += 4;
 		*p++ = q->sym_c;
 		if (moving) {				// course and speed (T: current fix, RMC, software)
@@ -531,12 +567,14 @@ int aprs_info_pos(const aprs_pos_t *q, int fmt, char *info, int max, char *dest)
 		} else { *p++ = ' '; *p++ = ' '; *p++ = (char)(33 + 0x22); }
 	} else {
 		*p++ = q->msg_cap ? '=' : '!';
-		int32_t lam = (int32_t)((int64_t)(la % 100000) * 60000 / 100000), lom = (int32_t)((int64_t)(lo % 100000) * 60000 / 100000);	// minutes x 1000 (DAO)
+		// minutes x 1000: with DAO its digit follows the hundredths, which then are cut, not rounded
+		int32_t lat = dao ? (int32_t)(((int64_t)la * 60000 + 50000) / 100000) : lah * 10, lot = dao ? (int32_t)(((int64_t)lo * 60000 + 50000) / 100000) : loh * 10;
+		int32_t lam = lat % 60000, lom = lot % 60000;
 		char *la_s = p;
-		p = put_n(p, la / 100000, 2); p = put_n(p, lam / 1000, 2); *p++ = '.'; p = put_n(p, lam / 10 % 100, 2); *p++ = q->lat < 0 ? 'S' : 'N';
+		p = put_n(p, lat / 60000, 2); p = put_n(p, lam / 1000, 2); *p++ = '.'; p = put_n(p, lam / 10 % 100, 2); *p++ = q->lat < 0 ? 'S' : 'N';
 		*p++ = q->sym_t;
 		char *lo_s = p;
-		p = put_n(p, lo / 100000, 3); p = put_n(p, lom / 1000, 2); *p++ = '.'; p = put_n(p, lom / 10 % 100, 2); *p++ = q->lon < 0 ? 'W' : 'E';
+		p = put_n(p, lot / 60000, 3); p = put_n(p, lom / 1000, 2); *p++ = '.'; p = put_n(p, lom / 10 % 100, 2); *p++ = q->lon < 0 ? 'W' : 'E';
 		if (amb) {				// EA7JRS: the last amb minute digits blanked, in both (APRS 1.0.1, chapter 6)
 			static const uint8_t at[4] = { 6, 5, 3, 2 };	// in "DDMM.hh": the hundredths, then the minutes
 			for (int i = 0; i < amb; i++) { la_s[at[i]] = ' '; lo_s[at[i] + 1] = ' '; }
@@ -548,7 +586,7 @@ int aprs_info_pos(const aprs_pos_t *q, int fmt, char *info, int max, char *dest)
 			*p++ = '/'; *p++ = 'A'; *p++ = '=';
 			if (ft < 0) { *p++ = '-'; p = put_n(p, -ft > 99999 ? 99999 : -ft, 5); } else p = put_n(p, ft > 999999 ? 999999 : ft, 6);
 		}
-		if (q->dao) { *p++ = '!'; *p++ = 'W'; *p++ = (char)('0' + lam % 10); *p++ = (char)('0' + lom % 10); *p++ = '!'; }
+		if (dao) { *p++ = '!'; *p++ = 'W'; *p++ = (char)('0' + lam % 10); *p++ = (char)('0' + lom % 10); *p++ = '!'; }
 	}
 	if (q->comment && q->comment[0]) p = put_s(p, q->comment, end);
 	*p = 0;
@@ -595,6 +633,8 @@ const char *aprs_device(const char *t)
 {
 	static const struct { const char *pre; const char *name; } dev[] = {
 		{ "APZWVX", "WaveX DM-32" }, { "APLJRT", "APRS LoRa+" }, { "APLJRA", "APRS LoRa+ app" },
+		{ "APLJRG", "APRS LoRa+ iGate" }, { "APZLRT", "APRS LoRa+" }, { "APZLRP", "APRS LoRa+ app" }, { "APZLRR", "APRS LoRa+ rotor" },
+		{ "APZSAT", "S.A.T.-APRS+" },
 		{ "APLRT", "CA2RXU LoRa Tracker" }, { "APLRG", "CA2RXU LoRa iGate" }, { "APDW", "Dire Wolf" },
 		{ "APDR", "APRSdroid" }, { "APX", "Xastir" }, { "APRX", "aprx" }, { "APWW", "APRSIS32" },
 		{ "APK003", "Kenwood TH-D72" }, { "APK004", "Kenwood TH-D74" }, { "APK005", "Kenwood TH-D75" },

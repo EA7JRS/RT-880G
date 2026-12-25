@@ -134,6 +134,15 @@ int il2p_encode(const uint8_t *frame, int len, uint8_t *out, int max)
 		pl += sz; po += sz + L.parity;
 	}
 	uint16_t f = fcs16(frame, len);
+	if (type1) {	// a type 1 header has no room for the address bytes' other bits: the CRC is that of the frame as the receiver
+			// rebuilds it (a command: C bits 1 and 0, reserved bits 1), whatever the caller's frame had there
+		uint16_t c = 0xFFFF;
+		for (int i = 0; i < len; i++) {
+			c ^= i == 6 ? (uint8_t)((frame[6] & 0x1E) | 0xE0) : i == 13 ? (uint8_t)((frame[13] & 0x1E) | 0x61) : frame[i];
+			for (int b = 0; b < 8; b++) c = c & 1 ? (uint16_t)((c >> 1) ^ 0x8408) : (uint16_t)(c >> 1);
+		}
+		f = (uint16_t)~c;
+	}
 	*po++ = ham[f >> 12 & 15]; *po++ = ham[f >> 8 & 15]; *po++ = ham[f >> 4 & 15]; *po++ = ham[f & 15];
 	return (int)(po - out);
 }

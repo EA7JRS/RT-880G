@@ -72,7 +72,7 @@ static void reading(void)
 	parse("EA7JRS>APRS:?APRS?");
 	CHECK(P.type == AP_QUERY, "general query");
 	parse("EA7JRS>APRS:!4903.50N/07201.75W#PHG5132/W3 digi");
-	CHECK(P.phg_km == 13 && !strcmp(P.text, "/W3 digi"), "PHG %d '%s'", P.phg_km, P.text);
+	CHECK(P.phg_km == 13 && !strcmp(P.text, "W3 digi"), "PHG %d '%s'", P.phg_km, P.text);
 	parse("EA7JRS>APRS:!4903.50N/07201.75W-RNG0050 home");
 	CHECK(P.phg_km == 80 && !strcmp(P.text, "home"), "RNG %d '%s'", P.phg_km, P.text);
 	parse("EA7JRS-9>APRS:!4903.50N/07201.75W>hello|!!!!#$%&|");

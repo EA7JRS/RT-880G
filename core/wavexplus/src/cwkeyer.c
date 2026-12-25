@@ -54,15 +54,12 @@ int cwkeyer_tick(uint32_t ms, int dit_down, int dah_down)
 
 	if (k_st != ST_DIT && k_st != ST_DAH && k_gap < 60000) k_gap += ms;	// EA7JRS: time since the last element ended (ACS)
 
-	// Latch opposite paddle during active element (Iambic A & B)
-	// and during inter-element space (Iambic B completes squeeze with extra opposite element).
-	if (k_st == ST_DIT || k_st == ST_DAH) {
+	// Iambic B: the opposite paddle pressed during an element, or either one during the space after it, is remembered:
+	// a squeeze let go gets one more, opposite element. Iambic A: only the paddles still held when the space ends count
+	// (as the app's keyer, Cw.kt)
+	if (k_mode == CWK_IAMBIC_B && (k_st == ST_DIT || k_st == ST_DAH)) {
 		if (dit_down && k_st == ST_DAH) k_mem_dit = 1;
 		if (dah_down && k_st == ST_DIT) k_mem_dah = 1;
-		if (k_mode == CWK_IAMBIC_B && dit_down && dah_down) {
-			if (k_st == ST_DIT) k_mem_dah = 1;
-			else                k_mem_dit = 1;
-		}
 	} else if (k_st == ST_SPACE && k_mode == CWK_IAMBIC_B) {
 		if (dit_down) k_mem_dit = 1;
 		if (dah_down) k_mem_dah = 1;

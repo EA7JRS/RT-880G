@@ -17,6 +17,7 @@ copias:
 originales: | $(O)
 	$(CC) $(HF) -o $(O)/adsp $(T)/adsp_test.c $(S)/adsp.c -lm && ./$(O)/adsp
 	$(CC) $(HF) -o $(O)/aprs $(T)/aprs_test.c $(T)/aprs_fmt_test.c $(AX) $(S)/afsk.c $(S)/fsk48.c $(S)/aprs_fmt.c -lm && ./$(O)/aprs
+	$(CC) $(HF) -o $(O)/aprs_vectores $(T)/aprs_vectors_test.c $(AX) $(S)/aprs_fmt.c -lm && ./$(O)/aprs_vectores $(T)/aprs.tsv
 	$(CC) $(HF) -o $(O)/fsk48 $(T)/fsk48_test.c $(S)/fsk48.c $(AX) -lm && ./$(O)/fsk48
 	$(CC) $(HF) -o $(O)/elt $(T)/elt_test.c $(S)/analog.c -lm && ./$(O)/elt
 	$(CC) $(HF) -o $(O)/cwkeyer $(T)/cwkeyer_test.c $(S)/cwkeyer.c && ./$(O)/cwkeyer

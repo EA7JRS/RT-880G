@@ -14,8 +14,9 @@
 #define APRS_NOTEMP	(-32768)
 enum { AP_NONE, AP_POS, AP_MICE, AP_OBJECT, AP_ITEM, AP_STATUS, AP_MSG, AP_ACK, AP_REJ, AP_BULLETIN, AP_WX, AP_TELEM,
        AP_QUERY, AP_OTHER };
-enum { MICE_M0, MICE_M1, MICE_M2, MICE_M3, MICE_M4, MICE_M5, MICE_M6, MICE_EMERG, MICE_CUSTOM };	// Off Duty .. Priority
-extern const char *const aprs_mice_names[9];
+enum { MICE_M0, MICE_M1, MICE_M2, MICE_M3, MICE_M4, MICE_M5, MICE_M6, MICE_EMERG, MICE_CUSTOM,
+       MICE_UNKNOWN = MICE_CUSTOM + 7, MICE_N };	// Off Duty .. Priority; MICE_CUSTOM + 0..6; UNKNOWN: standard and custom bits mixed
+extern const char *const aprs_mice_names[MICE_N];
 
 typedef struct {
 	char src[10];		// who sent it (a third-party packet: the original sender)
@@ -69,6 +70,7 @@ typedef struct {
 } aprs_pos_t;
 enum { FMT_PLAIN, FMT_COMPRESSED, FMT_MICE, FMT_N };
 // a position report's information field; Mic-E also writes its destination address (dest, 7 bytes)
+// (rounded to the format's step; with ambiguity the digits are cut, and DAO is not sent). max: 64 at least
 int aprs_info_pos(const aprs_pos_t *p, int fmt, char *info, int max, char *dest);
 int aprs_info_status(const char *text, char *info, int max);
 int aprs_info_msg(const char *to, const char *text, const char *id, char *info, int max);	// id "" or 0: no ack wanted
