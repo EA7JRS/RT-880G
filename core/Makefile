@@ -10,9 +10,7 @@ CC := gcc
 HF := -O2 -Wall -Wextra -Wno-unused-parameter -I$(S) -Iport/src
 AX := $(S)/ax25.c $(S)/fx25.c $(S)/il2p.c
 
-test: copias originales vor reloj ecual nivel
-nivel: | $(O)
-	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wno-sign-conversion -fsanitize=address,undefined -fno-sanitize-recover=all -o $(O)/nivel test/nivel.c src/nivel.c -lm && ./$(O)/nivel
+test: copias originales vor reloj ecual
 ecual: | $(O)
 	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wno-sign-conversion -o $(O)/ecual test/ecual.c src/ecual.c -lm && ./$(O)/ecual
 copias:
@@ -69,4 +67,4 @@ $(O):
 	mkdir -p $(O)
 clean:
 	rm -rf $(O)
-.PHONY: ecual nivel test vor copias originales reloj medir clean
+.PHONY: ecual test vor copias originales reloj medir clean

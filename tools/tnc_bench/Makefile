@@ -6,7 +6,7 @@ CC ?= gcc
 SRC = $(addprefix $(APRS_CORE)/src/,ax25.c fx25.c il2p.c rs8.c aprs_fmt.c)
 W = ../../core/wavexplus/src
 E = ../../emisora/src
-RADIO = $(addprefix $(W)/,afsk.c ax25.c fx25.c il2p.c rs8.c aprs_fmt.c gps.c geo.c fmath.c mini.c) $(addprefix $(E)/,aprs.c estaciones.c mensajes.c baliza.c trama.c) ../../core/src/nivel.c
+RADIO = $(addprefix $(W)/,afsk.c ax25.c fx25.c il2p.c rs8.c aprs_fmt.c gps.c geo.c fmath.c mini.c) $(addprefix $(E)/,aprs.c estaciones.c mensajes.c baliza.c trama.c)
 todo: radio_bench
 tnc_bench: tnc_bench.c $(SRC)
 	$(CC) -O3 -Wall -Wextra -Wno-unused-parameter -I $(APRS_CORE)/src -o $@ tnc_bench.c $(SRC) -lm

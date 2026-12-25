@@ -2,9 +2,8 @@
 // Copyright (C) 2026 Manuel - EA7JRS
 // Recepción APRS con el código de la radio: audio s16le mono 48 kHz -> demodulador -> AX.25 -> aprs_oida (estaciones y
 // mensajes), como en la emisora.
-//   mcu     a 8 kHz por el nivelador (nivel.c) y afsk.c (el demodulador de WAVE-X+, tres decisores): el camino si el audio
-//           llega al micro
-//   mcu0    lo mismo sin el nivelador
+//   mcu     a 8 kHz por afsk.c (el demodulador de WAVE-X+: nivela el audio y lo pasa por tres decisores): el camino si
+//           el audio llega al micro
 //   modem   un solo decisor, un bit por símbolo, como entrega el CMX868
 // pre: preénfasis (0,95 compensa un audio con deénfasis) · ruido: blanco, añadido antes de todo · nivel: el audio por ese número
 // Con «lista», cada trama en una línea: segundo del audio, TNC2, tipo, latitud, longitud, rumbo, velocidad, altitud, cifras
@@ -15,7 +14,6 @@
 #include <math.h>
 #include "afsk.h"
 #include "aprs.h"
-#include "nivel.h"
 #define FS 48000
 #define SPB 40
 #define NT 121
@@ -55,8 +53,8 @@ static double gauss(double rms)
 }
 int main(int argc, char **argv)
 {
-	if (argc < 3) { fprintf(stderr, "uso: radio_bench audio.raw mcu|mcu0|modem [pre=0..1] [ruido=rms] [nivel=veces] [lista]\n"); return 2; }
-	const int mcu = !strcmp(argv[2], "mcu") ? 1 : !strcmp(argv[2], "mcu0") ? 2 : 0;
+	if (argc < 3) { fprintf(stderr, "uso: radio_bench audio.raw mcu|modem [pre=0..1] [ruido=rms] [nivel=veces] [lista]\n"); return 2; }
+	const int mcu = !strcmp(argv[2], "mcu");
 	double pre = 0, ruido = 0, gana = 1;
 	for (int i = 3; i < argc; i++) {
 		if (!strncmp(argv[i], "pre=", 4)) pre = atof(argv[i] + 4);
@@ -68,7 +66,7 @@ int main(int argc, char **argv)
 	FILE *fp = fopen(argv[1], "rb"); if (!fp) { perror(argv[1]); return 1; }
 	bcn_cfg_t c; memset(&c, 0, sizeof c); strcpy(c.indicativo, "EA7JRS"); c.ssid = 7;
 	aprs_inicio(&radio, &c, 1);
-	static ax25_rx_t r; static ax25_fec_t fec; nivel_t niv; nivel_inicio(&niv);
+	static ax25_rx_t r; static ax25_fec_t fec;
 	if (mcu) afsk_init(trama); else ax25_rx_init(&r, &fec, trama_modem, 0);
 	double hd[ND], d[ND] = {0}; int dp = 0, fase = 0;		// paso-bajo de 3,4 kHz antes de quedarse con una de cada seis
 	for (int i = 0; i < ND; i++) { const int k = i - ND / 2; hd[i] = (k ? sin(2 * M_PI * 3400 * k / FS) / (M_PI * k) : 2.0 * 3400 / FS) * (0.54 - 0.46 * cos(2 * M_PI * i / (ND - 1))); }
@@ -88,8 +86,7 @@ int main(int argc, char **argv)
 			if (++fase < 6) continue;
 			fase = 0;
 			double y = 0; for (int k = 0, j = dp; k < ND; k++) { if (--j < 0) j = ND - 1; y += hd[k] * d[j]; }
-			int16_t v = (int16_t)(y > 32767 ? 32767 : y < -32768 ? -32768 : lrint(y));
-			if (mcu == 1) nivel(&niv, &v, 1);
+			const int16_t v = (int16_t)(y > 32767 ? 32767 : y < -32768 ? -32768 : lrint(y));
 			afsk_samples(&v, 1);
 			continue;
 		}

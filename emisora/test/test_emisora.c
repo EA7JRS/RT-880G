@@ -264,6 +264,14 @@ static void lista(void)
 	aprs_inicio(&a, &c, 5);
 	V(oir(&a, "EA1ABC-9>APLJRT,WIDE1-1:!3600.00N/00600.00W>090/036") == APRS_ESTACION);
 	V(a.est.n == 1 && a.est.e[0].vel > 60 && a.est.e[0].rumbo == 90 && !a.est.e[0].via[0]);
+	{	/* GPS en crudo: velocidad y rumbo de la sentencia, no calculados; y el hemisferio en minúsculas vale */
+		static aprs_t g;
+		aprs_inicio(&g, &c, 5);
+		V(oir(&g, "EA1GPS>GPSLJ:$GPRMC,063909,A,3349.4302,N,11700.3721,W,43.022,89.3,291099,13.6,E*52") == APRS_ESTACION);
+		V(g.est.n == 1 && g.est.e[0].vel == 80 && g.est.e[0].rumbo == 89 && !(g.est.e[0].fl & EST_CALC));
+		V(oir(&g, "EA1GGA>GPSLJ:$GPGGA,102705,5157.9762,N,00029.3256,W,1,04,2.0,75.7,M,47.6,M,,*62") == APRS_ESTACION && g.est.e[est_busca(&g.est, "EA1GGA")].alt == 76);
+		V(oir(&g, "EA1MIN>APRS:!3301.22n/11653.34w_wx") == APRS_ESTACION && g.est.e[est_busca(&g.est, "EA1MIN")].lat == 3302033 && g.est.e[est_busca(&g.est, "EA1MIN")].lon == -11688900);
+	}
 	a.s += 3; oir(&a, "EA1ABC-9>APLJRT,EA7ZZB-10*,WIDE1*:!3600.00N/00600.00W>090/036");
 	V(a.est.e[0].veces == 1 && !a.est.e[0].via[0]);                 /* la repite un digipeater: sigue siendo directa */
 	a.s += 60; oir(&a, "EA1ABC-9>APLJRT,EA7ZZB-10*,WIDE1*:!3600.00N/00600.00W>");
