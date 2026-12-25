@@ -21,6 +21,9 @@ Código: [`emisora/gui/mando.c`](../emisora/gui/mando.c). Se prueba en el PC y e
 
 Cuatro páginas: APRS, RADIO, NAV y SYSTEM. Cada función está en el sitio de su tecla, así que «OK y número» es siempre lo mismo. Mantener el número la pone en una de las cuatro teclas de abajo. Lo que dice SOON aún no está hecho.
 
+- SCOPE está en la cuarta página, en `#`.
+- STEP, TONE, OFFSET y SQL abren su ajuste: Step y Squelch en RADIO; Tone y RPT shift en FM.
+
 La cuarta tecla de abajo es MAP, como en la app.
 
 ## Mapa

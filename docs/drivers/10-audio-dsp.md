@@ -31,7 +31,7 @@ La frecuencia de muestreo tendrá hasta un ±2,5 % de error por el oscilador int
 | Espectro de audio, *waterfall* | sí |
 | VOR | solo si pasan el tono de 30 Hz y la subportadora de 9960 Hz; hay que muestrear a 24 kHz ([decodificador](../../core/README.md#vor)) |
 | EPIRB 406 | dudoso: hay que medir la banda y la fase |
-| Filtro CW, notch y reductor **en el altavoz** | **no**, sin otra salida o una modificación de la placa |
+| Filtro CW, notch, reductor y **ecualizador** en el altavoz ([qué lleva cada modo](../SONIDO.md)) | **no**, sin otra salida o una modificación de la placa |
 
 ## Prueba propuesta
 
