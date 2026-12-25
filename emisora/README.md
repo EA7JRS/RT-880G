@@ -1,6 +1,6 @@
 # Emisora: lógica y pantallas
 
-C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Operación, brújula, GPS, reloj, baliza, estaciones, mensajes, menú F, ajustes, altitud, mapa, hombre al agua, alertas, guardia, DSC, balizas, SAME, satélites y VOR, aprobadas por Manuel el 2026-12-25; el panel de VOR se cambió ese día y espera su visto bueno.
+C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Operación, brújula, GPS, reloj, baliza, estaciones, mensajes, menú F, ajustes, altitud, mapa, hombre al agua, alertas, guardia, DSC, balizas, SAME, satélites y VOR, aprobadas por Manuel el 2026-12-25; también el panel de VOR.
 
 | Archivo | Qué hace |
 |---|---|
@@ -23,6 +23,7 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `src/alerta.c` | Cola de alertas: la más grave, delante |
 | `src/escucha.c` | Qué se sintoniza y con qué decodificador; la guardia y cuánto escucha de verdad |
 | `src/pasos.c` | Próximos pasos de satélites, camino por el cielo y Doppler |
+| `src/enlace.c` | El cable con el [instalador web](../instalador/README.md) |
 | `src/faros.c` | Los VOR del mundo en la flash externa: nombre, distancia y radial según el GPS |
 | `gui/memoria.c` | Qué se guarda y cuándo |
 | `gui/mando.c` | Qué hace cada tecla en cada pantalla ([detalle](../docs/MANEJO.md)) |

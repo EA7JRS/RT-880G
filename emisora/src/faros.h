@@ -14,10 +14,13 @@ typedef struct { char nombre[13]; uint8_t hay; int16_t decl10; int32_t lat, lon;
 #define FARO_LEJOS 600000u      /* metros: más allá no se puede oír, y es otra */
 
 int faros_inicio(const flash_t *f);             /* cuántos hay; 0 sin datos o dañados */
+int faros_cuantos(void);
 uint32_t faros_fecha(void);                     /* AAAAMMDD */
+uint32_t faros_crc(void);                       /* el de la cabecera: para saber si son los mismos */
 /* hay: se sabe dónde estamos (grados por 1e5). Si hay dos iguales, el más cercano */
 int faros_busca(uint32_t hz, const char *id, int hay, int32_t la, int32_t lo, faro_t *q);
 int faro_radial(const faro_t *q, int32_t la, int32_t lo, double anno);          /* décimas de grado, desde la emisora */
 
-/* Cargar otros, a trozos y en orden. Hasta el último, los de antes ya no valen; la cabecera se escribe al final. */
-int faros_carga(const flash_t *f, uint32_t desde, const void *b, uint32_t n, uint32_t total);    /* 1: bien; con el último trozo, además, comprobados */
+/* Cargar otros: sectores de 4096 (el archivo, relleno con FF) en cuatro partes de 1024, de la 0 a la 3. El sector 0 va el último
+ * porque lleva la cabecera. Desde la primera parte, los de antes ya no valen. 1: bien; con la última, además, comprobados. */
+int faros_parte(const flash_t *f, int sector, int p, const uint8_t *b);

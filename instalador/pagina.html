@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<!-- Copyright (C) 2026 Manuel - EA7JRS · SPDX-License-Identifier: GPL-3.0-or-later -->
+<title>Instalador RT-880G</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;600&family=Share+Tech+Mono&display=swap">
+<style>
+:root{color-scheme:dark;--fondo:#131a22;--panel:#1b2530;--linea:#33424f;--tinta:#e8eef2;--suave:#a5b4bf;--verde:#3ce68a;--cian:#28b5e1;--ambar:#ffb347;--rojo:#ff6b6b;--mono:"Share Tech Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 Barlow,"Segoe UI",system-ui,sans-serif}
+main{max-width:780px;margin:auto;padding:28px 16px 48px}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:36px}h2{font-size:23px}
+p{margin:8px 0;max-width:64ch}.suave{color:var(--suave)}
+section{background:var(--panel);border:1px solid var(--linea);border-radius:10px;padding:18px 20px 20px;margin-top:16px}
+button,.boton{font:600 16px Barlow,"Segoe UI",sans-serif;min-height:44px;padding:9px 18px;border-radius:8px;border:1px solid var(--linea);background:#0000;color:var(--tinta);cursor:pointer;display:inline-flex;align-items:center}
+button:hover:not(:disabled),.boton:hover{border-color:var(--cian)}button:disabled{opacity:.45;cursor:default}
+.uno{background:var(--verde);border-color:var(--verde);color:#08210f}.uno:hover:not(:disabled){background:#6cf0a8;border-color:#6cf0a8}
+:focus-visible,.boton:focus-within{outline:3px solid var(--cian);outline-offset:2px}
+.fila{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.estado{margin:12px 0 0;font-weight:600}.estado:empty{display:none}.estado.bien{color:var(--verde)}.estado.mal{color:var(--rojo)}.estado.va{color:var(--cian)}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 18px;margin:14px 0 0;font-variant-numeric:tabular-nums}dt{color:var(--suave)}dd{margin:0}
+.ambar{color:var(--ambar)}
+progress{appearance:none;width:100%;height:10px;border:0;border-radius:5px;background:#0d1319;overflow:hidden;margin-top:12px;display:block}
+progress::-webkit-progress-bar{background:#0d1319}progress::-webkit-progress-value{background:var(--cian)}progress::-moz-progress-bar{background:var(--cian)}
+#lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:2px 14px;max-height:264px;overflow:auto;margin-top:12px;border-block:1px solid var(--linea);padding:6px 2px}
+#lista:empty{display:none}
+#lista label{display:flex;gap:9px;align-items:center;min-height:36px;cursor:pointer}#lista input{width:18px;height:18px;accent-color:var(--verde);flex:none}
+#lista span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lista small{color:var(--suave);font:14px var(--mono);margin-left:auto;white-space:nowrap}
+[hidden]{display:none!important}
+.practica{border:1px solid var(--ambar);color:var(--ambar);border-radius:8px;padding:8px 14px;margin-top:14px}
+details{margin-top:16px}summary{cursor:pointer;color:var(--suave);min-height:32px}
+pre{font:14px/1.45 var(--mono);background:#0d1319;border-radius:8px;padding:12px;margin:8px 0 0;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{margin-top:28px;color:var(--suave);font-size:14px}a{color:var(--cian)}
+@media(max-width:480px){dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}section{padding:16px}}
+</style></head><body><main>
+<h1>Instalador RT-880G</h1>
+<p class="suave">Carga por el cable USB-C los datos que usa el firmware de EA7JRS. No transmite ni toca tus ajustes, tus mensajes o la calibración.</p>
+
+<section aria-labelledby="t1"><h2 id="t1">Radio</h2>
+<p id="ayuda">Enciende la radio, enchufa el cable y pulsa el botón. Chrome te pedirá que elijas el puerto.</p>
+<p class="practica" id="aviso" hidden>Práctica: es una radio simulada en esta página. No se escribe en la tuya.</p>
+<div class="fila"><button class="uno" id="conecta">Conectar la radio</button><button id="practica">Practicar sin radio</button><button id="suelta" hidden>Desconectar</button></div>
+<p class="estado" id="st" role="status"></p>
+<dl id="datos" hidden><dt>Firmware</dt><dd id="dFw"></dd><dt>Memoria de ajustes</dt><dd id="dAj"></dd><dt>VOR</dt><dd id="dVor"></dd><dt>Satélites</dt><dd id="dSat"></dd></dl></section>
+
+<section aria-labelledby="t2"><h2 id="t2">VOR del mundo</h2>
+<p><span id="vn"></span> emisoras. Dan nombre, distancia y radial según el GPS al VOR que sintonizas. Si a la radio le faltan o son otras, se cargan solas al conectar.</p>
+<progress id="pb" max="1" value="0" hidden aria-label="Carga de los VOR"></progress>
+<p class="estado" id="stV" role="status"></p>
+<div class="fila"><button id="vor" disabled>Cargar otra vez</button></div></section>
+
+<section aria-labelledby="t3"><h2 id="t3">Satélites</h2>
+<p>Hasta diez, con su frecuencia. Las órbitas envejecen: repítelo cada una o dos semanas.</p>
+<div class="fila"><button id="baja">Traer los de aficionado</button><label class="boton">Abrir un archivo TLE<input type="file" id="arch" accept=".txt,.tle,.3le" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+<div id="lista" role="group" aria-label="Satélites para cargar"></div>
+<p class="estado" id="stS" role="status"></p>
+<div class="fila" id="fs" hidden><button class="uno" id="sats" disabled>Cargar en la radio</button></div></section>
+
+<section aria-labelledby="t4"><h2 id="t4">Firmware</h2>
+<p>Todavía no hay ninguno para instalar. Cuando exista, se instalará desde aquí.</p></section>
+
+<details><summary>Registro del cable</summary><pre id="log"></pre></details>
+<footer><p>© 2026 Manuel - EA7JRS · GPL-3.0-or-later · <a href="https://paypal.me/ea7jrs" target="_blank" rel="noopener">Donar con PayPal</a></p>
+<p>VOR: España, AIP de ENAIRE (ENR 4.1); el resto, OurAirports. Satélites: CelesTrak; frecuencias, SatNOGS DB (CC BY-SA 4.0). No sirve para navegar.</p></footer>
+</main>
+<script>
+"use strict";
+/*@NUCLEO@*/
+const de64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const VOR = de64("@VOR@"), WASM = de64("@WASM@"), DV = vorDe(VOR);
+const SATS = "https://raw.githubusercontent.com/EA7JRS/APRS-LoRa-Plus/satdata/sats_all.txt";
+const $ = i => document.getElementById(i), miles = n => n.toLocaleString("es-ES", { useGrouping: "always" });
+const di = (i, t, c = "") => { $(i).textContent = t; $(i).className = "estado " + c; };
+const reg = t => { $("log").textContent += new Date().toLocaleTimeString("es-ES") + "  " + t + "\n"; $("log").scrollTop = 1e9; };
+let radio = null, cable = null, ocupado = false, sats = [], ultima = null;
+
+// El puerto serie del navegador
+class Cable {
+  constructor(p) { this.p = p; this.q = []; this.error = null; }
+  async abre() {
+    await this.p.open({ baudRate: 115200 });
+    this.w = this.p.writable.getWriter();
+    this.lee = (async () => {
+      while (!this.fin && this.p.readable) {
+        try { this.r = this.p.readable.getReader(); for (;;) { const { value, done } = await this.r.read(); if (done) break; for (const b of value) this.q.push(b); } }
+        catch (e) { if (!this.fin) reg("línea: " + e.name); if (e.name === "NetworkError") break; }
+        finally { try { this.r.releaseLock(); } catch {} }
+        await espera(5);
+      }
+      if (!this.fin) { this.error = true; if (cable === this) suelta("Se ha soltado el cable.", "mal"); }
+    })();
+  }
+  async escribe(b) {
+    let t; const tarde = new Promise((_, r) => { t = setTimeout(() => r(new Error("el cable no traga datos: desenchúfalo y vuelve a enchufarlo")), 5000); });
+    const w = this.w.write(b); w.catch(() => {}); try { await Promise.race([w, tarde]); } finally { clearTimeout(t); }
+  }
+  async cierra() { this.fin = true; try { await this.r.cancel(); } catch {} try { await Promise.race([this.lee, espera(1500)]); } catch {} try { this.w.releaseLock(); } catch {} try { await this.p.close(); } catch {} }
+}
+function pinta(q) {
+  ultima = q; $("datos").hidden = !q; $("conecta").hidden = $("practica").hidden = $("ayuda").hidden = !!q; $("suelta").hidden = !q;
+  const libre = q && !ocupado; $("vor").disabled = !libre; $("suelta").disabled = ocupado; $("conecta").disabled = $("practica").disabled = ocupado;
+  cuenta(); if (!q) return;
+  $("dFw").textContent = q.nombre;
+  const bien = q.ajustes === 0; $("dAj").textContent = bien ? "bien" : q.ajustes === 5 ? "ocupada por otros datos: la radio no puede guardar" : "la radio no puede guardar (" + q.ajustes + ")"; $("dAj").className = bien ? "" : "ambar";
+  $("dVor").textContent = q.vor ? miles(q.vor) + ", del " + vorFecha(q.fecha) + (q.crc === DV.crc ? "" : " (los de esta página son otros)") : "sin cargar"; $("dSat").textContent = q.sats || "sin cargar";
+}
+async function con(f, i) {
+  if (ocupado) return; ocupado = true; pinta(ultima);
+  try { await f(); } catch (e) { const m = String(e.message || e); reg("error: " + m); di(i, m[0].toUpperCase() + m.slice(1) + ".", "mal"); }
+  finally { ocupado = false; $("pb").hidden = true; pinta(ultima); }
+}
+async function suelta(t = "", c = "") { const k = cable; cable = radio = null; pinta(null); $("aviso").hidden = true; di("st", t, c); di("stV", ""); di("stS", ""); if (k) await k.cierra(); }
+async function cargaVor() {
+  $("pb").hidden = false; $("pb").value = 0; const t = performance.now();
+  const q = await radio.cargaVor(VOR, x => { $("pb").value = x; di("stV", "Cargando: " + Math.round(100 * x) + " %. No sueltes el cable.", "va"); });
+  pinta(q); reg("VOR cargados en " + ((performance.now() - t) / 1000).toFixed(1) + " s, " + radio.repetidas + " repeticiones"); di("stV", "Cargados y comprobados: " + miles(q.vor) + " emisoras.", "bien");
+}
+async function empieza(k) {
+  cable = k; radio = new Radio(k, reg); di("st", "Preguntando a la radio…", "va");
+  let q; try { q = await radio.quien(); } catch (e) {
+    await suelta(); throw new Error(/no contesta/.test(e.message) ? "la radio no contesta. Comprueba que está encendida y con el firmware de EA7JRS: con el de fábrica no funciona. Mira también que el puerto sea el suyo" : e.message);
+  }
+  pinta(q); reg("conectada: " + JSON.stringify(q)); di("st", "Conectada.", "bien");
+  if (q.datos === 5) di("stV", "En esta radio ese sitio de la memoria está ocupado. No se toca: el VOR funciona, pero sin nombre.", "mal");
+  else if (q.vor === DV.vor && q.crc === DV.crc) di("stV", "La radio ya los tiene.", "bien");
+  else { try { await cargaVor(); } catch (e) { reg("error: " + e.message); di("stV", "No se han cargado: " + e.message + ".", "mal"); } }
+}
+$("conecta").onclick = () => con(async () => {
+  let p; try { p = await navigator.serial.requestPort(); } catch (e) { if (e.name === "NotFoundError") { di("st", "No has elegido ningún puerto."); return; } throw e.name === "SecurityError" ? new Error("aquí el navegador no deja usar el puerto: guarda la página y ábrela desde tu ordenador") : e; }
+  const k = new Cable(p); try { await k.abre(); } catch (e) { throw new Error(e.name === "NetworkError" ? "el puerto lo tiene abierto otro programa: ciérralo y repite" : e.message); }
+  await empieza(k);
+}, "st");
+$("practica").onclick = () => con(async () => { const p = await Practica.nueva(WASM); p.pausa = 0.03; $("aviso").hidden = false; await empieza(p); }, "st");
+$("suelta").onclick = () => { if (!ocupado) suelta(); };
+$("vor").onclick = () => con(cargaVor, "stV");
+
+const marcados = () => [...document.querySelectorAll("#lista input:checked")].map(x => sats[x.value]);
+function cuenta() {
+  const n = marcados().length; $("fs").hidden = !sats.length; $("sats").disabled = !radio || ocupado || !n;
+  $("sats").textContent = n ? "Cargar " + n + " en la radio" : "Cargar en la radio";
+  for (const x of document.querySelectorAll("#lista input")) x.disabled = !x.checked && n >= MAX_SATS;
+}
+function muestra(t, de) {
+  const s = leeSats(t); if (!s.length) throw new Error("no hay satélites que valgan en " + de);
+  sats = s; $("lista").replaceChildren(...s.map((x, i) => {
+    const l = document.createElement("label"), c = document.createElement("input"), m = document.createElement("small"); c.type = "checkbox"; c.value = i; c.checked = i < MAX_SATS; c.onchange = cuenta;
+    m.textContent = x.tx ? (x.tx.down / 1e6).toFixed(3) + " " + x.tx.modo : ""; const n = document.createElement("span"); n.textContent = x.nombre.slice(0, 15); l.append(c, n, m); return l;
+  }));
+  di("stS", s.length + " de " + de + ". Elige hasta diez" + (radio ? "." : " y conecta la radio.")); cuenta();
+}
+$("baja").onclick = async () => {
+  $("baja").disabled = true; di("stS", "Descargando…", "va");
+  try { const r = await fetch(SATS, { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); muestra(await r.text(), "la lista de APRS LoRa+"); }
+  catch (e) { reg("satélites: " + e.message); di("stS", "No se ha podido descargar la lista. Descarga un TLE de celestrak.org y ábrelo aquí.", "mal"); }
+  $("baja").disabled = false;
+};
+$("arch").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (f) try { muestra(await f.text(), f.name); } catch (x) { di("stS", x.message[0].toUpperCase() + x.message.slice(1) + ".", "mal"); } };
+$("sats").onclick = () => con(async () => { const s = marcados(); di("stS", "Cargando…", "va"); const q = await radio.cargaSats(listaSats(s)); pinta(q); di("stS", q.sats + (q.sats === 1 ? " satélite cargado: " : " satélites cargados: ") + s.map(x => x.nombre).join(", ") + ".", "bien"); }, "stS");
+
+$("vn").textContent = miles(DV.vor);
+if (!("serial" in navigator)) { $("conecta").disabled = true; $("conecta").hidden = true; $("ayuda").textContent = "Para conectar la radio hace falta Chrome o Edge en un ordenador. Aquí puedes practicar."; $("practica").classList.add("uno"); }
+addEventListener("beforeunload", e => { if (ocupado && !(cable instanceof Practica)) e.preventDefault(); });
+</script></body></html>

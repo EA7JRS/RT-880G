@@ -37,7 +37,7 @@ La lista de satélites usa el formato del instalador de WAVE-X+. Solo entra si c
 
 - Sirven para poner nombre, distancia y radial según el GPS a la emisora que **ya se ha identificado**. Se buscan por frecuencia e identificación, y se descartan a más de 600 km. No hay lista ni menú.
 - La zona es aparte y tiene su propia marca. Si está ocupada, no se toca: el VOR funciona sin nombre y los ajustes se guardan igual.
-- Se cargan una vez, desde el ordenador, a trozos ([`faros.c`](../emisora/src/faros.c)). La cabecera se escribe al final: una carga cortada no vale y se repite. **Falta la parte del cable**, que irá con el primer firmware.
+- Se cargan una vez, desde el ordenador, con el [instalador web](../instalador/README.md), que lo hace solo al conectar. La cabecera se escribe al final: una carga cortada no vale y se repite.
 - Al encender se comprueba el CRC de todo.
 
 ## Cuándo

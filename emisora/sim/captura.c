@@ -97,7 +97,7 @@ static void socorro(void)
 	/* VOR */
 	vfo_poner(&m.vfo, 113000000u); corre(2); foto("vor_nada");
 	vor_de_mentira(216.7); ident_de_mentira("JRZ"); corre(1); foto("vor_sin_datos");
-	{ static uint8_t b[60000]; FILE *q = fopen("datos/vor.dat", "rb"); const uint32_t n = q ? (uint32_t)fread(b, 1, sizeof b, q) : 0; if (q) fclose(q); printf("VOR %d\n", faros_carga(&nf, 0, b, n, n)); m.vor_leido = 0; }
+	{ static uint8_t b[61440]; FILE *q = fopen("datos/vor.dat", "rb"); const uint32_t n = q ? (uint32_t)fread(b, 1, sizeof b, q) : 0; if (q) fclose(q); memset(b + n, 0xFF, sizeof b - n); int bien = 1; for (int i = 1; i <= 15; i++) for (int k = 0; k < 4; k++) bien &= faros_parte(&nf, i % 15, k, b + 4096 * (i % 15) + 1024 * k); printf("VOR %d\n", bien); m.vor_leido = 0; }
 	vor_de_mentira(216.7); ident_de_mentira("JRZ"); corre(1); foto("vor"); ident_de_mentira("TEST"); corre(1); foto("vor_test");
 	vfo_poner(&m.vfo, 111300000u); corre(2); ident_de_mentira("IJR"); corre(1); foto("vor_ils");
 	m = antes; m.aviso_ms = 0; m.v.aviso[0] = 0;

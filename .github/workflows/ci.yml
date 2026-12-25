@@ -27,3 +27,5 @@ jobs:
         run: make -C core medir
       - name: Emisora (bandas, VFO, balizas y pantallas)
         run: make -C emisora test tamano web
+      - name: Instalador web
+        run: make -C instalador test all

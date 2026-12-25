@@ -6,64 +6,13 @@
 #include <string.h>
 #include "nor.h"
 #include "faros.h"
+#include "enlace.h"
+#include "satelites.h"
 static int n, mal;
 #define V(c) do { n++; if (!(c)) { mal++; printf("FALLO %s:%d  %s\n", __FILE__, __LINE__, #c); } } while (0)
 
-#define MB4 0x400000u
-static uint8_t C[MB4], antes[MB4], pag[256];
-static struct {
-	int cs, k, wel, dormida, prot, mudo, colgada, prohibidas, encima; uint8_t op, bp; uint32_t dir, id; int npag;
-	uint64_t t, ocupada; uint32_t t_pag, t_bor; int32_t vida;       /* vida: bytes grabados o borrados antes del corte; -1 sin corte */
-	int borrados;
-} c;
-static int ocupada(void) { return c.colgada || c.t < c.ocupada; }
-static void espera(uint32_t us) { c.t += us; }
-static int gasta(void) { if (c.vida == 0) return 0; if (c.vida > 0) c.vida--; return 1; }
-static void cs(int a)
-{
-	if (a && c.cs) V(!"CS ya activo");
-	if (a) { c.cs = 1; c.k = 0; c.npag = 0; memset(pag, 0xFF, sizeof pag); return; }
-	if (!c.cs) return;
-	c.cs = 0;
-	if (!c.k || c.vida == 0) return;
-	if (c.op == 0xAB) c.dormida = 0;
-	if (c.dormida) return;
-	if (c.op == 0x06 && !ocupada()) c.wel = 1;
-	if (c.op == 0x02 && c.npag && !ocupada() && c.wel) {
-		c.wel = 0; c.ocupada = c.t + c.t_pag;
-		if (!c.prot) for (int i = 0; i < 256; i++) { const uint32_t d = (c.dir & ~255u) + i; if (pag[i] != 0xFF) { if (!gasta()) return; C[d] &= pag[i]; } }
-	}
-	if (c.op == 0x20 && c.k == 4 && !ocupada() && c.wel) {
-		c.wel = 0; c.ocupada = c.t + c.t_bor; c.borrados++;
-		if (!c.prot) for (uint32_t i = 0; i < 4096; i++) { if (!gasta()) { C[(c.dir & ~4095u) + i] = 0x5A; return; } C[(c.dir & ~4095u) + i] = 0xFF; }
-	}
-}
-static uint8_t pasa(uint8_t v)
-{
-	c.t += 1;
-	if (!c.cs) V(!"SPI sin CS");
-	if (c.mudo || c.vida == 0) return 0xFF;
-	const int k = c.k++;
-	if (!k) {
-		c.op = v;
-		if (!memchr("\x02\x03\x05\x06\x20\x9F\xAB", v, 7)) c.prohibidas++;
-		if (ocupada() && v != 0x05) c.encima++;
-		return 0xFF;
-	}
-	if (c.dormida) return 0xFF;
-	if (c.op == 0x05) return (uint8_t)((ocupada() ? 1 : 0) | (c.wel ? 2 : 0) | c.bp);
-	if (ocupada()) return 0xFF;
-	if (c.op == 0x9F) return (uint8_t)(k < 4 ? c.id >> (24 - 8 * k) : 0);
-	if (c.op == 0x02 || c.op == 0x03 || c.op == 0x20) {
-		if (k < 4) { c.dir = (k == 1 ? 0 : c.dir << 8) | v; return 0xFF; }
-		if (c.op == 0x03) { const uint8_t r = C[c.dir % MB4]; c.dir++; return r; }
-		if (c.op == 0x02) { pag[(c.dir + c.npag) & 255] = v; c.npag++; }
-	}
-	return 0xFF;
-}
-static const nor_bus_t bus = { cs, pasa, espera };
-static void enciende(void)      /* el chip se queda sin corriente y vuelve */
-{ c.cs = c.k = c.wel = c.dormida = 0; c.ocupada = 0; c.colgada = 0; c.vida = -1; }
+#include "../sim/chip.h"
+static uint8_t antes[MB4];
 static void nuevo(void)
 {
 	memset(&c, 0, sizeof c); c.id = 0x856016; c.t_pag = 2500; c.t_bor = 30000; c.vida = -1;
@@ -75,30 +24,75 @@ static int intacta(void) { return !memcmp(C, antes, GU_BASE); }
 /* La zona de datos, con los VOR del mundo de verdad */
 static uint8_t dat[61440]; static uint32_t ndat;
 static void limpia_datos(void) { nuevo(); memset(C + GU_DATOS, 0xFF, GU_BASE - GU_DATOS); memcpy(antes, C, sizeof C); }
-static int carga(uint32_t trozo) { for (uint32_t i = 0; i < ndat; i += trozo) if (!faros_carga(&nor, i, dat + i, ndat - i < trozo ? ndat - i : trozo, ndat)) return 0; return 1; }
+static int parte(int sector, int p) { static uint8_t b[1024]; const uint32_t d = 4096u * sector + 1024u * p; memset(b, 0xFF, sizeof b); if (d < ndat) memcpy(b, dat + d, ndat - d < 1024 ? ndat - d : 1024); return faros_parte(&nor, sector, p, b); }
+static int carga(void) { const int k = (int)((ndat + 4095) / 4096); for (int i = 1; i <= k; i++) for (int p = 0; p < 4; p++) if (!parte(i % k, p)) return 0; return 1; }
 static int fuera(void) { return !memcmp(C, antes, GU_DATOS) && !memcmp(C + GU_BASE, antes + GU_BASE, GU_FIN - GU_SECTOR - GU_BASE); }
 static void datos(void)
 {
 	faro_t q;
 	FILE *f = fopen("datos/vor.dat", "rb"); V(f != 0); if (!f) return; ndat = (uint32_t)fread(dat, 1, sizeof dat, f); fclose(f);
 	/* ocupada por otro: no se toca, y lo demás se sigue guardando */
-	nuevo(); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_AJENA && !carga(1024) && fuera() && !memcmp(C + GU_DATOS, antes + GU_DATOS, GU_BASE - GU_DATOS)); V(guarda_pon(&nor, &gu_ajustes, dat, 200));
+	nuevo(); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_AJENA && !carga() && fuera() && !memcmp(C + GU_DATOS, antes + GU_DATOS, GU_BASE - GU_DATOS)); V(guarda_pon(&nor, &gu_ajustes, dat, 200));
 	limpia_datos(); C[GU_BASE - 1] = 0xFE; memcpy(antes, C, sizeof C); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_AJENA);
-	limpia_datos(); V(nor_inicio(&bus, 1) == NOR_BIEN && !faros_inicio(&nor) && !faros_busca(113000000, "JRZ", 0, 0, 0, &q)); V(!carga(1024)); V(nor_datos(0) == NOR_NO_ESCRIBE); V(nor_datos(1) == NOR_BIEN);
-	V(carga(1024) && faros_inicio(&nor) == 3656 && faros_fecha() == 20261225 && fuera() && !c.prohibidas && !c.encima); V(!nor.borra(GU_DATOS) && !nor.escribe(GU_DATOS + 300, dat, 4) && !nor.borra(GU_DATOS - 4096));
+	limpia_datos(); V(nor_inicio(&bus, 1) == NOR_BIEN && !faros_inicio(&nor) && !faros_busca(113000000, "JRZ", 0, 0, 0, &q)); V(!carga()); V(nor_datos(0) == NOR_NO_ESCRIBE); V(nor_datos(1) == NOR_BIEN);
+	V(carga() && faros_inicio(&nor) == 3656 && faros_fecha() == 20261225 && fuera() && !c.prohibidas && !c.encima); V(!nor.borra(GU_DATOS) && !nor.escribe(GU_DATOS + 300, dat, 4) && !nor.borra(GU_DATOS - 4096));
 	V(faros_busca(113000000, "JRZ", 1, 3650000, -629000, &q) && !strcmp(q.nombre, "JEREZ") && q.decl10 == 0 && abs(q.lat - 3681520) < 10 && abs(q.lon + 602654) < 10); { const int r = faro_radial(&q, 3650000, -629000, 2026.98); V(r > 2100 && r < 2200); }
 	V(faros_busca(113012000, "JRZ", 1, 3650000, -629000, &q)); V(!faros_busca(113050000, "JRZ", 1, 3650000, -629000, &q)); V(!faros_busca(113000000, "JR", 1, 3650000, -629000, &q)); V(!faros_busca(113000000, "TEST", 1, 3650000, -629000, &q)); V(!faros_busca(113000000, "J1Z", 1, 3650000, -629000, &q));
 	V(!faros_busca(113000000, "JRZ", 1, -3650000, 629000, &q)); V(faros_busca(113000000, "JRZ", 0, 0, 0, &q));
 	V(faros_busca(113700000, "SVL", 0, 0, 0, &q) && q.decl10 == 0 && !strcmp(q.nombre, "SEVILLA")); V(faros_busca(116850000, "RES", 0, 0, 0, &q) && !strcmp(q.nombre, "REUS")); V(!faros_busca(114200000, "RES", 0, 0, 0, &q)); V(faros_busca(115100000, "VTZ", 0, 0, 0, &q) && q.decl10 == 10);
 	V(!faros_busca(117975000, "JRZ", 0, 0, 0, &q) && !faros_busca(107950000, "JRZ", 0, 0, 0, &q) && !faros_busca(0xFFFFFFFFu, "JRZ", 0, 0, 0, &q));
 	/* otra vez encima, en trozos raros; y un bit cambiado, un trozo saltado, un total falso */
-	V(carga(333)); enciende(); V(faros_inicio(&nor) == 3656); C[GU_DATOS + 9000] ^= 4; V(!faros_inicio(&nor) && !faros_busca(113000000, "JRZ", 0, 0, 0, &q)); V(carga(4096)); dat[30000] ^= 1; V(!carga(1024) && !faros_inicio(&nor)); dat[30000] ^= 1;
-	V(faros_carga(&nor, 0, dat, 1024, ndat) && !faros_carga(&nor, 2048, dat + 2048, 1024, ndat)); V(!faros_carga(&nor, 0, dat, 1024, ndat + 16)); V(!faros_carga(&nor, 0, dat, 10, ndat));
+	V(carga()); enciende(); V(faros_inicio(&nor) == 3656); C[GU_DATOS + 9000] ^= 4; V(!faros_inicio(&nor) && !faros_busca(113000000, "JRZ", 0, 0, 0, &q)); V(carga()); dat[30000] ^= 1; V(!carga() && !faros_inicio(&nor)); dat[30000] ^= 1;
+	/* partes repetidas (se perdió la respuesta), saltadas, fuera de sitio y una cabecera falsa */
+	V(parte(3, 0) && parte(3, 0) && parte(3, 1) && parte(3, 1) && !parte(3, 3) && !parte(3, 2) && !parte(15, 0) && !parte(-1, 0) && !parte(2, 4) && !parte(2, 1)); V(carga());
+	dat[6] ^= 1; V(parte(0, 0) == 0); dat[6] ^= 1; V(carga());
 	/* cortes de corriente: o están enteros o no están; la siguiente carga siempre vale */
 	int con = 0, sin = 0;
-	for (int k = 0; k < 40; k++) { c.vida = rand() % 130000; (void)carga(1024); enciende(); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_BIEN); const int h = faros_inicio(&nor); V(h == 0 || h == 3656); if (h) con++; else sin++; V(fuera()); }
-	V(sin > 5); V(carga(1024) && fuera()); printf("cortes: %d enteros, %d sin datos\n", con, sin);
+	for (int k = 0; k < 40; k++) { c.vida = rand() % 130000; (void)carga(); enciende(); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_BIEN); const int h = faros_inicio(&nor); V(h == 0 || h == 3656); if (h) con++; else sin++; V(fuera()); }
+	V(sin > 5); V(carga() && fuera()); printf("cortes: %d enteros, %d sin datos\n", con, sin);
 	for (int v = 0; v < 18; v++) { limpia_datos(); V(nor_inicio(&bus, 1) == NOR_BIEN); c.vida = v; nor_datos(1); enciende(); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_BIEN); }
+}
+
+/* El cable: las tramas, con basura, cortes y órdenes que no existen */
+static uint8_t sale[200]; static int nsale, npc;
+static void envia(const uint8_t *p, int k) { npc++; nsale = k; memcpy(sale, p, (size_t)k); }
+static int con_bateria(void) { return 1; }
+static int sin_bateria(void) { return 0; }
+static int trama(char o, const uint8_t *p, int k, int rompe)     /* 1: contestó */
+{
+	uint8_t s = (uint8_t)(o + (k & 255) + (k >> 8)); npc = 0;
+	const uint8_t h[5] = { 0xAB, 0xCD, (uint8_t)o, (uint8_t)k, (uint8_t)(k >> 8) };
+	for (int i = 0; i < 5; i++) enlace_byte(h[i]);
+	for (int i = 0; i < k; i++) { s += p[i]; enlace_byte(p[i]); }
+	enlace_byte((uint8_t)(s + rompe));
+	if (!npc) return 0;
+	uint8_t q = 0; for (int i = 2; i < nsale - 1; i++) q += sale[i];
+	return sale[0] == 0xAB && sale[1] == 0xCD && sale[2] == (o | 0x80) && (sale[3] | sale[4] << 8) == nsale - 6 && q == sale[nsale - 1];
+}
+static int pon_vor(int si, int p) { static uint8_t b[1027]; const uint32_t d = 4096u * si + 1024u * p; memset(b, 0xFF, sizeof b); b[0] = (uint8_t)si; b[1] = 0; b[2] = (uint8_t)p; if (d < ndat) memcpy(b + 3, dat + d, ndat - d < 1024 ? ndat - d : 1024); return trama('v', b, 1027, 0) ? sale[5] : -1; }
+static void cable(void)
+{
+	const enlace_placa_t pl = { "RT-880G prueba", envia, con_bateria }, pb = { "RT-880G prueba", envia, sin_bateria };
+	limpia_datos(); nor_inicio(&bus, 1); faros_inicio(&nor); satelites_inicio(&nor); enlace_inicio(&pl, NOR_BIEN);
+	V(trama('I', 0, 0, 0) && !strcmp((char *)sale + 5, "RT-880G prueba") && sale[5 + 24] == 1 && sale[5 + 25] == NOR_BIEN && sale[5 + 26] == NOR_NO_ESCRIBE && !sale[5 + 28] && !sale[5 + 27]); V(fuera());
+	V(!trama('I', 0, 0, 1)); V(!trama('W', dat, 6, 0) && !trama('C', dat, 1, 0) && !trama('v', dat, 100, 0) && !trama('I', dat, 1, 0));
+	const int k = (int)((ndat + 4095) / 4096);
+	enlace_inicio(&pb, NOR_BIEN); V(pon_vor(1, 0) == ENL_BATERIA); V(fuera());
+	enlace_inicio(&pl, NOR_BIEN);
+	int bien = 1; for (int i = 1; i <= k; i++) for (int p = 0; p < 4; p++) { bien &= pon_vor(i % k, p) == ENL_BIEN; if (i == 4 && p == 2) { bien &= pon_vor(4, 2) == ENL_BIEN; V(strstr(enlace_nota(), "VOR") != 0); } }
+	V(bien); V(trama('I', 0, 0, 0) && (sale[33] | sale[34] << 8) == 3656 && sale[5 + 26] == NOR_BIEN); { uint32_t cr; memcpy(&cr, sale + 5 + 36, 4); V(!memcmp(&cr, dat + 12, 4)); }
+	/* basura entre medias, una trama a medias y el tiempo que la deja caer */
+	for (int i = 0; i < 300000; i++) enlace_byte((uint8_t)(rand() >> 7));
+	enlace_tic(400); V(trama('I', 0, 0, 0)); V(fuera() && faros_inicio(&nor) == 3656);
+	enlace_byte(0xAB); enlace_byte(0xCD); enlace_byte('v'); enlace_byte(3); enlace_byte(4); enlace_byte(1); enlace_tic(100); enlace_tic(400); V(trama('I', 0, 0, 0));
+	enlace_byte(0xAB); V(trama('I', 0, 0, 0));
+	/* satélites: una lista de verdad, otra con una cifra cambiada */
+	static uint8_t l[16 + 176]; memset(l, 0, sizeof l); memcpy(l, "WXTL", 4); l[4] = 1; l[8] = 176; memcpy(l + 16, "ISS", 3);
+	memcpy(l + 32, "1 25544U 98067A   08264.51782528 -.00002182  00000-0 -11606-4 0  2927", 69); memcpy(l + 102, "2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.72125391563537", 69);
+	V(trama('u', l, sizeof l, 0) && sale[5] == ENL_BIEN && nsats == 1); V(trama('I', 0, 0, 0) && sale[5 + 27] == 1); l[60]++; V(trama('u', l, sizeof l, 0) && sale[5] == ENL_MAL && nsats == 1);
+	/* la zona de los VOR ocupada por otro: se dice, y no se toca */
+	nuevo(); nor_inicio(&bus, 1); faros_inicio(&nor); satelites_inicio(&nor); enlace_inicio(&pl, NOR_BIEN); V(pon_vor(1, 0) == ENL_AJENA); V(trama('I', 0, 0, 0) && sale[5 + 26] == NOR_AJENA); V(!memcmp(C + GU_DATOS, antes + GU_DATOS, GU_BASE - GU_DATOS));
+	V(!c.mal && !c.prohibidas && !c.encima);
 }
 
 int main(void)
@@ -155,6 +149,7 @@ int main(void)
 	}
 	V(viejo > 200 && nuevo_ > 100); V(intacta() && !c.prohibidas && !c.encima);
 	datos();
+	cable();
 	printf("flash: %d comprobaciones, %d fallos\n", n, mal);
 	return mal != 0;
 }
