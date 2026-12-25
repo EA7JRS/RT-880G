@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 Manuel - EA7JRS
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Flash, RAM e instrucciones por muestra de cada módulo en un Cortex-M4 (Unicorn).
+
+Cuenta instrucciones, no ciclos: el porcentaje de CPU supone 1,5 ciclos por instrucción,
+que hay que confirmar en la radio. Falla si algo pasa de los límites."""
+import os
+import random
+import struct
+import subprocess
+import sys
+
+from unicorn import Uc, UC_ARCH_ARM, UC_MODE_MCLASS, UC_MODE_THUMB, UC_HOOK_CODE
+from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_SP, UC_CPU_ARM_CORTEX_M4, UC_ARM_REG_XPSR
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+os.chdir(os.path.dirname(AQUI))
+S = "wavexplus/src/"
+AX = ["ax25.c", "fx25.c", "il2p.c"]
+RELOJ = "uint32_t board_ticks(void) { return 0; }\n"
+HORA = '#include "ui.h"\nradio_view_t rv;\n'
+RX = "static void rx(const uint8_t *f, int l, int k, int e, void *c) { (void)f; (void)l; (void)k; (void)e; (void)c; }\n"
+MODULOS = {
+    "Filtro CW + ZIN": (["adsp.c"], '#include "adsp.h"\n', "adsp_set(ADSP_CLEAN);", "adsp_run(x, n, 1);"),
+    "SSB 300-2700 + AGC + blanker": (["adsp.c"], '#include "adsp.h"\n', "adsp_set(ADSP_CLEAN); adsp_opts(1, 1);", "adsp_run(x, n, 2);"),
+    "Notch adaptativo": (["adsp.c"], '#include "adsp.h"\n', "adsp_set(ADSP_NOTCH);", "adsp_run(x, n, 0);"),
+    "Notch + reductor espectral": (["adsp.c"], '#include "adsp.h"\n', "adsp_set(ADSP_BOTH2);", "adsp_run(x, n, 0);"),
+    "APRS 1200 (AFSK, FX.25, IL2P)": (["afsk.c"] + AX, '#include "afsk.h"\nstatic void f(const uint8_t *a, int b, int c, int d) { (void)a; (void)b; (void)c; (void)d; }\n', "afsk_init(f);", "afsk_samples(x, n);"),
+    "FSK 4800 (solo RX)": (["fsk48.c"] + AX, '#include "fsk48.h"\nstatic ax25_fec_t fec;\n' + RX, "fsk48_rx_start(&fec, rx, 0);", "fsk48_samples(x, n);"),
+    "DTMF, MDC, CW y 121,5": (["analog.c"], '#include "analog.h"\n' + RELOJ, "an_clear();", "an_samples(x, n);"),
+    "CTCSS y DCS": (["tonefind.c"], '#include "tonefind.h"\n', "tonefind_reset();", "tonefind_samples(x, n);"),
+    "SAME": (["same.c"], '#include "same.h"\n', "same_reset();", "same_samples(x, n);"),
+    "DSC / LSD": (["dsc.c"], '#include "dsc.h"\n', "dsc_start();", "dsc_samples(x, n);"),
+    "Radiobaliza 406": (["b406.c"], '#include "b406.h"\n', "b406_reset();", "b406_samples(x, n);"),
+    "POCSAG": (["pocsag.c"], '#include "pocsag.h"\n' + HORA, "", "pocsag_samples(x, n);"),
+    "FLEX 1600": (["flex.c", "pocsag.c"], '#include "flex.h"\n' + HORA, "", "flex_samples(x, n);"),
+    "SSTV": (["sstv.c"], '#include "sstv.h"\nvoid sstv_row(const uint16_t *p, int a, int b) { (void)p; (void)a; (void)b; }\n', "sstv_reset();", "sstv_samples(x, n);"),
+    "RDS (grupos)": (["rds.c"], '#include "rds.h"\n', "rds_reset();", "rds_group(0, (uint16_t)x[0], (uint16_t)x[1], (uint16_t)x[2], (uint16_t)x[3]);"),
+    "Manipulador CW": (["cwkeyer.c"], '#include "cwkeyer.h"\n', "", "cwkeyer_tick(1, n & 1, 0);"),
+    "Corrector de reloj": (["../../src/reloj_audio.c"], '#include "../src/reloj_audio.h"\nstatic reloj_audio_t r; static void s(const int16_t *a, int b) { (void)a; (void)b; }\n', "reloj_audio_inicio(&r, 9000);", "reloj_audio_muestras(&r, x, n, s);"),
+}
+CF = ("-std=gnu11 -O2 -mcpu=cortex-m4 -mthumb -mfloat-abi=soft -ffreestanding -fno-builtin -ffunction-sections -fdata-sections "
+      "-fno-tree-loop-distribute-patterns -w -I" + S + " -Iport/libre -Iport/src -Itest").split()
+LD = """ENTRY(empezar)
+SECTIONS { . = 0x08000000; .text : { KEEP(*(.arnes)) *(.text*) *(.rodata*) } . = 0x20000000; .data : { *(.data*) } .bss : { *(.bss*) *(COMMON) } }
+"""
+BUF, PILA, FIN, BLOQUE = 0x30000000, 0x30010000, 0x08FFFFF0, 80
+MAX_CPU, MAX_RAM = 65, 7500         # % de 48 MHz en el peor bloque de 10 ms; bytes de un módulo
+
+
+def orden(*a):
+    r = subprocess.run(a, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"{' '.join(a[:1])}: {r.stderr[:2000]}")
+    return r.stdout
+
+
+def medir(i, nombre):
+    fuentes, cab, ini, paso = MODULOS[nombre]
+    c = f"build/m{i}.c"
+    with open(c, "w") as f:
+        f.write(f"#include <stdint.h>\n{cab}__attribute__((section(\".arnes\"))) void empezar(void) {{ {ini} }}\n"
+                f"__attribute__((section(\".arnes\"))) void paso(int16_t *x, int n) {{ (void)x; (void)n; {paso} }}\n")
+    with open("build/m.ld", "w") as f:
+        f.write(LD)
+    elf = f"build/m{i}.elf"
+    orden("arm-none-eabi-gcc", *CF, "-nostdlib", "-Wl,--gc-sections", "-Tbuild/m.ld", "-Wl,-upaso", "-o", elf, c,
+          *[S + x for x in fuentes], S + "mini.c", "-lgcc")
+    t, d, b = map(int, orden("arm-none-eabi-size", elf).splitlines()[1].split()[:3])
+    orden("arm-none-eabi-objcopy", "-O", "binary", "-j", ".text", elf, "build/m.t")
+    orden("arm-none-eabi-objcopy", "-O", "binary", "-j", ".data", elf, "build/m.d")
+    sim = {p[2]: int(p[0], 16) for p in (l.split() for l in orden("arm-none-eabi-nm", elf).splitlines()) if len(p) == 3}
+    u = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
+    u.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_M4)
+    u.mem_map(0x08000000, 0x01000000)
+    u.mem_map(0x20000000, 0x20000)
+    u.mem_map(BUF, 0x20000)
+    u.mem_write(0x08000000, open("build/m.t", "rb").read())
+    if d:
+        u.mem_write(0x20000000, open("build/m.d", "rb").read())
+    cuenta = [0]
+    hondo = [PILA]
+
+    def una(uc, dir_, tam, _):
+        cuenta[0] += 1
+        if cuenta[0] & 7 == 0:
+            hondo[0] = min(hondo[0], uc.reg_read(UC_ARM_REG_SP))
+    u.hook_add(UC_HOOK_CODE, una)
+
+    def llamar(fn, a=0, b_=0):
+        cuenta[0] = 0
+        u.reg_write(UC_ARM_REG_SP, PILA)
+        u.reg_write(UC_ARM_REG_LR, FIN | 1)
+        u.reg_write(UC_ARM_REG_R0, a)
+        u.reg_write(UC_ARM_REG_R1, b_)
+        u.emu_start(sim[fn] | 1, FIN)
+        return cuenta[0]
+    llamar("empezar")
+    azar = random.Random(1)
+    v = []
+    for _ in range(40):              # 0,4 s de ruido fuerte
+        x = [max(-32768, min(32767, int(azar.gauss(0, 6000)))) for _ in range(BLOQUE)]
+        u.mem_write(BUF, struct.pack(f"<{BLOQUE}h", *x))
+        v.append(llamar("paso", BUF, BLOQUE))
+    por_muestra = "muestra" not in nombre and nombre not in ("RDS (grupos)", "Manipulador CW")
+    return t, d + b, PILA - hondo[0], sum(v) / len(v), max(v), por_muestra
+
+
+def main():
+    mal = 0
+    print(f"{'módulo':32}{'flash':>7}{'RAM':>7}{'pila':>6}{'instr/muestra':>15}{'CPU a 48 MHz':>14}{'peor 10 ms':>12}")
+    for i, n in enumerate(MODULOS):
+        t, r, p, med, peor, pm = medir(i, n)
+        cpu, pico = (100 * k * 1.5 / 480000 for k in (med, peor))
+        if pm:
+            print(f"{n:32}{t:7}{r:7}{p:6}{med / BLOQUE:15.0f}{cpu:13.1f}%{pico:11.1f}%")
+        else:
+            print(f"{n:32}{t:7}{r:7}{p:6}{'-':>15}{'-':>14}{'-':>12}")
+        if r > MAX_RAM or (pm and pico > MAX_CPU):
+            print("   PASA DEL LÍMITE")
+            mal = 1
+    return mal
+
+
+if __name__ == "__main__":
+    sys.exit(main())
