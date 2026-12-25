@@ -1,0 +1,60 @@
+# Cómo operan los decodificadores en WAVE-X+, y aquí
+
+Leído en el código de [WAVE-X+](https://github.com/EA7JRS/wavexplus), commit `2c1a9df`, el 2026-12-25. Sirve de base para las pantallas de la RT-880G, hechas y probadas en el PC, **sin probar en la radio**.
+
+## WAVE-X+
+
+| | Dónde escucha | Cuándo | Qué hace al oír algo |
+|---|---|---|---|
+| **SAME** | el canal NOAA más fuerte de los siete, elegido cada media hora | cada 5 s, 0,4 s; si empieza una cabecera, hasta 20 s | ventana del color del nivel, aviso cada 3 s y se queda oyendo el canal. También salta con el tono de 1050 Hz |
+| **EPIRB 406** | 406,031 MHz; con P1 y P2, 406,025 / ,028 / ,037 / ,040 | con su pantalla abierta, o como guardia en VFO B en modo marino | lista por baliza, ficha y GO TO. Ventana solo si es una alerta real, no con autoprueba |
+| **121,5 MHz** | AM, con `*` desde la pantalla de EPIRB | a mano | barra de señal con pico, atenuador, pitido según la señal y detector del tono barrido |
+| **DSC / LSD** | canal 70, 156,525 MHz | con su pantalla abierta, o como guardia en VFO B | lista y ficha. Ventana con socorro, urgencia o llamada a tu MMSI (dos). `#` escucha el canal propuesto; con canal automático va solo y vuelve al 70 tras 5 min sin señal |
+| **VOR** | 108–117,975 MHz, AM | en modo aéreo | solo la identificación en Morse. **No da el radial** |
+| **Satélites** | bajada y subida del satélite | al elegirlo | próximos pasos con cuenta atrás, cielo, puntería y Doppler de los dos enlaces; corrige cada 400 Hz y admite ajuste fino |
+| **SSDV** | 434,000 MHz, 4800 o 2400 Bd | con su pantalla abierta | dibuja cada paquete al llegar y guarda la última imagen |
+
+Todas las ventanas de alerta son la misma: al cerrarla, esa misma alerta no vuelve en 10 minutos.
+
+## Límites que conviene saber
+
+- **La guardia no es continua.** Hay un solo receptor: el VFO B se mira a ratos, y **solo mientras el A está callado**. Una emisora marina con LSD tiene un receptor aparte siempre en el canal 70.
+- **406 MHz en guardia puede perder ráfagas.** Se mira cada 0,18 s más o menos, y la portadora previa de la baliza dura 0,16 s. La baliza repite cada 50 s.
+- **Al ir a otro canal desde DSC** se deja el 70 hasta volver.
+- **SAME solo existe en EE. UU. y Canadá**, y pocos países más. En España no se emite.
+- El MMSI y la posición de una llamada salen de lo que manda el otro equipo: no prueban quién es.
+
+## Aquí
+
+La RT-880G tiene la misma limitación: solo un receptor de VHF y UHF. El SI4732 es de onda corta y FM comercial.
+
+| Pantalla | Cómo se llega | Qué hace |
+|---|---|---|
+| Alerta | sola | encima de todo, también con el teclado bloqueado. OK la abre, `#` escucha su canal, BACK la cierra; otra tecla solo calla el sonido |
+| WATCH | F, 4.ª página, `*` | enciende CH 16, DSC, 406 y SAME, y dice qué parte del tiempo los escucha |
+| DSC | F, 4.ª página, 9 | llamadas, ficha, ir a, escuchar el canal; `*` canal automático |
+| EPIRB | F, 4.ª página, 8 | balizas, ficha, ir a, buscar por señal |
+| SEARCH | `#` en EPIRB | 121,5 o 406 MHz: nivel, último minuto y dónde se oyó más fuerte |
+| SAME | F, 4.ª página, 7 | cuatro últimas alertas; `#` pone el condado |
+| SAT | F, 3.ª página, 7 | pasos, cielo, puntería y Doppler |
+| VOR | F, 3.ª página, 9 | los ocho más cercanos, radial, el del GPS y la diferencia |
+
+### Qué mejora respecto a WAVE-X+
+
+- **La guardia no promete de más.** Mide el tiempo que escucha de verdad y pone WATCH PAUSED cuando el canal principal la tapa, también en Operación.
+- **Las alertas se ordenan por gravedad** y no se mezclan: «1 OF 2». Una nueva no quita de delante a otra igual de grave.
+- **0,7 s sin hacer caso a las teclas** al aparecer: la pulsación que iba de camino no la cierra. Lo que se estaba escribiendo no se pierde.
+- **Socorro acusado:** la ficha dice si se ha oído a alguien acusar recibo, y quién.
+- **La elección sigue a la llamada, a la baliza o al satélite**, no a la fila. Así no se borra otra por error cuando entra una nueva.
+- **Al buscar, guarda dónde se oyó más fuerte** y señala hacia allí. Un minuto de historia, para girar despacio y ver el hueco.
+- **En el mapa**, buques y balizas en apuros.
+- **Al salir de una pantalla se vuelve solo a lo que se tenía sintonizado.** No hay nada que restaurar: lo decide la pantalla abierta.
+- **VOR con radial**, si el audio lo permite.
+
+### Falta
+
+- La sintonía real: `mando_sintonia()` dice frecuencia, modo y decodificador; el firmware tiene que obedecerla. Los tiempos de la guardia son los de WAVE-X+ y hay que medirlos aquí.
+- El aviso de un paso de satélite y el tono de 1050 Hz de NOAA.
+- Cargar los satélites desde el ordenador.
+
+Todo es solo recepción: no se responde a ninguna llamada DSC. **Ninguna de estas funciones sustituye a un equipo de socorro.**

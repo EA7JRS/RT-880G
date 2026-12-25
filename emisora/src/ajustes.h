@@ -17,17 +17,21 @@ typedef struct {
 	uint8_t alarma[2];
 	uint8_t mob, mob_h, mob_m;      /* hombre al agua: se guarda, por si la radio se apaga */
 	int32_t mob_lat, mob_lon;
+	uint8_t guardia, canal_auto;    /* guardia: un bit por GU_*; canal_auto: DSC va solo al canal propuesto */
+	char mmsi[2][10], condado[7];
+	int16_t vor_aj;                 /* décimas de grado que esta radio gira el radial */
 	uint32_t suma;
 } ajustes_t;
 
 typedef enum { AJ_LISTA, AJ_NUMERO, AJ_TEXTO, AJ_ACCION } aj_tipo_t;
-typedef enum { GR_APRS, GR_PANTALLA, GR_TECLAS, GR_SISTEMA, GR_CANAL, N_GRUPOS } aj_grupo_t;
+typedef enum { GR_APRS, GR_PANTALLA, GR_TECLAS, GR_SISTEMA, GR_CANAL, GR_GUARDIA, N_GRUPOS } aj_grupo_t;
 typedef enum {
 	AJ_ALTITUD, AJ_AMBIG, AJ_BCN_MODO, AJ_INDICATIVO, AJ_COMENTARIO, AJ_DAO, AJ_FORMATO, AJ_CADA, AJ_RUTA, AJ_TURNO, AJ_PERFIL, AJ_SSID, AJ_SIMBOLO, AJ_HORA,
 	AJ_ANCHO, AJ_DESPL, AJ_PASO, AJ_TONO,
 	AJ_RUMBO, AJ_TEMA, AJ_HUSO,
 	AJ_ALARMA, AJ_ALARMA_L, AJ_LAT1, AJ_LAT1_L, AJ_LAT2, AJ_LAT2_L, AJ_P1, AJ_P2, AJ_P3, AJ_P4,
 	AJ_ACERCA, AJ_FABRICA,
+	AJ_AUTOCANAL, AJ_MMSI1, AJ_MMSI2, AJ_CONDADO, AJ_G16, AJ_GDSC, AJ_G406, AJ_GSAME, AJ_VOR,         /* los cuatro AJ_G, en el orden de GU_* */
 } aj_id_t;
 typedef struct {
 	const char *nombre, *ayuda;

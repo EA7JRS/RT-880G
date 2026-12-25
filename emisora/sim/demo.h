@@ -2,7 +2,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 /* Un paseo inventado: lo que diría el GPS cerca de Cádiz y lo que se oiría. Indicativos con sufijo ZZ. */
 #pragma once
+#include <math.h>
 #include <stdio.h>
+#include <string.h>
 #include "ax25.h"
 #include "gps.h"
 #include "mando.h"
@@ -47,3 +49,5 @@ static void segundo(int h, int m, int s, double lat, double lon, double nudos, d
 	gps_tick(1000);
 }
 
+
+#include "mar.h"

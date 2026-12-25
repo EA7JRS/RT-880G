@@ -7,6 +7,8 @@
 #include "gps.h"
 #include "mando.h"
 #include "memoria.h"
+#include "fmath.h"
+#include "mar.h"
 
 #define WEB(n) __attribute__((export_name(#n)))
 static mando_t m;
@@ -42,17 +44,39 @@ WEB(inicio) int inicio(uint32_t semilla)        /* 1 si había ajustes guardados
 {
 	memoria_arranca(&me, &m, &nf, mem, 3, semilla);
 	teclas_inicio(&t); r.valida = 0; m.v.bateria = 82; m.v.dbm = -118;
+	satelites_inicio(&nf);
+	if (!nsats) { static uint8_t b[16 + 176 * 8]; satelites_guarda(&nf, b, demo_satelites(b)); }
+	dsc_start(); ndsc = nb406 = 0;
 	ajustes_t a;
 	return guarda_lee(&nf, &gu_ajustes, &a, (int)sizeof a);
 }
 WEB(pantalla_) void *pantalla_(void) { return fb; }
 WEB(buffer) char *buffer(void) { return texto_; }
 WEB(pinta) uint32_t pinta(void) { return refrescar(&r, pantalla, &m.v, enviar, 0); }
+/* Con la pantalla de VOR abierta, una emisora de mentira en el radial que toca más un grado y medio */
+static void emisora_vor(uint32_t ms)
+{
+	static uint32_t k;
+	static int16_t x[480];
+	if (mando_sintonia(&m).dec != DEC_VOR) return;
+	uint8_t ix[8]; int32_t la, lo;
+	if (!gps_best(&la, &lo)) return;
+	const int q = vor_cerca(la, lo, ix, 8), i = donde_vor(&m.v, ix, q);
+	const double rad = (vor_radial_gps(&vor_lista[ix[i]], la, lo, 2026.98) + 15 + m.aj.vor_aj) * M_PI_D / 1800;
+	for (uint32_t n = 0; n < ms * 24u; n++, k = (k + 1) % 24000u) {
+		const double w = 2 * M_PI_D * 30 * k / 24000;
+		x[n % 480] = (int16_t)(2400 * (m_cos(w - rad) + m_cos(2 * M_PI_D * (9960. * k / 24000 - (uint32_t)(9960. * k / 24000)) + 16 * m_sin(w))));
+		if (n % 480 == 479 || n == ms * 24u - 1) vor_muestras(x, (int)(n % 480) + 1, 0);
+	}
+}
+WEB(mar) void mar(int n) { if (n < 3) demo_dsc_cual(n); else demo_406(n - 3); if (n == 1 && !m.aj.mmsi[0][0]) { strcpy(m.aj.mmsi[0], "224000099"); ajustes_sella(&m.aj); m.guardar = 1; } }
+WEB(tono) int tono(void) { return mando_tono(&m); }
 WEB(tic) int tic(uint32_t apretadas, uint32_t ms)       /* >0: hay una trama en buffer, en texto */
 {
 	const pulsa_t p = teclas_lee(&t, apretadas, ms);
 	if (p.gesto) mando_tecla(&m, p);
 	gps_tick(ms);
+	emisora_vor(ms);
 	const int n = mando_tic(&m, ms, f, (int)sizeof f);
 	guardado |= memoria_tic(&me, &m, &nf, ms, !n);
 	if (!n) return 0;
@@ -62,7 +86,9 @@ WEB(tic) int tic(uint32_t apretadas, uint32_t ms)       /* >0: hay una trama en 
 WEB(ptt) void ptt(void) { mando_ptt(&m); }
 WEB(nmea) void nmea(void) { for (const char *p = texto_; *p; p++) gps_byte(*p); }
 WEB(oye) int oye(void) { const int n = ax25_from_tnc2(texto_, f, (int)sizeof f); return n ? mando_oida(&m, f, n) : -1; }
-WEB(ajusta) void ajusta(int dbm, int bateria, int abierta) { m.v.dbm = dbm; m.v.bateria = (uint8_t)bateria; m.v.tx_abierta = (uint8_t)abierta; }
+WEB(ajusta) void ajusta(int dbm, int bateria, int abierta) { mando_senal(&m, dbm, dbm > -105); m.v.bateria = (uint8_t)bateria; m.v.tx_abierta = (uint8_t)abierta; }
 WEB(yo) const char *yo(void) { return m.aprs.yo; }
 WEB(hz) uint32_t hz(void) { return vfo_ahora(&m.vfo)->hz; }
 WEB(huso) void huso(int h) { m.aj.huso = (int8_t)h; ajustes_sella(&m.aj); m.v.huso = (int8_t)h; }
+
+uint32_t board_ticks(void) { return 0; }

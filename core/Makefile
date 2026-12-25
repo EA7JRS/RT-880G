@@ -10,7 +10,7 @@ CC := gcc
 HF := -O2 -Wall -Wextra -Wno-unused-parameter -I$(S) -Iport/src
 AX := $(S)/ax25.c $(S)/fx25.c $(S)/il2p.c
 
-test: copias originales reloj
+test: copias originales vor reloj
 copias:
 	sh sincronizar.sh --comprobar
 
@@ -34,6 +34,14 @@ originales: | $(O)
 	$(CC) $(HF) -Dpager_add=pocsag_pager_add -c -o $(O)/flex_pocsag.o $(S)/pocsag.c
 	$(CC) -O1 -w -Iport/src -I$(S) -DFLEX_DEDUP=0 -o $(O)/flex $(T)/flex_test.c $(O)/flex_pocsag.o && ./$(O)/flex $(O)/flex_casos
 	$(CC) $(HF) -w -o $(O)/sstv $(T)/sstv_test.c $(S)/sstv.c -lm && ./$(O)/sstv
+	$(CC) $(HF) -DSATS_TEST -o $(O)/sats $(T)/sats_test.c $(S)/sats.c $(S)/sgp4.c -lm && ./$(O)/sats
+	$(CC) $(HF) -o $(O)/tle $(T)/tle_blob_test.c $(S)/sats.c $(S)/sgp4.c -lm && ./$(O)/tle
+	$(CC) $(HF) -o $(O)/ssdv $(T)/ssdv_test.c $(S)/ssdv.c $(S)/rs8.c -lm && ./$(O)/ssdv
+
+# El VOR es propio: WAVE-X+ no lo tiene
+vor: | $(O)
+	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -Isrc -I$(S) -Iport/src -c src/vor.c -o $(O)/vor.o
+	$(CC) -O2 -w -fsanitize=address,undefined -Isrc -I$(S) -Iport/src -o $(O)/vor test/vor.c $(O)/vor.o $(S)/analog.c -lm && ./$(O)/vor
 
 RJ = $(CC) -O2 -w -I$(S) -Iport/src -DCASO=$(1) -o $(O)/reloj$(1) test/reloj.c src/reloj_audio.c $(2) -lm && ./$(O)/reloj$(1)
 reloj: | $(O)
@@ -55,4 +63,4 @@ $(O):
 	mkdir -p $(O)
 clean:
 	rm -rf $(O)
-.PHONY: test copias originales reloj medir clean
+.PHONY: test vor copias originales reloj medir clean

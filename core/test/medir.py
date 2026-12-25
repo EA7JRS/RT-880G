@@ -21,6 +21,9 @@ AX = ["ax25.c", "fx25.c", "il2p.c"]
 RELOJ = "uint32_t board_ticks(void) { return 0; }\n"
 HORA = '#include "ui.h"\nradio_view_t rv;\n'
 RX = "static void rx(const uint8_t *f, int l, int k, int e, void *c) { (void)f; (void)l; (void)k; (void)e; (void)c; }\n"
+TLE = ("1 25544U 98067A   26339.00491399  .00008056  00000-0  15037-3 0  9996", "2 25544  51.6302 174.7198 0007324  96.2338 263.9486 15.49722988598233")
+SAT = ('#include "sats.h"\n#include "flash.h"\n#include "mini.h"\nint az;\nint flash_read(uint32_t d, void *b, uint32_t n) { static const char *const l[2] = { "' + TLE[0] + '", "' + TLE[1] + '" };\n'
+       'uint8_t *p = b; memset(p, 0, n); if (n == 12) { memcpy(p, "WXTL", 4); p[4] = 1; p[8] = 176; } else { memcpy(p + 16, l[0], 69); memcpy(p + 86, l[1], 69); } return 1; }\n')
 MODULOS = {
     "Filtro CW + ZIN": (["adsp.c"], '#include "adsp.h"\n', "adsp_set(ADSP_CLEAN);", "adsp_run(x, n, 1);"),
     "SSB 300-2700 + AGC + blanker": (["adsp.c"], '#include "adsp.h"\n', "adsp_set(ADSP_CLEAN); adsp_opts(1, 1);", "adsp_run(x, n, 2);"),
@@ -36,6 +39,9 @@ MODULOS = {
     "POCSAG": (["pocsag.c"], '#include "pocsag.h"\n' + HORA, "", "pocsag_samples(x, n);"),
     "FLEX 1600": (["flex.c", "pocsag.c"], '#include "flex.h"\n' + HORA, "", "flex_samples(x, n);"),
     "SSTV": (["sstv.c"], '#include "sstv.h"\nvoid sstv_row(const uint16_t *p, int a, int b) { (void)p; (void)a; (void)b; }\n', "sstv_reset();", "sstv_samples(x, n);"),
+    "SSDV (FSK 4800)": (["ssdv.c", "rs8.c"], '#include "ssdv.h"\nstatic void px(int x, int y, int w, int h, const color_t *p) { (void)x; (void)y; (void)w; (void)h; (void)p; }\n', "ssdvrx_start(4800); ssdv_dec_reset();", "uint8_t p[256]; ssdvrx_samples(x, n); if (ssdvrx_take(p)) ssdv_dec_packet(p, px);"),
+    "VOR (a 24 kHz)": (["../../src/vor.c"], '#include "../src/vor.h"\nstatic void id(const int16_t *x, int n) { (void)x; (void)n; }\n', "vor_inicio();", "vor_muestras(x, n, id); vor_muestras(x, n, id); vor_muestras(x, n, id);"),
+    "Satélites (un cálculo)": (["sats.c", "sgp4.c", "fmath.c"], SAT, "sats_init();", "look_t L; look(&sats[0], 2461380.5 + x[0] * 1e-5, 36.5, -6.3, 0.05, &L); az = (int)doppler(145800000u, L.rate_kms, 0); if (n > 1000) sats_step(2461380.5, 36.5, -6.3, 1);"),
     "RDS (grupos)": (["rds.c"], '#include "rds.h"\n', "rds_reset();", "rds_group(0, (uint16_t)x[0], (uint16_t)x[1], (uint16_t)x[2], (uint16_t)x[3]);"),
     "Manipulador CW": (["cwkeyer.c"], '#include "cwkeyer.h"\n', "", "cwkeyer_tick(1, n & 1, 0);"),
     "Corrector de reloj": (["../../src/reloj_audio.c"], '#include "../src/reloj_audio.h"\nstatic reloj_audio_t r; static void s(const int16_t *a, int b) { (void)a; (void)b; }\n', "reloj_audio_inicio(&r, 9000);", "reloj_audio_muestras(&r, x, n, s);"),
@@ -103,7 +109,7 @@ def medir(i, nombre):
         x = [max(-32768, min(32767, int(azar.gauss(0, 6000)))) for _ in range(BLOQUE)]
         u.mem_write(BUF, struct.pack(f"<{BLOQUE}h", *x))
         v.append(llamar("paso", BUF, BLOQUE))
-    por_muestra = "muestra" not in nombre and nombre not in ("RDS (grupos)", "Manipulador CW")
+    por_muestra = "muestra" not in nombre and nombre not in ("RDS (grupos)", "Manipulador CW", "Satélites (un cálculo)")
     return t, d + b, PILA - hondo[0], sum(v) / len(v), max(v), por_muestra
 
 
@@ -116,7 +122,7 @@ def main():
         if pm:
             print(f"{n:32}{t:7}{r:7}{p:6}{med / BLOQUE:15.0f}{cpu:13.1f}%{pico:11.1f}%")
         else:
-            print(f"{n:32}{t:7}{r:7}{p:6}{'-':>15}{'-':>14}{'-':>12}")
+            print(f"{n:32}{t:7}{r:7}{p:6}{med:15.0f}{'(cada vez)':>14}")
         if r > MAX_RAM or (pm and pico > MAX_CPU):
             print("   PASA DEL LÍMITE")
             mal = 1

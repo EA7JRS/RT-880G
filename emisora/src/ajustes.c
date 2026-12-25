@@ -6,9 +6,9 @@
 #include "funciones.h"
 
 #define MARCA 0x52383830u       /* "R880" */
-#define VERSION 1
+#define VERSION 2
 
-const char *const aj_grupo[N_GRUPOS] = { "APRS", "DISPLAY", "KEYS", "SYSTEM", "TX/RX" };
+const char *const aj_grupo[N_GRUPOS] = { "APRS", "DISPLAY", "KEYS", "SYSTEM", "TX/RX", "WATCH" };
 static const char *const si_no[] = { "Off", "On" };
 static const char *const modos[] = { "Off", "Fixed", "Smart", "Slot" };
 static const char *const formatos[] = { "Plain", "Compressed", "Mic-E" };
@@ -62,6 +62,15 @@ const ajuste_t ajuste[] = {
 	{ "RPT shift", "Transmit shift for repeaters", GR_CANAL, AJ_LISTA, AJ_DESPL, 0, N(despl) },
 	{ "Step", "Tuning step", GR_CANAL, AJ_LISTA, AJ_PASO, 0, N(pasos) },
 	{ "Tone", "CTCSS sent and received", GR_CANAL, AJ_LISTA, AJ_TONO, 0, N(tonos) },
+	{ "Auto channel", "Follow the channel a DSC call names", GR_GUARDIA, AJ_LISTA, AJ_AUTOCANAL, 0, 1 },
+	{ "MMSI 1", "DSC calls to it alert you", GR_GUARDIA, AJ_TEXTO, AJ_MMSI1, 0, 9 },
+	{ "MMSI 2", "DSC calls to it alert you", GR_GUARDIA, AJ_TEXTO, AJ_MMSI2, 0, 9 },
+	{ "SAME county", "6 digits. Empty: every county", GR_GUARDIA, AJ_TEXTO, AJ_CONDADO, 0, 6 },
+	{ "VOR offset", "This radio's own error, 0.1 degree", GR_GUARDIA, AJ_NUMERO, AJ_VOR, -1800, 1800 },
+	{ "Watch 406", "Distress beacons, 406 MHz", GR_GUARDIA, AJ_LISTA, AJ_G406, 0, 1 },
+	{ "Watch CH 16", "Marine distress and calling, voice", GR_GUARDIA, AJ_LISTA, AJ_G16, 0, 1 },
+	{ "Watch DSC", "Marine channel 70, digital calls", GR_GUARDIA, AJ_LISTA, AJ_GDSC, 0, 1 },
+	{ "Watch SAME", "Weather alerts, USA and Canada", GR_GUARDIA, AJ_LISTA, AJ_GSAME, 0, 1 },
 };
 const int n_ajustes = sizeof ajuste / sizeof ajuste[0];
 
@@ -89,7 +98,8 @@ void ajustes_sella(ajustes_t *a) { a->suma = suma(a); }
 int ajustes_buenos(const ajustes_t *a)
 {
 	if (a->marca != MARCA || a->version != VERSION || a->largo != sizeof *a || a->suma != suma(a)) return 0;
-	return memchr(a->bcn.indicativo, 0, sizeof a->bcn.indicativo) && memchr(a->bcn.ruta, 0, sizeof a->bcn.ruta) && memchr(a->bcn.comentario, 0, sizeof a->bcn.comentario);
+	return memchr(a->bcn.indicativo, 0, sizeof a->bcn.indicativo) && memchr(a->bcn.ruta, 0, sizeof a->bcn.ruta) && memchr(a->bcn.comentario, 0, sizeof a->bcn.comentario)
+	    && memchr(a->mmsi[0], 0, 10) && memchr(a->mmsi[1], 0, 10) && memchr(a->condado, 0, sizeof a->condado);
 }
 
 /* ---- leer y cambiar ---- */
@@ -123,6 +133,9 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	case AJ_RUMBO: return a->rumbo_arriba;
 	case AJ_TEMA: return a->tema;
 	case AJ_HUSO: return a->huso;
+	case AJ_AUTOCANAL: return a->canal_auto;
+	case AJ_VOR: return a->vor_aj;
+	case AJ_G16: case AJ_GDSC: case AJ_G406: case AJ_GSAME: return a->guardia >> (id - AJ_G16) & 1;
 	default: return id >= AJ_ALARMA && id <= AJ_P4 ? *tecla((ajustes_t *)(uintptr_t)a, id) : 0;
 	}
 }
@@ -152,6 +165,9 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	case AJ_RUMBO: a->rumbo_arriba = (uint8_t)v; break;
 	case AJ_TEMA: a->tema = (uint8_t)v; break;
 	case AJ_HUSO: a->huso = (int8_t)v; break;
+	case AJ_AUTOCANAL: a->canal_auto = (uint8_t)v; break;
+	case AJ_VOR: a->vor_aj = (int16_t)v; break;
+	case AJ_G16: case AJ_GDSC: case AJ_G406: case AJ_GSAME: { const int k = 1 << (id - AJ_G16); a->guardia = (uint8_t)(v ? a->guardia | k : a->guardia & ~k); break; }
 	default: if (id >= AJ_ALARMA && id <= AJ_P4) *tecla(a, id) = (uint8_t)v; break;
 	}
 }
@@ -159,6 +175,8 @@ char *aj_texto(ajustes_t *a, int id, int *max)
 {
 	if (id == AJ_INDICATIVO) { *max = (int)sizeof a->bcn.indicativo - 1; return a->bcn.indicativo; }
 	if (id == AJ_COMENTARIO) { *max = (int)sizeof a->bcn.comentario - 1; return a->bcn.comentario; }
+	if (id == AJ_MMSI1 || id == AJ_MMSI2) { *max = 9; return a->mmsi[id - AJ_MMSI1]; }
+	if (id == AJ_CONDADO) { *max = 6; return a->condado; }
 	return 0;
 }
 static void pon(char *o, int max, const char *s) { int i = 0; for (; s[i] && i < max - 1; i++) o[i] = s[i]; o[i] = 0; }
@@ -180,7 +198,7 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	int m;
 	o[0] = 0;
 	switch (j->id) {
-	case AJ_ALTITUD: case AJ_DAO: case AJ_HORA: pon(o, max, si_no[v & 1]); break;
+	case AJ_ALTITUD: case AJ_DAO: case AJ_HORA: case AJ_AUTOCANAL: case AJ_G16: case AJ_GDSC: case AJ_G406: case AJ_GSAME: pon(o, max, si_no[v & 1]); break;
 	case AJ_BCN_MODO: pon(o, max, modos[v & 3]); break;
 	case AJ_FORMATO: pon(o, max, formatos[v % 3]); break;
 	case AJ_CADA: cifra(o, max, cada[v], " min", 0); break;
@@ -195,7 +213,8 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_RUMBO: pon(o, max, rumbos[v & 1]); break;
 	case AJ_TEMA: pon(o, max, temas[v % 3]); break;
 	case AJ_HUSO: cifra(o, max, v, " h", 1); break;
-	case AJ_INDICATIVO: case AJ_COMENTARIO: { const char *s = aj_texto((ajustes_t *)(uintptr_t)a, j->id, &m); pon(o, max, s[0] ? s : "Not set"); break; }
+	case AJ_VOR: { char u[8] = { '.', (char)('0' + (v < 0 ? -v : v) % 10), '\xB0', 0 }; if (v < 0 && v > -10) { o[0] = '-'; cifra(o + 1, max - 1, 0, u, 0); } else cifra(o, max, v / 10, u, 1); break; }
+	case AJ_INDICATIVO: case AJ_COMENTARIO: case AJ_MMSI1: case AJ_MMSI2: case AJ_CONDADO: { const char *s = aj_texto((ajustes_t *)(uintptr_t)a, j->id, &m); pon(o, max, s[0] ? s : "Not set"); break; }
 	case AJ_AMBIG: case AJ_SSID: cifra(o, max, v, "", 0); break;
 	default: if (j->id >= AJ_ALARMA && j->id <= AJ_P4) pon(o, max, fn_nombre[v < N_FN ? v : 0]); break;
 	}

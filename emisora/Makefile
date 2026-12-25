@@ -6,19 +6,22 @@
 #   make tamano    lo que ocupa en el Cortex-M4
 O := build
 W := ../core/wavexplus/src
-NUESTRO := src/bandas.c src/vfo.c src/smeter.c src/baliza.c src/trama.c src/estaciones.c src/mensajes.c src/aprs.c src/editor.c src/teclas.c src/ajustes.c src/funciones.c src/altura.c src/rastro.c src/guarda.c src/nor.c gui/lienzo.c gui/pantalla.c gui/pantalla_aprs.c gui/pantalla_menu.c gui/pantalla_mapa.c gui/mando.c gui/memoria.c gui/fuentes.c gui/simbolos.c
-NUCLEO := $(W)/gps.c $(W)/geo.c $(W)/fmath.c $(W)/ax25.c $(W)/fx25.c $(W)/il2p.c $(W)/aprs_fmt.c
+NUESTRO := src/bandas.c src/vfo.c src/smeter.c src/baliza.c src/trama.c src/estaciones.c src/mensajes.c src/aprs.c src/editor.c src/teclas.c src/ajustes.c src/funciones.c src/altura.c src/rastro.c src/guarda.c src/nor.c src/satelites.c src/alerta.c src/escucha.c src/radioguia.c src/vor_lista.c src/pasos.c gui/lienzo.c gui/pantalla.c gui/pantalla_aprs.c gui/pantalla_menu.c gui/pantalla_mapa.c gui/pantalla_socorro.c gui/pantalla_cielo.c gui/mando.c gui/memoria.c gui/fuentes.c gui/simbolos.c
+NUCLEO := $(W)/gps.c $(W)/geo.c $(W)/fmath.c $(W)/ax25.c $(W)/fx25.c $(W)/il2p.c $(W)/aprs_fmt.c $(W)/sats.c $(W)/sgp4.c $(W)/dsc.c $(W)/b406.c $(W)/same.c $(W)/analog.c ../core/src/vor.c
+OBJ_NUCLEO := $(patsubst %.c,$(O)/nucleo_%.o,$(notdir $(NUCLEO)))
 # en la radio y en el navegador no hay biblioteca de C
 LIBRE := $(W)/mini.c ../core/port/src/cadenas.c
-INC := -Isrc -Igui -I$(W) -I../core/port/src
+INC := -Isrc -I../core/src -Igui -I$(W) -I../core/port/src
 AVISOS := -Wall -Wextra -Werror -Wshadow -Wconversion -Wno-sign-conversion -Wstrict-prototypes
 SAN := -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
 
 $(O)/nucleo_%.o: $(W)/%.c | $(O)
 	$(CC) $(SAN) $(FIRMA) -w $(INC) -c $< -o $@
-$(O)/test: test/test_emisora.c $(NUESTRO) $(NUCLEO:$(W)/%.c=$(O)/nucleo_%.o)
+$(O)/nucleo_vor.o: ../core/src/vor.c | $(O)
+	$(CC) $(SAN) $(FIRMA) $(INC) -c $< -o $@
+$(O)/test: test/test_emisora.c $(NUESTRO) $(OBJ_NUCLEO)
 	$(CC) -std=gnu11 $(SAN) $(FIRMA) $(AVISOS) $(INC) $^ -lm -o $@
-$(O)/captura: sim/captura.c $(NUESTRO) $(NUCLEO:$(W)/%.c=$(O)/nucleo_%.o)
+$(O)/captura: sim/captura.c $(NUESTRO) $(OBJ_NUCLEO)
 	$(CC) -std=gnu11 $(SAN) $(AVISOS) $(INC) $^ -lm -o $@
 $(O)/test_nor: test/test_nor.c src/nor.c src/guarda.c
 	$(CC) -std=gnu11 $(SAN) $(AVISOS) $(INC) $^ -o $@
@@ -30,7 +33,7 @@ capturas: $(O)/captura
 # Contra el SmartBeaconing y el SLOT de Dire Wolf: make direwolf DW=<clon de wb2osz/direwolf>
 direwolf: $(O)/test
 	{ sed -n '/^static float heading_change/,/^}/p' $(DW)/src/beacon.c; awk '/^static time_t sb_calculate_next_time/{n++} n==2{print} n==2&&/^}/{exit}' $(DW)/src/beacon.c; } > $(O)/dw.inc
-	$(CC) -std=gnu11 $(SAN) $(INC) -I$(O) -w test/contra_direwolf.c src/baliza.c src/trama.c $(NUCLEO:$(W)/%.c=$(O)/nucleo_%.o) -lm -o $(O)/dw
+	$(CC) -std=gnu11 $(SAN) $(INC) -I$(O) -w test/contra_direwolf.c src/baliza.c src/trama.c $(OBJ_NUCLEO) -lm -o $(O)/dw
 	./$(O)/dw
 tamano: | $(O)
 	for f in $(NUESTRO) $(NUCLEO) $(LIBRE); do arm-none-eabi-gcc -std=gnu11 -mcpu=cortex-m4 -mthumb -Os -ffreestanding -fno-builtin -isystem ../core/port/libre $(INC) -w -Werror=implicit-function-declaration -c $$f -o $(O)/m4_$$(basename $$f .c).o || exit 1; done

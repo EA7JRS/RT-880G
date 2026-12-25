@@ -49,6 +49,51 @@ static void teclea(const char *s)
 }
 static void oye(const char *s) { uint8_t f[340]; const int n = ax25_from_tnc2(s, f, sizeof f); if (!n || !mando_oida(&m, f, n)) printf("no entra: %s\n", s); }
 
+static uint8_t nor_[GU_FIN - GU_BASE];
+static int n_lee(uint32_t d, void *b, uint32_t n) { memcpy(b, nor_ + d - GU_BASE, n); return 1; }
+static int n_pon(uint32_t d, const void *b, uint32_t n) { memcpy(nor_ + d - GU_BASE, b, n); return 1; }
+static int n_borra(uint32_t d) { memset(nor_ + d - GU_BASE, 0xFF, 4096); return 1; }
+static int hh = 14, mi = 33, ss = 0;
+static void corre(int s) { while (s--) { segundo(hh, mi, ss, 36.5477, -6.2624, 0.2, 52.0); if (++ss == 60) { ss = 0; if (++mi == 60) { mi = 0; hh = (hh + 1) % 24; } } mando_tic(&m, 1000, 0, 0); } }
+static void vor_de_mentira(double radial)       /* 3 s de emisora */
+{
+	int16_t x[240];
+	for (int i = 0; i < 24000 * 3; i++) { const double t = i / 24000., w = 2 * M_PI * 30; x[i % 240] = (int16_t)(8000 * (.3 * cos(w * t - radial * M_PI / 180) + .3 * cos(2 * M_PI * 9960 * t + 16 * sin(w * t)))); if (i % 240 == 239) vor_muestras(x, 240, 0); }
+}
+static void socorro(void)
+{
+	static uint8_t tle[16 + 176 * 8];
+	static const flash_t nf = { n_lee, n_pon, n_borra };
+	const mando_t antes = m;
+	memset(nor_, 0xFF, sizeof nor_);
+	teclea("!B"); m.v.dbm = -118; strcpy(m.aj.mmsi[0], "224000099"); m.aj.programa[3] = FN_WATCH; ajustes_sella(&m.aj);
+	teclea("Oddd9"); corre(2); foto("dsc_vacia"); teclea("!B");
+	demo_406(1); corre(40); demo_dsc_cual(2); corre(30); demo_dsc_cual(1); corre(1); m.al.vista_ms = 900; foto("alerta_llamada"); teclea("B"); corre(20);
+	demo_dsc_cual(0); corre(1); demo_406(0); corre(1); m.al.vista_ms = 900; foto("alerta_dsc"); teclea("B"); m.al.vista_ms = 900; foto("alerta_406"); teclea("B"); corre(12);
+	teclea("Oddd9"); foto("dsc_lista"); teclea("O"); foto("dsc_ficha"); teclea("#O"); corre(1); foto("dsc_canal"); teclea("!B");
+	mando_funcion(&m, FN_EPIRB); corre(2); foto("epirb_lista"); teclea("O"); foto("epirb_ficha"); teclea("#O");
+	for (int i = 0; i < 58; i++) { mando_senal(&m, -92 + (int)(16 * sin(i / 9.) + 3 * sin(i * 1.7)), 1); segundo(14, 34, i, 36.5477 - i * .00004, -6.2624 - i * .00006, 9, 230); mando_tic(&m, 1000, 0, 0); }
+	an_heard.elt = 100; foto("buscar"); an_heard.elt = 0; mando_senal(&m, -118, 0); teclea("!B");
+	teclea("O4"); foto("mapa_socorro"); teclea("!B");
+	/* guardia */
+	mando_funcion(&m, FN_WATCH); teclea("OdOdO"); teclea("!B"); for (int i = 0; i < 2500; i++) mando_tic(&m, 10, 0, 0); while (m.esc.mira) mando_tic(&m, 10, 0, 0);
+	mando_funcion(&m, FN_WATCH); foto("guardia"); teclea("!B"); foto("operacion_guardia"); mando_senal(&m, -80, 1); for (int i = 0; i < 40; i++) { mando_tic(&m, 10, 0, 0); } foto("operacion_guardia_pausa"); mando_senal(&m, -118, 0); m.aj.guardia = 0;
+	mando_funcion(&m, FN_SETTINGS); foto("ajustes"); teclea("uO"); foto("ajustes_guardia"); teclea("!B");
+	/* SAME */
+	{ static const char *const h[2] = { "ZCZC-WXR-SVR-036047-036061+0045-3591400-KOKX/NWS-", "ZCZC-WXR-TOR-036047+0030-3591420-KOKX/NWS-" }; strcpy(m.aj.condado, "036047");
+	  for (int i = 0; i < 2; i++) { same_msg_t q; if (!same_parse(h[i], &q)) printf("SAME\n"); memmove(&m.same[1], &m.same[0], sizeof m.same[0] * 3); m.same[0] = (same_oida_t){ q, m.aprs.s, 1 }; m.v.n_same++; corre(70); }
+	  mando_funcion(&m, FN_SAME); foto("same"); teclea("!B"); }
+	/* satélites: los datos son del 5 de diciembre */
+	printf("lista %d\n", satelites_guarda(&nf, tle, demo_satelites(tle)));
+	mando_funcion(&m, FN_SAT); for (int i = 0; i < 9000; i++) mando_tic(&m, 5, 0, 0); foto("satelites");
+	{ uint8_t ix[MAXSATS]; pasos_orden(ix, pasos_jd()); const pass_t *p = &passes[ix[0]]; const double f = (p->max_jd - pasos_jd()) * 86400 - 60; teclea("O"); for (int i = 0; i < 40; i++) mando_tic(&m, 5, 0, 0); foto("satelite_espera"); teclea("##"); foto("satelite_apunta_espera"); teclea("**"); if (f > 0) corre((int)f); for (int i = 0; i < 40; i++) mando_tic(&m, 5, 0, 0); }
+	foto("satelite_paso"); teclea("#"); foto("satelite_cielo"); teclea("#"); foto("satelite_apunta"); teclea("!B");
+	/* VOR */
+	mando_funcion(&m, FN_VOR); corre(1); foto("vor_nada"); { uint8_t ix[8]; int32_t la, lo; gps_best(&la, &lo); vor_cerca(la, lo, ix, 8); vor_de_mentira((vor_radial_gps(&vor_lista[ix[0]], la, lo, 2026.98) + 14) / 10.); }
+	strcpy(an_heard.cw, "JRZ JRZ JRZ"); foto("vor"); teclea("!B");
+	m = antes; m.aviso_ms = 0; m.v.aviso[0] = 0;
+}
+
 int main(int argc, char **argv)
 {
 	dir = argc > 1 ? argv[1] : ".";
@@ -100,6 +145,7 @@ int main(int argc, char **argv)
 	m = antes; m.aviso_ms = 0; }
 	teclea("!**"); foto("bloqueo"); teclea("!* ");
 	teclea("!OddddOdO"); foto("ajustes_fabrica"); teclea("BuO"); foto("acerca"); teclea("!B");
+	socorro();
 	m.v.dbm = -48; m.aj.tema = m.v.tema = TEMA_CLARO; foto("operacion_claro"); m.v.tema = TEMA_NOCHE; foto("operacion_noche");
 	teclea("!3"); foto("estaciones_noche"); m.v.tema = TEMA_OSCURO;
 	const char *f[] = { "EA7ZZA-9", "EA7ZZC-13" }, *n[] = { "ficha_movil", "ficha_meteo" };
@@ -107,3 +153,5 @@ int main(int argc, char **argv)
 	gps_tick(120000); m.v.cual = P_RELOJ; foto("reloj_sin_gps");
 	return 0;
 }
+
+uint32_t board_ticks(void) { return 0; }

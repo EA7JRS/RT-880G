@@ -13,6 +13,7 @@ La primera vez, el driver mira los 128 KB enteros. Si encuentra un solo bit que 
 | Ajustes y MOB | `0x3E0000` | 8 | 256 B | 128 |
 | VFO A y B | `0x3E8000` | 4 | 2 KB | 8 |
 | Mensajes | `0x3EC000` | 8 | 4 KB | 8 |
+| Satélites, hasta 10 | `0x3F4000` | 3 | 2 KB | 6 |
 
 ## Cómo
 
@@ -21,6 +22,8 @@ La primera vez, el driver mira los 128 KB enteros. Si encuentra un solo bit que 
 - Los datos se escriben primero y la cabecera al final: un guardado cortado no existe.
 - Un sector gastado se salta.
 - Lo que se lee se comprueba otra vez: una frecuencia, un modo o un mensaje imposibles no se cargan.
+
+La lista de satélites usa el formato del instalador de WAVE-X+. Solo entra si cuadran la suma de control de cada línea y el número de satélite.
 
 ## Cuándo
 

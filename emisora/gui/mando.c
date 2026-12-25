@@ -2,17 +2,19 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "mando.h"
 #include <string.h>
+#include "analog.h"
 #include "geo.h"
 #include "gps.h"
+#include "vor.h"
 
 enum { ES_MENSAJE, ES_DESTINO, ES_AJUSTE };
-enum { PR_NADA, PR_FABRICA, PR_BORRAR, PR_MOB };
+enum { PR_NADA, PR_FABRICA, PR_BORRAR, PR_MOB, PR_BALIZA, PR_VOR };
 
 static void copia(char *d, const char *s, unsigned max) { unsigned i = 0; for (; s[i] && i < max - 1; i++) d[i] = s[i]; d[i] = 0; }
 static void aviso(mando_t *m, const char *s) { copia(m->v.aviso, s, sizeof m->v.aviso); m->aviso_ms = 2000; m->v.pregunta = PR_NADA; }
 void mando_aviso(mando_t *m, const char *s) { if (!m->v.pregunta) aviso(m, s); }
 static void pregunta(mando_t *m, const char *s, int que) { aviso(m, s); m->v.pregunta = (uint8_t)que; m->aviso_ms = 0; }
-static void refleja(mando_t *m) { m->v.tema = m->aj.tema; m->v.huso = m->aj.huso; m->v.rumbo_arriba = m->aj.rumbo_arriba; }
+static void refleja(mando_t *m) { vor_ajuste(m->aj.vor_aj); m->v.tema = m->aj.tema; m->v.huso = m->aj.huso; m->v.rumbo_arriba = m->aj.rumbo_arriba; }
 
 static void apila(mando_t *m)
 {
@@ -20,7 +22,7 @@ static void apila(mando_t *m)
 	if (m->n_hist == 8) { memmove(&m->hist[0], &m->hist[1], sizeof m->hist[0] * 7); m->n_hist = 7; }
 	paso_t *p = &m->hist[m->n_hist++];
 	p->cual = v->cual; p->sel = v->sel; p->boton = v->boton; p->con_obj = v->con_obj; p->grupo = v->grupo; p->solo_wx = v->solo_wx;
-	memcpy(p->con, v->con, sizeof p->con);
+	memcpy(p->con, v->con, sizeof p->con); memcpy(p->elegida, v->elegida, sizeof p->elegida); p->pag = v->pag;
 }
 static void pon(mando_t *m, int p) { m->v.cual = (uint8_t)p; m->v.sel = m->v.boton = m->v.edita = m->v.asigna = m->v.desliza = 0; m->vfo.n_tecleo = 0; m->vfo.tecleo[0] = 0; }
 static void ir(mando_t *m, int p)
@@ -35,7 +37,8 @@ static void atras(mando_t *m)
 	const paso_t *p = &m->hist[--m->n_hist];
 	pon(m, p->cual);
 	v->sel = p->sel; v->boton = p->boton; v->con_obj = p->con_obj; v->grupo = p->grupo; v->solo_wx = p->solo_wx;
-	memcpy(v->con, p->con, sizeof v->con);
+	memcpy(v->con, p->con, sizeof v->con); v->pag = p->pag;
+	if (p->cual == P_VOR) memcpy(v->elegida, p->elegida, sizeof v->elegida);
 }
 static void casa(mando_t *m) { m->n_hist = 0; pon(m, P_OPERACION); }
 static void cambiado(mando_t *m) { ajustes_sella(&m->aj); m->guardar = 1; refleja(m); aprs_config(&m->aprs, &m->aj.bcn); }
@@ -54,6 +57,7 @@ void mando_inicio(mando_t *m, const ajustes_t *g, const memoria_t *mem, int n, u
 	aprs_inicio(&m->aprs, &m->aj.bcn, semilla);
 	altura_inicio(&m->alt);
 	m->v.vfo = &m->vfo; m->v.aprs = &m->aprs; m->v.ed = &m->ed; m->v.aj = &m->aj; m->v.alt = &m->alt; m->v.rastro = &m->rastro; m->v.alcance = 4;
+	m->v.al = &m->al; m->v.esc = &m->esc; m->v.bus = &m->bus; m->v.pas = &m->pas; m->v.same = m->same;
 	refleja(m);
 	if (m->aj.mob) { pon_mob(m); m->v.cual = P_BRUJULA; mando_aviso(m, "MOB IS ACTIVE"); }          /* se apagó con un hombre al agua: sigue, y a la vista */
 }
@@ -89,6 +93,11 @@ static void enviar(mando_t *m)
 					if (*c >= '0' && *c <= '9') cifra = 1; else if (*c >= 'A' && *c <= 'Z') letra = 1; else malo = 1;
 				}
 				if (n && (malo || !cifra || !letra || n < 3)) { aviso(m, "NOT A CALLSIGN"); return; }
+			}
+			if (n && (m->id_texto == AJ_MMSI1 || m->id_texto == AJ_MMSI2 || m->id_texto == AJ_CONDADO)) {
+				int malo = n != max;
+				for (int i = 0; i < n; i++) if (m->ed.t[i] < '0' || m->ed.t[i] > '9') malo = 1;
+				if (malo) { aviso(m, max == 9 ? "AN MMSI HAS 9 DIGITS" : "A COUNTY HAS 6 DIGITS"); return; }
 			}
 			copia(d, m->ed.t, (unsigned)max + 1);
 			cambiado(m);
@@ -170,6 +179,183 @@ static void abrir_charla(mando_t *m, const char *con)
 	copia(m->v.con, c, sizeof m->v.con);
 }
 
+/* ---- socorro ---- */
+static int ir_a(mando_t *m, const char *n, int32_t la, int32_t lo)      /* una posición suelta: no se mueve sola */
+{
+	if (m->aj.mob) { aviso(m, "MOB IS ACTIVE"); return 0; }
+	copia(m->v.destino.nombre, n, sizeof m->v.destino.nombre);
+	m->v.destino.lat_e5 = la; m->v.destino.lon_e5 = lo; m->v.destino.hay = 1; m->sigue = 0;
+	ir(m, P_BRUJULA);
+	return 1;
+}
+static void escuchar_canal(mando_t *m, int c) { if (dsc_ch_hz(c)) { m->v.oir_canal = (uint16_t)c; m->callado_ms = 0; } }
+static uint32_t cifras(const char *p) { uint32_t n = 0; while (*p >= '0' && *p <= '9') n = n * 10u + (uint32_t)(*p++ - '0'); return n; }
+static int para_mi(const mando_t *m, const dsc_call_t *c)
+{
+	int32_t la = 0, lo = 0;
+	const int hay = gps_best(&la, &lo);
+	for (int i = 0; i < 2; i++) { const uint32_t k = cifras(m->aj.mmsi[i]); if (k && dsc_for_me(c, k, hay, la, lo)) return 1; }
+	return 0;
+}
+static void suma(char *d, unsigned max, const char *s) { const unsigned n = (unsigned)strlen(d); if (n < max) copia(d + n, s, max - n); }
+static void alerta_dsc(mando_t *m, const dsc_heard_t *h)
+{
+	const dsc_call_t *c = &h->c;
+	const int mio = para_mi(m, c), soc = c->fmt == DSC_FMT_DISTRESS || c->cat == DSC_CAT_DISTRESS;
+	if (!dsc_alarm(c) && !mio) return;
+	alerta_t a;
+	memset(&a, 0, sizeof a);
+	a.tipo = AL_DSC; a.nivel = soc ? NV_SOCORRO : c->cat == DSC_CAT_URGENCY ? NV_URGENCIA : NV_AVISO;
+	*dsc_mmsi(a.clave, dsc_ship(c)) = 0;
+	copia(a.titulo, c->fmt == DSC_FMT_DISTRESS ? "DSC DISTRESS" : soc ? c->tc1 == 110 ? "DISTRESS ACKNOWLEDGED" : "DISTRESS RELAY" : c->cat == DSC_CAT_URGENCY ? "DSC URGENCY" : "DSC CALL FOR YOU", sizeof a.titulo);
+	copia(a.que, c->nature ? dsc_nature_name(c->nature) : c->tc1 ? dsc_tc1_name(c->tc1) : dsc_cat_name(c->cat), sizeof a.que);
+	if (!soc && c->rx_ch && dsc_ch_hz(c->rx_ch)) { char q[] = "Wants channel 00"; q[14] = (char)('0' + c->rx_ch / 10 % 10); q[15] = (char)('0' + c->rx_ch % 10); copia(a.que, q, sizeof a.que); }
+	copia(a.quien, "MMSI ", sizeof a.quien); suma(a.quien, sizeof a.quien, a.clave); suma(a.quien, sizeof a.quien, "  "); suma(a.quien, sizeof a.quien, dsc_mmsi_kind(dsc_ship(c)));
+	a.hay_pos = c->has_pos; a.lat = c->lat_e5; a.lon = c->lon_e5; a.canal = (uint16_t)dsc_canal(c); a.s = m->aprs.s; a.veces = h->count;
+	alerta_pon(&m->al, &a);
+	/* como una marina: va al canal que dice, si se ha pedido y se está con el DSC */
+	if (m->aj.canal_auto && a.canal && (mio || c->fmt == DSC_FMT_DISTRESS) && (m->v.cual == P_DSC || m->v.cual == P_DSC1) && !m->v.oir_canal) escuchar_canal(m, a.canal);
+}
+static void alerta_406(mando_t *m, const b406_beacon_t *b)
+{
+	const b406_msg_t *q = &b->m;
+	if (!b406_distress(q)) return;          /* las autopruebas se apuntan, pero no alarman */
+	alerta_t a;
+	memset(&a, 0, sizeof a);
+	a.tipo = AL_406; a.nivel = NV_SOCORRO;
+	copia(a.clave, q->hexid, sizeof a.clave); copia(a.titulo, "406 MHz BEACON", sizeof a.titulo);
+	copia(a.que, q->type && q->type[0] ? q->type : "Distress beacon", sizeof a.que); copia(a.quien, q->id[0] ? q->id : q->hexid, sizeof a.quien);
+	a.hay_pos = q->has_pos; a.lat = q->lat_e5; a.lon = q->lon_e5; a.s = m->aprs.s; a.veces = b->bursts;
+	alerta_pon(&m->al, &a);
+}
+static void alerta_same(mando_t *m, const same_msg_t *q)
+{
+	const uint32_t mio = cifras(m->aj.condado);
+	const int es = same_matches(q, &mio, m->aj.condado[0] != 0);
+	const int lv = same_event_level(q->ev);
+	memmove(&m->same[1], &m->same[0], sizeof m->same[0] * (N_SAME - 1));
+	m->same[0].m = *q; m->same[0].s = m->aprs.s; m->same[0].mia = (uint8_t)es;
+	if (m->v.n_same < N_SAME) m->v.n_same++;
+	if (!es || !lv) return;
+	alerta_t a;
+	memset(&a, 0, sizeof a);
+	a.tipo = AL_SAME; a.nivel = (uint8_t)lv;
+	copia(a.clave, q->ev, sizeof a.clave); suma(a.clave, sizeof a.clave, q->sender); copia(a.titulo, "WEATHER ALERT", sizeof a.titulo);
+	copia(a.que, same_event_name(q->ev) ? same_event_name(q->ev) : q->ev, sizeof a.que); copia(a.quien, same_org_name(q->org) ? same_org_name(q->org) : q->org, sizeof a.quien);
+	a.s = m->aprs.s; a.veces = 1;
+	alerta_pon(&m->al, &a);
+}
+static void alerta_aprs(mando_t *m)     /* la que acaba de entrar */
+{
+	const est_t *e = &m->aprs.est;
+	for (int i = 0; i < e->n; i++) if (e->e[i].fl & EST_EMERG && e->e[i].oida_s == m->aprs.s) {
+		alerta_t a;
+		memset(&a, 0, sizeof a);
+		a.tipo = AL_APRS; a.nivel = NV_SOCORRO;
+		copia(a.clave, e->e[i].call, sizeof a.clave); copia(a.titulo, "APRS EMERGENCY", sizeof a.titulo);
+		copia(a.que, e->e[i].call, sizeof a.que); copia(a.quien, e->e[i].texto, sizeof a.quien);
+		a.hay_pos = e->e[i].lat != APRS_NOPOS; if (a.hay_pos) { a.lat = e->e[i].lat; a.lon = e->e[i].lon; }
+		a.s = m->aprs.s; a.veces = e->e[i].veces;
+		alerta_pon(&m->al, &a);
+	}
+}
+static void ver_alerta(mando_t *m)
+{
+	const alerta_t a = m->al.a[0];
+	uint8_t ix[NDSC > NB406 ? NDSC : NB406];
+	alerta_cierra(&m->al, m->aprs.s);
+	switch (a.tipo) {
+	case AL_DSC: {
+		const int n = lista_dsc(ix);
+		ir(m, P_DSC);
+		for (int i = 0; i < n; i++) { char b[16]; *dsc_mmsi(b, dsc_ship(&dsc_list[ix[i]].c)) = 0; if (!strcmp(b, a.clave)) { dsc_nombre(ix[i], m->v.elegida); ir(m, P_DSC1); break; } }
+		break;
+	}
+	case AL_406: ir(m, P_EPIRB); copia(m->v.elegida, a.clave, sizeof m->v.elegida); ir(m, P_EPIRB1); break;
+	case AL_121: ir(m, P_BUSCAR); break;
+	case AL_APRS: ir(m, P_FICHA); copia(m->v.con, a.clave, sizeof m->v.con); break;
+	default: ir(m, P_SAME); break;
+	}
+}
+static void t_alerta(mando_t *m, int k, int g, int dir)
+{
+	/* 0,7 s sin hacer caso: la tecla que ya iba de camino no era para esta ventana */
+	if (m->al.vista_ms < 700 || dir || g != G_CORTA) return;
+	if (k == T_OK) ver_alerta(m);
+	else if (k == T_ATRAS) alerta_cierra(&m->al, m->aprs.s);
+	else if (k == T_ALM && m->al.a[0].canal) { const int c = m->al.a[0].canal; ver_alerta(m); escuchar_canal(m, c); }
+	else m->al.muda = 1;                    /* cualquier otra: que calle, pero sigue ahí */
+}
+static void busca_pon(mando_t *m, int en406) { memset(&m->bus, 0, sizeof m->bus); m->bus.en406 = (uint8_t)en406; }
+static void busca_tic(mando_t *m, uint32_t ms)
+{
+	busca_t *b = &m->bus;
+	const int d = m->v.dbm;
+	int32_t la, lo;
+	if (m->v.cual != P_BUSCAR) return;
+	if (!b->hay_pico || d > b->pico) { b->hay_pico = 1; b->pico = (int16_t)d; b->pla = b->plo = 0; if (gps.fix && gps_best(&la, &lo)) { b->pla = la; b->plo = lo; } }
+	b->ms = (uint16_t)(b->ms + (ms > 5000 ? 5000 : ms));
+	if (b->ms < 1000) return;
+	b->ms = 0;
+	if (b->n == N_SENAL) { memmove(b->h, b->h + 1, sizeof b->h[0] * (N_SENAL - 1)); b->n--; }
+	b->h[b->n++] = (int16_t)d;
+}
+static int vor_ahora(mando_t *m, uint8_t *ix, int *i)   /* los cercanos y el elegido; 0 sin posición */
+{
+	const bcn_cfg_t *b = &m->aprs.bcn.cfg;
+	int32_t la = b->lat_e5, lo = b->lon_e5;
+	if (!b->a_mano && !gps_best(&la, &lo)) return 0;
+	const int n = vor_cerca(la, lo, ix, 8);
+	*i = donde_vor(&m->v, ix, n);
+	return n;
+}
+static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los decodificadores */
+{
+	int k;
+	same_msg_t q;
+	if (m->s != m->aprs.s) { m->s = m->aprs.s; dsc_tick_s(m->s); b406_tick_s(m->s); }
+	if ((k = dsc_new()) >= 0 && k < ndsc) alerta_dsc(m, &dsc_list[k]);
+	if ((k = b406_new()) >= 0 && k < nb406) alerta_406(m, &b406_list[k]);
+	if (same_poll(&q)) alerta_same(m, &q);
+	if (m->v.oir_canal) {
+		if (m->v.cual != P_DSC && m->v.cual != P_DSC1) m->v.oir_canal = 0;
+		else if (m->v.abierto) m->callado_ms = 0;
+		else if ((m->callado_ms += ms) >= 300000u) m->v.oir_canal = 0;         /* cinco minutos callado: al 70 */
+	}
+	uint8_t ix[8];
+	int i = 0;
+	uint32_t hz = 0;
+	if (m->v.cual == P_VOR && vor_ahora(m, ix, &i)) hz = VOR_HZ(&vor_lista[ix[i]]);
+	if (hz != m->vor_puesto) { m->vor_puesto = hz; if (hz) { vor_inicio(); an_clear(); an_cw_pitch(1020); } }
+}
+static void sintoniza(mando_t *m, uint32_t ms)
+{
+	const vista_t *v = &m->v;
+	const canal_t *c = vfo_ahora(&m->vfo);
+	sintonia_t s = { c->hz, c->modo, DEC_NADA, 0 };
+	int solo = 1, leyendo = 0;
+	switch (v->cual) {
+	case P_DSC: case P_DSC1: if (v->oir_canal) s = (sintonia_t){ dsc_ch_hz(v->oir_canal), M_FM, DEC_NADA, 0 }; else s = gu_sint[GU_DSC]; break;
+	case P_EPIRB: case P_EPIRB1: s = gu_sint[GU_406]; break;
+	case P_BUSCAR: if (m->bus.en406) s = gu_sint[GU_406]; else s = (sintonia_t){ 121500000u, M_AM, DEC_121, 0 }; break;
+	case P_SAME: s = (sintonia_t){ noaa_hz[m->esc.same_canal], M_FM, DEC_SAME, 0 }; break;
+	case P_VOR: if (m->vor_puesto) s = (sintonia_t){ m->vor_puesto, M_AM, DEC_VOR, 0 }; else solo = 0; break;
+	case P_SAT1: if (m->pas.hay && m->pas.bajada && m->pas.ahora.el > 0) s = (sintonia_t){ m->pas.bajada, M_FM, DEC_NADA, 0 }; else solo = 0; break;
+	default: solo = 0; break;
+	}
+	switch (m->sint.dec) { case DEC_DSC: leyendo = dsc_busy(); break; case DEC_406: leyendo = b406_busy(); break; case DEC_SAME: leyendo = same_busy(); break; default: break; }
+	m->sint = escucha_tic(&m->esc, &s, solo, m->aj.guardia, ms, v->abierto, leyendo, v->dbm);
+}
+void mando_senal(mando_t *m, int dbm, int abierto) { if (!m->esc.mira) m->v.dbm = dbm; m->v.abierto = abierto != 0; }
+sintonia_t mando_sintonia(const mando_t *m) { return m->sint; }
+uint16_t mando_tono(const mando_t *m)
+{
+	const uint16_t a = alerta_tono(&m->al);
+	if (a || !m->bus.pita || m->v.cual != P_BUSCAR || m->v.dbm < -120 || m->bus.ms % 400 >= 60) return a;
+	const int f = 400 + (m->v.dbm + 120) * 18;      /* más agudo, más cerca */
+	return (uint16_t)(f > 2200 ? 2200 : f);
+}
+
 /* ---- mapa y hombre al agua ---- */
 static int en_mapa(const mando_t *m, uint8_t ix[N_EST], uint32_t d[N_EST])     /* las que tienen posición, la más cercana primero */
 {
@@ -239,6 +425,7 @@ static void abre_ajuste(mando_t *m, const ajuste_t *j)
 		ir(m, P_ESCRIBIR);
 		m->escribe = ES_AJUSTE; m->id_texto = j->id; m->v.titulo = j->nombre;
 		editor_inicio(&m->ed, max, t);
+		if (j->id >= AJ_MMSI1 && j->id <= AJ_CONDADO) m->ed.modo = ED_CIFRAS;
 		break;
 	}
 	case AJ_ACCION: if (j->id == AJ_ACERCA) ir(m, P_ACERCA); else pregunta(m, "ERASE ALL SETTINGS?", PR_FABRICA); break;
@@ -274,6 +461,12 @@ void mando_funcion(mando_t *m, int f)
 		abre_ajuste(m, ajuste_sel(m));
 		break;
 	}
+	case FN_WATCH: ir(m, P_GUARDIA); break;
+	case FN_DSC: ir(m, P_DSC); break;
+	case FN_EPIRB: ir(m, P_EPIRB); break;
+	case FN_SAME: ir(m, P_SAME); break;
+	case FN_SAT: ir(m, P_SAT); break;
+	case FN_VOR: ir(m, P_VOR); break;
 	case FN_FM: vfo_poner(&m->vfo, 98000000u); casa(m); break;
 	case FN_AIR: vfo_poner(&m->vfo, 121500000u); casa(m); break;
 	case FN_MARINE: vfo_poner(&m->vfo, 156800000u); casa(m); break;
@@ -370,6 +563,16 @@ static void responde(mando_t *m, int si)
 	m->v.pregunta = PR_NADA; m->v.aviso[0] = 0;
 	if (!si) return;
 	if (q == PR_MOB) { m->aj.mob = 0; m->v.destino.hay = 0; m->v.destino.nombre[0] = 0; m->v.mob_s = 0; cambiado(m); }
+	if (q == PR_BALIZA) { uint8_t ix[NB406]; const int n = lista_406(ix); if (n) b406_del(ix[donde_406(&m->v, ix, n)]); atras(m); }
+	if (q == PR_VOR) {
+		uint8_t ix[8]; int i = 0; int32_t la, lo;
+		if (vor_ahora(m, ix, &i) && vor.radial10 >= 0 && gps_best(&la, &lo)) {
+			int d = m->aj.vor_aj + vor.radial10 - vor_radial_gps(&vor_lista[ix[i]], la, lo, wmm_year(2000 + gps.year, gps.month, gps.day));
+			while (d > 1800) d -= 3600;
+			while (d < -1800) d += 3600;
+			m->aj.vor_aj = (int16_t)d; cambiado(m); aviso(m, "CORRECTED");
+		}
+	}
 	if (q == PR_FABRICA) { ajustes_fabrica(&m->aj); cambiado(m); aviso(m, "FACTORY SETTINGS"); }
 	if (q == PR_BORRAR) {
 		uint8_t ix[N_MSJ];
@@ -386,17 +589,18 @@ void mando_tecla(mando_t *m, pulsa_t p)
 	uint8_t ix[N_EST > N_MSJ ? N_EST : N_MSJ];
 	int n;
 	if (g == G_NADA || k >= N_TECLAS) return;
+	/* el hombre al agua no espera a nada: ni a una alerta, ni a que se desbloquee, ni a que se acabe de escribir */
+	if (k >= T_LAT1 && !dir && !v->pregunta) {
+		const int f = k == T_ALARMA ? m->aj.alarma[g == G_LARGA] : m->aj.lateral[k - T_LAT1][g == G_LARGA];
+		if (f == FN_MOB && !(m->aj.mob && (v->bloqueo || m->al.n))) { hombre_al_agua(m); return; }
+	}
+	if (m->al.n) { t_alerta(m, k, g, dir); return; }                /* también con el teclado bloqueado */
 	if (v->pregunta) { if (g == G_CORTA && (k == T_OK || k == T_ATRAS)) responde(m, k == T_OK); return; }
 	if (m->aviso_ms) { v->aviso[0] = 0; m->aviso_ms = 0; }
 	const int escribiendo = v->cual == P_ESCRIBIR;
 	if (k == T_AST && g == G_LARGA && !escribiendo) {
 		v->bloqueo ^= 1; aviso(m, v->bloqueo ? "LOCKED: HOLD *" : "UNLOCKED");
 		return;
-	}
-	/* el hombre al agua no espera a que se desbloquee ni a que se acabe de escribir */
-	if (k >= T_LAT1 && !dir) {
-		const int f = k == T_ALARMA ? m->aj.alarma[g == G_LARGA] : m->aj.lateral[k - T_LAT1][g == G_LARGA];
-		if (f == FN_MOB && !(m->aj.mob && v->bloqueo)) { hombre_al_agua(m); return; }
 	}
 	if (v->bloqueo) { aviso(m, "LOCKED: HOLD *"); return; }
 	if (k == T_ATRAS && g == G_LARGA) {
@@ -423,6 +627,7 @@ void mando_tecla(mando_t *m, pulsa_t p)
 	}
 	if (v->cual == P_OPERACION) { t_operacion(m, k, g, dir); return; }
 	if (g == G_LARGA) return;
+	if (k == T_ATRAS && v->oir_canal) { v->oir_canal = 0; return; }
 	if (k == T_ATRAS && !v->edita) { atras(m); return; }
 
 	const int lado = k == T_AST ? -1 : k == T_ALM ? 1 : 0;
@@ -438,6 +643,82 @@ void mando_tecla(mando_t *m, pulsa_t p)
 		if (dir) mueve(&v->sel, n, dir);
 		else if (lado) { if (lado < 0 ? v->alcance > 0 : v->alcance < n_alcances - 1) v->alcance = (uint8_t)(v->alcance + lado); }
 		else if (k == T_OK && n) abrir_ficha(m, &m->aprs.est.e[ix[v->sel < n ? v->sel : n - 1]]);
+		break;
+	}
+	case P_GUARDIA:
+		if (dir) mueve(&v->sel, N_GUARDIAS, -dir);
+		else if (k == T_OK) { m->aj.guardia ^= (uint8_t)(1u << v->sel % N_GUARDIAS); cambiado(m); }
+		else if (k == T_ALM) mando_funcion(m, v->sel == GU_DSC ? FN_DSC : v->sel == GU_406 ? FN_EPIRB : v->sel == GU_SAME ? FN_SAME : FN_MARINE);
+		break;
+	case P_DSC: case P_DSC1: {
+		n = lista_dsc(ix);
+		int i = donde_dsc(v, ix, n);
+		if (dir && n) { i = (i + n - dir) % n; dsc_nombre(ix[i], v->elegida); }
+		else if (v->cual == P_DSC) {
+			if (k == T_OK && n) { dsc_nombre(ix[i], v->elegida); ir(m, P_DSC1); }
+			else if (k == T_AST) { m->aj.canal_auto ^= 1; cambiado(m); }
+			else if (k == T_ALM) { mando_funcion(m, FN_WATCH); }
+		} else if (lado) mueve(&v->boton, 3, lado);
+		else if (k == T_OK && n) {
+			const dsc_call_t *c = &dsc_list[ix[i]].c;
+			if (v->boton == 0) { char b[16]; *dsc_mmsi(b, dsc_ship(c)) = 0; if (c->has_pos) ir_a(m, b, c->lat_e5, c->lon_e5); else aviso(m, "NO POSITION"); }
+			else if (v->boton == 1) { if (dsc_canal(c)) { const int ch = dsc_canal(c); atras(m); escuchar_canal(m, ch); } }
+			else atras(m);
+		}
+		break;
+	}
+	case P_EPIRB: case P_EPIRB1: {
+		n = lista_406(ix);
+		int i = donde_406(v, ix, n);
+		if (dir && n) { i = (i + n - dir) % n; copia(v->elegida, b406_list[ix[i]].m.hexid, sizeof v->elegida); }
+		else if (v->cual == P_EPIRB) {
+			if (k == T_OK && n) { copia(v->elegida, b406_list[ix[i]].m.hexid, sizeof v->elegida); ir(m, P_EPIRB1); }
+			else if (k == T_ALM) { busca_pon(m, 0); ir(m, P_BUSCAR); }
+		} else if (lado) mueve(&v->boton, 3, lado);
+		else if (k == T_OK && n) {
+			const b406_msg_t *q = &b406_list[ix[i]].m;
+			if (v->boton == 0) { if (q->has_pos) ir_a(m, q->type && strlen(q->type) < 9 && q->type[0] ? q->type : "BEACON", q->lat_e5, q->lon_e5); else aviso(m, "NO POSITION"); }
+			else if (v->boton == 1) { busca_pon(m, 0); ir(m, P_BUSCAR); }
+			else pregunta(m, "DELETE THE BEACON?", PR_BALIZA);
+		}
+		break;
+	}
+	case P_BUSCAR:
+		if (k == T_AST) busca_pon(m, !m->bus.en406);
+		else if (k == T_ALM) { const uint8_t a = !m->bus.atenua, p2 = m->bus.pita; busca_pon(m, m->bus.en406); m->bus.atenua = a; m->bus.pita = p2; }      /* otra escala: lo medido ya no vale */
+		else if (k == T_OK) m->bus.pita ^= 1;
+		else if (k == T_0) { m->bus.hay_pico = 0; m->bus.n = 0; }
+		break;
+	case P_SAME:
+		if (dir) mueve(&v->sel, v->n_same, -dir);
+		else if (k == T_ALM) {
+			uint8_t jx[64];
+			const int nj = aj_en_grupo(GR_GUARDIA, jx, 64);
+			ir(m, P_GRUPO); v->grupo = GR_GUARDIA;
+			for (int i = 0; i < nj; i++) if (ajuste[jx[i]].id == AJ_CONDADO) v->sel = (uint8_t)i;
+			abre_ajuste(m, ajuste_sel(m));
+		}
+		break;
+	case P_SAT: {
+		uint8_t jx[MAXSATS];
+		n = pasos_orden(jx, pasos_jd());
+		if (!n) break;
+		const int i = donde_sat(v, jx, n);      /* la lista se reordena mientras se calculan los pasos: se sigue al elegido */
+		if (dir) copia(v->elegida, satdefs[jx[(i + n - dir) % n]].name, sizeof v->elegida);
+		else if (k == T_OK && pasos_jd() != 0) { pasos_sigue(&m->pas, jx[i]); ir(m, P_SAT1); v->pag = 0; }
+		break;
+	}
+	case P_SAT1:
+		if (dir) { const int a = m->pas.ajuste_hz + dir * 500; if (a >= -10000 && a <= 10000) { m->pas.ajuste_hz = (int16_t)a; m->pas.ms = 1000; m->pas.bajada = 0; } }
+		else if (lado) v->pag = (uint8_t)((v->pag + 3 + lado) % 3);
+		else if (k == T_OK && m->pas.bajada) { if (vfo_poner(&m->vfo, m->pas.bajada)) casa(m); }
+		break;
+	case P_VOR: {
+		uint8_t jx[8];
+		int i = 0;
+		n = vor_ahora(m, jx, &i);
+		if (dir && n) copia(v->elegida, vor_lista[jx[(i + n - dir) % n]].id, sizeof v->elegida);
+		else if (k == T_OK) { if (vor.radial10 >= 0 && gps_good()) pregunta(m, "USE THE GPS RADIAL?", PR_VOR); else aviso(m, "NEEDS A GOOD RADIAL"); }
 		break;
 	}
 	case P_BALIZA:
@@ -509,7 +790,7 @@ void mando_tecla(mando_t *m, pulsa_t p)
 	}
 }
 void mando_ptt(mando_t *m) { if (!m->v.tx_abierta) aviso(m, "TX LOCKED"); }
-int mando_oida(mando_t *m, const uint8_t *f, int len) { return aprs_oida(&m->aprs, f, len); }
+int mando_oida(mando_t *m, const uint8_t *f, int len) { const int r = aprs_oida(&m->aprs, f, len); if (r == APRS_EMERGENCIA) alerta_aprs(m); return r; }
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 {
 	if (m->aviso_ms) { if (m->aviso_ms <= ms) { m->aviso_ms = 0; m->v.aviso[0] = 0; } else m->aviso_ms = (uint16_t)(m->aviso_ms - ms); }
@@ -518,6 +799,15 @@ int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 	m->rastro_ms = (uint16_t)(m->rastro_ms + (ms > 5000u ? 5000u : ms));
 	if (m->rastro_ms >= 5000u) { m->rastro_ms = 0; rastro_tic(&m->rastro); }
 	seguir_destino(m);
+	alerta_tic(&m->al, ms);
+	decodifica(m, ms);
+	if (m->v.cual == P_SAT || m->v.cual == P_SAT1) {
+		const bcn_cfg_t *b = &m->aprs.bcn.cfg;
+		int32_t la = b->lat_e5, lo = b->lon_e5;
+		if (b->a_mano || gps_best(&la, &lo)) pasos_tic(&m->pas, ms, la, lo);
+	}
+	busca_tic(m, ms);
+	sintoniza(m, ms);
 	if (m->v.cual == P_CHARLA) msj_leido(&m->aprs.msj, m->v.con);
 	return aprs_tic(&m->aprs, ms, m->v.tx_abierta, t, max);
 }

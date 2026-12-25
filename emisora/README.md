@@ -1,6 +1,6 @@
 # Emisora: lógica y pantallas
 
-C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Operación, brújula, GPS, reloj, baliza, estaciones, mensajes, menú F, ajustes, altitud, mapa y hombre al agua, aprobadas por Manuel el 2026-12-25.
+C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Operación, brújula, GPS, reloj, baliza, estaciones, mensajes, menú F, ajustes, altitud, mapa y hombre al agua, aprobadas por Manuel el 2026-12-25; alertas, guardia, DSC, balizas, SAME, satélites y VOR, a la espera de su visto bueno.
 
 | Archivo | Qué hace |
 |---|---|
@@ -19,6 +19,11 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `src/rastro.c` | Por dónde hemos ido: 64 puntos, cada vez más separados |
 | `src/guarda.c` | Guardar en la flash sin perder lo anterior ([detalle](../docs/GUARDADO.md)) |
 | `src/nor.c` | Driver de la flash externa; escribe solo en nuestra zona |
+| `src/satelites.c` | Lista de satélites guardada, para los pasos y el Doppler |
+| `src/alerta.c` | Cola de alertas: la más grave, delante |
+| `src/escucha.c` | Qué se sintoniza y con qué decodificador; la guardia y cuánto escucha de verdad |
+| `src/pasos.c` | Próximos pasos de satélites, camino por el cielo y Doppler |
+| `src/radioguia.c` | VOR cercanos y radial según el GPS; 144 emisoras en `vor_lista.c` |
 | `gui/memoria.c` | Qué se guarda y cuándo |
 | `gui/mando.c` | Qué hace cada tecla en cada pantalla ([detalle](../docs/MANEJO.md)) |
 | `gui/lienzo.c` | Dibujo por franjas de 8 líneas; solo envía las casillas que cambian |
@@ -26,6 +31,8 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `gui/pantalla_aprs.c` | Estaciones, ficha, mensajes, conversación, escribir y textos rápidos |
 | `gui/pantalla_menu.c` | Menú F, ajustes, búsqueda, altitud y acerca de |
 | `gui/pantalla_mapa.c` | Mapa |
+| `gui/pantalla_socorro.c` | Ventana de alerta, guardia, DSC, balizas, búsqueda y SAME |
+| `gui/pantalla_cielo.c` | Satélites y VOR |
 
 `make test` prueba, `make capturas` dibuja (en `docs/img`), `make tamano` mide para el Cortex-M4 y `make web` hace una radio que se maneja en el navegador.
 
@@ -33,7 +40,7 @@ Enviar menos a la pantalla es menos ruido en recepción. Pantalla entera: 153 60
 
 **TX BAND** quiere decir que la norma y el equipo lo permiten ahí. No abre la transmisión: eso lo dice **TX LOCKED**, arriba.
 
-Todo esto ocupa 145 KB de los 256 KB de flash, y 16 KB de los 48 KB de RAM.
+Todo esto ocupa 211 KB de los 246 KB de flash que deja el cargador, y 29 KB de los 48 KB de RAM.
 
 Falta: unir todo esto a la placa (pantalla, teclas, GPS y flash).
 
@@ -47,3 +54,6 @@ Fuentes Barlow Condensed y Share Tech Mono, SIL OFL 1.1 (`tools/fuentes`). Símb
 | ![](../docs/img/mensajes.png) | ![](../docs/img/conversacion.png) | ![](../docs/img/escribir.png) |
 | ![](../docs/img/menu_f_aprs.png) | ![](../docs/img/ajustes.png) | ![](../docs/img/altitud.png) |
 | ![](../docs/img/mapa_cerca.png) | ![](../docs/img/mob.png) | ![](../docs/img/mob_mapa.png) |
+| ![](../docs/img/alerta_dsc.png) | ![](../docs/img/dsc_ficha.png) | ![](../docs/img/epirb_ficha.png) |
+| ![](../docs/img/guardia.png) | ![](../docs/img/buscar.png) | ![](../docs/img/same.png) |
+| ![](../docs/img/satelite_paso.png) | ![](../docs/img/satelite_cielo.png) | ![](../docs/img/vor.png) |

@@ -33,6 +33,12 @@ static const char *pie(const vista_t *v, int f, txt_t *o)       /* la segunda lÃ
 	}
 	case FN_MAP: { uint32_t a = alcance_m[v->alcance % n_alcances]; lejos(o, a); break; }
 	case FN_MOB: mas(o, v->aj->mob ? "ACTIVE" : "MARK HERE"); break;
+	case FN_SAT: num(o, nsats, 1); mas(o, " SATS"); break;
+	case FN_VOR: mas(o, "RADIAL"); break;
+	case FN_DSC: num(o, ndsc, 1); mas(o, " CALLS"); break;
+	case FN_EPIRB: num(o, nb406, 1); mas(o, " HEARD"); break;
+	case FN_SAME: num(o, v->n_same, 1); mas(o, " ALERTS"); break;
+	case FN_WATCH: { int k = 0; for (int i = 0; i < N_GUARDIAS; i++) k += v->aj->guardia >> i & 1; if (k) { num(o, k, 1); mas(o, " ON"); } else mas(o, "OFF"); break; }
 	case FN_FM: mas(o, "87.5-108"); break;
 	case FN_AIR: mas(o, "118-137"); break;
 	case FN_MARINE: mas(o, "CH 16"); break;
@@ -88,21 +94,21 @@ void menu_f(lienzo_t *l, const vista_t *v, const tema_t *t)
 /* ---- ajustes ---- */
 void ajustes_grupos(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
-	static const char *const que[N_GRUPOS] = { "Beacon, callsign, format", "Theme, compass, clock", "Side, alarm and soft keys", "About, factory settings", "Step, tone, shift, width" };
+	static const char *const que[N_GRUPOS] = { "Beacon, callsign, format", "Theme, compass, clock", "Side, alarm and soft keys", "About, factory settings", "Step, tone, shift, width", "DSC, 406, CH 16, SAME, MMSI" };
 	texto(l, &letra18, 6, 20, "SETTINGS", t->texto);
 	for (int i = 0; i <= N_GRUPOS; i++) {
-		const int y = 45 + i * 40, act = i == v->sel;
+		const int y = 45 + i * 34, act = i == v->sel;
 		uint8_t ix[64];
-		caja(l, 3, y, 234, 38, 6, act ? t->tecla : t->panel, act ? t->cian : t->borde);
+		caja(l, 3, y, 234, 32, 6, act ? t->tecla : t->panel, act ? t->cian : t->borde);
 		if (!i) {
-			texto(l, &letra18, 12, y, "SEARCH", t->cian);
-			texto(l, &letra12, 12, y + 21, "Type the name on the keypad", t->tenue);
+			texto(l, &letra15, 12, y, "SEARCH", t->cian);
+			texto(l, &letra12, 12, y + 16, "Type the name on the keypad", t->tenue);
 			continue;
 		}
 		txt_t n = { "", 0 }; num(&n, aj_en_grupo(i - 1, ix, 64), 1);
-		texto(l, &letra18, 12, y, aj_grupo[i - 1], t->texto);
-		texto(l, &letra12, 12, y + 21, que[i - 1], t->tenue);
-		texto_d(l, &mono18, 228, y + 8, n.t, t->tenue);
+		texto(l, &letra15, 12, y, aj_grupo[i - 1], t->texto);
+		texto(l, &letra12, 12, y + 16, que[i - 1], t->tenue);
+		texto_d(l, &mono18, 228, y + 5, n.t, t->tenue);
 	}
 }
 void ajustes_lista(lienzo_t *l, const vista_t *v, const tema_t *t)

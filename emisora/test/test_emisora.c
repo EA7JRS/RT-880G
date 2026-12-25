@@ -9,6 +9,10 @@
 #include "gps.h"
 #include "mando.h"
 #include "memoria.h"
+#include "satelites.h"
+#include "analog.h"
+#include "vor.h"
+#include "geo.h"
 #include "pantalla.h"
 #include "smeter.h"
 
@@ -413,6 +417,7 @@ static void pantallas(void)
 	static editor_t ed; editor_inicio(&ed, MSJ_LARGO, "");
 	static ajustes_t aj; static altura_t al; static rastro_t ra; ajustes_fabrica(&aj); altura_inicio(&al);
 	w.vfo = &v; w.aprs = &b; w.ed = &ed; w.aj = &aj; w.alt = &al; w.rastro = &ra;
+	static alertas_t qa; static escucha_t qe; static busca_t qb; static pasos_t qp; static same_oida_t qs[N_SAME]; w.al = &qa; w.esc = &qe; w.bus = &qb; w.pas = &qp; w.same = qs;
 	uint32_t x = 7;
 	for (int i = 0; i < 700; i++) {
 		x = x * 1103515245u + 12345u;
@@ -614,10 +619,11 @@ static const flash_t fl = { f_lee, f_escribe, f_borra };
 static void guardado(void)
 {
 	static uint8_t a[4096], b[4096];
-	const anillo_t *an[3] = { &gu_ajustes, &gu_vfo, &gu_mensajes };
+	const anillo_t *an[4] = { &gu_ajustes, &gu_vfo, &gu_mensajes, &gu_satelites };
 	/* los anillos no se pisan ni se salen */
-	for (int i = 0; i < 3; i++) { V(an[i]->base >= GU_BASE && an[i]->base + an[i]->sectores * GU_SECTOR <= GU_FIN && an[i]->base % GU_SECTOR == 0); if (i) V(an[i]->base >= an[i - 1]->base + an[i - 1]->sectores * GU_SECTOR); }
-	for (int i = 0; i < 3; i++) {
+	for (int i = 0; i < 4; i++) { V(an[i]->base >= GU_BASE && an[i]->base + an[i]->sectores * GU_SECTOR <= GU_FIN && an[i]->base % GU_SECTOR == 0); if (i) V(an[i]->base >= an[i - 1]->base + an[i - 1]->sectores * GU_SECTOR); }
+	V(gu_satelites.base + gu_satelites.sectores * GU_SECTOR <= GU_FIN - GU_SECTOR);       /* ni tocan la marca de nor.c */
+	for (int i = 0; i < 4; i++) {
 		const anillo_t *r = an[i];
 		const int m = r->hueco - GU_CABECERA;
 		memset(F, 0xFF, sizeof F); memset(borrados, 0, sizeof borrados); vida = -1;
@@ -650,6 +656,42 @@ static void guardado(void)
 	for (uint32_t i = 0; i < ZONA; i++) { x = x * 1103515245u + 12345u; F[i] = (uint8_t)(x >> 16); }
 	V(!guarda_lee(&fl, &gu_ajustes, b, 200)); V(guarda_pon(&fl, &gu_ajustes, a, 200) && guarda_lee(&fl, &gu_ajustes, b, 200) && !memcmp(a, b, 200));
 	V(!fuera_f);
+}
+static int mete(uint8_t *b, int i, const char *n_, const char *l1, const char *l2)
+{
+	uint8_t *r = b + 16 + 176 * i;
+	memset(r, 0, 176); memcpy(r, n_, strlen(n_)); memcpy(r + 16, l1, 69); memcpy(r + 86, l2, 69);
+	memcpy(b, "WXTL", 4); b[4] = (uint8_t)(i + 1); b[8] = 176;
+	return 16 + 176 * (i + 1);
+}
+static void satelites(void)
+{
+	static const char iss1[] = "1 25544U 98067A   26339.00491399  .00008056  00000-0  15037-3 0  9996", iss2[] = "2 25544  51.6302 174.7198 0007324  96.2338 263.9486 15.49722988598233";
+	static const char so1[] = "1 27607U 02058C   26338.94303169  .00001003  00000-0  13563-3 0  9999", so2[] = "2 27607  64.5525 320.5445 0066259 230.7916 128.7296 14.83382634289781";
+	static uint8_t b[16 + 176 * 11];
+	memset(F, 0xFF, sizeof F); satelites_inicio(&fl); V(nsats == 0);
+	mete(b, 0, "ISS", iss1, iss2); int k = mete(b, 1, "SO-50", so1, so2);
+	V(satelites_guarda(&fl, b, k) && nsats == 2 && !strcmp(satdefs[1].name, "SO-50") && satdefs[0].down == 145800000);
+	satelites_inicio(&fl); V(nsats == 2);
+	/* un paso sobre Cádiz: sale, sube y se pone, y el Doppler cambia de signo */
+	const double jd = sats[0].epoch_jd;
+	for (int i = 0; i < 4000 && passes[0].state != 2; i++) sats_step(jd, 36.5, -6.3, 1);
+	const pass_t *p = &passes[0]; look_t x, y;
+	V(p->state == 2 && p->rise_jd < p->max_jd && p->max_jd < p->set_jd && p->set_jd - p->rise_jd < 12. / 1440);
+	look(&sats[0], p->rise_jd, 36.5, -6.3, .05, &x); look(&sats[0], p->set_jd, 36.5, -6.3, .05, &y);
+	V(x.rate_kms < 0 && y.rate_kms > 0); const int du = (int)doppler(145800000, x.rate_kms, 0) - 145800000, db = (int)doppler(145800000, y.rate_kms, 0) - 145800000;
+	V(du > 1500 && du < 3700 && db < -1500 && db > -3700); V((int)doppler(145990000, x.rate_kms, 1) < 145990000);
+	/* lo dañado no entra y no borra lo que había */
+	static uint8_t c[sizeof b];
+	for (int i = 0; i < k; i++) {
+		const int en = (i - 16) % 176;
+		if (i >= 16 && !(((en >= 16 && en < 85) || (en >= 86 && en < 155)) && b[i] >= '0' && b[i] <= '9')) continue;      /* una cifra de las líneas, o la cabecera */
+		if ((i >= 6 && i < 8) || (i > 8 && i < 16)) continue;          /* sin uso */
+		memcpy(c, b, sizeof b); c[i] ^= 1; V(!satelites_guarda(&fl, c, k) && nsats == 2);
+	}
+	V(!satelites_guarda(&fl, b, k - 1)); V(!satelites_guarda(&fl, b, 0)); b[4] = 11; V(!satelites_guarda(&fl, b, 16 + 176 * 11));
+	for (int i = 0; i < 10; i++) k = mete(b, i, "ISS", iss1, iss2);
+	V(satelites_guarda(&fl, b, k) && nsats == 10 && !fuera_f);
 }
 static void deja_pasar(memoria_estado_t *e, int s, int puede) { for (int i = 0; i < s; i++) { mando_tic(&M, 1000, 0, 0); memoria_tic(e, &M, &fl, 1000, puede); } }
 static void mapa_y_memoria(void)
@@ -704,10 +746,129 @@ static void mapa_y_memoria(void)
 	V(!fuera_f && M.rastro.n <= N_RASTRO); (void)ra;
 }
 
+/* ---- alertas, guardia y lo demás ---- */
+static alerta_t una(int tipo, int nivel, const char *cl, uint32_t t) { alerta_t a; memset(&a, 0, sizeof a); a.tipo = (uint8_t)tipo; a.nivel = (uint8_t)nivel; strcpy(a.clave, cl); a.s = t; a.veces = 1; return a; }
+static int pon1(alertas_t *q, int tipo, int nivel, const char *cl, uint32_t t) { const alerta_t a = una(tipo, nivel, cl, t); return alerta_pon(q, &a); }
+static void alertas(void)
+{
+	static alertas_t q;
+	V(!alerta_tono(&q)); alerta_cierra(&q, 5); V(!q.n);
+	V(pon1(&q, AL_DSC, NV_AVISO, "a", 10) && pon1(&q, AL_406, NV_SOCORRO, "b", 11) && pon1(&q, AL_DSC, NV_URGENCIA, "c", 12));
+	V(q.n == 3 && !strcmp(q.a[0].clave, "b") && !strcmp(q.a[2].clave, "a"));                /* la más grave, delante */
+	V(!pon1(&q, AL_406, NV_SOCORRO, "b", 20) && q.n == 3 && q.a[0].s == 20);                 /* la misma: noticias, no otra */
+	V(pon1(&q, AL_DSC, NV_SOCORRO, "d", 21) && !strcmp(q.a[1].clave, "d") && q.n == 4);     /* igual de grave: no quita a la que se está leyendo */
+	V(!pon1(&q, AL_DSC, NV_AVISO, "e", 22) && pon1(&q, AL_DSC, NV_URGENCIA, "f", 23) && q.n == 4 && strcmp(q.a[3].clave, "a"));
+	alerta_cierra(&q, 30); V(!strcmp(q.a[0].clave, "d") && q.n == 3);
+	V(!pon1(&q, AL_406, NV_SOCORRO, "b", 629)); V(pon1(&q, AL_406, NV_SOCORRO, "b", 631));   /* 10 minutos */
+	memset(&q, 0, sizeof q); pon1(&q, AL_SAME, NV_AVISO, "x", 1); alerta_cierra(&q, 2); V(!pon1(&q, AL_SAME, NV_AVISO, "x", 3) && pon1(&q, AL_SAME, NV_SOCORRO, "x", 4));    /* peor: vuelve */
+	int suena = 0; for (int i = 0; i < 7000; i++) { suena += alerta_tono(&q) != 0; alerta_tic(&q, 10); } V(suena > 1900 && suena < 2100 && !alerta_tono(&q));
+	uint32_t x = 5;
+	for (int i = 0; i < 20000; i++) { x = x * 1103515245u + 12345u; char c[2] = { (char)('a' + (x >> 16) % 12), 0 }; pon1(&q, (int)(x >> 8) % 5, 1 + (int)(x >> 20) % 3, c, (uint32_t)i); if (x >> 28 == 3) alerta_cierra(&q, (uint32_t)i); V(q.n <= N_ALERTAS); for (int j = 1; j < q.n; j++) V(q.a[j - 1].nivel >= q.a[j].nivel); }
+}
+static void escuchar(void)
+{
+	static escucha_t e;
+	const sintonia_t base_ = { 145500000u, M_FM, DEC_NADA, 0 };
+	sintonia_t r;
+	int en[N_GUARDIAS] = { 0 }, base = 0, larga = 0, seg = 0;
+	/* sin guardia, ni se mueve; con A ocupado, tampoco, y se dice */
+	for (int i = 0; i < 1000; i++) { r = escucha_tic(&e, &base_, 0, 0, 10, 0, 0, -120); V(r.hz == base_.hz); }
+	for (int i = 0; i < 1000; i++) { r = escucha_tic(&e, &base_, 0, 7, 10, 1, 0, -80); V(r.hz == base_.hz); }
+	V(escucha_estado(&e, GU_DSC) == GE_OCUPADO && escucha_estado(&e, GU_SAME) == GE_OFF && e.pct[GU_DSC] == 0);
+	/* callado: vistazos repartidos, nunca más de 60 ms fuera, y el porcentaje es el real */
+	for (int i = 0; i < 6000; i++) {
+		r = escucha_tic(&e, &base_, 0, 7, 10, 0, 0, -120);
+		int q = -1; for (int g = 0; g < 3; g++) if (r.hz == gu_sint[g].hz) q = g;
+		if (q < 0) { base++; seg = 0; } else { en[q]++; if (++seg > larga) larga = seg; V(r.mudo && r.dec == gu_sint[q].dec); }
+	}
+	V(larga <= 6 && base > 3500 && en[0] > 400 && en[1] > 400 && en[2] > 400); for (int g = 0; g < 3; g++) V(abs(e.pct[g] - en[g] / 60) <= 2);
+	V(escucha_estado(&e, GU_16) == GE_GUARDIA);
+	/* portadora en el 16: se queda, con sonido, y vuelve a los 3 s de callarse */
+	while ((r = escucha_tic(&e, &base_, 0, 1, 10, 0, 0, -120)).hz != gu_sint[GU_16].hz) { }
+	r = escucha_tic(&e, &base_, 0, 1, 10, 1, 0, -70);
+	for (int i = 0; i < 500; i++) { r = escucha_tic(&e, &base_, 0, 1, 10, 1, 0, -70); V(r.hz == gu_sint[GU_16].hz && !r.mudo); }
+	V(escucha_estado(&e, GU_16) == GE_OYENDO && e.ult_s[GU_16]);
+	int n_ = 0; while (escucha_tic(&e, &base_, 0, 1, 10, 0, 0, -120).hz != base_.hz) n_++;
+	V(n_ > 290 && n_ < 310);
+	/* portadora sin datos en DSC: la suelta en 1,2 s y no la mira en 2 s. Leyendo una llamada, no se va */
+	while (escucha_tic(&e, &base_, 0, 2, 10, 0, 0, -120).hz != gu_sint[GU_DSC].hz) { }
+	n_ = 0; while (escucha_tic(&e, &base_, 0, 2, 10, 1, 0, -70).hz != base_.hz) n_++;
+	V(n_ > 110 && n_ < 130); n_ = 0; while (escucha_tic(&e, &base_, 0, 2, 10, 0, 0, -120).hz == base_.hz) n_++; V(n_ >= 195);
+	escucha_tic(&e, &base_, 0, 2, 10, 1, 0, -70); for (int i = 0; i < 300; i++) V(escucha_tic(&e, &base_, 0, 2, 10, 1, 1, -70).hz == gu_sint[GU_DSC].hz);
+	/* una pantalla con receptor propio para la guardia, y se dice */
+	r = escucha_tic(&e, &base_, 1, 2, 10, 1, 1, -70); V(r.hz == base_.hz && escucha_estado(&e, GU_DSC) == GE_PANTALLA);
+	/* SAME: elige el canal más fuerte y mira cada 5 s */
+	memset(&e, 0, sizeof e); int same = 0;
+	for (int i = 0; i < 12000; i++) { r = escucha_tic(&e, &base_, 0, 8, 10, 0, 0, r.hz == noaa_hz[4] ? -90 : -120); same += r.dec == DEC_SAME && !e.midiendo; }
+	V(e.same_canal == 4 && same > 700 && same < 1100);
+}
+static void dsc_sim(const uint8_t *s, int k) { dsc_inject(s, k); mando_tic(&M, 1000, 0, 0); }
+static int mm(uint8_t *s, int i, uint32_t v) { v *= 10; for (int k = 4; k >= 0; k--) { s[i + k] = (uint8_t)(v % 100); v /= 100; } return i + 5; }
+static void socorro(void)
+{
+	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u } } };
+	uint8_t s[40], b[144];
+	int i = 0;
+	gps_seg(50000, 0, 0);
+	mando_inicio(&M, 0, mem, 1, 0); ndsc = 0; nb406 = 0; b406_new(); while (dsc_new() >= 0) { }
+	M.v.dbm = -110; mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 145500000);
+	/* socorro DSC a medio escribir un mensaje: sale encima, no se traga lo escrito, y la tecla que iba de camino no la cierra */
+	pulsa("O6"); EN(P_ESCRIBIR); pulsa("33"); char antes[68]; strcpy(antes, M.ed.t);
+	s[i++] = 112; s[i++] = 112; i = mm(s, i, 224123456); s[i++] = 105; { static const uint8_t pos[5] = { 03, 62, 00, 07, 10 }; memcpy(s + i, pos, 5); i += 5; } s[i++] = 14; s[i++] = 31; s[i++] = 100; s[i++] = 127;
+	{ uint8_t e = 0; for (int k = 1; k < i; k++) e ^= s[k]; s[i++] = e; }
+	dsc_sim(s, i);
+	V(ndsc == 1); V(M.al.n == 1 && M.al.a[0].tipo == AL_DSC && M.al.a[0].nivel == NV_SOCORRO && !strcmp(M.al.a[0].clave, "224123456") && M.al.a[0].canal == 16); V(M.al.a[0].hay_pos);
+	M.al.vista_ms = 100; pulsa("B"); V(M.al.n == 1); M.al.vista_ms = 800; V(mando_tono(&M)); pulsa("5"); V(M.al.muda && !mando_tono(&M) && !strcmp(M.ed.t, antes));
+	pulsa("O"); EN(P_DSC1); V(!M.al.n); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 156525000 && mando_sintonia(&M).dec == DEC_DSC && mando_sintonia(&M).mudo);
+	/* escuchar el 16 desde la ficha; BACK vuelve al 70, y a los 5 minutos de silencio también */
+	pulsa("#O"); EN(P_DSC); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 156800000 && !mando_sintonia(&M).mudo); pulsa("B"); EN(P_DSC); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 156525000);
+	pulsa("O"); EN(P_DSC1); pulsa("#O"); for (int k = 0; k < 299; k++) mando_tic(&M, 1000, 0, 0); V(M.v.oir_canal == 16); mando_senal(&M, -80, 1); mando_tic(&M, 1000, 0, 0); mando_senal(&M, -120, 0); for (int k = 0; k < 301; k++) mando_tic(&M, 1000, 0, 0); V(!M.v.oir_canal);
+	/* ir a él, y que el MOB mande más */
+	pulsa("OO"); EN(P_BRUJULA); V(!strcmp(M.v.destino.nombre, "224123456")); pulsa("B"); EN(P_DSC1); pulsa("BB"); EN(P_ESCRIBIR); V(!strcmp(M.ed.t, antes)); pulsa("!B");
+	/* el mismo socorro no vuelve a abrirse; con el teclado bloqueado, la ventana y el MOB siguen mandando */
+	dsc_sim(s, i); V(!M.al.n);
+	pulsa("!*"); b406_build_mmsi(b, 224, 123456, 3650000, -630000, 1, 0); b406_inject(b, 144); mando_tic(&M, 1000, 0, 0);
+	V(nb406 == 1 && M.al.n == 1 && M.al.a[0].tipo == AL_406); pulsa("!a"); V(M.aj.mob); V(M.al.n == 1); M.al.vista_ms = 800; pulsa("O"); EN(P_EPIRB1); V(M.v.bloqueo); pulsa("!*"); pulsa("O"); V(!strcmp(M.v.aviso, "MOB IS ACTIVE")); pulsa("!a"); pulsa("O"); V(!M.aj.mob);
+	mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).dec == DEC_406);
+	/* la autoprueba se apunta y no alarma; la elección sigue a la baliza aunque entre otra */
+	char el[16]; strcpy(el, M.v.elegida); b406_build_mmsi(b, 224, 654321, 0, 0, 0, 1); b406_inject(b, 144); mando_tic(&M, 1000, 0, 0); V(nb406 == 2 && !M.al.n);
+	uint8_t ix[NB406]; V(lista_406(ix) == 2 && !strcmp(b406_list[ix[donde_406(&M.v, ix, 2)]].m.hexid, el));
+	pulsa("*O"); V(M.v.pregunta); pulsa("O"); V(nb406 == 1 && b406_list[0].m.selftest);         /* borra la que se veía, no la fila */
+	/* buscar por señal: el pico guarda el sitio */
+	M.v.cual = P_EPIRB; pulsa("#"); EN(P_BUSCAR); mando_senal(&M, -100, 1); mando_tic(&M, 1000, 0, 0); V(mando_sintonia(&M).hz == 121500000 && mando_sintonia(&M).modo == M_AM);
+	mando_senal(&M, -70, 1); mando_tic(&M, 1000, 0, 0); mando_senal(&M, -90, 1); for (int k = 0; k < 100; k++) mando_tic(&M, 1000, 0, 0); V(M.bus.pico == -70 && M.bus.pla && M.bus.n == N_SENAL);
+	pulsa("O"); M.bus.ms = 10; V(mando_tono(&M) > 400); pulsa("*"); V(M.bus.en406 && !M.bus.hay_pico); pulsa("#0B");
+	/* llamada a mi MMSI: escrita con el teclado, sin cambiar de modo */
+	pulsa("!B!O"); pulsa("uO"); EN(P_GRUPO); V(M.v.grupo == GR_GUARDIA); pulsa("dO"); EN(P_ESCRIBIR); pulsa("22412345O"); EN(P_ESCRIBIR); V(M.v.aviso[0]); pulsa("7O"); EN(P_GRUPO); V(!strcmp(M.aj.mmsi[0], "224123457"));
+	i = 0; s[i++] = 120; s[i++] = 120; i = mm(s, i, 224123457); s[i++] = 100; i = mm(s, i, 224000001); s[i++] = 100; s[i++] = 126; { static const uint8_t ch[6] = { 90, 0, 6, 126, 126, 126 }; memcpy(s + i, ch, 6); i += 6; } s[i++] = 117; { uint8_t e = 0; for (int k = 1; k < i; k++) e ^= s[k]; s[i++] = e; }
+	pulsa("!B"); dsc_sim(s, i); V(ndsc == 2); V(M.al.n == 1 && M.al.a[0].nivel == NV_AVISO && M.al.a[0].canal == 6);
+	M.al.vista_ms = 800; pulsa("#"); EN(P_DSC1); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 156300000);
+	/* guardia: se enciende, y Operación no pierde su frecuencia */
+	pulsa("!BOddd*"); EN(P_GUARDIA); pulsa("OdOdO"); V(M.aj.guardia == 7 && ajustes_buenos(&M.aj)); pulsa("!B"); int otros = 0; mando_senal(&M, -120, 0); for (int k = 0; k < 1000; k++) { mando_tic(&M, 10, 0, 0); otros += mando_sintonia(&M).hz != 145500000; } V(otros > 200 && otros < 500 && M.vfo.l[0].c.hz == 145500000);
+	M.aj.guardia = 0;
+	/* emergencia APRS */
+	{ uint8_t f[256]; const int k = ax25_from_tnc2("EA1ZZ-9>APRS:!3640.00N/00608.00W!EMERGENCY ayuda", f, sizeof f); (void)mando_oida(&M, f, k); }
+	V(M.al.n == 1 && M.al.a[0].tipo == AL_APRS && !strcmp(M.al.a[0].clave, "EA1ZZ-9")); M.al.vista_ms = 800; pulsa("O"); EN(P_FICHA); V(!strcmp(M.v.con, "EA1ZZ-9"));
+	/* SAME */
+	{ static int16_t o[40000]; static const char *h = "ZCZC-WXR-TOR-036047+0030-3591405-KOKX/NWS-"; for (int v = 0; v < 3; v++) { memset(o, 0, sizeof o); const int k = same_modulate(h, 9000, o, 30000); same_samples(o, k + 8000); } for (int k = 0; k < 12; k++) { memset(o, 0, 16000); same_samples(o, 8000); mando_tic(&M, 1000, 0, 0); }
+	  V(M.v.n_same == 1 && M.al.n && M.al.a[0].tipo == AL_SAME && M.al.a[0].nivel == 3 && M.same[0].mia); M.al.vista_ms = 800; pulsa("O"); EN(P_SAME); }
+	/* VOR: el más cercano, su frecuencia, y el radial del GPS */
+	pulsa("!BOdd9"); EN(P_VOR); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 113000000 && mando_sintonia(&M).dec == DEC_VOR); pulsa("d"); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 117800000); pulsa("u"); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 113000000);
+	{ vor_est_t v_ = { "X", "X", 2300, 4000000, -400000 }; const int d = (int)(wmm_declination(40, -4, .3, 2026.98) * 10); int r = vor_radial_gps(&v_, 4100000, -400000, 2026.98); if (r > 1800) r -= 3600; V(abs(r + d) <= 2); V(abs(vor_radial_gps(&v_, 3900000, -400000, 2026.98) - 1800 + d) <= 2); }
+	pulsa("O"); V(!strcmp(M.v.aviso, "NEEDS A GOOD RADIAL")); vor.radial10 = (int16_t)((vor_radial_gps(&vor_lista[0], 0, 0, 2026) * 0 + 1234)); vor.estado = VOR_BIEN; pulsa("O"); V(M.v.pregunta); pulsa("O"); V(M.aj.vor_aj != 0); { int32_t la, lo; gps_best(&la, &lo); for (int k = 0; k < n_vor_lista; k++) if (!strcmp(vor_lista[k].id, "JRZ")) { int d = (1234 - M.aj.vor_aj - vor_radial_gps(&vor_lista[k], la, lo, wmm_year(2000 + gps.year, gps.month, gps.day)) + 7200) % 3600; V(d == 0); } }
+	/* satélites: el orden, seguirlo, y que la bajada solo se sintonice con el satélite arriba */
+	pulsa("!BOdd7"); EN(P_SAT); mando_tic(&M, 1000, 0, 0); pulsa("O"); EN(P_SAT1); V(nsats == 10);
+	for (int k = 0; k < 6000; k++) mando_tic(&M, 100, 0, 0);
+	V(M.pas.hay && M.pas.n_camino == N_CAMINO && (mando_sintonia(&M).hz == M.pas.bajada) == (M.pas.ahora.el > 0)); pulsa("##*uu"); V(M.pas.ajuste_hz == 1000 && M.v.pag == 1);
+	pulsa("!B"); M.aj.vor_aj = 0;
+}
+
 int main(void)
 {
 	balizas();      /* la primera: necesita el GPS recién encendido */
-	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo(); guardado(); mapa_y_memoria();
+	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo(); guardado(); satelites(); mapa_y_memoria(); alertas(); escuchar(); satelites(); socorro();
 	printf("%d comprobaciones, %d fallos\n", n, mal);
 	return mal != 0;
 }
+
+uint32_t board_ticks(void) { return 0; }

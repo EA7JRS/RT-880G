@@ -3,16 +3,29 @@
 /* Las pantallas. Solo leen: no cambian nada de lo que muestran. */
 #pragma once
 #include "ajustes.h"
+#include "alerta.h"
 #include "altura.h"
 #include "aprs.h"
 #include "editor.h"
+#include "escucha.h"
 #include "funciones.h"
 #include "lienzo.h"
+#include "pasos.h"
+#include "radioguia.h"
+#include "same.h"
 #include "rastro.h"
 #include "vfo.h"
+#include "b406.h"
+#include "dsc.h"
 
-enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, N_PANTALLAS };
+enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, P_GUARDIA, P_DSC, P_DSC1, P_EPIRB, P_EPIRB1, P_BUSCAR, P_SAME, P_SAT, P_SAT1, P_VOR, N_PANTALLAS };
 enum { TEMA_OSCURO, TEMA_CLARO, TEMA_NOCHE, N_TEMAS };
+
+/* Búsqueda de una baliza por su señal: el último minuto, y dónde se ha oído más fuerte */
+#define N_SENAL 60
+typedef struct { int16_t h[N_SENAL]; uint8_t n, hay_pico, atenua, pita; int16_t pico; int32_t pla, plo; uint16_t ms; uint8_t en406; } busca_t;
+#define N_SAME 4
+typedef struct { same_msg_t m; uint32_t s; uint8_t mia; } same_oida_t;
 
 typedef struct {
 	uint8_t cual, tema;
@@ -44,6 +57,14 @@ typedef struct {
 	const rastro_t *rastro;
 	uint8_t alcance;        /* mapa: índice en alcance_m */
 	uint32_t mob_s;         /* mapa y brújula: desde cuándo, si es de esta vez */
+	const alertas_t *al;
+	const escucha_t *esc;
+	const busca_t *bus;
+	const pasos_t *pas;
+	const same_oida_t *same; uint8_t n_same;
+	char elegida[16];       /* DSC, 406 y VOR: cuál, por su nombre; si entra otra, la elección no se mueve */
+	uint16_t oir_canal;     /* DSC: escuchando en este canal en vez del 70 */
+	uint8_t pag;            /* satélite: página */
 	uint8_t pregunta;       /* el aviso espera OK o BACK */
 } vista_t;
 
@@ -52,4 +73,12 @@ extern const int n_alcances;
 extern const char *const textos_rapidos[];
 extern const int n_rapidos;
 int lista_est(const vista_t *v, uint8_t idx[N_EST]);      /* las de S.LIST, en su orden */
+int lista_dsc(uint8_t ix[]);                               /* lo más reciente, primero */
+int lista_406(uint8_t ix[]);
+void dsc_nombre(int i, char out[16]);
+int dsc_canal(const dsc_call_t *c);                      /* en cuál escuchar: el que dice, o el 16 en socorro y urgencia */
+int donde_dsc(const vista_t *v, const uint8_t *ix, int n);
+int donde_406(const vista_t *v, const uint8_t *ix, int n);
+int donde_sat(const vista_t *v, const uint8_t *ix, int n);
+int donde_vor(const vista_t *v, const uint8_t *ix, int n);
 void pantalla(lienzo_t *l, const void *vista);
