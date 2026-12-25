@@ -13,7 +13,7 @@ make -C core medir    # flash, RAM y carga (arm-none-eabi-gcc y unicorn)
 |---|---|
 | `wavexplus/` | Copias **sin cambios** de [WAVE-X+](https://github.com/EA7JRS/wavexplus). Commit y sumas en `ORIGEN.txt` |
 | `port/` | Lo mínimo que esas copias piden a la placa: hora, contador, memoria de trabajo y `string.h` |
-| `src/` | Lo propio de esta radio: el corrector de reloj |
+| `src/` | Lo propio de esta radio: el corrector de reloj y el VOR |
 | `test/` | Pruebas propias |
 
 Las copias **no se editan aquí**: el cambio va a WAVE-X+ y se repite `core/sincronizar.sh`. La CI falla si alguien toca una.
@@ -38,11 +38,14 @@ Compilado con `-O2` para Cortex-M4. Se cuentan instrucciones con ruido fuerte de
 | POCSAG | 2,5 KB | 4,9 KB | 7,0 % | 7,0 % |
 | FLEX 1600 | 3,2 KB | 4,3 KB | 1,8 % | 1,9 % |
 | SSTV | 5,3 KB | 2,1 KB | 17,2 % | 17,3 % |
+| SSDV (FSK 4800, con dibujo) | 6,7 KB | 4,0 KB | 36,2 % | 36,6 % |
+| VOR, a 24 000 muestras/s | 3,6 KB | 0,6 KB | 18,9 % | 19,4 % |
+| Satélites: pasos y Doppler | 18,2 KB | 4,2 KB | 230 000 instrucciones por cálculo, unos 7 ms | — |
 | RDS (grupos) | 3,2 KB | 0,4 KB | — | — |
 | Manipulador CW | 0,7 KB | 0,0 KB | — | — |
 | Corrector de reloj | 0,4 KB | 0,0 KB | 1,7 % | 1,7 % |
 
-De los 4,7 KB de los filtros, 4 son del reductor espectral. La memoria no se suma: solo funciona a la vez lo que pida el modo elegido. SSTV y 406 MHz comparten 2 KB, y no pueden coincidir.
+De los 4,7 KB de los filtros, 4 son del reductor espectral. La memoria no se suma: solo funciona a la vez lo que pida el modo elegido. SSTV, SSDV y 406 MHz comparten 2 KB, y no pueden coincidir.
 
 **El notch y el reductor son lo más caro.** Buena parte se va en calcular el resto de una división por cada coeficiente. Es una mejora clara para hacer en WAVE-X+, y la aprovecharían las dos radios.
 
@@ -66,6 +69,18 @@ Los de «sin corregir» que no llegan a 2,5 % fallarían en una parte de las rad
 
 `reloj_audio` devuelve el audio a 8000 muestras por segundo con interpolación cúbica. Hay que decirle cuánto se desvía el reloj; el plan es medirlo contra la hora del GPS durante un minuto y guardarlo con la temperatura. **Esa medida está por hacer.** SSTV no entra en la tabla: la prueba original pasa con ±0,4 %, así que también necesitará la corrección.
 
+## VOR
+
+`src/vor.c` es nuevo: WAVE-X+ solo oye la identificación. Da el radial comparando los dos tonos de 30 Hz de la emisora, y separa la identificación en Morse para el decodificador de CW.
+
+- **Sintético, en PC:** 0,1° de error en 120 radiales, y menos de 1° con ±3 % de error del reloj. Con ruido acierta o no da radial; nunca dio uno falso.
+- **Necesita audio sin filtrar de 30 Hz a 10,5 kHz**, muestreado a 24 kHz. Con el audio de altavoz no hay radial, y dice cuál de los dos tonos falta.
+- Un condensador en el camino del audio gira la fase: con un corte de 5 Hz serían 9,5°. Se corrige una vez en un sitio conocido (`vor_ajuste`).
+- El convenio de fases es el del Anexo 10 de la OACI, citado de memoria: **se confirmará con un VOR real y el GPS**.
+- Es una curiosidad técnica. **No sirve para navegar.**
+
+Cómo se manejan en WAVE-X+ y qué haremos aquí: [DECODIFICADORES](../docs/DECODIFICADORES.md).
+
 ## Qué no se ha traído
 
 | Qué | Por qué |
@@ -74,10 +89,9 @@ Los de «sin corregir» que no llegan a 2,5 % fallarían en una parte de las rad
 | Cifrado (`crypt.c`) | Decisión de Manuel |
 | Emisión de SSTV y SSDV | Es transmisión: después de la puerta P3 |
 | AIS por radio | Necesita 9600 baudios y un canal ancho y plano; en WAVE-X+ solo se lee por cable |
-| VOR | WAVE-X+ no lo tiene: habrá que hacerlo |
 
 `analog.c` y `fsk48.c` incluyen también funciones para transmitir. **No están conectadas a nada**, y el enlazador descarta lo que no se usa.
 
 ## Autoría
 
-GPL-3.0-or-later. Cada archivo conserva su cabecera. `sstv.c` parte de PicoSSTV (Jonathan P Dawson, MIT); `pocsag.c`, según su cabecera, de Portsdown 4 y HTMOD; `dsc.c` sigue el decodificador de SDRangel (Jon Beniston M7RCE, GPL-3.0-or-later).
+GPL-3.0-or-later. Cada archivo conserva su cabecera. `sstv.c` parte de PicoSSTV (Jonathan P Dawson, MIT); `pocsag.c`, según su cabecera, de Portsdown 4 y HTMOD; `dsc.c` sigue el decodificador de SDRangel (Jon Beniston M7RCE, GPL-3.0-or-later); `ssdv.c` usa el formato y las tablas de Philip Heron (GPL-3.0-or-later) y `rs8.c` es de Phil Karn KA9Q (LGPL); `sgp4.c` sale del modelo publicado en Spacetrack Report No. 3.

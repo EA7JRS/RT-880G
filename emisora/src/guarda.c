@@ -11,6 +11,8 @@ const anillo_t gu_ajustes = { GU_BASE, 8, 1, 1, 256 };                  /* 128 g
 const anillo_t gu_vfo = { GU_BASE + 0x8000u, 4, 2, 1, 2048 };           /* 8 */
 const anillo_t gu_mensajes = { GU_BASE + 0xC000u, 8, 3, 1, 4096 };      /* 8 */
 
+const anillo_t gu_satelites = { GU_BASE + 0x14000u, 3, 4, 1, 2048 };   /* 6; tres sectores: con uno gastado, sigue */
+
 static uint32_t crc32(uint32_t c, const void *b, uint32_t n)
 {
 	const uint8_t *p = b;
@@ -42,12 +44,19 @@ static int ultimo(const flash_t *f, const anillo_t *a, cab_t *c)
 		tope = c->orden; con_tope = 1;          /* a medio escribir: el anterior */
 	}
 }
-int guarda_lee(const flash_t *f, const anillo_t *a, void *b, int n)
+uint32_t guarda_donde(const flash_t *f, const anillo_t *a, int *n)
 {
 	cab_t c;
 	const int i = ultimo(f, a, &c);
-	if (i < 0 || c.version != a->version || c.largo != n) return 0;
-	return f->lee(a->base + (uint32_t)i * a->hueco + sizeof c, b, (uint32_t)n);
+	if (i < 0 || c.version != a->version) return 0;
+	*n = c.largo;
+	return a->base + (uint32_t)i * a->hueco + (uint32_t)sizeof c;
+}
+int guarda_lee(const flash_t *f, const anillo_t *a, void *b, int n)
+{
+	int hay;
+	const uint32_t d = guarda_donde(f, a, &hay);
+	return d && hay == n && f->lee(d, b, (uint32_t)n);
 }
 static int limpio(const flash_t *f, uint32_t d, uint32_t n)
 {

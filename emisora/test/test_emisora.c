@@ -9,6 +9,7 @@
 #include "gps.h"
 #include "mando.h"
 #include "memoria.h"
+#include "satelites.h"
 #include "pantalla.h"
 #include "smeter.h"
 
@@ -614,10 +615,11 @@ static const flash_t fl = { f_lee, f_escribe, f_borra };
 static void guardado(void)
 {
 	static uint8_t a[4096], b[4096];
-	const anillo_t *an[3] = { &gu_ajustes, &gu_vfo, &gu_mensajes };
+	const anillo_t *an[4] = { &gu_ajustes, &gu_vfo, &gu_mensajes, &gu_satelites };
 	/* los anillos no se pisan ni se salen */
-	for (int i = 0; i < 3; i++) { V(an[i]->base >= GU_BASE && an[i]->base + an[i]->sectores * GU_SECTOR <= GU_FIN && an[i]->base % GU_SECTOR == 0); if (i) V(an[i]->base >= an[i - 1]->base + an[i - 1]->sectores * GU_SECTOR); }
-	for (int i = 0; i < 3; i++) {
+	for (int i = 0; i < 4; i++) { V(an[i]->base >= GU_BASE && an[i]->base + an[i]->sectores * GU_SECTOR <= GU_FIN && an[i]->base % GU_SECTOR == 0); if (i) V(an[i]->base >= an[i - 1]->base + an[i - 1]->sectores * GU_SECTOR); }
+	V(gu_satelites.base + gu_satelites.sectores * GU_SECTOR <= GU_FIN - GU_SECTOR);       /* ni tocan la marca de nor.c */
+	for (int i = 0; i < 4; i++) {
 		const anillo_t *r = an[i];
 		const int m = r->hueco - GU_CABECERA;
 		memset(F, 0xFF, sizeof F); memset(borrados, 0, sizeof borrados); vida = -1;
@@ -650,6 +652,42 @@ static void guardado(void)
 	for (uint32_t i = 0; i < ZONA; i++) { x = x * 1103515245u + 12345u; F[i] = (uint8_t)(x >> 16); }
 	V(!guarda_lee(&fl, &gu_ajustes, b, 200)); V(guarda_pon(&fl, &gu_ajustes, a, 200) && guarda_lee(&fl, &gu_ajustes, b, 200) && !memcmp(a, b, 200));
 	V(!fuera_f);
+}
+static int mete(uint8_t *b, int i, const char *n_, const char *l1, const char *l2)
+{
+	uint8_t *r = b + 16 + 176 * i;
+	memset(r, 0, 176); memcpy(r, n_, strlen(n_)); memcpy(r + 16, l1, 69); memcpy(r + 86, l2, 69);
+	memcpy(b, "WXTL", 4); b[4] = (uint8_t)(i + 1); b[8] = 176;
+	return 16 + 176 * (i + 1);
+}
+static void satelites(void)
+{
+	static const char iss1[] = "1 25544U 98067A   26339.00491399  .00008056  00000-0  15037-3 0  9996", iss2[] = "2 25544  51.6302 174.7198 0007324  96.2338 263.9486 15.49722988598233";
+	static const char so1[] = "1 27607U 02058C   26338.94303169  .00001003  00000-0  13563-3 0  9999", so2[] = "2 27607  64.5525 320.5445 0066259 230.7916 128.7296 14.83382634289781";
+	static uint8_t b[16 + 176 * 11];
+	memset(F, 0xFF, sizeof F); satelites_inicio(&fl); V(nsats == 0);
+	mete(b, 0, "ISS", iss1, iss2); int k = mete(b, 1, "SO-50", so1, so2);
+	V(satelites_guarda(&fl, b, k) && nsats == 2 && !strcmp(satdefs[1].name, "SO-50") && satdefs[0].down == 145800000);
+	satelites_inicio(&fl); V(nsats == 2);
+	/* un paso sobre Cádiz: sale, sube y se pone, y el Doppler cambia de signo */
+	const double jd = sats[0].epoch_jd;
+	for (int i = 0; i < 4000 && passes[0].state != 2; i++) sats_step(jd, 36.5, -6.3, 1);
+	const pass_t *p = &passes[0]; look_t x, y;
+	V(p->state == 2 && p->rise_jd < p->max_jd && p->max_jd < p->set_jd && p->set_jd - p->rise_jd < 12. / 1440);
+	look(&sats[0], p->rise_jd, 36.5, -6.3, .05, &x); look(&sats[0], p->set_jd, 36.5, -6.3, .05, &y);
+	V(x.rate_kms < 0 && y.rate_kms > 0); const int du = (int)doppler(145800000, x.rate_kms, 0) - 145800000, db = (int)doppler(145800000, y.rate_kms, 0) - 145800000;
+	V(du > 1500 && du < 3700 && db < -1500 && db > -3700); V((int)doppler(145990000, x.rate_kms, 1) < 145990000);
+	/* lo dañado no entra y no borra lo que había */
+	static uint8_t c[sizeof b];
+	for (int i = 0; i < k; i++) {
+		const int en = (i - 16) % 176;
+		if (i >= 16 && !(((en >= 16 && en < 85) || (en >= 86 && en < 155)) && b[i] >= '0' && b[i] <= '9')) continue;      /* una cifra de las líneas, o la cabecera */
+		if ((i >= 6 && i < 8) || (i > 8 && i < 16)) continue;          /* sin uso */
+		memcpy(c, b, sizeof b); c[i] ^= 1; V(!satelites_guarda(&fl, c, k) && nsats == 2);
+	}
+	V(!satelites_guarda(&fl, b, k - 1)); V(!satelites_guarda(&fl, b, 0)); b[4] = 11; V(!satelites_guarda(&fl, b, 16 + 176 * 11));
+	for (int i = 0; i < 10; i++) k = mete(b, i, "ISS", iss1, iss2);
+	V(satelites_guarda(&fl, b, k) && nsats == 10 && !fuera_f);
 }
 static void deja_pasar(memoria_estado_t *e, int s, int puede) { for (int i = 0; i < s; i++) { mando_tic(&M, 1000, 0, 0); memoria_tic(e, &M, &fl, 1000, puede); } }
 static void mapa_y_memoria(void)
@@ -707,7 +745,7 @@ static void mapa_y_memoria(void)
 int main(void)
 {
 	balizas();      /* la primera: necesita el GPS recién encendido */
-	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo(); guardado(); mapa_y_memoria();
+	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo(); guardado(); satelites(); mapa_y_memoria();
 	printf("%d comprobaciones, %d fallos\n", n, mal);
 	return mal != 0;
 }

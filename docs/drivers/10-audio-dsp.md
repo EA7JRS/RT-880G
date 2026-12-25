@@ -29,14 +29,14 @@ La frecuencia de muestreo tendrá hasta un ±2,5 % de error por el oscilador int
 |---|---|
 | Decodificar CW, SAME | sí, si el nivel es suficiente |
 | Espectro de audio, *waterfall* | sí |
-| VOR | probable, si pasa el tono de 30 Hz y la subportadora de 9960 Hz |
+| VOR | solo si pasan el tono de 30 Hz y la subportadora de 9960 Hz; hay que muestrear a 24 kHz ([decodificador](../../core/README.md#vor)) |
 | EPIRB 406 | dudoso: hay que medir la banda y la fase |
 | Filtro CW, notch y reductor **en el altavoz** | **no**, sin otra salida o una modificación de la placa |
 
 ## Prueba propuesta
 
 1. Diagnóstico **solo RX**: 2048 muestras a 8 kHz de PA5, volcadas por el cable.
-2. Tres condiciones: squelch cerrado, portadora sin modular y tonos de 300, 1000 y 2500 Hz.
+2. Tres condiciones: squelch cerrado, portadora sin modular y tonos de 300, 1000 y 2500 Hz. Para el VOR, además, 30 Hz y 9960 Hz a 24 kHz.
 3. Válido si el tono aparece limpio, sin recorte, y el teclado sigue respondiendo.
 
 Además hay que saber si llega audio **plano**, sin el filtro de graves ni el desénfasis: DSC, 406 MHz, POCSAG, FLEX, FSK 4800 y CTCSS lo necesitan. CW, SAME, APRS, DTMF y SSTV funcionan con el audio de altavoz.

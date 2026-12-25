@@ -19,6 +19,7 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `src/rastro.c` | Por dónde hemos ido: 64 puntos, cada vez más separados |
 | `src/guarda.c` | Guardar en la flash sin perder lo anterior ([detalle](../docs/GUARDADO.md)) |
 | `src/nor.c` | Driver de la flash externa; escribe solo en nuestra zona |
+| `src/satelites.c` | Lista de satélites guardada, para los pasos y el Doppler |
 | `gui/memoria.c` | Qué se guarda y cuándo |
 | `gui/mando.c` | Qué hace cada tecla en cada pantalla ([detalle](../docs/MANEJO.md)) |
 | `gui/lienzo.c` | Dibujo por franjas de 8 líneas; solo envía las casillas que cambian |
@@ -33,7 +34,7 @@ Enviar menos a la pantalla es menos ruido en recepción. Pantalla entera: 153 60
 
 **TX BAND** quiere decir que la norma y el equipo lo permiten ahí. No abre la transmisión: eso lo dice **TX LOCKED**, arriba.
 
-Todo esto ocupa 145 KB de los 256 KB de flash, y 16 KB de los 48 KB de RAM.
+Todo esto ocupa 157 KB de los 256 KB de flash, y 20 KB de los 48 KB de RAM.
 
 Falta: unir todo esto a la placa (pantalla, teclas, GPS y flash).
 

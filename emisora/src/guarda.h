@@ -17,8 +17,10 @@ typedef struct {                /* el driver de la flash; todas devuelven 1 si h
 } flash_t;
 
 typedef struct { uint32_t base; uint8_t sectores, tipo, version; uint16_t hueco; } anillo_t;     /* hueco: bytes por registro, múltiplo de 256 y divisor de 4096 */
-extern const anillo_t gu_ajustes, gu_vfo, gu_mensajes;
+extern const anillo_t gu_ajustes, gu_vfo, gu_mensajes, gu_satelites;
 
 #define GU_CABECERA 20
 int guarda_lee(const flash_t *f, const anillo_t *a, void *b, int n);    /* 1: b tiene el último bueno, y mide n */
+/* Dónde está el último bueno, para leerlo a trozos sin gastar RAM; 0 si no hay. n: lo que mide */
+uint32_t guarda_donde(const flash_t *f, const anillo_t *a, int *n);
 int guarda_pon(const flash_t *f, const anillo_t *a, const void *b, int n);      /* 1: escrito y releído */
