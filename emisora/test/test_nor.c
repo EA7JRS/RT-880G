@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "nor.h"
+#include "faros.h"
 static int n, mal;
 #define V(c) do { n++; if (!(c)) { mal++; printf("FALLO %s:%d  %s\n", __FILE__, __LINE__, #c); } } while (0)
 
@@ -71,6 +72,35 @@ static void nuevo(void)
 }
 static int intacta(void) { return !memcmp(C, antes, GU_BASE); }
 
+/* La zona de datos, con los VOR del mundo de verdad */
+static uint8_t dat[61440]; static uint32_t ndat;
+static void limpia_datos(void) { nuevo(); memset(C + GU_DATOS, 0xFF, GU_BASE - GU_DATOS); memcpy(antes, C, sizeof C); }
+static int carga(uint32_t trozo) { for (uint32_t i = 0; i < ndat; i += trozo) if (!faros_carga(&nor, i, dat + i, ndat - i < trozo ? ndat - i : trozo, ndat)) return 0; return 1; }
+static int fuera(void) { return !memcmp(C, antes, GU_DATOS) && !memcmp(C + GU_BASE, antes + GU_BASE, GU_FIN - GU_SECTOR - GU_BASE); }
+static void datos(void)
+{
+	faro_t q;
+	FILE *f = fopen("datos/vor.dat", "rb"); V(f != 0); if (!f) return; ndat = (uint32_t)fread(dat, 1, sizeof dat, f); fclose(f);
+	/* ocupada por otro: no se toca, y lo demás se sigue guardando */
+	nuevo(); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_AJENA && !carga(1024) && fuera() && !memcmp(C + GU_DATOS, antes + GU_DATOS, GU_BASE - GU_DATOS)); V(guarda_pon(&nor, &gu_ajustes, dat, 200));
+	limpia_datos(); C[GU_BASE - 1] = 0xFE; memcpy(antes, C, sizeof C); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_AJENA);
+	limpia_datos(); V(nor_inicio(&bus, 1) == NOR_BIEN && !faros_inicio(&nor) && !faros_busca(113000000, "JRZ", 0, 0, 0, &q)); V(!carga(1024)); V(nor_datos(0) == NOR_NO_ESCRIBE); V(nor_datos(1) == NOR_BIEN);
+	V(carga(1024) && faros_inicio(&nor) == 3649 && faros_fecha() == 20261225 && fuera() && !c.prohibidas && !c.encima); V(!nor.borra(GU_DATOS) && !nor.escribe(GU_DATOS + 300, dat, 4) && !nor.borra(GU_DATOS - 4096));
+	V(faros_busca(113000000, "JRZ", 1, 3650000, -629000, &q) && !strcmp(q.nombre, "JEREZ") && q.decl10 == FARO_SIN && abs(q.lat - 3681520) < 10 && abs(q.lon + 602654) < 10); { const int r = faro_radial(&q, 3650000, -629000, 2026.98); V(r > 2100 && r < 2200); }
+	V(faros_busca(113012000, "JRZ", 1, 3650000, -629000, &q)); V(!faros_busca(113050000, "JRZ", 1, 3650000, -629000, &q)); V(!faros_busca(113000000, "JR", 1, 3650000, -629000, &q)); V(!faros_busca(113000000, "TEST", 1, 3650000, -629000, &q)); V(!faros_busca(113000000, "J1Z", 1, 3650000, -629000, &q));
+	V(!faros_busca(113000000, "JRZ", 1, -3650000, 629000, &q)); V(faros_busca(113000000, "JRZ", 0, 0, 0, &q));
+	V(faros_busca(113700000, "SVL", 0, 0, 0, &q) && q.decl10 == -40 && !strcmp(q.nombre, "SEVILLA")); V(faros_busca(116850000, "RES", 0, 0, 0, &q) && !strcmp(q.nombre, "REUS")); V(!faros_busca(114200000, "RES", 0, 0, 0, &q));
+	V(!faros_busca(117975000, "JRZ", 0, 0, 0, &q) && !faros_busca(107950000, "JRZ", 0, 0, 0, &q) && !faros_busca(0xFFFFFFFFu, "JRZ", 0, 0, 0, &q));
+	/* otra vez encima, en trozos raros; y un bit cambiado, un trozo saltado, un total falso */
+	V(carga(333)); enciende(); V(faros_inicio(&nor) == 3649); C[GU_DATOS + 9000] ^= 4; V(!faros_inicio(&nor) && !faros_busca(113000000, "JRZ", 0, 0, 0, &q)); V(carga(4096)); dat[30000] ^= 1; V(!carga(1024) && !faros_inicio(&nor)); dat[30000] ^= 1;
+	V(faros_carga(&nor, 0, dat, 1024, ndat) && !faros_carga(&nor, 2048, dat + 2048, 1024, ndat)); V(!faros_carga(&nor, 0, dat, 1024, ndat + 16)); V(!faros_carga(&nor, 0, dat, 10, ndat));
+	/* cortes de corriente: o están enteros o no están; la siguiente carga siempre vale */
+	int con = 0, sin = 0;
+	for (int k = 0; k < 40; k++) { c.vida = rand() % 130000; (void)carga(1024); enciende(); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_BIEN); const int h = faros_inicio(&nor); V(h == 0 || h == 3649); if (h) con++; else sin++; V(fuera()); }
+	V(sin > 5); V(carga(1024) && fuera()); printf("cortes: %d enteros, %d sin datos\n", con, sin);
+	for (int v = 0; v < 18; v++) { limpia_datos(); V(nor_inicio(&bus, 1) == NOR_BIEN); c.vida = v; nor_datos(1); enciende(); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_BIEN); }
+}
+
 int main(void)
 {
 	static uint8_t a[4096], b[4096];
@@ -124,6 +154,7 @@ int main(void)
 		if (!memcmp(a, b, (size_t)m)) nuevo_++; else { viejo++; V(habia && !memcmp(ant, b, (size_t)m)); }
 	}
 	V(viejo > 200 && nuevo_ > 100); V(intacta() && !c.prohibidas && !c.encima);
+	datos();
 	printf("flash: %d comprobaciones, %d fallos\n", n, mal);
 	return mal != 0;
 }

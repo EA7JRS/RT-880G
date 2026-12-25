@@ -34,7 +34,6 @@ static const char *pie(const vista_t *v, int f, txt_t *o)       /* la segunda lÃ
 	case FN_MAP: { uint32_t a = alcance_m[v->alcance % n_alcances]; lejos(o, a); break; }
 	case FN_MOB: mas(o, v->aj->mob ? "ACTIVE" : "MARK HERE"); break;
 	case FN_SAT: num(o, nsats, 1); mas(o, " SATS"); break;
-	case FN_VOR: mas(o, "RADIAL"); break;
 	case FN_DSC: num(o, ndsc, 1); mas(o, " CALLS"); break;
 	case FN_EPIRB: num(o, nb406, 1); mas(o, " HEARD"); break;
 	case FN_SAME: num(o, v->n_same, 1); mas(o, " ALERTS"); break;

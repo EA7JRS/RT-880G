@@ -155,7 +155,6 @@ static int abierta(const vista_t *v, int f)     /* la función de la pantalla qu
 	case P_EPIRB: case P_EPIRB1: case P_BUSCAR: return f == FN_EPIRB;
 	case P_SAME: return f == FN_SAME;
 	case P_SAT: case P_SAT1: return f == FN_SAT;
-	case P_VOR: return f == FN_VOR;
 	case P_GPS: return f == FN_GPS;
 	case P_ALTURA: return f == FN_ALT;
 	case P_RELOJ: return f == FN_CLOCK;
@@ -213,6 +212,7 @@ static void operacion(lienzo_t *l, const vista_t *v, const tema_t *t)
 	caja(l, 3, y, 234, 34, 6, t->panel, t->borde);
 	smetro(l, v, t, 9, y + 6);
 	y += 37;
+	if (nav_de(&v->vfo->l[v->vfo->activo].c)) { radiofaro(l, v, t, y); return; }      /* ahí solo hay AM, y es solo escucha */
 	static const uint8_t fila[6] = { M_FM, M_AM, M_LSB, M_USB, M_CW, M_APRS };
 	const canal_t *c = &v->vfo->l[v->vfo->activo].c;
 	const color_t k = v->vfo->activo ? t->cian : t->verde;
@@ -477,7 +477,6 @@ void pantalla(lienzo_t *l, const void *vista)
 	case P_SAME: same_pant(l, v, t); break;
 	case P_SAT: satelites(l, v, t); break;
 	case P_SAT1: satelite(l, v, t); break;
-	case P_VOR: radiofaro(l, v, t); break;
 	case P_ALTURA: altitud(l, v, t); break;
 	case P_FMENU: menu_f(l, v, t); break;
 	case P_AJUSTES: ajustes_grupos(l, v, t); break;

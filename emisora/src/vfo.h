@@ -45,6 +45,7 @@ void vfo_cambiar(vfo_t *v);                     /* A / B */
 /* Teclado: '0' a '9', '.', '<' borra, 'E' acepta, 'X' cancela. Seis cifras seguidas bastan (145500 = 145,500 MHz).
  * Devuelve 1 si ha cambiado la frecuencia, -1 si lo escrito no vale, 0 si sigue. */
 int vfo_tecla(vfo_t *v, char t);
+nav_t nav_de(const canal_t *c);                 /* con el canal en AM */
 uint32_t vfo_tx_hz(const canal_t *c);
 uint32_t vfo_ancho(const canal_t *c);           /* Hz que ocupa al transmitir */
 void vfo_texto(uint32_t hz, char out[12]);      /* "145.5000", "7.1000" */

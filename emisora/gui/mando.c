@@ -8,7 +8,7 @@
 #include "vorid.h"
 
 enum { ES_MENSAJE, ES_DESTINO, ES_AJUSTE };
-enum { PR_NADA, PR_FABRICA, PR_BORRAR, PR_MOB, PR_BALIZA, PR_VOR };
+enum { PR_NADA, PR_FABRICA, PR_BORRAR, PR_MOB, PR_BALIZA };
 
 static void copia(char *d, const char *s, unsigned max) { unsigned i = 0; for (; s[i] && i < max - 1; i++) d[i] = s[i]; d[i] = 0; }
 static void aviso(mando_t *m, const char *s) { copia(m->v.aviso, s, sizeof m->v.aviso); m->aviso_ms = 2000; m->v.pregunta = PR_NADA; }
@@ -38,7 +38,6 @@ static void atras(mando_t *m)
 	pon(m, p->cual);
 	v->sel = p->sel; v->boton = p->boton; v->con_obj = p->con_obj; v->grupo = p->grupo; v->solo_wx = p->solo_wx;
 	memcpy(v->con, p->con, sizeof v->con); v->pag = p->pag;
-	if (p->cual == P_VOR) memcpy(v->elegida, p->elegida, sizeof v->elegida);
 }
 static void casa(mando_t *m) { m->n_hist = 0; pon(m, P_OPERACION); }
 static void cambiado(mando_t *m) { ajustes_sella(&m->aj); m->guardar = 1; refleja(m); aprs_config(&m->aprs, &m->aj.bcn); }
@@ -300,15 +299,6 @@ static void busca_tic(mando_t *m, uint32_t ms)
 	if (b->n == N_SENAL) { memmove(b->h, b->h + 1, sizeof b->h[0] * (N_SENAL - 1)); b->n--; }
 	b->h[b->n++] = (int16_t)d;
 }
-static int vor_ahora(mando_t *m, uint8_t *ix, int *i)   /* los cercanos y el elegido; 0 sin posición */
-{
-	const bcn_cfg_t *b = &m->aprs.bcn.cfg;
-	int32_t la = b->lat_e5, lo = b->lon_e5;
-	if (!b->a_mano && !gps_best(&la, &lo)) return 0;
-	const int n = vor_cerca(la, lo, ix, 8);
-	*i = donde_vor(&m->v, ix, n);
-	return n;
-}
 static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los decodificadores */
 {
 	int k;
@@ -322,24 +312,23 @@ static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los
 		else if (m->v.abierto) m->callado_ms = 0;
 		else if ((m->callado_ms += ms) >= 300000u) m->v.oir_canal = 0;         /* cinco minutos callado: al 70 */
 	}
-	uint8_t ix[8];
-	int i = 0;
-	uint32_t hz = 0;
-	if (m->v.cual == P_VOR && vor_ahora(m, ix, &i)) hz = VOR_HZ(&vor_lista[ix[i]]);
-	if (hz != m->vor_puesto) { m->vor_puesto = hz; if (hz) { vor_inicio(); vorid_inicio(); } }
+	const uint32_t hz = m->sint.dec == DEC_VOR ? m->sint.hz : 0;    /* si se va a otra cosa, vuelve a empezar */
+	if (hz != m->vor_puesto) { m->vor_puesto = hz; m->vor_leido = 0; m->v.faro.hay = 0; if (hz) { vor_inicio(); vorid_inicio(); } }
+	if (vorid.estado != VID_SEGURO) m->v.faro.hay = 0;
+	else if (vorid.n != m->vor_leido) { int32_t la = 0, lo = 0; const int hay = gps_best(&la, &lo); m->vor_leido = vorid.n; faros_busca(hz, vorid.id, hay, la, lo, &m->v.faro); }
 }
 static void sintoniza(mando_t *m, uint32_t ms)
 {
 	const vista_t *v = &m->v;
 	const canal_t *c = vfo_ahora(&m->vfo);
-	sintonia_t s = { c->hz, c->modo, DEC_NADA, 0 };
+	sintonia_t s = { c->hz, c->modo, nav_de(c) ? DEC_VOR : DEC_NADA, 0 };
 	int solo = 1, leyendo = 0;
 	switch (v->cual) {
 	case P_DSC: case P_DSC1: if (v->oir_canal) s = (sintonia_t){ dsc_ch_hz(v->oir_canal), M_FM, DEC_NADA, 0 }; else s = gu_sint[GU_DSC]; break;
 	case P_EPIRB: case P_EPIRB1: s = gu_sint[GU_406]; break;
 	case P_BUSCAR: if (m->bus.en406) s = gu_sint[GU_406]; else s = (sintonia_t){ 121500000u, M_AM, DEC_121, 0 }; break;
 	case P_SAME: s = (sintonia_t){ noaa_hz[m->esc.same_canal], M_FM, DEC_SAME, 0 }; break;
-	case P_VOR: if (m->vor_puesto) s = (sintonia_t){ m->vor_puesto, M_AM, DEC_VOR, 0 }; else solo = 0; break;
+	case P_OPERACION: solo = nav_de(c) != NAV_NO; break;           /* la identificación y el radial piden escucha seguida */
 	case P_SAT1: if (m->pas.hay && m->pas.bajada && m->pas.ahora.el > 0) s = (sintonia_t){ m->pas.bajada, M_FM, DEC_NADA, 0 }; else solo = 0; break;
 	default: solo = 0; break;
 	}
@@ -466,7 +455,6 @@ void mando_funcion(mando_t *m, int f)
 	case FN_EPIRB: ir(m, P_EPIRB); break;
 	case FN_SAME: ir(m, P_SAME); break;
 	case FN_SAT: ir(m, P_SAT); break;
-	case FN_VOR: ir(m, P_VOR); break;
 	case FN_FM: vfo_poner(&m->vfo, 98000000u); casa(m); break;
 	case FN_AIR: vfo_poner(&m->vfo, 121500000u); casa(m); break;
 	case FN_MARINE: vfo_poner(&m->vfo, 156800000u); casa(m); break;
@@ -564,15 +552,6 @@ static void responde(mando_t *m, int si)
 	if (!si) return;
 	if (q == PR_MOB) { m->aj.mob = 0; m->v.destino.hay = 0; m->v.destino.nombre[0] = 0; m->v.mob_s = 0; cambiado(m); }
 	if (q == PR_BALIZA) { uint8_t ix[NB406]; const int n = lista_406(ix); if (n) b406_del(ix[donde_406(&m->v, ix, n)]); atras(m); }
-	if (q == PR_VOR) {
-		uint8_t ix[8]; int i = 0; int32_t la, lo;
-		if (vor_ahora(m, ix, &i) && vor.radial10 >= 0 && gps_best(&la, &lo)) {
-			int d = m->aj.vor_aj + vor.radial10 - vor_radial_gps(&vor_lista[ix[i]], la, lo, wmm_year(2000 + gps.year, gps.month, gps.day));
-			while (d > 1800) d -= 3600;
-			while (d < -1800) d += 3600;
-			m->aj.vor_aj = (int16_t)d; cambiado(m); aviso(m, "CORRECTED");
-		}
-	}
 	if (q == PR_FABRICA) { ajustes_fabrica(&m->aj); cambiado(m); aviso(m, "FACTORY SETTINGS"); }
 	if (q == PR_BORRAR) {
 		uint8_t ix[N_MSJ];
@@ -713,14 +692,6 @@ void mando_tecla(mando_t *m, pulsa_t p)
 		else if (lado) v->pag = (uint8_t)((v->pag + 3 + lado) % 3);
 		else if (k == T_OK && m->pas.bajada) { if (vfo_poner(&m->vfo, m->pas.bajada)) casa(m); }
 		break;
-	case P_VOR: {
-		uint8_t jx[8];
-		int i = 0;
-		n = vor_ahora(m, jx, &i);
-		if (dir && n) copia(v->elegida, vor_lista[jx[(i + n - dir) % n]].id, sizeof v->elegida);
-		else if (k == T_OK) { if (n && vorid.estado == VID_SEGURO && strcmp(vorid.id, vor_lista[jx[i]].id)) aviso(m, "NOT THAT STATION"); else if (vor.radial10 >= 0 && gps_good()) pregunta(m, "USE THE GPS RADIAL?", PR_VOR); else aviso(m, "NEEDS A GOOD RADIAL"); }
-		break;
-	}
 	case P_BALIZA:
 		if (dir) { m->aj.bcn.modo = (uint8_t)((m->aj.bcn.modo + N_BCN - dir) % N_BCN); cambiado(m); }
 		else if (k == T_OK) mando_funcion(m, FN_BCN);

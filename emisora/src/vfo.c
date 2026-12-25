@@ -171,3 +171,4 @@ void vfo_texto(uint32_t hz, char o[12])
 	for (uint32_t d = 1000; d; d /= 10) o[k++] = (char)('0' + f / d % 10);
 	o[k] = 0;
 }
+nav_t nav_de(const canal_t *c) { return c->modo == M_AM ? nav_en(c->hz) : NAV_NO; }

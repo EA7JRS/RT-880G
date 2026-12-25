@@ -4,9 +4,9 @@ Código: [`emisora/src/guarda.c`](../emisora/src/guarda.c) y [`emisora/gui/memor
 
 ## Dónde
 
-Solo en los últimos 128 KB (`0x3E0000`–`0x3FFFFF`). El código no escribe ni borra fuera de ahí, así que la calibración de fábrica queda intacta. El último sector (`0x3FF000`) lleva una marca que dice que la zona es nuestra.
+Solo en los últimos 192 KB: 128 para lo que se guarda (`0x3E0000`–`0x3FFFFF`) y 64 para [los VOR del mundo](#los-vor-del-mundo) (`0x3D0000`–`0x3DFFFF`). El código no escribe ni borra fuera de ahí, así que la calibración de fábrica queda intacta. El último sector (`0x3FF000`) lleva una marca que dice que la zona es nuestra.
 
-La primera vez, el driver mira los 128 KB enteros. Si encuentra un solo bit que no es suyo, no escribe nada y avisa: NOT SAVING: FLASH IN USE. Para saberlo antes de cargar el firmware, `rt880_copia.py` dice si esa zona está vacía ([guía](COPIA.md)).
+La primera vez, el driver mira esos 128 KB enteros. Si encuentra un solo bit que no es suyo, no escribe nada y avisa: NOT SAVING: FLASH IN USE. Para saberlo antes de cargar el firmware, `rt880_copia.py` dice si esa zona está vacía ([guía](COPIA.md)).
 
 | Qué | Desde | Sectores | Registro | Guardados por vuelta |
 |---|---|---|---|---|
@@ -24,6 +24,15 @@ La primera vez, el driver mira los 128 KB enteros. Si encuentra un solo bit que 
 - Lo que se lee se comprueba otra vez: una frecuencia, un modo o un mensaje imposibles no se cargan.
 
 La lista de satélites usa el formato del instalador de WAVE-X+. Solo entra si cuadran la suma de control de cada línea y el número de satélite.
+
+## Los VOR del mundo
+
+3649 emisoras en 58,8 KB: [`emisora/datos/vor.dat`](../emisora/datos/vor.dat), hecho por [`vor_flash.py`](../tools/navaids/vor_flash.py) con el `navaids.csv` de OurAirports (dominio público) del 2026-12-25. Tres cambios según el AIP de ENAIRE: Reus en 116,85, Getafe en 112,05 y fuera Albacete.
+
+- Sirven para poner nombre, distancia y radial según el GPS a la emisora que **ya se ha identificado**. Se buscan por frecuencia e identificación, y se descartan a más de 600 km. No hay lista ni menú.
+- La zona es aparte y tiene su propia marca. Si está ocupada, no se toca: el VOR funciona sin nombre y los ajustes se guardan igual.
+- Se cargan una vez, desde el ordenador, a trozos ([`faros.c`](../emisora/src/faros.c)). La cabecera se escribe al final: una carga cortada no vale y se repite. **Falta la parte del cable**, que irá con el primer firmware.
+- Al encender se comprueba el CRC de todo.
 
 ## Cuándo
 

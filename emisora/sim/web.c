@@ -9,6 +9,7 @@
 #include "memoria.h"
 #include "fmath.h"
 #include "mar.h"
+#include "vor_dat.h"
 
 #define WEB(n) __attribute__((export_name(#n)))
 static mando_t m;
@@ -34,7 +35,8 @@ static void enviar(int x, int y, int w, int h, const color_t *p, int salto, void
 static uint8_t nor[GU_FIN - GU_BASE];
 static int guardado;
 static memoria_estado_t me;
-static int n_lee(uint32_t d, void *b, uint32_t n) { memcpy(b, nor + d - GU_BASE, n); return 1; }
+/* los VOR van dentro de la página, donde estarían en la radio */
+static int n_lee(uint32_t d, void *b, uint32_t n) { if (d < GU_BASE) { const uint32_t k = d - GU_DATOS - GU_SECTOR; if (k + n > sizeof vor_dat) return 0; memcpy(b, vor_dat + k, n); return 1; } memcpy(b, nor + d - GU_BASE, n); return 1; }
 static int n_escribe(uint32_t d, const void *b, uint32_t n) { for (uint32_t i = 0; i < n; i++) nor[d - GU_BASE + i] &= ((const uint8_t *)b)[i]; return 1; }
 static int n_borra(uint32_t d) { memset(nor + d - GU_BASE, 0xFF, GU_SECTOR); return 1; }
 static const flash_t nf = { n_lee, n_escribe, n_borra };
@@ -44,7 +46,7 @@ WEB(inicio) int inicio(uint32_t semilla)        /* 1 si había ajustes guardados
 {
 	memoria_arranca(&me, &m, &nf, mem, 3, semilla);
 	teclas_inicio(&t); r.valida = 0; m.v.bateria = 82; m.v.dbm = -118;
-	satelites_inicio(&nf);
+	satelites_inicio(&nf); faros_inicio(&nf);
 	if (!nsats) { static uint8_t b[16 + 176 * 8]; satelites_guarda(&nf, b, demo_satelites(b)); }
 	dsc_start(); ndsc = nb406 = 0;
 	ajustes_t a;
@@ -53,24 +55,23 @@ WEB(inicio) int inicio(uint32_t semilla)        /* 1 si había ajustes guardados
 WEB(pantalla_) void *pantalla_(void) { return fb; }
 WEB(buffer) char *buffer(void) { return texto_; }
 WEB(pinta) uint32_t pinta(void) { return refrescar(&r, pantalla, &m.v, enviar, 0); }
-/* Con la pantalla de VOR abierta, una emisora de mentira en el radial que toca más un grado y medio */
+/* Entre 108 y 117,975 MHz, una emisora de mentira: JRZ en el radial 216,7; en 111,30 solo la identificación de un ILS */
 static void emisora_vor(uint32_t ms)
 {
 	static uint32_t k, t8, seg;
 	static int16_t x[480];
-	if (mando_sintonia(&m).dec != DEC_VOR) return;
-	uint8_t ix[8]; int32_t la, lo;
-	if (!gps_best(&la, &lo)) return;
-	const int q = vor_cerca(la, lo, ix, 8), i = donde_vor(&m.v, ix, q);
-	const double rad = (vor_radial_gps(&vor_lista[ix[i]], la, lo, 2026.98) + 15 + m.aj.vor_aj) * M_PI_D / 1800;
-	for (uint32_t n = 0; n < ms * 24u; n++, k = (k + 1) % 24000u) {
+	const sintonia_t q = mando_sintonia(&m);
+	if (q.dec != DEC_VOR || (q.hz != 113000000u && q.hz != 111300000u)) return;
+	const int ils = q.hz == 111300000u;
+	const double rad = (2167 + m.aj.vor_aj) * M_PI_D / 1800;
+	if (!ils) for (uint32_t n = 0; n < ms * 24u; n++, k = (k + 1) % 24000u) {
 		const double w = 2 * M_PI_D * 30 * k / 24000;
 		x[n % 480] = (int16_t)(2400 * (m_cos(w - rad) + m_cos(2 * M_PI_D * (9960. * k / 24000 - (uint32_t)(9960. * k / 24000)) + 16 * m_sin(w))));
 		if (n % 480 == 479 || n == ms * 24u - 1) vor_muestras(x, (int)(n % 480) + 1, 0);
 	}
 	for (uint32_t n = 0; n < ms * 8u; n++, t8 = (t8 + 1) % 80000u) {
 		seg = seg * 1664525u + 1013904223u;
-		x[n % 480] = (int16_t)((demo_ident(vor_lista[ix[i]].id, t8 / 8) ? 1200 * m_sin(2 * M_PI_D * (t8 % 400) * 51 / 400) : 0) + (int32_t)(seg >> 22) - 512);
+		x[n % 480] = (int16_t)((demo_ident(ils ? "IJR" : "JRZ", t8 / 8) ? 1200 * m_sin(2 * M_PI_D * (t8 % 400) * 51 / 400) : 0) + (int32_t)(seg >> 22) - 512);
 		if (n % 480 == 479 || n == ms * 8u - 1) vorid_muestras(x, (int)(n % 480) + 1);
 	}
 }

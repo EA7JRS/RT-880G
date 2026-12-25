@@ -18,7 +18,8 @@ const banda_t bandas[] = {
 	{ "10 m",   28000000u,  29700000u,  29600000u,  10000u, M_FM },
 	{ "6 m",    50000000u,  52000000u,  51510000u,  10000u, M_FM },
 	{ "4 m",    70150000u,  70250000u,  70200000u,  12500u, M_FM },
-	{ "FM",     87500000u,  108000000u, 98000000u,  100000u, M_WFM },
+	{ "FM",     87500000u,  107950000u, 98000000u,  100000u, M_WFM },
+	{ "NAV",    108000000u, 117975000u, 113000000u, 50000u, M_AM },
 	{ "AIR",    117975000u, 137000000u, 121500000u, 25000u, M_AM },
 	{ "2 m",    144000000u, 146000000u, 145500000u, 12500u, M_FM },
 	{ "MARINE", 156000000u, 162050000u, 156800000u, 25000u, M_FM },
@@ -71,4 +72,9 @@ const char *tx_motivo(permiso_t p)
 {
 	static const char *const t[] = { "TX BAND", "RX ONLY", "NO TX: RADIO", "NO FM HERE", "TX UNTESTED" };
 	return (unsigned)p < sizeof t / sizeof t[0] ? t[p] : "RX ONLY";
+}
+nav_t nav_en(uint32_t hz)      /* el localizador del ILS: de 108,10 a 111,95, con la décima impar */
+{
+	if (hz < 108000000u || hz > 117975000u) return NAV_NO;
+	return hz < 112000000u && hz / 100000u % 2u ? NAV_ILS : NAV_VOR;
 }

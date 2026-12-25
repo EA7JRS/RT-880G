@@ -13,7 +13,7 @@ const anillo_t gu_mensajes = { GU_BASE + 0xC000u, 8, 3, 1, 4096 };      /* 8 */
 
 const anillo_t gu_satelites = { GU_BASE + 0x14000u, 3, 4, 1, 2048 };   /* 6; tres sectores: con uno gastado, sigue */
 
-static uint32_t crc32(uint32_t c, const void *b, uint32_t n)
+uint32_t guarda_crc(uint32_t c, const void *b, uint32_t n)
 {
 	const uint8_t *p = b;
 	c = ~c;
@@ -24,13 +24,13 @@ static int nuestra(uint32_t d, uint32_t n) { return d >= GU_BASE && d < GU_FIN &
 static uint32_t huecos(const anillo_t *a) { return a->sectores * GU_SECTOR / a->hueco; }
 static int cabecera(const flash_t *f, const anillo_t *a, uint32_t i, cab_t *c)
 {
-	return f->lee(a->base + i * a->hueco, c, sizeof *c) && c->marca == MARCA && c->tipo == a->tipo && c->crc_cab == crc32(0, c, sizeof *c - 4) && c->largo <= a->hueco - sizeof *c;
+	return f->lee(a->base + i * a->hueco, c, sizeof *c) && c->marca == MARCA && c->tipo == a->tipo && c->crc_cab == guarda_crc(0, c, sizeof *c - 4) && c->largo <= a->hueco - sizeof *c;
 }
 static int entero(const flash_t *f, const anillo_t *a, uint32_t i, const cab_t *c)
 {
 	uint8_t b[64];
 	uint32_t s = 0, d = a->base + i * a->hueco + sizeof *c;
-	for (uint32_t q = c->largo; q;) { const uint32_t k = q < sizeof b ? q : (uint32_t)sizeof b; if (!f->lee(d, b, k)) return 0; s = crc32(s, b, k); d += k; q -= k; }
+	for (uint32_t q = c->largo; q;) { const uint32_t k = q < sizeof b ? q : (uint32_t)sizeof b; if (!f->lee(d, b, k)) return 0; s = guarda_crc(s, b, k); d += k; q -= k; }
 	return s == c->crc;
 }
 /* El último registro entero; antes: solo los de orden menor que ese (0: cualquiera). -1 ninguno */
@@ -81,8 +81,8 @@ int guarda_pon(const flash_t *f, const anillo_t *a, const void *b, int n)
 	if (n <= 0 || n > a->hueco - (int)sizeof c || !nuestra(a->base, a->sectores * GU_SECTOR)) return 0;
 	const int u = ultimo(f, a, &x);
 	const uint32_t total = huecos(a), por = GU_SECTOR / a->hueco;
-	c = (cab_t){ MARCA, u < 0 ? 1u : x.orden + 1u, (uint16_t)n, a->tipo, a->version, crc32(0, b, (uint32_t)n), 0 };
-	c.crc_cab = crc32(0, &c, sizeof c - 4);
+	c = (cab_t){ MARCA, u < 0 ? 1u : x.orden + 1u, (uint16_t)n, a->tipo, a->version, guarda_crc(0, b, (uint32_t)n), 0 };
+	c.crc_cab = guarda_crc(0, &c, sizeof c - 4);
 	uint32_t i = u < 0 ? 0 : ((uint32_t)u + 1u) % total;
 	for (uint32_t v = 0; v < total; v++, i = (i + 1u) % total) {
 		const uint32_t d = a->base + i * a->hueco;

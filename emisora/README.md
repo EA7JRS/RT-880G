@@ -1,6 +1,6 @@
 # Emisora: lógica y pantallas
 
-C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Operación, brújula, GPS, reloj, baliza, estaciones, mensajes, menú F, ajustes, altitud, mapa, hombre al agua, alertas, guardia, DSC, balizas, SAME, satélites y VOR, aprobadas por Manuel el 2026-12-25; la línea `IDENT` del VOR es posterior.
+C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Operación, brújula, GPS, reloj, baliza, estaciones, mensajes, menú F, ajustes, altitud, mapa, hombre al agua, alertas, guardia, DSC, balizas, SAME, satélites y VOR, aprobadas por Manuel el 2026-12-25; el panel de VOR se cambió ese día y espera su visto bueno.
 
 | Archivo | Qué hace |
 |---|---|
@@ -23,7 +23,7 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `src/alerta.c` | Cola de alertas: la más grave, delante |
 | `src/escucha.c` | Qué se sintoniza y con qué decodificador; la guardia y cuánto escucha de verdad |
 | `src/pasos.c` | Próximos pasos de satélites, camino por el cielo y Doppler |
-| `src/radioguia.c` | VOR cercanos y radial según el GPS; 144 emisoras en `vor_lista.c` |
+| `src/faros.c` | Los VOR del mundo en la flash externa: nombre, distancia y radial según el GPS |
 | `gui/memoria.c` | Qué se guarda y cuándo |
 | `gui/mando.c` | Qué hace cada tecla en cada pantalla ([detalle](../docs/MANEJO.md)) |
 | `gui/lienzo.c` | Dibujo por franjas de 8 líneas; solo envía las casillas que cambian |
@@ -32,7 +32,7 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `gui/pantalla_menu.c` | Menú F, ajustes, búsqueda, altitud y acerca de |
 | `gui/pantalla_mapa.c` | Mapa |
 | `gui/pantalla_socorro.c` | Ventana de alerta, guardia, DSC, balizas, búsqueda y SAME |
-| `gui/pantalla_cielo.c` | Satélites y VOR |
+| `gui/pantalla_cielo.c` | Satélites, y el panel de VOR de Operación |
 
 `make test` prueba, `make capturas` dibuja (en `docs/img`), `make tamano` mide para el Cortex-M4 y `make web` hace una radio que se maneja en el navegador.
 
@@ -57,3 +57,4 @@ Fuentes Barlow Condensed y Share Tech Mono, SIL OFL 1.1 (`tools/fuentes`). Símb
 | ![](../docs/img/alerta_dsc.png) | ![](../docs/img/dsc_ficha.png) | ![](../docs/img/epirb_ficha.png) |
 | ![](../docs/img/guardia.png) | ![](../docs/img/buscar.png) | ![](../docs/img/same.png) |
 | ![](../docs/img/satelite_paso.png) | ![](../docs/img/satelite_cielo.png) | ![](../docs/img/vor.png) |
+| ![](../docs/img/vor_nada.png) | ![](../docs/img/vor_test.png) | ![](../docs/img/vor_ils.png) |

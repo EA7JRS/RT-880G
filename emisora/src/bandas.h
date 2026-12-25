@@ -20,6 +20,9 @@ extern const int n_bandas;
 
 int banda_de(uint32_t hz);                      /* índice, o -1 si no cae en ninguna */
 receptor_t receptor_de(uint32_t hz, modo_t m);  /* quién la recibe; RX_NINGUNO si no se puede */
+/* La ayuda a la navegación que hay en esa frecuencia, 108,000 a 117,975 MHz */
+typedef enum { NAV_NO, NAV_VOR, NAV_ILS } nav_t;
+nav_t nav_en(uint32_t hz);
 int modo_vale(uint32_t hz, modo_t m);
 
 /* ¿Se puede transmitir ahí en FM? Solo mira la norma y lo medido en el equipo: el cierre general de TX va aparte. */

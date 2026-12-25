@@ -6,7 +6,7 @@
 #   make tamano    lo que ocupa en el Cortex-M4
 O := build
 W := ../core/wavexplus/src
-NUESTRO := src/bandas.c src/vfo.c src/smeter.c src/baliza.c src/trama.c src/estaciones.c src/mensajes.c src/aprs.c src/editor.c src/teclas.c src/ajustes.c src/funciones.c src/altura.c src/rastro.c src/guarda.c src/nor.c src/satelites.c src/alerta.c src/escucha.c src/radioguia.c src/vor_lista.c src/pasos.c gui/lienzo.c gui/pantalla.c gui/pantalla_aprs.c gui/pantalla_menu.c gui/pantalla_mapa.c gui/pantalla_socorro.c gui/pantalla_cielo.c gui/mando.c gui/memoria.c gui/fuentes.c gui/simbolos.c
+NUESTRO := src/bandas.c src/vfo.c src/smeter.c src/baliza.c src/trama.c src/estaciones.c src/mensajes.c src/aprs.c src/editor.c src/teclas.c src/ajustes.c src/funciones.c src/altura.c src/rastro.c src/guarda.c src/nor.c src/faros.c src/satelites.c src/alerta.c src/escucha.c src/pasos.c gui/lienzo.c gui/pantalla.c gui/pantalla_aprs.c gui/pantalla_menu.c gui/pantalla_mapa.c gui/pantalla_socorro.c gui/pantalla_cielo.c gui/mando.c gui/memoria.c gui/fuentes.c gui/simbolos.c
 NUCLEO := $(W)/gps.c $(W)/geo.c $(W)/fmath.c $(W)/ax25.c $(W)/fx25.c $(W)/il2p.c $(W)/aprs_fmt.c $(W)/sats.c $(W)/sgp4.c $(W)/dsc.c $(W)/b406.c $(W)/same.c $(W)/analog.c ../core/src/vor.c ../core/src/vorid.c
 OBJ_NUCLEO := $(patsubst %.c,$(O)/nucleo_%.o,$(notdir $(NUCLEO)))
 # en la radio y en el navegador no hay biblioteca de C
@@ -23,8 +23,8 @@ $(O)/test: test/test_emisora.c $(NUESTRO) $(OBJ_NUCLEO)
 	$(CC) -std=gnu11 $(SAN) $(FIRMA) $(AVISOS) $(INC) $^ -lm -o $@
 $(O)/captura: sim/captura.c $(NUESTRO) $(OBJ_NUCLEO)
 	$(CC) -std=gnu11 $(SAN) $(AVISOS) $(INC) $^ -lm -o $@
-$(O)/test_nor: test/test_nor.c src/nor.c src/guarda.c
-	$(CC) -std=gnu11 $(SAN) $(AVISOS) $(INC) $^ -o $@
+$(O)/test_nor: test/test_nor.c src/nor.c src/guarda.c src/faros.c $(O)/nucleo_geo.o $(O)/nucleo_fmath.o
+	$(CC) -std=gnu11 $(SAN) $(AVISOS) $(INC) $^ -lm -o $@
 test: $(O)/test $(O)/test_nor
 	./$(O)/test
 	./$(O)/test_nor
@@ -45,6 +45,7 @@ clean:
 .PHONY: test capturas tamano direwolf clean
 # La emisora en el navegador (necesita clang y wasm-ld): build/radio.html
 web: | $(O)
-	clang --target=wasm32 -std=gnu11 -Os -ffreestanding -nostdlib -fno-builtin -isystem ../core/port/libre $(INC) -w sim/web.c $(NUESTRO) $(NUCLEO) $(LIBRE) -Wl,--no-entry -Wl,--strip-all -Wl,-z,stack-size=65536 -o $(O)/radio.wasm
+	python3 sim/a_h.py datos/vor.dat vor_dat $(O)/vor_dat.h
+	clang --target=wasm32 -std=gnu11 -Os -ffreestanding -nostdlib -fno-builtin -isystem ../core/port/libre $(INC) -I$(O) -w sim/web.c $(NUESTRO) $(NUCLEO) $(LIBRE) -Wl,--no-entry -Wl,--strip-all -Wl,-z,stack-size=65536 -o $(O)/radio.wasm
 	python3 sim/a_html.py sim/radio.html $(O)/radio.wasm $(O)/radio.html
 .PHONY: web
