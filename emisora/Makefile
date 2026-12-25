@@ -6,7 +6,7 @@
 #   make tamano    lo que ocupa en el Cortex-M4
 O := build
 W := ../core/wavexplus/src
-NUESTRO := src/bandas.c src/vfo.c src/smeter.c src/baliza.c gui/lienzo.c gui/pantalla.c
+NUESTRO := src/bandas.c src/vfo.c src/smeter.c src/baliza.c src/trama.c src/estaciones.c src/mensajes.c src/aprs.c src/editor.c gui/lienzo.c gui/pantalla.c gui/pantalla_aprs.c gui/fuentes.c gui/simbolos.c
 NUCLEO := $(W)/gps.c $(W)/geo.c $(W)/fmath.c $(W)/ax25.c $(W)/fx25.c $(W)/il2p.c $(W)/aprs_fmt.c
 INC := -Isrc -Igui -I$(W) -I../core/port/src
 AVISOS := -Wall -Wextra -Werror -Wshadow -Wconversion -Wno-sign-conversion -Wstrict-prototypes
@@ -25,7 +25,7 @@ capturas: $(O)/captura
 # Contra el SmartBeaconing y el SLOT de Dire Wolf: make direwolf DW=<clon de wb2osz/direwolf>
 direwolf: $(O)/test
 	{ sed -n '/^static float heading_change/,/^}/p' $(DW)/src/beacon.c; awk '/^static time_t sb_calculate_next_time/{n++} n==2{print} n==2&&/^}/{exit}' $(DW)/src/beacon.c; } > $(O)/dw.inc
-	$(CC) -std=gnu11 $(SAN) $(INC) -I$(O) -w test/contra_direwolf.c src/baliza.c $(NUCLEO:$(W)/%.c=$(O)/nucleo_%.o) -lm -o $(O)/dw
+	$(CC) -std=gnu11 $(SAN) $(INC) -I$(O) -w test/contra_direwolf.c src/baliza.c src/trama.c $(NUCLEO:$(W)/%.c=$(O)/nucleo_%.o) -lm -o $(O)/dw
 	./$(O)/dw
 tamano: | $(O)
 	for f in $(NUESTRO) $(NUCLEO); do arm-none-eabi-gcc -std=gnu11 -mcpu=cortex-m4 -mthumb -Os -ffreestanding -fno-builtin -isystem ../core/port/libre $(INC) -w -c $$f -o $(O)/m4_$$(basename $$f .c).o || exit 1; done

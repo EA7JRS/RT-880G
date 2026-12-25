@@ -1,6 +1,6 @@
 # Emisora: lógica y pantallas
 
-C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Pantallas aprobadas por Manuel el 2026-12-25.
+C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Operación, brújula, GPS, reloj y baliza, aprobadas por Manuel el 2026-12-25; estaciones y mensajes, a la espera de su visto bueno.
 
 | Archivo | Qué hace |
 |---|---|
@@ -8,8 +8,13 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `src/vfo.c` | VFO A y B, memorias, pasos, bandas y teclado |
 | `src/smeter.c` | S-meter IARU, la escala de la app |
 | `src/baliza.c` | Hora del GPS y balizas APRS ([detalle](../docs/BALIZAS.md)) |
+| `src/estaciones.c` | Estaciones y objetos oídos: 24, por hora, distancia o nombre |
+| `src/mensajes.c` | Mensajes APRS, acuses y reintentos ([detalle](../docs/MENSAJES.md)) |
+| `src/aprs.c` | Reparte lo que entra y ordena lo que sale: acuses, mensajes y baliza |
+| `src/editor.c` | Escribir con el teclado numérico |
 | `gui/lienzo.c` | Dibujo por franjas de 8 líneas; solo envía las casillas que cambian |
 | `gui/pantalla.c` | Operación, brújula, GPS, reloj y baliza |
+| `gui/pantalla_aprs.c` | Estaciones, ficha, mensajes, conversación, escribir y textos rápidos |
 
 `make test` prueba, `make capturas` dibuja (en `docs/img`), `make tamano` mide para el Cortex-M4.
 
@@ -17,11 +22,15 @@ Enviar menos a la pantalla es menos ruido en recepción. Pantalla entera: 153 60
 
 **TX BAND** quiere decir que la norma y el equipo lo permiten ahí. No abre la transmisión: eso lo dice **TX LOCKED**, arriba.
 
-Falta: altitud, mensajes, lista de estaciones, mapa, menú F y tocar las teclas de la radio.
+Todo esto ocupa 123 KB de los 256 KB de flash, y las estaciones y los mensajes, 6 KB de los 48 KB de RAM.
 
-Fuentes Barlow Condensed y Share Tech Mono, SIL OFL 1.1 (`tools/fuentes`).
+Falta: altitud, mapa, menú F, que las teclas de la radio muevan las pantallas y guardar los mensajes al apagar.
+
+Fuentes Barlow Condensed y Share Tech Mono, SIL OFL 1.1 (`tools/fuentes`). Símbolos APRS de [hessu/aprs-symbols](https://github.com/hessu/aprs-symbols) (OH7LZB): los 74 más corrientes, sin logotipos de marcas; licencia de cada uno en `tools/fuentes/COPYRIGHT-simbolos.md`.
 
 | | | |
 |---|---|---|
 | ![](../docs/img/operacion.png) | ![](../docs/img/operacion_b_hf.png) | ![](../docs/img/brujula.png) |
 | ![](../docs/img/gps.png) | ![](../docs/img/reloj.png) | ![](../docs/img/baliza.png) |
+| ![](../docs/img/estaciones.png) | ![](../docs/img/ficha_movil.png) | ![](../docs/img/ficha_meteo.png) |
+| ![](../docs/img/mensajes.png) | ![](../docs/img/conversacion.png) | ![](../docs/img/escribir.png) |

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Manuel - EA7JRS
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Fuentes de la pantalla: 4 bits de cobertura por punto, recortadas a cada letra. Uso: gen_fuentes.py salida.h
+"""Fuentes de la pantalla: 4 bits de cobertura por punto, recortadas a cada letra. Uso: gen_fuentes.py salida.c
 Barlow Condensed y Share Tech Mono (SIL OFL 1.1), las mismas de la app. Necesita Pillow."""
 import os, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -15,7 +15,7 @@ CARAS = [("letra12", "barlow_condensed_semibold.ttf", 12, TODO), ("letra15", "ba
 
 with open(sys.argv[1], "w") as f:
     f.write("/* Generado por tools/gen_fuentes.py. No editar.\n * Barlow Condensed (c) The Barlow Project Authors; Share Tech Mono (c) Carrois Type Design. SIL OFL 1.1. */\n")
-    f.write("/* SPDX-License-Identifier: OFL-1.1 */\n#pragma once\n#include \"lienzo.h\"\n\n")
+    f.write("/* SPDX-License-Identifier: OFL-1.1 */\n#include \"fuentes.h\"\n\n")
     total = 0
     for nombre, archivo, px, letras in CARAS:
         fu = ImageFont.truetype(os.path.join(AQUI, archivo), px)
@@ -35,6 +35,6 @@ with open(sys.argv[1], "w") as f:
                 datos += bytes(fila[i] << 4 | fila[i + 1] for i in range(0, w, 2))
         f.write(f"static const uint8_t {nombre}_b[] = {{{','.join(map(str, datos))}}};\n")
         f.write(f"static const glifo_t {nombre}_g[] = {{{','.join('{%d,%d,%d,%d,%d,%d,%d}' % (c, w, h, x, y, a, o) for c, o, w, h, x, y, a in tabla)}}};\n")
-        f.write(f"__attribute__((unused)) static const fuente_t {nombre} = {{ {sube + baja}, {sube}, {len(tabla)}, {nombre}_g, {nombre}_b }};\n\n")
+        f.write(f"const fuente_t {nombre} = {{ {sube + baja}, {sube}, {len(tabla)}, {nombre}_g, {nombre}_b }};\n\n")
         total += len(datos) + 10 * len(tabla)
 print(f"fuentes: {total} bytes")

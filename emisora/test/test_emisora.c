@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include <stdio.h>
 #include <string.h>
-#include "aprs_fmt.h"
+#include "aprs.h"
 #include "ax25.h"
 #include "gps.h"
 #include "pantalla.h"
@@ -222,6 +222,176 @@ static void balizas(void)
 	c.a_mano = 0; baliza_inicio(&b, &c, 1); V(baliza_espera(&b, 1) == BCN_SIN_GPS && !baliza_trama(&b, f, sizeof f));
 }
 
+/* ---- estaciones, mensajes y editor ---- */
+static int oir(aprs_t *a, const char *tnc2)
+{
+	uint8_t f[340];
+	const int k = ax25_from_tnc2(tnc2, f, sizeof f);
+	V(k > 0);
+	return aprs_oida(a, f, k);
+}
+static void llenar(aprs_t *a)           /* más de lo que cabe, de todo */
+{
+	static const char *const t[] = { "!3640.12N/00608.40W>210/045/A=000180En ruta", "=3643.30N\\00626.10W#Digi", "@251430z3627.60N/00612.30W_225/012g018t057r001h72b10182Estacion",
+		">sin posicion", "!8959.99N/17959.99E-polo", ";OBJETO123*111111z3645.00N/00604.00WrT088", ":EA7JRS-7 :mensaje largo largo largo largo largo largo largo largo largo fin 7{%02d",
+		":BLN1     :boletin", ":EA7JRS-7 :sinespaciossinespaciossinespaciossinespaciossinespacios1234567" };
+	char l[200], z[160];
+	for (int i = 0; i < 60; i++) {
+		snprintf(z, sizeof z, t[i % 9], i);
+		snprintf(l, sizeof l, "EA%dZZ%c-%d>APLJRT%s:%s", i % 10, 'A' + i % 26, i % 16, i % 3 ? ",EA1ABC-10*" : "", z);
+		oir(a, l); a->s += 7;
+	}
+	V(aprs_mensaje(a, "EA1ZZZ", "nuestro"));
+	V(a->est.n == N_EST && a->msj.n > 10);
+}
+static void lista(void)
+{
+	static aprs_t a;
+	const bcn_cfg_t c = cfg(BCN_OFF, 600);
+	uint8_t ix[N_EST];
+	aprs_inicio(&a, &c, 5);
+	V(oir(&a, "EA1ABC-9>APLJRT,WIDE1-1:!3600.00N/00600.00W>090/036") == APRS_ESTACION);
+	V(a.est.n == 1 && a.est.e[0].vel > 60 && a.est.e[0].rumbo == 90 && !a.est.e[0].via[0]);
+	a.s += 3; oir(&a, "EA1ABC-9>APLJRT,EA7ZZB-10*,WIDE1*:!3600.00N/00600.00W>090/036");
+	V(a.est.e[0].veces == 1 && !a.est.e[0].via[0]);                 /* la repite un digipeater: sigue siendo directa */
+	a.s += 60; oir(&a, "EA1ABC-9>APLJRT,EA7ZZB-10*,WIDE1*:!3600.00N/00600.00W>");
+	V(a.est.e[0].veces == 2 && !strcmp(a.est.e[0].via, "EA7ZZB-10") && a.est.e[0].vel == 0 && a.est.e[0].fl & EST_CALC);
+	a.s += 60; oir(&a, "EA1ABC-9>APLJRT:!3601.00N/00600.00W>");     /* 1 milla al norte en un minuto: 111 km/h */
+	V(a.est.e[0].vel >= 109 && a.est.e[0].vel <= 113 && a.est.e[0].rumbo == 0 && a.est.e[0].fl & EST_CALC);
+	a.s += 60; oir(&a, "EA1ABC-9>APLJRT:!4601.00N/00600.00W>"); V(a.est.e[0].vel == -1);
+	/* un objeto con nombre de estación no la pisa, y borrarlo no la borra */
+	oir(&a, "EA2ZZ>APRS:;EA1ABC-9 *111111z3500.00N/00500.00W>"); V(a.est.n == 2);
+	V(est_busca(&a.est, "EA1ABC-9") == 0);
+	oir(&a, "EA2ZZ>APRS:;EA1ABC-9 _111111z3500.00N/00500.00W>"); V(a.est.n == 1 && est_busca(&a.est, "EA1ABC-9") == 0);
+	/* la nuestra no entra: dice quién la repite */
+	V(oir(&a, "EA7JRS-7>APZ880,EA7ZZB-10*:!3600.00N/00600.00W[") == APRS_NADA && a.est.n == 1 && !strcmp(a.repetida_por, "EA7ZZB-10"));
+	/* emergencia: avisa una vez y va la primera */
+	oir(&a, "EA3ZZ-7>APRS:!3500.00N/00600.00W[");
+	V(oir(&a, "EA4ZZ-9>APRS:!3400.00N/00600.00W>EMERGENCY!") == APRS_EMERGENCIA); a.s += 40;
+	V(oir(&a, "EA4ZZ-9>APRS:!3400.00N/00600.00W>EMERGENCY!") == APRS_ESTACION);
+	for (int o = 0; o < N_ORD; o++) { est_orden(&a.est, o, 1, 3500000, -600000, ix); V(!strcmp(a.est.e[ix[0]].call, "EA4ZZ-9")); }
+	est_orden(&a.est, ORD_DIST, 1, 3500000, -600000, ix); V(!strcmp(a.est.e[ix[1]].call, "EA3ZZ-7"));
+	est_orden(&a.est, ORD_CALL, 0, 0, 0, ix); V(!strcmp(a.est.e[ix[1]].call, "EA1ABC-9"));
+	/* llena: se va la más antigua, nunca una fijada mientras haya otra */
+	a.est.e[0].fl |= EST_FAV; const uint32_t antes = a.est.e[0].oida_s;
+	llenar(&a);
+	V(est_busca(&a.est, "EA1ABC-9") >= 0 && a.est.e[est_busca(&a.est, "EA1ABC-9")].oida_s == antes && est_busca(&a.est, "EA3ZZ-7") < 0);
+	/* basura: ni fallos ni índices fuera */
+	uint8_t f[AX25_MAX + 40]; uint32_t x = 9;
+	for (int i = 0; i < 60000; i++) {
+		int k = ax25_from_tnc2(i & 1 ? "EA1ABC-9>APLJRT,WIDE1-1:;OBJETO123*111111z3645.00N/00604.00WrT088" : "EA1ABC-9>APLJRT::EA7JRS-7 :hola{12}34", f, sizeof f);
+		for (int j = 0; j < 4; j++) { x = x * 1103515245u + 12345u; f[(x >> 16) % (unsigned)k] = (uint8_t)(x >> 8); }
+		if (i % 7 == 0) k = (int)((x >> 16) % (unsigned)k);
+		aprs_oida(&a, f, k); a.s += x >> 30;
+	}
+	V(a.est.n <= N_EST && a.msj.n <= N_MSJ && a.msj.n_acuse <= 4);
+}
+/* Un minuto a minuto de lo que sale: cuenta las tramas que llevan ese texto y apunta los segundos */
+static int salidas(aprs_t *a, int segundos, const char *texto, int *cuando, int max)
+{
+	uint8_t f[256]; char t[320];
+	int k = 0;
+	for (int i = 0; i < segundos; i++) {
+		const int l = aprs_tic(a, 1000, 1, f, sizeof f);
+		if (!l) continue;
+		aprs_salio(a);
+		V(ax25_to_tnc2(f, l, t, sizeof t));
+		if (strstr(t, texto) && k < max) cuando[k++] = i;
+	}
+	return k;
+}
+static void correo(void)
+{
+	static aprs_t a;
+	const bcn_cfg_t c = cfg(BCN_OFF, 600);
+	uint8_t f[256]; char t[320], b[80];
+	int q[8];
+	aprs_inicio(&a, &c, 98);
+	/* recibir: se enseña una vez y se confirma cada vez */
+	V(oir(&a, "EA1ZZ>APRS::EA7JRS-7 :hola{01") == APRS_MENSAJE && a.msj.n == 1 && msj_sin_leer(&a.msj, 0) == 1);
+	V(aprs_tic(&a, 10, 0, f, sizeof f) == 0);                       /* TX cerrada: nada */
+	V(salidas(&a, 10, "::EA1ZZ    :ack01", q, 8) == 1);
+	oir(&a, "EA1ZZ>APRS,EA7ZZB-10*::EA7JRS-7 :hola{01"); V(a.msj.n == 1 && salidas(&a, 10, ":ack01", q, 8) == 1);
+	V(oir(&a, "EA1ZZ>APRS::EA7JRS-7 :otra cosa{01") == APRS_MENSAJE);       /* mismo número y otro texto: reinició su equipo */
+	V(oir(&a, "EA1ZZ>APRS::EA7JRS-9 :no es para mi{02") != APRS_MENSAJE && a.msj.n_acuse == 1);
+	V(oir(&a, "EA1ZZ>APRS::EA7JRS   :no es para mi{02") != APRS_MENSAJE);
+	V(oir(&a, "EA1ZZ>APRS::EA7JRS-7 :llaves {raras} aqui") == APRS_MENSAJE && a.msj.n_acuse == 1);
+	a.s += 90; aprs_tic(&a, 1, 0, f, sizeof f); V(a.msj.n_acuse == 0);       /* un acuse atrasado no se manda */
+	/* grupos: nunca se confirman, y la misma línea una vez cada media hora */
+	V(oir(&a, "EA1ZZ>APRS::BLN1     :aviso") == APRS_MENSAJE && oir(&a, "EA1ZZ>APRS::BLN1     :aviso") != APRS_MENSAJE && a.msj.n_acuse == 0);
+	a.s += 1801; V(oir(&a, "EA1ZZ>APRS::BLN1     :aviso") == APRS_MENSAJE);
+	msj_leido(&a.msj, "BLN1"); V(msj_sin_leer(&a.msj, "BLN1") == 0 && msj_sin_leer(&a.msj, 0) == 3);
+	/* enviar: cinco veces, y se da por perdido a los 23 min y medio */
+	V(aprs_mensaje(&a, "ea1zz-5", "prueba"));
+	mensaje_t *m = &a.msj.m[a.msj.n - 1];
+	V(!strcmp(m->con, "EA1ZZ-5") && m->estado == MSJ_ESPERA && !strcmp(m->id, "99"));
+	for (int i = 0; i < 300; i++) V(!aprs_tic(&a, 1000, 0, f, sizeof f)); /* con la TX cerrada espera, y no gasta intentos */
+	V(m->estado == MSJ_ESPERA && m->envios == 0);
+	V(salidas(&a, 1500, ":prueba{99", q, 8) == 5);
+	V(q[1] - q[0] == 30 && q[2] - q[1] == 60 && q[3] - q[2] == 120 && q[4] - q[3] == 300 && m->estado == MSJ_SIN_ACUSE);
+	oir(&a, "EA1ZZ-5>APRS::EA7JRS-7 :ack99"); V(m->estado == MSJ_CONFIRMADO);        /* aunque llegue tarde */
+	V(!msj_otra_vez(&a.msj, a.msj.n - 1, a.s));
+	V(aprs_mensaje(&a, "EA1ZZ-5", "dos")); m = &a.msj.m[a.msj.n - 1]; V(!strcmp(m->id, "01"));
+	oir(&a, "EA1ZZ-5>APRS::EA7JRS-7 :ack01"); V(m->estado == MSJ_ESPERA);           /* no ha salido: ese acuse no es suyo */
+	V(salidas(&a, 5, ":dos{01", q, 8) == 1); oir(&a, "EA2ZZ>APRS::EA7JRS-7 :ack01"); V(m->estado == MSJ_ENVIADO);
+	oir(&a, "EA1ZZ-5>APRS::EA7JRS-7 :recibido{77}01"); V(m->estado == MSJ_CONFIRMADO);       /* acuse dentro de la respuesta */
+	V(aprs_mensaje(&a, "EA1ZZ-5", "tres")); m = &a.msj.m[a.msj.n - 1]; salidas(&a, 5, "tres", q, 8);
+	oir(&a, "EA1ZZ-5>APRS::EA7JRS-7 :rej02"); V(m->estado == MSJ_RECHAZADO);
+	V(msj_otra_vez(&a.msj, (int)(m - a.msj.m), a.s) && !strcmp(m->id, "03")); msj_para(&a.msj, (int)(m - a.msj.m));
+	V(salidas(&a, 1500, "tres", q, 8) == 0 && m->estado == MSJ_PARADO);
+	V(aprs_mensaje(&a, "BLN2", "a todos") && salidas(&a, 1500, ":BLN2     :a todos", q, 8) == 1 && a.msj.m[a.msj.n - 1].estado == MSJ_A_GRUPO);
+	/* lo que no vale */
+	memset(b, 'a', 68); b[68] = 0; V(!aprs_mensaje(&a, "EA1ZZ", b)); b[67] = 0; V(aprs_mensaje(&a, "EA1ZZ", b));
+	V(!aprs_mensaje(&a, "EA1ZZ", "") && !aprs_mensaje(&a, "EA1ZZ", "a{b") && !aprs_mensaje(&a, "", "a") && !aprs_mensaje(&a, "EA1ZZ-99", "a") && !aprs_mensaje(&a, "EA7JRS-7", "a"));
+	msj_borra(&a.msj, "EA1ZZ"); for (int i = 0; i < a.msj.n; i++) V(strcmp(a.msj.m[i].con, "EA1ZZ"));
+	/* llega uno mientras sale otro: el hecho se apunta al que era, aunque cambien de sitio */
+	aprs_inicio(&a, &c, 0);
+	for (int i = 0; i < N_MSJ - 1; i++) { snprintf(t, sizeof t, "EA1ZZ>APRS::EA7JRS-7 :m%d", i); oir(&a, t); }
+	V(aprs_mensaje(&a, "EA3ZZ", "sale")); V(aprs_tic(&a, 1000, 1, f, sizeof f) > 0);
+	oir(&a, "EA1ZZ>APRS::EA7JRS-7 :empuja"); aprs_salio(&a);
+	V(a.msj.n == N_MSJ && a.msj.m[N_MSJ - 2].estado == MSJ_ENVIADO && a.msj.m[N_MSJ - 1].estado == MSJ_RECIBIDO);
+	/* llena de los nuestros por salir: el siguiente se rechaza, no se pierde uno callando */
+	aprs_inicio(&a, &c, 0);
+	for (int i = 0; i < N_MSJ; i++) V(aprs_mensaje(&a, "EA3ZZ", "x"));
+	V(!aprs_mensaje(&a, "EA3ZZ", "x"));
+	/* canal ocupado: no gasta intento, y vuelve entre 1 y 5 s después */
+	aprs_inicio(&a, &c, 0); aprs_mensaje(&a, "EA3ZZ", "x"); V(aprs_tic(&a, 1000, 1, f, sizeof f) > 0); aprs_ocupado(&a);
+	int i = 0; while (!aprs_tic(&a, 100, 1, f, sizeof f) && i < 100) i++;
+	V(i >= 9 && i <= 50 && a.msj.m[0].envios == 0);
+	/* el acuse y el mensaje van antes que la baliza, y la baliza no se pierde */
+	bcn_cfg_t d = cfg(BCN_FIJA, 600); d.a_mano = 1; d.lat_e5 = 3652966; d.lon_e5 = -629240;
+	aprs_inicio(&a, &d, 0); aprs_mensaje(&a, "EA3ZZ", "x"); oir(&a, "EA1ZZ>APRS::EA7JRS-7 :hola{05");
+	static const char *const orden[3] = { ":ack05", ":x{", "3631.78N" };
+	for (int j = 0; j < 3; j++) {
+		int l = 0; for (i = 0; i < 100 && !l; i++) l = aprs_tic(&a, 100, 1, f, sizeof f);
+		ax25_to_tnc2(f, l, t, sizeof t); V(l && strstr(t, orden[j]));
+		if (j == 2) { aprs_ocupado(&a); for (l = 0, i = 0; i < 100 && !l; i++) l = aprs_tic(&a, 100, 1, f, sizeof f); V(l > 0); }
+		aprs_salio(&a);
+	}
+	V(a.bcn.enviadas == 1);
+	/* por turnos, el canal ocupado retrasa la baliza y no la pierde: el turno no vuelve en diez minutos */
+	bcn_cfg_t g = cfg(BCN_TURNO, 600); g.turno_s = 30;
+	int s = 3600; gps_seg(s++, 0, 0);
+	aprs_inicio(&a, &g, 0);
+	int sale = -1;
+	for (; s < 3660; s++) { gps_seg(s, 0, 0); if (aprs_tic(&a, 1000, 1, f, sizeof f)) { if (sale < 0) { sale = reloj() % 600; aprs_ocupado(&a); } else { aprs_salio(&a); break; } } }
+	V(sale == 30 && a.bcn.enviadas == 1 && reloj() % 600 > 30 && reloj() % 600 <= 36);
+}
+static void teclado(void)
+{
+	editor_t e;
+	editor_inicio(&e, 5, "");
+	editor_tecla(&e, '2'); editor_tecla(&e, '2'); V(!strcmp(e.t, "B"));
+	editor_tic(&e, 1000); editor_tecla(&e, '2'); V(!strcmp(e.t, "BA"));
+	for (int i = 0; i < 4; i++) editor_tecla(&e, '2');
+	V(!strcmp(e.t, "BA"));                                          /* da la vuelta */
+	editor_tecla(&e, '*'); editor_tecla(&e, '7'); editor_tecla(&e, '7'); V(!strcmp(e.t, "BAq"));
+	editor_tecla(&e, '*'); editor_tecla(&e, '7'); editor_tecla(&e, '7'); editor_tecla(&e, '7'); V(!strcmp(e.t, "BAq77"));
+	for (int i = 0; i < 9; i++) editor_tecla(&e, '<');
+	V(e.n == 0 && !e.t[0]);
+	for (int k = 0; k < 10; k++) for (const char *s = editor_letras(k); *s; s++) { const char z[2] = { *s, 0 }; V(msj_texto_vale(z)); }
+}
+
 /* ---- pantalla: lo que se envía por partes ha de ser lo mismo que pintarla entera, con lo que sea ---- */
 static color_t A[ALTO][ANCHO], B[ALTO][ANCHO];
 static void a_ram(int x, int y, int w, int h, const color_t *p, int salto, void *ctx)
@@ -232,20 +402,24 @@ static void a_ram(int x, int y, int w, int h, const color_t *p, int salto, void 
 static void pantallas(void)
 {
 	static refresco_t r, r2;
-	static vfo_t v; static baliza_t b; static vista_t w;
+	static vfo_t v; static aprs_t b; static vista_t w;
 	bcn_cfg_t c = cfg(BCN_TURNO, 600);
 	strcpy(c.comentario, "123456789012345678901234567890123456789012");
-	vfo_inicio(&v, 0, 0); baliza_inicio(&b, &c, 1);
-	w.vfo = &v; w.bcn = &b;
+	vfo_inicio(&v, 0, 0); aprs_inicio(&b, &c, 1); llenar(&b);
+	static editor_t ed; editor_inicio(&ed, MSJ_LARGO, "");
+	w.vfo = &v; w.aprs = &b; w.ed = &ed;
 	uint32_t x = 7;
-	for (int i = 0; i < 300; i++) {
+	for (int i = 0; i < 700; i++) {
 		x = x * 1103515245u + 12345u;
 		const unsigned a = x >> 12;
 		w.cual = (uint8_t)(a % N_PANTALLAS); w.tema = (uint8_t)(a >> 3) % N_TEMAS; w.dbm = -(int)(a >> 5) % 160; w.bateria = (uint8_t)((a >> 7) % 101);
 		w.tx_abierta = a >> 9 & 1; w.rumbo_arriba = a >> 10 & 1; w.huso = (int8_t)((int)(a % 27) - 12);
 		w.destino.hay = 1; w.destino.lat_e5 = (int32_t)(a % 17000) * 1000 - 8500000; w.destino.lon_e5 = (int32_t)(a % 35000) * 1000 - 17500000; strcpy(w.destino.nombre, "EA7RCC-10");
 		if (i % 3) gps_seg((int)(a % 86400), a % 300, a % 360); else gps_tick(a % 400000);
-		vfo_tecla(&v, "0123456789.<EX"[a % 14]); vfo_banda(&v, 1); b.cfg.modo = (uint8_t)(a >> 4) % N_BCN;
+		vfo_tecla(&v, "0123456789.<EX"[a % 14]); vfo_banda(&v, 1); b.bcn.cfg.modo = (uint8_t)(a >> 4) % N_BCN;
+		w.sel = (uint8_t)(a % 40); w.orden = (uint8_t)(a >> 2) % N_ORD; w.boton = (uint8_t)(a >> 6) % 3; w.con_obj = a >> 11 & 1;
+		if (a & 64) strcpy(w.con, b.est.e[a % b.est.n].call); else strcpy(w.con, b.msj.m[a % b.msj.n].con);
+		editor_tecla(&ed, "0123456789*<"[a % 12]); b.s += a % 5000;
 		refrescar(&r, pantalla, &w, a_ram, A);
 		r2.valida = 0; V(refrescar(&r2, pantalla, &w, a_ram, B) == ANCHO * ALTO * 2);
 		V(!memcmp(A, B, sizeof A)); V(refrescar(&r, pantalla, &w, a_ram, A) == 0);
@@ -255,7 +429,7 @@ static void pantallas(void)
 int main(void)
 {
 	balizas();      /* la primera: necesita el GPS recién encendido */
-	bandas_y_tx(); vfos(); medidor(); pantallas();
+	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas();
 	printf("%d comprobaciones, %d fallos\n", n, mal);
 	return mal != 0;
 }
