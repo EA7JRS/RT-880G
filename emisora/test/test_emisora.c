@@ -696,6 +696,9 @@ static void mapa_y_memoria(void)
 	for (uint32_t i = 0; i < ZONA / GU_SECTOR; i++) rotos[i] = 1;
 	memset(F, 0, sizeof F); M.guardar = 1; deja_pasar(&e, 14, 1); V(e.fallos >= 3); deja_pasar(&e, 200, 1); V(e.fallos <= 10);
 	memset(rotos, 0, sizeof rotos);
+	/* cerrada: ni lo intenta */
+	memset(F, 0xFF, sizeof F); memoria_arranca(&e, &M, &fl, mem, 1, 5); memoria_cierra(&e, &M, "NOT SAVING: FLASH IN USE"); V(M.v.aviso[0]);
+	M.guardar = 1; pulsa("145650"); deja_pasar(&e, 60, 1); for (uint32_t i = 0; i < ZONA; i++) if (F[i] != 0xFF) { V(!"escribe estando cerrada"); break; }
 	/* rastro: 64 puntos bastan para un camino largo */
 	static rastro_t ra;
 	V(!fuera_f && M.rastro.n <= N_RASTRO); (void)ra;

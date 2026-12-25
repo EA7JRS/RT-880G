@@ -1,6 +1,6 @@
 # Emisora: lógica y pantallas
 
-C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Operación, brújula, GPS, reloj, baliza, estaciones, mensajes, menú F, ajustes y altitud, aprobadas por Manuel el 2026-12-25; mapa y hombre al agua, a la espera de su visto bueno.
+C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio.** Operación, brújula, GPS, reloj, baliza, estaciones, mensajes, menú F, ajustes, altitud, mapa y hombre al agua, aprobadas por Manuel el 2026-12-25.
 
 | Archivo | Qué hace |
 |---|---|
@@ -18,6 +18,7 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `src/altura.c` | Altitud de los últimos diez minutos |
 | `src/rastro.c` | Por dónde hemos ido: 64 puntos, cada vez más separados |
 | `src/guarda.c` | Guardar en la flash sin perder lo anterior ([detalle](../docs/GUARDADO.md)) |
+| `src/nor.c` | Driver de la flash externa; escribe solo en nuestra zona |
 | `gui/memoria.c` | Qué se guarda y cuándo |
 | `gui/mando.c` | Qué hace cada tecla en cada pantalla ([detalle](../docs/MANEJO.md)) |
 | `gui/lienzo.c` | Dibujo por franjas de 8 líneas; solo envía las casillas que cambian |
@@ -32,9 +33,9 @@ Enviar menos a la pantalla es menos ruido en recepción. Pantalla entera: 153 60
 
 **TX BAND** quiere decir que la norma y el equipo lo permiten ahí. No abre la transmisión: eso lo dice **TX LOCKED**, arriba.
 
-Todo esto ocupa 144 KB de los 256 KB de flash, y 16 KB de los 48 KB de RAM.
+Todo esto ocupa 145 KB de los 256 KB de flash, y 16 KB de los 48 KB de RAM.
 
-Falta: el driver de la flash externa. El guardado está probado con una flash simulada.
+Falta: unir todo esto a la placa (pantalla, teclas, GPS y flash).
 
 Fuentes Barlow Condensed y Share Tech Mono, SIL OFL 1.1 (`tools/fuentes`). Símbolos APRS de [hessu/aprs-symbols](https://github.com/hessu/aprs-symbols) (OH7LZB): los 74 más corrientes, sin logotipos de marcas; licencia de cada uno en `tools/fuentes/COPYRIGHT-simbolos.md`.
 

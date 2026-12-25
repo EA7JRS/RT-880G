@@ -6,7 +6,7 @@
 #   make tamano    lo que ocupa en el Cortex-M4
 O := build
 W := ../core/wavexplus/src
-NUESTRO := src/bandas.c src/vfo.c src/smeter.c src/baliza.c src/trama.c src/estaciones.c src/mensajes.c src/aprs.c src/editor.c src/teclas.c src/ajustes.c src/funciones.c src/altura.c src/rastro.c src/guarda.c gui/lienzo.c gui/pantalla.c gui/pantalla_aprs.c gui/pantalla_menu.c gui/pantalla_mapa.c gui/mando.c gui/memoria.c gui/fuentes.c gui/simbolos.c
+NUESTRO := src/bandas.c src/vfo.c src/smeter.c src/baliza.c src/trama.c src/estaciones.c src/mensajes.c src/aprs.c src/editor.c src/teclas.c src/ajustes.c src/funciones.c src/altura.c src/rastro.c src/guarda.c src/nor.c gui/lienzo.c gui/pantalla.c gui/pantalla_aprs.c gui/pantalla_menu.c gui/pantalla_mapa.c gui/mando.c gui/memoria.c gui/fuentes.c gui/simbolos.c
 NUCLEO := $(W)/gps.c $(W)/geo.c $(W)/fmath.c $(W)/ax25.c $(W)/fx25.c $(W)/il2p.c $(W)/aprs_fmt.c
 # en la radio y en el navegador no hay biblioteca de C
 LIBRE := $(W)/mini.c ../core/port/src/cadenas.c
@@ -20,8 +20,11 @@ $(O)/test: test/test_emisora.c $(NUESTRO) $(NUCLEO:$(W)/%.c=$(O)/nucleo_%.o)
 	$(CC) -std=gnu11 $(SAN) $(FIRMA) $(AVISOS) $(INC) $^ -lm -o $@
 $(O)/captura: sim/captura.c $(NUESTRO) $(NUCLEO:$(W)/%.c=$(O)/nucleo_%.o)
 	$(CC) -std=gnu11 $(SAN) $(AVISOS) $(INC) $^ -lm -o $@
-test: $(O)/test
+$(O)/test_nor: test/test_nor.c src/nor.c src/guarda.c
+	$(CC) -std=gnu11 $(SAN) $(AVISOS) $(INC) $^ -o $@
+test: $(O)/test $(O)/test_nor
 	./$(O)/test
+	./$(O)/test_nor
 capturas: $(O)/captura
 	mkdir -p $(O)/ppm && ./$(O)/captura $(O)/ppm && python3 sim/a_png.py $(O)/ppm ../docs/img
 # Contra el SmartBeaconing y el SLOT de Dire Wolf: make direwolf DW=<clon de wb2osz/direwolf>
