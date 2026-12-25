@@ -15,6 +15,8 @@ if [ "${1:-}" = --comprobar ]; then
 	echo "copias de WAVE-X+: $son archivos sin cambios"; exit 0
 fi
 org=${1:?uso: sincronizar.sh <carpeta de wavexplus> | --comprobar}
+org=$(cd "$org" && pwd)		# (absoluta: abajo se cambia de carpeta)
+[ -f "$org/src/aprs_fmt.c" ] || { echo "no es WAVE-X+: $org"; exit 1; }
 [ -z "$(git -C "$org" status --porcelain -- src tests)" ] || { echo "hay cambios sin guardar en $org"; exit 1; }
 SRC="adsp.c adsp.h afsk.c afsk.h ax25.c ax25.h fx25.c fx25.h il2p.c il2p.h aprs_fmt.c aprs_fmt.h fsk48.c fsk48.h txq.h
  analog.c analog.h cwkeyer.c cwkeyer.h tonefind.c tonefind.h same.c same.h same_tab.h dsc.c dsc.h b406.c b406.h imgmem.h
