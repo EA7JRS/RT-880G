@@ -169,7 +169,7 @@ int main(void)
 		// 500 Hz = width 5, 50 Hz = width 1; 700 Hz = pitch 0, 600 = 7, 800 = 10, 300 = 1, 1000 = 14.
 		adsp_cw(2, 0); double a = tone_gain(700), b2 = tone_gain(600), c2 = tone_gain(800);
 		printf("     CW 100 Hz @700: 700 Hz %.1f dB, 600 Hz %.1f dB, 800 Hz %.1f dB\n", a, b2, c2);
-		check("CW filter 100 Hz: the note passes, 100 Hz either side at least 8 dB down", fabs(a) < 1 && b2 < -8 && c2 < -8);
+		check("CW filter 100 Hz: the note passes, 100 Hz either side at least 7 dB down", fabs(a) < 1 && b2 < -7 && c2 < -7);	// 2.1.26: 100 Hz wide now (96 before)
 		adsp_cw(5, 0); a = tone_gain(700); b2 = tone_gain(500); c2 = tone_gain(1500);
 		printf("     CW 500 Hz @700: 700 Hz %.1f dB, 500 Hz %.1f dB, 1.5 kHz %.1f dB\n", a, b2, c2);
 		check("CW filter 500 Hz: the note and 500 Hz pass (3 dB), 1.5 kHz at least 10 dB down", fabs(a) < 1 && b2 > -3.5 && c2 < -10);
@@ -178,11 +178,30 @@ int main(void)
 		check("CW filter 50 Hz: the note passes, 100 Hz either side at least 15 dB down", fabs(a) < 1 && b2 < -15 && c2 < -15);
 		adsp_cw(0, 7); a = tone_gain(600); b2 = tone_gain(700);
 		adsp_cw(0, 10); c2 = tone_gain(800);
-		check("CW pitch: 600 and 800 Hz pass on theirs", fabs(a) < 1 && fabs(c2) < 1 && b2 < -2);
+		printf("     CW pitch 600 / 800: %.1f / %.1f dB, 700 Hz on the 600 Hz note %.1f dB\n", a, c2, b2);
+		check("CW pitch: 600 and 800 Hz pass on theirs", fabs(a) < 1 && fabs(c2) < 1 && b2 < -1.5);	// 2.1.26: the 250 Hz filter is 250 Hz at 600 Hz too (206 before)
 		adsp_cw(0, 1); a = tone_gain(300); b2 = tone_gain(600);
 		adsp_cw(0, 14); c2 = tone_gain(1000); double d2 = tone_gain(700);
 		printf("     CW pitch ends: 300 Hz %.1f dB (b 600 %.1f), 1000 Hz %.1f dB (b 700 %.1f)\n", a, b2, c2, d2);
 		check("CW pitch 300 and 1000 Hz pass on theirs, well off centre rejected", fabs(a) < 1 && fabs(c2) < 1 && b2 < -6 && d2 < -6);
+		{	// EA7JRS (2.1.26): the width at -3 dB is the menu's at every note, not only at 700 Hz
+			static const int wd[6] = { 250, 50, 100, 150, 350, 500 }, pt[15] = { 700, 300, 350, 400, 450, 500, 550, 600, 650, 750, 800, 850, 900, 950, 1000 };
+			int bad = 0; double worst = 0;
+			for (int p = 0; p < 15; p++) for (int w = 0; w < 6; w++) {
+				adsp_cw(w, p);
+				double e[2];
+				for (int k = 0; k < 2; k++) {		// the lower and upper edge, by halving
+					double in = pt[p], out = k ? 3999 : 1;
+					for (int it = 0; it < 18; it++) { double m = (in + out) / 2; if (tone_gain(m) > -3) in = m; else out = m; }
+					e[k] = (in + out) / 2;
+				}
+				const double err = fabs(e[1] - e[0] - wd[w]) / wd[w];
+				if (err > worst) worst = err;
+				if (err > 0.05 || fabs(tone_gain(pt[p])) > 0.5) { bad++; printf("     CW %d Hz @%d: %.0f Hz wide\n", wd[w], pt[p], e[1] - e[0]); }
+			}
+			printf("     CW widths at -3 dB, 15 notes x 6 widths: worst %.1f %% off the menu\n", 100 * worst);
+			check("CW filter: the menu's width (5 %) and the note at the centre, at every pitch", bad == 0);
+		}
 		adsp_cw(0, 0);
 		// EA7JRS: CW ZIN -- the zero-crossing tone estimate used to zero in on a station
 		int z650 = zin_measure(650), z700 = zin_measure(700), z760 = zin_measure(760);
