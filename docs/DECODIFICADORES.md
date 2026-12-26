@@ -37,6 +37,7 @@ La RT-880G tiene la misma limitación: solo un receptor de VHF y UHF. El SI4732 
 | SEARCH | `#` en EPIRB | 121,5 o 406 MHz: nivel, último minuto y dónde se oyó más fuerte |
 | SAME | F, 4.ª página, 7 | cuatro últimas alertas; `#` pone el condado |
 | SAT | F, 3.ª página, 7 | pasos, cielo, puntería y Doppler |
+| APRS de 1200 (AFSK) | modo APRS, de 28 MHz arriba, con *APRS > Modem* en AFSK 1200 | el APRS de VHF, por el CMX868 y por el procesador a la vez ([señal débil](pruebas/APRS-SENAL-DEBIL.md)) |
 | APRS a 300 bd | solo, en modo APRS por debajo de 28 MHz | estaciones y mensajes de onda corta, a la misma lista. [Solo recibe](MANEJO.md#el-módem-del-modo-aprs) |
 | APRS FSK 4800 y 9600 | modo APRS con *APRS > Modem* en FSK 4800 o FSK 9600 | los trackers APRS LoRa+ en UHF (y, a 9600, cualquier G3RUH), a la misma lista |
 | VOR | sola, al sintonizar de 108 a 117,975 MHz | indicativo y radial en Operación. Con [los datos en la flash](GUARDADO.md#los-vor-del-mundo), también nombre, distancia y radial según el GPS. En las frecuencias de ILS, solo el indicativo |

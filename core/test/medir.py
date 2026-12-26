@@ -30,6 +30,7 @@ MODULOS = {
     "Notch adaptativo": (["adsp.c"], '#include "adsp.h"\n', "adsp_set(ADSP_NOTCH);", "adsp_run(x, n, 0);"),
     "Notch + reductor espectral": (["adsp.c"], '#include "adsp.h"\n', "adsp_set(ADSP_BOTH2);", "adsp_run(x, n, 0);"),
     "APRS 1200 (AFSK, FX.25, IL2P)": (["afsk.c"] + AX, '#include "afsk.h"\nstatic void f(const uint8_t *a, int b, int c, int d) { (void)a; (void)b; (void)c; (void)d; }\n', "afsk_init(f);", "afsk_samples(x, n);"),
+    "APRS 1200 señal débil (12 kHz)": (["../../src/afsk12.c", "afsk.c"] + AX, '#include "../src/afsk12.h"\nstatic void f(const uint8_t *a, int b, int c) { (void)a; (void)b; (void)c; }\n', "afsk12_inicio(f);", "afsk12_muestras(x, n); afsk12_muestras(x, n / 2); afsk12_trabaja(120 * 33);"),
     "FSK 4800 (solo RX)": (["fsk48.c"] + AX, '#include "fsk48.h"\nstatic ax25_fec_t fec;\n' + RX, "fsk48_rx_start(&fec, rx, 0);", "fsk48_samples(x, n);"),
     "DTMF, MDC, CW y 121,5": (["analog.c"], '#include "analog.h"\n' + RELOJ, "an_clear();", "an_samples(x, n);"),
     "CTCSS y DCS": (["tonefind.c"], '#include "tonefind.h"\n', "tonefind_reset();", "tonefind_samples(x, n);"),

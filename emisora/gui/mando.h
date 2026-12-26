@@ -45,6 +45,8 @@ typedef struct {
 	uint32_t callado_ms, s;         /* canal marino sin señal; último segundo dado a los decodificadores */
 	uint8_t sigue;                  /* GO TO: la estación destino se mueve */
 	cw_t cw;                        /* telegrafía: el manipulador y el transmisor */
+	struct { uint16_t fcs, len; uint32_t ms; uint8_t de; } oidas[4];        /* las últimas tramas, y por dónde entraron: 1 el CMX868, 2 el procesador */
+	uint32_t reloj_ms;
 } mando_t;
 
 void mando_inicio(mando_t *m, const ajustes_t *guardados, const memoria_t *mem, int n_mem, uint32_t semilla);   /* guardados: 0 o dañados, los de fábrica */
@@ -64,6 +66,8 @@ void mando_ptt(mando_t *m);             /* han apretado la PTT: aquí solo avisa
 cw_estado_t mando_manipula(mando_t *m, uint32_t ms, int lat1, int lat2);
 int mando_region(const mando_t *m);     /* 1 a 3: la puesta a mano, o la de la posición, o la del huso horario */
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *trama, int max);        /* como aprs_tic */
+/* Una trama AX.25 (sin FCS) que ha leído el CMX868. Las del procesador las recoge mando_tic() de modem.h; si los dos
+ * leen la misma, entra una vez. Devuelve lo que aprs_oida(); 0 también si era la del otro */
 int mando_oida(mando_t *m, const uint8_t *f, int len);
 void mando_aviso(mando_t *m, const char *s);
 void mando_funcion(mando_t *m, int fn);

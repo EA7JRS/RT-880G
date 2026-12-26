@@ -10,7 +10,7 @@ CC := gcc
 HF := -O2 -Wall -Wextra -Wno-unused-parameter -I$(S) -Iport/src
 AX := $(S)/ax25.c $(S)/fx25.c $(S)/il2p.c
 
-test: copias originales vor reloj ecual
+test: copias originales vor reloj ecual afsk12
 ecual: | $(O)
 	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wno-sign-conversion -o $(O)/ecual test/ecual.c src/ecual.c -lm && ./$(O)/ecual
 copias:
@@ -48,6 +48,13 @@ vor: | $(O)
 	$(CC) -O2 -w -fsanitize=address,undefined -Isrc -o $(O)/vor test/vor.c $(O)/vor.o $(O)/vorid.o -lm && ./$(O)/vor
 	$(CC) -O2 -w -Isrc -I$(S) -Iport/src -o $(O)/vorid test/vorid.c src/vorid.c $(S)/analog.c -lm && ./$(O)/vorid
 
+# El AFSK 1200 de señal débil también: WAVE-X+ tiene el suyo a 8 kHz (afsk.c)
+afsk12: | $(O)
+	python3 ../tools/afsk12_tablas.py | cmp - src/afsk12_tab.h
+	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wno-sign-conversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -Isrc -I$(S) -c src/afsk12.c -o $(O)/afsk12.o
+	$(CC) -O2 -Wall -Wextra -Werror -Wshadow -fsanitize=address,undefined -Isrc -I$(S) -c test/afsk12.c -o $(O)/afsk12_t.o
+	$(CC) -O2 -w -fsanitize=address,undefined -I$(S) -o $(O)/afsk12 $(O)/afsk12_t.o $(O)/afsk12.o $(AX) $(S)/afsk.c -lm && ./$(O)/afsk12
+
 RJ = $(CC) -O2 -w -I$(S) -Iport/src -DCASO=$(1) -o $(O)/reloj$(1) test/reloj.c src/reloj_audio.c $(2) -lm && ./$(O)/reloj$(1)
 reloj: | $(O)
 	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -o $(O)/reloj_audio test/reloj_audio.c src/reloj_audio.c -lm && ./$(O)/reloj_audio
@@ -68,4 +75,4 @@ $(O):
 	mkdir -p $(O)
 clean:
 	rm -rf $(O)
-.PHONY: ecual test vor copias originales reloj medir clean
+.PHONY: afsk12 ecual test vor copias originales reloj medir clean

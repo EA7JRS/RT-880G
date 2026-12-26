@@ -1072,6 +1072,7 @@ static int vuelve(dec_t dec, const int16_t *x, int nx, uint8_t g[AX25_MAX])     
 {
 	modem_reinicia();
 	for (int i = 0; i < nx; i += 480) modem_audio(dec, x + i, nx - i < 480 ? nx - i : 480);
+	if (dec == DEC_APRS12) { static const int16_t nada[120]; for (int i = 0; i < 160; i++) modem_audio(dec, nada, 120); }       /* las arregladas esperan 1,3 s */
 	const int n1 = modem_saca(g, AX25_MAX);
 	uint8_t otra[AX25_MAX];
 	return modem_saca(otra, AX25_MAX) ? -1 : n1;
@@ -1097,7 +1098,7 @@ static void modems(void)
 	mando_inicio(&M, 0, mem, 1, 3); modem_reinicia();
 	strcpy(M.aj.bcn.indicativo, "EA7JRS"); aprs_config(&M.aprs, &M.aj.bcn);
 	vfo_poner(&M.vfo, 144800000u); V(vfo_modo_poner(&M.vfo, M_APRS)); mando_tic(&M, 5, 0, 0);
-	V(mando_sintonia(&M).modo == M_APRS && mando_sintonia(&M).dec == DEC_NADA);               /* de fábrica, el CMX868 */
+	V(mando_sintonia(&M).modo == M_APRS && mando_sintonia(&M).dec == DEC_APRS12);             /* de fábrica: el CMX868, y el procesador con el audio a 12 kHz */
 	M.aj.modem = MODEM_4800; mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).modo == M_APRS && mando_sintonia(&M).dec == DEC_APRS48);
 	M.aj.modem = MODEM_OFF; mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).modo == M_FM && mando_sintonia(&M).dec == DEC_NADA);
 	M.aj.modem = MODEM_1200; V(vfo_poner(&M.vfo, 10147600u)); V(vfo_modo_poner(&M.vfo, M_APRS)); mando_tic(&M, 5, 0, 0);
@@ -1193,12 +1194,50 @@ static void modems(void)
 	{ int sale = 0, n1; for (int i = 0; i < 300 && !sale; i++) { gps_seg(51000 + i, 0, 0); sale = mando_tic(&M, 1000, f, sizeof f); } V(sale > 0); aprs_salio(&M.aprs);
 	  V(modem_tx_pon(modem_de(M.aj.modem, 144800000u), f, sale, M.aj.fec)); nx = 0; while ((n1 = modem_tx_muestras(x + nx, 480)) > 0) nx += n1;
 	  V(vuelve(DEC_APRS48, x, nx, g) == sale && !memcmp(f, g, (size_t)sale)); }
-	M.aj.modem = MODEM_9600; mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).dec == DEC_NADA && modem_de(M.aj.modem, 144800000u) == MD_AFSK1200);
+	M.aj.modem = MODEM_9600; mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).dec == DEC_APRS12 && modem_de(M.aj.modem, 144800000u) == MD_AFSK1200);
 	V(vfo_poner(&M.vfo, 432500000u)); vfo_modo_poner(&M.vfo, M_APRS); mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).dec == DEC_APRS96 && mando_sintonia(&M).modo == M_APRS);
 	{ int sale = 0; for (int i = 0; i < 300; i++) { gps_seg(51400 + i, 0, 0); if (mando_tic(&M, 1000, g, sizeof g)) { sale++; aprs_salio(&M.aprs); } } V(!sale); }       /* 70 cm: sin medir, no sale */
 	mando_funcion(&M, FN_BCN); V(!strcmp(M.v.aviso, "TX UNTESTED"));
 	M.aj.modem = MODEM_1200;
 	M.v.tx_abierta = 0; modem_reinicia();
+	/* AFSK 1200 por el procesador (señal débil): del audio a 12 kHz a la lista de estaciones, al ritmo de la radio */
+	mando_inicio(&M, 0, mem, 1, 3); modem_reinicia();
+	strcpy(M.aj.bcn.indicativo, "EA7JRS"); aprs_config(&M.aprs, &M.aj.bcn);
+	vfo_poner(&M.vfo, 144800000u); V(vfo_modo_poner(&M.vfo, M_APRS)); mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).dec == DEC_APRS12);
+	k = ax25_from_tnc2("EA7ZZM-9>APLJRT,WIDE1-1:!3630.00N/00612.00W>180/050Por el procesador", f, sizeof f); V(k > 0);
+	nx = aire_1200(f, k, FEC_AX25, 16, 0, 1, x, 60000); V(nx > 9000);
+	for (int i = 0; i < nx; i += 120) { modem_audio(mando_sintonia(&M).dec, x + i, nx - i < 120 ? nx - i : 120); mando_tic(&M, 10, 0, 0); }
+	V(modem_cuenta.tramas == 1 && !modem_cuenta.corregidas && est_busca(&M.aprs.est, "EA7ZZM-9") >= 0 && M.aprs.est.e[est_busca(&M.aprs.est, "EA7ZZM-9")].veces == 1);
+	/* plano y con desénfasis, limpio y con ruido (el tono, 4000 de pico: 9 y 6 dB sobre el ruido en 6 kHz), con cada FEC */
+	for (int fec = FEC_AX25; fec < FEC_N; fec++) for (int e = 8; e <= 16; e += 8) for (int r = 0; r <= 1400; r += 700) {
+		uint8_t g2[AX25_MAX];
+		nx = aire_1200(f, k, fec, e, r * e / 16, (uint32_t)(fec * 7 + e + r), x, 60000);
+		V(vuelve(DEC_APRS12, x, nx, g2) == k && !memcmp(f, g2, (size_t)k));
+	}
+	/* solo ruido, medio minuto: nada, y ocupado casi nunca */
+	{ uint32_t sm = 5; int oc = 0; modem_reinicia();
+	  for (int b = 0; b < 3000; b++) { for (int i = 0; i < 120; i++) { sm = sm * 1664525u + 1013904223u; x[i] = (int16_t)((int32_t)(sm >> 19) - 4096); } modem_audio(DEC_APRS12, x, 120); oc += modem_ocupado(); }
+	  V(!modem_cuenta.tramas && modem_saca(g, sizeof g) == 0 && oc < 150); }
+	/* la misma trama por el CMX868 y por el procesador entra una vez, llegue antes la que llegue; por el mismo camino, dos */
+	{ const int e = est_busca(&M.aprs.est, "EA7ZZM-9"); const uint16_t v0 = M.aprs.est.e[e].veces;
+	  k = ax25_from_tnc2("EA7ZZM-9>APLJRT,WIDE1-1:!3631.00N/00612.00W>180/050Por los dos", f, sizeof f);
+	  nx = aire_1200(f, k, FEC_AX25, 16, 0, 1, x, 60000); modem_reinicia();
+	  V(mando_oida(&M, f, k) != 0);                                          /* primero el chip */
+	  for (int i = 0; i < nx; i += 120) { modem_audio(DEC_APRS12, x + i, nx - i < 120 ? nx - i : 120); mando_tic(&M, 10, 0, 0); }
+	  V(modem_cuenta.tramas == 1 && M.aprs.est.e[e].veces == v0 + 1);
+	  mando_tic(&M, 40000, 0, 0);                                           /* medio minuto después, otra vez: primero el procesador */
+	  f[k - 1] = 'z'; nx = aire_1200(f, k, FEC_AX25, 16, 0, 1, x, 60000);
+	  for (int i = 0; i < nx; i += 120) { modem_audio(DEC_APRS12, x + i, nx - i < 120 ? nx - i : 120); mando_tic(&M, 10, 0, 0); }
+	  V(modem_cuenta.tramas == 2 && M.aprs.est.e[e].veces == v0 + 2);
+	  V(mando_oida(&M, f, k) == 0 && M.aprs.est.e[e].veces == v0 + 2);     /* y el chip después: ya estaba */
+	  mando_tic(&M, MODEM_DOBLE_MS + 100, 0, 0);
+	  f[k - 1] = 'y'; V(mando_oida(&M, f, k) != 0); mando_tic(&M, MODEM_DOBLE_MS + 100, 0, 0);     /* pasado el plazo, la del otro camino es otra trama */
+	  nx = aire_1200(f, k, FEC_AX25, 16, 0, 1, x, 60000);
+	  for (int i = 0; i < nx; i += 120) { modem_audio(DEC_APRS12, x + i, nx - i < 120 ? nx - i : 120); mando_tic(&M, 10, 0, 0); }
+	  V(modem_cuenta.tramas == 3); }
+	/* con otro módem puesto, ese audio no entra */
+	nx = aire_1200(f, k, FEC_AX25, 16, 0, 1, x, 60000); modem_reinicia(); V(oye_audio(DEC_APRS48, x, nx) == 0 && oye_audio(DEC_APRS300, x, nx) == 0);
+	mando_inicio(&M, 0, mem, 1, 3); modem_reinicia();
 	/* el ajuste: en el grupo APRS, y de fábrica el de siempre */
 	{ ajustes_t a; ajustes_fabrica(&a); char o[24]; V(a.modem == MODEM_1200); for (k = 0; k < n_ajustes && ajuste[k].id != AJ_MODEM; k++) { }
 	  V(k < n_ajustes && ajuste[k].grupo == GR_APRS && ajuste[k].max == N_MODEM - 1); aj_pon(&a, 0, AJ_MODEM, MODEM_4800); V(aj_lee(&a, 0, AJ_MODEM) == MODEM_4800);
