@@ -24,7 +24,7 @@ typedef struct {
 	char mmsi[2][10], condado[7];
 	int16_t vor_aj;                 /* décimas de grado que esta radio gira el radial */
 	/* Sonido y filtros: índices de las listas del menú. Lo que pide cada modo lo dice sonido_de() */
-	struct { uint8_t agc, blanker, nr, notch, am_aire, am_oc, cw_ancho, cw_tono, ssb, sql; int8_t graves, agudos; } son;
+	struct { uint8_t agc, blanker, nr, notch, am_aire, am_oc, cw_ancho, cw_tono, ssb, sql; int8_t graves, agudos, cw_desp; } son;     /* cw_desp: pasos de 50 Hz */
 	uint16_t fm_mem[FM_MEMORIAS];   /* radio comercial: emisoras guardadas, en décimas de MHz; 0 libre */
 	cw_cfg_t cw;                    /* el manipulador (cw.h) */
 	uint8_t region;                 /* 0: la de la posición; 1 a 3: la región de la IARU puesta a mano */
@@ -41,7 +41,7 @@ typedef enum {
 	AJ_ALARMA, AJ_ALARMA_L, AJ_LAT1, AJ_LAT1_L, AJ_LAT2, AJ_LAT2_L, AJ_P1, AJ_P2, AJ_P3, AJ_P4,
 	AJ_ACERCA, AJ_FABRICA,
 	AJ_AUTOCANAL, AJ_MMSI1, AJ_MMSI2, AJ_CONDADO, AJ_G16, AJ_GDSC, AJ_G406, AJ_GSAME, AJ_VOR,         /* los cuatro AJ_G, en el orden de GU_* */
-	AJ_AGC, AJ_BLANKER, AJ_NR, AJ_NOTCH, AJ_AM_AIRE, AJ_AM_OC, AJ_CW_ANCHO, AJ_CW_TONO, AJ_SSB, AJ_SQL, AJ_GRAVES, AJ_AGUDOS,       /* en el orden de ajustes_t.son */
+	AJ_AGC, AJ_BLANKER, AJ_NR, AJ_NOTCH, AJ_AM_AIRE, AJ_AM_OC, AJ_CW_ANCHO, AJ_CW_TONO, AJ_SSB, AJ_SQL, AJ_GRAVES, AJ_AGUDOS, AJ_CW_DESP,       /* en el orden de ajustes_t.son */
 	AJ_MODEM,
 	AJ_CW_MANIP, AJ_CW_WPM, AJ_CW_PALAS, AJ_CW_PESO, AJ_CW_ACS, AJ_CW_PAUSA, AJ_CW_LOCAL, AJ_CW_PRACT,     /* en el orden de cw_cfg_t */
 	AJ_REGION, AJ_FEC,
