@@ -13,6 +13,7 @@
 #define IL2P_HDR_PAR	2
 #define IL2P_HDR_ALL	(IL2P_HDR + IL2P_HDR_PAR)
 #define IL2P_CRC	4
+#define IL2P_TX_MAXFEC	1		// EA7JRS: what il2p_encode sends: 1, 16 parity bytes a block (max FEC); 0, 2 to 8 by the block's size
 #define IL2P_RX_PAYLOAD	300		// the largest payload the receiver takes (an APRS frame is at most 330 bytes with
 #define IL2P_RX_ENC	320		// its addresses; IL2P sends them apart in a type 1 header); its encoded size fits here
 

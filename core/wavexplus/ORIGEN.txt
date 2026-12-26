@@ -1,5 +1,5 @@
 Copias sin cambios de https://github.com/EA7JRS/wavexplus (GPL-3.0-or-later).
-commit ca92fa3d7831c385bb2e047f781ef2a9be175828
+commit 0984cba817c0736fdddf9843c70069bcc51fb9d3
 No se editan aquí: el cambio se hace en WAVE-X+ y se vuelve a ejecutar core/sincronizar.sh.
 
 fb56b82e13e35a6b6adb77cc55bcf701cc90cd8b1f1318ca225eddbc9e82c3c7  src/adsp.c
@@ -34,8 +34,8 @@ dfe861927829c3b6ec93702f1713a0411b4adf6a677dda88c3dadc36bb5df3e8  src/fx25.h
 cc374e38fe060f0ada6676c9345ef8109944c09fa7d7ef2fda17b047dfcce908  src/geo.h
 0dcc157e33ea1040373c96300e41e71ffc74a524d5fb1fec53e12024f3c470ad  src/gps.c
 9eac59894670f1e5f2d11fe29b1ffc3f260b3a66068800d42c62eedde6aaea47  src/gps.h
-44e76fdde43df089cf6441edf5439320559b542f8f9e8819e2eaed8009d6818b  src/il2p.c
-0d0c2bcf1ee3a1a5d8bb98f926fe71d3e690a290747961ef84ad60bd61a49003  src/il2p.h
+d2f533afc41a62c6023ca97733928814a5959aff18ed8d4565d0edba75a4f1c7  src/il2p.c
+9007dda80adfa896e6cddf6931a92a783285c81212ebfab188752d50a28d85da  src/il2p.h
 c2dbbc477afc0674db69beacdcc3d25b5ab6424fe0aa4322235e60cefaca9f6c  src/imgmem.h
 e73bbc749850e26cc57b710ab50fe1786df748678bb1b2d4c81f9853dc1e0aa8  src/inbox.h
 f56a2bbbf62c8c69cf4f3f1ba8eec2ffbc73bd28fbb8488cc60b31ab8a8279d7  src/mini.c
