@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 CROSS  ?= arm-none-eabi-
 B      ?= build
-VER    ?= $(shell git describe --always --dirty 2>/dev/null || echo dev)
+# Versión: la de ../VERSION; fuera de una release, con el commit detrás (0.0.1-dev+abc1234). La release pasa VER=0.0.1.
+VER    ?= $(shell cat ../VERSION 2>/dev/null || echo 0.0.0)-dev+$(shell git describe --always --dirty 2>/dev/null || echo local)
 SRC    := startup hal_at32 main policy util bk4819 cmx868 si4732 nor keys lcd libc_min
 OBJ    := $(SRC:%=$(B)/%.o)
 WARN   := -Wall -Wextra -Werror -Wshadow -Wconversion -Wno-sign-conversion -Wundef -Wstrict-prototypes

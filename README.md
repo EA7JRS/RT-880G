@@ -2,7 +2,7 @@
 
 Firmware alternativo de código abierto (**GPL-3.0-or-later**) para el transceptor portátil **Radtel RT-880G**, mantenido por **Manuel — EA7JRS**. Parte del ecosistema [APRS LoRa+](https://github.com/EA7JRS): comparte normas, formatos, filtros/DSP, CW, CAT y S-meter con el tracker, el iGate, el DM-32/WAVE-X+, la app Android y S.A.T.-APRS+, **sin divergencias entre equipos**.
 
-> Proyecto en fase de arranque (scaffold). Nada se prueba en el aire hasta validarlo en el equipo real. No se toca el bootloader ni la calibración de fábrica.
+> Proyecto en fase de arranque. Nada se prueba en el aire hasta validarlo en el equipo real. No se toca el bootloader ni la calibración de fábrica.
 
 ## Hardware
 
@@ -16,7 +16,9 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 
 ## Estado
 
-Hay un primer programa: un [**diagnóstico solo de recepción**](docs/DIAGNOSTICO.md) que identifica los chips y comprueba si el audio llega al MCU. Probado en emulación, **sin probar en la radio**. Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md).
+**Versión 0.0.1, preliminar** ([notas](docs/releases/v0.0.1.md), [cambios](CHANGELOG.md)): el [**diagnóstico solo de recepción**](docs/DIAGNOSTICO.md). Identifica los chips, dibuja barras de colores, escucha en FM y captura el audio para la prueba de PA5. **No transmite** ni escribe la flash. Probado en emulación, **sin probar en la radio**. Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
+
+La emisora completa todavía **no recibe ni transmite** en la radio: está probada en el PC, sin unir a la placa.
 
 ## Qué hará
 
@@ -28,7 +30,7 @@ Emisora completa: **FM / AM / LSB / USB / CW / APRS**, selección de bandas, VFO
 
 ## Firma y verificación
 
-Cada *release* llevará la firma **Ed25519** de EA7JRS y su verificación (`tools/verify_release.py`). El gestor de arranque de Radtel no comprueba firmas: la verificación la hace la herramienta antes de cargar. El *About* en pantalla **no** incluye QR de donativo (decisión de Manuel, 2026-12-24).
+Cada *release* lleva `SHA256SUMS` y la firma **Ed25519** de EA7JRS (`SHA256SUMS.sig`, con [`tools/firmar_release.sh`](tools/firmar_release.sh)). Antes de cargar: `python3 tools/verify_release.py rt880g-diag-0.0.1.bin --sumas SHA256SUMS --firma SHA256SUMS.sig` comprueba la imagen, el SHA-256 y la firma (clave pública en [`keys/`](keys/README.md)). La compilación es reproducible. El gestor de arranque de Radtel no comprueba firmas: la verificación la hace la herramienta antes de cargar. El *About* en pantalla **no** incluye QR de donativo (decisión de Manuel, 2026-12-24).
 
 ## Donativos
 
