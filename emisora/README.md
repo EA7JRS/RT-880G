@@ -47,7 +47,7 @@ Enviar menos a la pantalla es menos ruido en recepción. Pantalla entera: 153 60
 
 **TX BAND** quiere decir que la norma y el equipo lo permiten ahí. No abre la transmisión: eso lo dice **TX LOCKED**, arriba.
 
-Todo esto ocupa 236 KB de los 246 KB de flash que deja el cargador (contado con la carpeta de compilación limpia; el plan de bandas de las tres regiones, 2,5 KB, y la telegrafía, 0,7 KB), y unos 36 KB de los 48 KB de RAM (el SCOPE, 3,3 KB: casi todo, su cascada; los dos módems de APRS del procesador, 4,2 KB). La cuenta de RAM supone que el enlazador descarta la cola de emisión de FSK 4800, que no se usa: son otros 6 KB.
+Todo esto ocupa 241 KB de los 246 KB de flash que deja el cargador (contado con la carpeta de compilación limpia; el plan de bandas de las tres regiones, 2,5 KB, y la telegrafía, 0,7 KB), y unos 41 KB de los 48 KB de RAM (el SCOPE, 3,3 KB: casi todo, su cascada; los módems de APRS del procesador, 8,6 KB: 4,4 son del AFSK 1200 de señal débil, que ocupa además 3,8 KB de flash). La cuenta de RAM supone que el enlazador descarta la cola de emisión de FSK 4800, que no se usa: son otros 6 KB.
 
 Falta: unir todo esto a la placa (pantalla, teclas, GPS y flash).
 

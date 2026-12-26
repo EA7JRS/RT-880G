@@ -4,7 +4,7 @@
  * Lleva la cuenta de cuánto se ha escuchado de verdad, para que la pantalla no prometa lo que no hace. */
 #pragma once
 #include <stdint.h>
-typedef enum { DEC_NADA, DEC_DSC, DEC_406, DEC_SAME, DEC_121, DEC_VOR, DEC_APRS300, DEC_APRS48, DEC_APRS96 } dec_t;   /* los tres últimos: modem.h */
+typedef enum { DEC_NADA, DEC_DSC, DEC_406, DEC_SAME, DEC_121, DEC_VOR, DEC_APRS300, DEC_APRS48, DEC_APRS96, DEC_APRS12 } dec_t;       /* los cuatro últimos: modem.h */
 /* modo: modo_t; mudo: el altavoz no debe sonar; mide: solo hace falta el nivel en hz, y se da con mando_nivel() */
 /* busca: radio comercial, buscar la emisora siguiente hacia arriba (1) o hacia abajo (-1) desde hz, y decir dónde con mando_emisora() */
 typedef struct { uint32_t hz; uint8_t modo, dec, mudo, mide; int8_t busca; } sintonia_t;

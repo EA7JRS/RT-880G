@@ -7,7 +7,7 @@
 O := build
 W := ../core/wavexplus/src
 NUESTRO := src/bandas.c src/vfo.c src/smeter.c src/baliza.c src/trama.c src/estaciones.c src/mensajes.c src/aprs.c src/editor.c src/teclas.c src/ajustes.c src/funciones.c src/altura.c src/rastro.c src/guarda.c src/nor.c src/faros.c src/enlace.c src/satelites.c src/alerta.c src/escucha.c src/pasos.c src/barrido.c src/sonido.c src/modem.c src/cw.c gui/lienzo.c gui/pantalla.c gui/pantalla_aprs.c gui/pantalla_menu.c gui/pantalla_mapa.c gui/pantalla_socorro.c gui/pantalla_cielo.c gui/pantalla_scope.c gui/pantalla_fm.c gui/mando.c gui/memoria.c gui/fuentes.c gui/simbolos.c
-NUCLEO := $(W)/gps.c $(W)/geo.c $(W)/fmath.c $(W)/ax25.c $(W)/fx25.c $(W)/il2p.c $(W)/aprs_fmt.c $(W)/afsk.c $(W)/fsk48.c $(W)/sats.c $(W)/sgp4.c $(W)/dsc.c $(W)/b406.c $(W)/same.c $(W)/analog.c $(W)/rds.c $(W)/region.c $(W)/bandplan.c $(W)/cwkeyer.c ../core/src/vor.c ../core/src/vorid.c
+NUCLEO := $(W)/gps.c $(W)/geo.c $(W)/fmath.c $(W)/ax25.c $(W)/fx25.c $(W)/il2p.c $(W)/aprs_fmt.c $(W)/afsk.c $(W)/fsk48.c $(W)/sats.c $(W)/sgp4.c $(W)/dsc.c $(W)/b406.c $(W)/same.c $(W)/analog.c $(W)/rds.c $(W)/region.c $(W)/bandplan.c $(W)/cwkeyer.c ../core/src/vor.c ../core/src/vorid.c ../core/src/afsk12.c
 OBJ_NUCLEO := $(patsubst %.c,$(O)/nucleo_%.o,$(notdir $(NUCLEO)))
 # en la radio y en el navegador no hay biblioteca de C
 LIBRE := $(W)/mini.c ../core/port/src/cadenas.c
@@ -17,7 +17,7 @@ SAN := -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
 
 $(O)/nucleo_%.o: $(W)/%.c | $(O)
 	$(CC) $(SAN) $(FIRMA) -w $(INC) -c $< -o $@
-$(O)/nucleo_vor.o $(O)/nucleo_vorid.o: $(O)/nucleo_%.o: ../core/src/%.c | $(O)
+$(O)/nucleo_vor.o $(O)/nucleo_vorid.o $(O)/nucleo_afsk12.o: $(O)/nucleo_%.o: ../core/src/%.c | $(O)
 	$(CC) $(SAN) $(FIRMA) $(INC) -c $< -o $@
 $(O)/test: test/test_emisora.c $(NUESTRO) $(OBJ_NUCLEO)
 	$(CC) -std=gnu11 $(SAN) $(FIRMA) $(AVISOS) $(INC) $^ -lm -o $@

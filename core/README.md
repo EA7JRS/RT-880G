@@ -13,7 +13,7 @@ make -C core medir    # flash, RAM y carga (arm-none-eabi-gcc y unicorn)
 |---|---|
 | `wavexplus/` | Copias **sin cambios** de [WAVE-X+](https://github.com/EA7JRS/wavexplus). Commit y sumas en `ORIGEN.txt` |
 | `port/` | Lo mínimo que esas copias piden a la placa: hora, contador, memoria de trabajo y `string.h` |
-| `src/` | Lo propio de esta radio: el corrector de reloj y el VOR |
+| `src/` | Lo propio de esta radio: el corrector de reloj, el VOR y el AFSK 1200 de señal débil (`afsk12`) |
 | `test/` | Pruebas propias |
 
 Las copias **no se editan aquí**: el cambio va a WAVE-X+ y se repite `core/sincronizar.sh`. La CI falla si alguien toca una.
@@ -29,6 +29,7 @@ Compilado con `-O2` para Cortex-M4. Se cuentan instrucciones con ruido fuerte de
 | Notch adaptativo | 3,9 KB | 4,7 KB | 26,0 % | 26,0 % |
 | Notch + reductor espectral | 3,9 KB | 4,7 KB | 46,2 % | 58,0 % |
 | APRS 1200 (AFSK, FX.25, IL2P) | 8,5 KB | 3,4 KB | 21,6 % | 22,6 % |
+| APRS 1200 de señal débil (`afsk12`, a 12 000 muestras/s) | 3,8 KB | 4,4 KB | 51,8 % | 56,8 % |
 | FSK 4800 (solo RX; a 9600, el doble de procesador) | 7,2 KB | 1,4 KB | 16,2 % | 17,2 % |
 | DTMF, MDC, CW y 121,5 | 6,8 KB | 0,7 KB | 13,0 % | 13,2 % |
 | CTCSS y DCS | 3,2 KB | 0,5 KB | 2,5 % | 2,6 % |
@@ -47,7 +48,9 @@ Compilado con `-O2` para Cortex-M4. Se cuentan instrucciones con ruido fuerte de
 
 De los 4,7 KB de los filtros, 4 son del reductor espectral. La memoria no se suma: solo funciona a la vez lo que pida el modo elegido. SSTV, SSDV y 406 MHz comparten 2 KB, y no pueden coincidir.
 
-**El notch y el reductor son lo más caro.** Buena parte se va en calcular el resto de una división por cada coeficiente. Es una mejora clara para hacer en WAVE-X+, y la aprovecharían las dos radios.
+**El APRS de señal débil es el decodificador más caro**, la mitad del procesador a 48 MHz: un paso-banda de 81 puntos, cuatro paso-bajos de 25 y siete decisores, por cada muestra. Sus 3,8 KB y 4,4 KB son los suyos; usa además `ax25.c`, `fx25.c` e `il2p.c`, que ya están. Qué gana a cambio: [docs/pruebas/APRS-SENAL-DEBIL.md](../docs/pruebas/APRS-SENAL-DEBIL.md).
+
+**El notch y el reductor son lo siguiente.** Buena parte se va en calcular el resto de una división por cada coeficiente. Es una mejora clara para hacer en WAVE-X+, y la aprovecharían las dos radios.
 
 ## El reloj de la RT-880G
 

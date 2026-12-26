@@ -22,6 +22,8 @@ Tramas correctas por pista. La nuestra es `aprs-core` (commit `24a1ae2`) con un 
 2. **El audio plano importa.** Con deénfasis se pierde un 6 % (1013 → 954); compensándolo se recupera más de la mitad. En la radio hay que llevar al módem audio **sin deénfasis**, si la placa lo permite, y probar el ecualizador del CMX868.
 3. El margen que queda es del demodulador: varias ramas en paralelo dan un 2 % más en la pista 1 y un 9 % más en la 4. Con el CMX868 no se puede; con audio en el MCU (ficha 10), sí.
 
+El punto 3 ya está hecho: [APRS con señal débil](APRS-SENAL-DEBIL.md).
+
 **Esto no mide el CMX868 real** ni el receptor: es la referencia con la que se compararán.
 
 ## Tolerancia al ruido (pista 3, ruido blanco añadido en 24 kHz de banda)

@@ -76,11 +76,13 @@ static void emisora_vor(uint32_t ms)
 		if (n % 480 == 479 || n == ms * 8u - 1) vorid_muestras(x, (int)(n % 480) + 1);
 	}
 }
-/* APRS por el módem del procesador: en 10,1476 MHz, un velero a 300 bd; en 432,500 MHz, dos trackers en FSK 4800. El audio
- * pasa de verdad por el decodificador, al ritmo del reloj */
+/* APRS por el módem del procesador: en 10,1476 MHz, un velero a 300 bd; en 432,500 MHz, dos trackers en FSK 4800; en
+ * 144,800 MHz, dos estaciones lejanas en AFSK 1200, con ruido (6 dB), que es para lo que está el demodulador de señal
+ * débil. El audio pasa de verdad por el decodificador, al ritmo del reloj */
 static void emisora_aprs(uint32_t ms)
 {
 	static const char *const t300[] = { "EA7ZZH-8>APLJRT:!3615.20N/00702.60WY245/005Velero en travesia", "CT1ZZK-8>APLJRT:!3655.40N/00830.10WY080/006Rumbo a Cadiz" };
+	static const char *const t12[] = { "EA7ZZN-9>APLJRT,WIDE1-1:!3712.40N/00545.10W>270/085Lejos, con ruido", "EA7ZZP-7>APLJRT,WIDE1-1,WIDE2-1:!3648.20N/00533.70W[/A=002100En la sierra" };
 	static const char *const t48[] = { "EA7ZZJ-7>APLJRT:!3631.80N/00617.00W[/A=000030Tracker por FSK", "EA7ZZL-9>APLJRT:!3638.50N/00610.20W>090/040Tracker LoRa+" };
 	static int16_t x[26000];
 	static int n, i;
@@ -89,14 +91,15 @@ static void emisora_aprs(uint32_t ms)
 	const sintonia_t q = mando_sintonia(&m);
 	const int es300 = q.dec == DEC_APRS300 && q.hz == 10147600u, es96 = q.dec == DEC_APRS96 && q.hz == 432500000u, es48 = (q.dec == DEC_APRS48 || es96) && q.hz == 432500000u;      /* a 9600, las mismas muestras al doble de ritmo */
 	if (q.dec != antes) { antes = q.dec; n = i = 0; espera = 3000; }
-	if (!es300 && !es48) return;
+	const int es12 = q.dec == DEC_APRS12 && q.hz == 144800000u;
+	if (!es300 && !es48 && !es12) return;
 	if (!n) {
 		if (espera > ms) { espera -= ms; return; }
-		const int k = ax25_from_tnc2(es300 ? t300[cual % 2] : t48[cual % 2], f, (int)sizeof f);
-		n = es300 ? aire_300(f, k, x, 26000) : aire_4800(f, k, FEC_AX25, x, 26000); i = 0; cual++;
+		const int k = ax25_from_tnc2(es12 ? t12[cual % 2] : es300 ? t300[cual % 2] : t48[cual % 2], f, (int)sizeof f);
+		n = es12 ? aire_1200(f, k, FEC_AX25, cual & 2 ? 8 : 16, cual & 2 ? 700 : 1400, cual + 1, x, 26000) : es300 ? aire_300(f, k, x, 26000) : aire_4800(f, k, FEC_AX25, x, 26000); i = 0; cual++;
 		if (!n) return;
 	}
-	int van = (int)(ms * (es300 ? 8u : es96 ? 48u : 24u));
+	int van = (int)(ms * (es12 ? 12u : es300 ? 8u : es96 ? 48u : 24u));
 	if (van > n - i) van = n - i;
 	for (int k = 0; k < van; k += 240) modem_audio((dec_t)q.dec, x + i + k, van - k < 240 ? van - k : 240);
 	if ((i += van) >= n) { n = 0; espera = 12000; }

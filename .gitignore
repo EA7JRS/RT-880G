@@ -17,3 +17,4 @@ tools/tnc_bench/radio_bench_san
 tools/tnc_bench/fsk_bench
 __pycache__/
 core/build/
+tools/tnc_bench/afsk_bench

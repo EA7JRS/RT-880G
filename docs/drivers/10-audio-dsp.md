@@ -45,11 +45,14 @@ Además hay que saber si llega audio **plano**, sin el filtro de graves ni el de
 
 | `mando_sintonia().dec` | Audio que hay que dar a `modem_audio()` |
 |---|---|
+| `DEC_APRS12` | el del discriminador del BK4819 a **12 000 muestras por segundo**, sin filtro de graves (los tonos son de 1200 y 2200 Hz: hace falta de 900 a 2500 Hz). Mejor plano; con desénfasis también vale. Es el APRS de 1200 con señal débil (`core/src/afsk12.c`), a la vez que el CMX868 |
 | `DEC_APRS300` | el del receptor de onda corta en USB, a 8000 muestras por segundo. Filtro de 2,2 kHz o más ancho: los tonos son de 1600 y 1800 Hz |
 | `DEC_APRS48` | el del discriminador del BK4819 **sin** filtro de graves, de agudos ni desénfasis, a 24 000 muestras por segundo |
 | `DEC_APRS96` | el mismo, a 48 000 muestras por segundo y **plano hasta unos 5 kHz**, con el filtro de canal de 25 kHz |
 
 Las tramas se recogen en el bucle principal (`modem_saca`); `modem_audio()` puede llamarse desde la interrupción del conversor.
+
+**`DEC_APRS12` es el decodificador más caro de la radio**: unas 1380 instrucciones por muestra, que a 48 MHz es la mitad del procesador (52 % de media, 57 % en el peor bloque de 10 ms, contando 1,5 ciclos por instrucción) y a 150 MHz, la tercera parte de eso. Dentro de `modem_audio()` van también las pruebas de bits dudosos de las tramas que no cuadraron, a trozos: como mucho lo que cuesta leer 33 bits por muestra que entra. Si la placa no puede dar ese audio o ese tiempo, no llama a `modem_audio()` y el APRS de 1200 se queda con el CMX868, como hasta ahora. Una trama que el procesador ha tenido que arreglar sale 1,3 s después de acabar (espera por si era un pedazo de otra que llega entera). La misma trama leída por los dos caminos entra una sola vez (`mando_oida()` para el chip; plazo `MODEM_DOBLE_MS`).
 
 **Y para emitir en FSK** (4800 y 9600): cuando `mando_tic()` da una trama y el módem de esa frecuencia es `MD_FSK4800` o `MD_FSK9600`, la placa:
 
