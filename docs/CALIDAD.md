@@ -11,7 +11,7 @@ Todas las medidas, **sin el cargador conectado**: conmuta a 500 kHz ([ficha 12](
 | Sensibilidad FM | dBm para 12 dB SINAD en 145 y 433 MHz | ≥ fábrica (declara −120 dBm en ancho y −119 en estrecho) |
 | Sensibilidad AM aérea | dBm para 10 dB (S+N)/N | ≥ fábrica |
 | Ruido propio | RSSI sin antena con pantalla quieta y activa | diferencia ≤ 1 dB |
-| Decodificación APRS | [TNC Test CD](pruebas/APRS-TNC-CD.md), por audio y por RF a varios niveles | ≥ fábrica; referencia en PC: 1013 en la pista 1 |
+| Decodificación APRS | [TNC Test CD](pruebas/APRS-TNC-CD.md), por audio y por RF a varios niveles | ≥ fábrica; referencia en PC: 1013 en la pista 1 (981 por el camino del micro) |
 | S-meter | error frente a generador, por banda | S9 = −93 dBm (−73 por debajo de 30 MHz), 6 dB por unidad; tolerancia por fijar |
 
 La sensibilidad máxima la pone el hardware. La meta del firmware es **no perder nada** de ella.

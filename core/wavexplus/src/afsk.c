@@ -50,6 +50,23 @@ static uint32_t pm3, ps3;
 static int widx3;
 static slicer_t sl300;
 
+// EA7JRS: the audio brought to one level before the correlators. They work in integers, and quiet audio costs frames: on
+// the WA8LMF TNC Test CD at 8 kHz, track 2 (de-emphasised, -22 dBFS RMS) at a quarter of its level gave 568 frames of
+// 940, at a sixteenth 7; track 1 (-12 dBFS) held to a sixteenth and gave 623 of 980 at 1/64. It follows the peak: up at
+// once, so nothing clips, down in an eighth of a second (with half a second the weak frame after a strong one was lost),
+// never more than 64 times. Now, from 4 times the level down to 1/64: 980 to 982 on track 1, 938 to 943 on track 2
+// (tracks 1-4 as they are: 980, 939, 100, 99). Not on the 300 baud receiver: not measured there
+#define LV_TOP 20000
+#define LV_MAX 64
+static int32_t lv_pk;
+static int32_t leveled(int32_t v)
+{
+	int32_t a = v < 0 ? -v : v;
+	if (a > lv_pk) lv_pk = a; else lv_pk -= (lv_pk >> 10) + 1;
+	if (lv_pk < LV_TOP / LV_MAX) lv_pk = LV_TOP / LV_MAX;
+	return v * (LV_TOP * 256 / lv_pk) / 256;	// (|v| <= lv_pk: no more than LV_TOP)
+}
+
 ax25_fec_t *afsk_fec(void) { return &fec0; }	// EA7JRS: lent to FSK 4800 (never both at once: the tap or the audio)
 
 // the same frame from two slicers (or a digipeater's copy a moment later is a new frame: only 1 s here)
@@ -90,6 +107,7 @@ static void pk_bit(int sym, const ax25_hdlc_t *h)
 void afsk_init(afsk_frame_fn cb)
 {
 	user_cb = cb;
+	lv_pk = LV_TOP / LV_MAX;
 	pk_until = pk_at = now; pk_gap = 999; pk_sh = pk_run = pk_prev = 0; pk_done = 1;
 	memset(mi, 0, sizeof mi); memset(mq, 0, sizeof mq); memset(si, 0, sizeof si); memset(sq, 0, sizeof sq);
 	smi = smq = ssi = ssq = lp = hi = lo = 0; pm = ps = 0; widx = 0;
@@ -106,7 +124,8 @@ void afsk_init(afsk_frame_fn cb)
 void afsk_samples(const int16_t *x, int n)
 {
 	for (int k = 0; k < n; k++, now++) {
-		int32_t v = x[k] >> 4;
+		const int32_t xl = leveled(x[k]);
+		int32_t v = xl >> 4;
 		smi -= mi[widx]; smq -= mq[widx]; ssi -= si[widx]; ssq -= sq[widx];
 		mi[widx] = v * SIN(pm) >> 14; mq[widx] = v * COS(pm) >> 14;
 		si[widx] = v * SIN(ps) >> 14; sq[widx] = v * COS(ps) >> 14;
@@ -137,7 +156,7 @@ void afsk_samples(const int16_t *x, int n)
 		int32_t mid2 = (hi2 + lo2) / 2;
 		if (lp2 > mid2) hi2 += (lp2 - hi2) >> 5; else lo2 += (lp2 - lo2) >> 5;
 		// EA7JRS: the high-passed audio through its own correlators and levels
-		int32_t h = x[k] >> 4;
+		int32_t h = xl >> 4;
 		for (int st = 0; st < 2; st++) { int32_t y = (HP_A * (hy[st] + h - hx[st])) >> 15; hx[st] = h; hy[st] = y; h = y; }
 		int hw = (widx + WIN - 1) % WIN;		// (the slot just written above)
 		hsmi -= hmi[hw]; hsmq -= hmq[hw]; hssi -= hsi[hw]; hssq -= hsq[hw];

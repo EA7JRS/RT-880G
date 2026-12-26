@@ -32,14 +32,73 @@ Tramas correctas por pista. La nuestra es `aprs-core` (commit `24a1ae2`) con un 
 
 Valores relativos: sirven para detectar regresiones, no son dBm.
 
+## Con el código de la radio (2026-12-25)
+
+`radio_bench` pasa las mismas pistas por lo que lleva la radio: las copias de WAVE-X+ de `core/wavexplus` y la emisora (`aprs_oida`: estaciones y mensajes). Dos caminos:
+
+- **módem**: un decisor y un bit por símbolo, como entrega el CMX868.
+- **micro**: el audio a 8 kHz por `afsk.c`, el demodulador de enteros del DM-32, con tres decisores. Es el camino si el audio llega al procesador ([ficha 10](../drivers/10-audio-dsp.md)).
+
+| Pista | Módem | Micro | Alguno de los dos |
+|---|---|---|---|
+| 1 | 1013 | 981 | 1018 |
+| 2 | 954 (987 con preénfasis) | 940 (973) | 971 |
+| 3 | 100 | 100 | 100 |
+| 4 | 102 | 99 | 104 |
+
+Los dos caminos leen casi las mismas tramas: tener los dos a la vez daría un 0,5 % más en la pista 1 y un 2 % en la 2.
+
+### El nivel del audio
+
+`afsk.c` trabaja con enteros y con audio flojo perdía tramas. La pista 1 está a −12 dBFS y la 2 a −22 dBFS (RMS).
+
+| Audio multiplicado por | 4 | 1 | 0,25 | 0,06 | 0,015 |
+|---|---|---|---|---|---|
+| Pista 1, antes | | 986 | 981 | 978 | 610 |
+| Pista 1, ahora | 995 | 981 | 982 | 982 | 985 |
+| Pista 2, antes | | 937 | 558 | 2 | 0 |
+| Pista 2, ahora | 939 | 940 | 939 | 941 | 937 |
+
+Arreglado en WAVE-X+ 2.1.18, de donde viene la copia: `afsk.c` lleva el audio a un nivel fijo antes de los correladores. Sigue el pico: sube en el acto, para no recortar, y baja en un octavo de segundo. Con medio segundo, tras una trama fuerte se perdían las flojas (909 en la pista 2). El camino del módem, en coma flotante, no depende del nivel: 1013 y 954 con el audio hasta 64 veces más flojo.
+
+### Ruido (pista 3, tramas de 100)
+
+| Ruido RMS | 6000 | 8000 | 10000 | 12000 | 15000 |
+|---|---|---|---|---|---|
+| Módem | 100 | 95 | 74 | 28 | 1 |
+| Micro | 100 | 96 | 69 | 6 | 0 |
+
+### Lo que entiende de cada trama
+
+`cruce.py` compara lo que saca la radio de cada trama con [aprslib](https://github.com/rossengeorgiev/aprs-python) y con `decode_aprs` de Dire Wolf. De las 4289 tramas leídas en las cuatro pistas, 955 son distintas:
+
+- La radio da por APRS las 955, y las pistas enteras pasan con vigilancia de memoria sin un aviso.
+- **Con Dire Wolf**: de las 806 con posición, las 806 dan la misma posición, velocidad, rumbo y altitud.
+- **Con aprslib** difiere en 28, y en las 28 Dire Wolf da lo mismo que la radio: tramas de terceros, que aprslib no abre, y el viento de un parte meteorológico, que toma por velocidad.
+- La radio da además la altitud `/A=` de los partes meteorológicos, que los otros dos no buscan.
+
+La primera pasada encontró dos diferencias con Dire Wolf, ya corregidas en [`aprs-core`](https://github.com/EA7JRS/aprs-core) y en todos los equipos:
+
+- `!3301.22n/11653.34w_wx`, con el hemisferio en minúsculas. La norma pide mayúsculas; Dire Wolf, aprx y aprslib lo aceptan, y ahora nosotros también.
+- **GPS en crudo** (`$GPRMC`, `$GPGGA`; 143 tramas distintas): dábamos solo la posición. Ahora también la velocidad y el rumbo de RMC y la altitud de GGA.
+
+En la pista 1 se oyen 124 estaciones y objetos distintos en 26 minutos, y en la lista caben 24: 356 veces entró una echando a la más antigua. Es el tráfico de Los Ángeles en 2005; no se ha cambiado nada.
+
 ## Repetirlo
 
 ```
 ffmpeg -i "01_40-Mins-Traffic -on-144.39.flac" -ac 1 -ar 48000 -f s16le t1.raw
-make -C tools/tnc_bench APRS_CORE=/ruta/a/aprs-core
-tools/tnc_bench/tnc_bench t1.raw            # tramas
-tools/tnc_bench/tnc_bench t2.raw 0.95       # con preénfasis
-tools/tnc_bench/tnc_bench t3.raw 0 8000     # con ruido
+make -C tools/tnc_bench radio_bench
+make -C tools/tnc_bench tnc_bench APRS_CORE=/ruta/a/aprs-core
+tools/tnc_bench/tnc_bench t1.raw                        # el núcleo común: tramas
+tools/tnc_bench/radio_bench t1.raw modem                # el código de la radio, un decisor
+tools/tnc_bench/radio_bench t1.raw mcu                  # afsk.c a 8 kHz
+tools/tnc_bench/radio_bench t2.raw mcu pre=0.95         # con preénfasis
+tools/tnc_bench/radio_bench t3.raw mcu ruido=8000       # con ruido
+tools/tnc_bench/radio_bench t1.raw mcu nivel=0.06       # con el audio más flojo
+tools/tnc_bench/radio_bench t1.raw modem lista > t1.tsv # cada trama y lo que se entiende de ella
+tools/tnc_bench/cruce.py t1.tsv /ruta/a/direwolf/build/src/decode_aprs   # necesita aprslib
+make -C tools/tnc_bench radio_bench_san                 # lo mismo con vigilancia de memoria
 ```
 
 ## En la radio

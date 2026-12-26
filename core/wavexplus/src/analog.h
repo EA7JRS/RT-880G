@@ -6,6 +6,7 @@
 // Decoders: 8 kHz receive audio in (the decoder route), what was heard out
 void an_samples(const int16_t *x, int n);
 void an_cw_pitch(int hz);	// EA7JRS: centre the CW decoder on the pitch (300..1000 Hz)
+void an_cw_nav(int on);		// EA7JRS: the VOR / ILS ident decoder (1020 Hz) on or off; call it again for a new frequency
 typedef struct {
 	char dtmf[24];		// the last DTMF digits heard
 	uint16_t mdc_unit;	// the last MDC-1200 ID
@@ -13,6 +14,7 @@ typedef struct {
 	uint32_t mdc_count, dtmf_count;
 	char cw[40];		// Morse text heard (the newest at the end)
 	uint16_t cw_wpm;
+	char cw_ident[5];	// EA7JRS: the VOR / ILS ident heard more than once (2-4 letters), "" while there is none
 	uint8_t elt;		// EA7JRS: 121.5 MHz distress beacon heard now (the swept AM tone), 0..100 confidence
 	uint32_t elt_count;	// how many times the swept distress tone has been detected
 	uint32_t seq;		// changes when anything new is heard
