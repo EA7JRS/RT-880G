@@ -1,8 +1,8 @@
-# APRS de 1200 con señal débil
+# APRS con señal débil: 1200, 4800 y 9600
 
 Medido el 2026-12-26 en el PC con el **TNC Test CD 2.0 de WA8LMF** y ruido blanco añadido. El audio del disco tiene dueño y **no se sube** al repositorio. Continúa la [línea base](APRS-TNC-CD.md).
 
-El reto era **igualar o superar a Dire Wolf**, que es la referencia de los decodificadores de APRS, también con señal débil. El demodulador nuevo de la radio (`core/src/afsk12.c`) lo iguala o lo supera en todas las casillas: en las dos pistas largas saca más, limpias y con ruido.
+El reto era **igualar o superar a Dire Wolf**, que es la referencia de los decodificadores de APRS, también con señal débil. El demodulador nuevo de la radio (`core/src/afsk12.c`) lo iguala o lo supera en todas las casillas de 1200: en las dos pistas largas saca más, limpias y con ruido. El mismo motor lee ahora el **FSK de 4800 y 9600** (G3RUH) y el **IL2P**, y también ahí saca más que Dire Wolf en su mejor ajuste ([más abajo](#fsk-de-9600-y-4800)).
 
 **Nada de esto está probado en una radio.** Es el mismo código que llevará, con el audio de un disco. Falta saber si la placa puede dar al procesador el audio del discriminador ([ficha 10](../drivers/10-audio-dsp.md)); si no puede, el APRS de 1200 sigue por el CMX868, como hasta ahora.
 
@@ -19,11 +19,11 @@ Tramas correctas. Entre paréntesis, las que salen y ningún decodificador lee a
 
 | Ruido | Radio: afsk12 | Un decisor (como el CMX868) | afsk.c a 8 kHz | Dire Wolf | Dire Wolf -P A+ -F 1 |
 |---|---|---|---|---|---|
-| 0 | 1039 | 1013 | 981 | 1003 | 1032 |
-| 3000 | 1032 | 987 | 963 | 988 | 1014 (1) |
-| 6000 | 959 | 722 | 637 (3) | 755 | 935 |
-| 9000 | 524 | 319 | 225 (2) | 349 | 490 |
-| 12000 | 286 | 71 | 28 | 136 | 245 |
+| 0 | 1038 | 1013 | 981 | 1003 | 1032 |
+| 3000 | 1033 | 987 | 963 | 988 | 1014 (1) |
+| 6000 | 960 | 722 | 637 (3) | 755 | 935 |
+| 9000 | 520 | 319 | 225 (2) | 349 | 490 |
+| 12000 | 283 | 71 | 28 | 136 | 245 |
 
 ### Pista 2 · el mismo tráfico, con desénfasis
 
@@ -31,11 +31,11 @@ El audio es mucho más flojo (2700 de valor eficaz frente a 8060): por eso el ru
 
 | Ruido | Radio: afsk12 | Un decisor (como el CMX868) | afsk.c a 8 kHz | Dire Wolf | Dire Wolf -P A+ -F 1 |
 |---|---|---|---|---|---|
-| 0 | 1032 | 954 | 940 | 983 | 1017 |
+| 0 | 1030 | 954 | 940 | 983 | 1017 |
 | 300 | 1018 | 907 | 911 | 949 | 1007 |
-| 450 | 976 | 586 (1) | 786 (1) | 768 | 952 |
-| 600 | 727 | 256 | 412 (1) | 364 | 643 |
-| 900 | 249 | 24 (1) | 53 | 52 | 220 (1) |
+| 450 | 974 | 586 (1) | 786 (1) | 768 | 952 |
+| 600 | 719 | 256 | 412 (1) | 364 | 643 |
+| 900 | 244 | 24 (1) | 53 | 52 | 220 (1) |
 
 ### Pista 4 · móvil en ruta, señal variable
 
@@ -43,9 +43,9 @@ El audio es mucho más flojo (2700 de valor eficaz frente a 8060): por eso el ru
 |---|---|---|---|---|---|
 | 0 | 111 | 102 | 99 | 103 | 111 |
 | 3000 | 111 | 101 | 100 | 102 | 110 |
-| 6000 | 108 | 95 | 96 | 96 | 108 |
+| 6000 | 109 | 95 | 96 | 96 | 108 |
 | 9000 | 101 | 28 | 14 | 36 | 94 |
-| 12000 | 19 | 0 | 0 | 0 | 4 |
+| 12000 | 17 | 0 | 0 | 0 | 4 |
 
 ### Pista 3 · 100 ráfagas Mic-E iguales
 
@@ -58,8 +58,8 @@ El audio es mucho más flojo (2700 de valor eficaz frente a 8060): por eso el ru
 
 ### Qué dice
 
-1. **Sin ruido, 1039 y 1032 tramas** en las pistas 1 y 2, frente a 1032 y 1017 de Dire Wolf en su mejor ajuste. La pista con desénfasis ya no se queda atrás: los siete decisores cubren el descuadre entre los dos tonos.
-2. **Con ruido la ventaja crece.** A media altura (ruido 9000 en la pista 1), 524 frente a 490 de Dire Wolf y 319 de un decisor solo. Abajo del todo (12 000), 286 frente a 245 y 71: **cuatro veces** lo que saca un decisor solo.
+1. **Sin ruido, 1038 y 1030 tramas** en las pistas 1 y 2, frente a 1032 y 1017 de Dire Wolf en su mejor ajuste. La pista con desénfasis ya no se queda atrás: los siete decisores cubren el descuadre entre los dos tonos.
+2. **Con ruido la ventaja crece.** A media altura (ruido 9000 en la pista 1), 520 frente a 490 de Dire Wolf y 319 de un decisor solo. Abajo del todo (12 000), 283 frente a 245 y 71: **cuatro veces** lo que saca un decisor solo.
 3. **En el móvil**, que es para lo que más va a servir, 101 de 111 con ruido 9000, frente a 94 de Dire Wolf y 28 de un decisor.
 4. Parte de lo que le faltaba a la cuenta anterior no era del demodulador: algunos repetidores emiten la misma trama dos veces seguidas (W6SCE-10 en el disco, a 0,3 s). Son dos tramas, y Dire Wolf las cuenta. Ahora solo se descarta la repetida que es la **misma** emisión leída por dos decisores.
 
@@ -70,7 +70,9 @@ El audio es mucho más flojo (2700 de valor eficaz frente a 8060): por eso el ru
 3. Cada tono se lleva a cero y se filtra con una **raíz de coseno alzado**. La amplitud de cada tono se compara con su propio pico y su valle.
 4. **Siete decisores** a la vez, cada uno con su reloj de bit: uno con los tonos nivelados y seis con el tono de 2200 Hz pesado de 0,5 a 4 veces.
 5. **Los bits dudosos.** Cada decisor guarda la trama en crudo y lo poco fiable que fue cada bit. Si el CRC no cuadra, prueba a cambiar los menos fiables: de uno en uno y de dos en dos entre los doce peores, y de tres en tres entre los ocho peores. De ahí sale una de cada cuatro tramas con ruido fuerte.
-6. FX.25 e IL2P+CRC, con el código que ya había (`ax25.c`).
+6. **El reloj de bit sigue el paso del emisor**, no solo su fase: aguanta un reloj de audio hasta un 2,5 % rápido o lento, que es lo que puede desviarse el oscilador interno de esta radio. Cuesta medio punto de tramas con ruido.
+7. **IL2P en los siete decisores.** Cada uno busca la sincronía, lee la cabecera y guarda el cuerpo con lo fiable que fue cada bit. Si no cuadra, se prueban los bits dudosos (hasta tres), y solo vale si después cuadra el CRC.
+8. FX.25, con el código que ya había (`ax25.c`), que solo trabaja mientras entra algo.
 
 Todo en enteros: da lo mismo en el PC que en la radio.
 
@@ -88,9 +90,11 @@ Arreglar bits tiene un precio. El CRC de AX.25 es de 16 bits: una prueba de cada
 
 Queda una arreglada en falso de cada 13 000 tramas, con ruido fuerte. A cambio de todo esto se pierde un 2 % de las tramas con ese ruido (27 100 en vez de 27 600).
 
+Con el código de ahora (reloj que sigue el paso, IL2P) y otras 24 pasadas con ruido medio (pista 1 con ruido 6000 y pista 2 con 550): **21 677 tramas buenas y 3 equivocadas**, las tres arregladas. Una de cada 7000.
+
 Además, una trama arreglada solo vale si tiene pinta de APRS: indicativos de letras y cifras, UI, y texto ASCII sin caracteres de control. **Lo que se pierde:** una trama con letras de fuera del ASCII (una «ñ» en un comentario) solo entra si llega limpia.
 
-**Para WAVE-X+.** El arreglo de `ax25.c` es el que usan el DM-32 y el camino del CMX868 de esta radio. En estas mismas pruebas deja pasar entre un 0,5 y un 1 % de tramas falsas con ruido fuerte (columna «afsk.c a 8 kHz»: 3 de 637, 2 de 225). Es una mejora que hay que hacer allí.
+**Para WAVE-X+.** El arreglo de `ax25.c` es el que usan el DM-32 y el camino del CMX868 de esta radio. En estas mismas pruebas deja pasar entre un 0,5 y un 1 % de tramas falsas con ruido fuerte (columna «afsk.c a 8 kHz»: 3 de 637, 2 de 225). La corrección está hecha allí (WAVE-X+ 2.1.23, PR 183): el arreglo solo prueba los bits de los que el demodulador dudó. En esas 24 pasadas, a 8 kHz: de 14 141 buenas y 24 equivocadas a 15 166 y 1. Llegará a esta radio al volver a copiar `core/wavexplus/`; hasta entonces el camino del CMX868, que entrega los bits sin calidad, sigue como estaba.
 
 ## Emisión: qué corrección de errores poner
 
@@ -100,32 +104,93 @@ Con señal débil lo que la radio puede hacer al emitir es elegir bien *APRS > F
 |---|---|---|---|---|---|---|
 | 0 | la radio | 200 | 200 | 200 | 200 | 200 |
 | | Dire Wolf | 200 | 200 | 200 | 200 | 200 |
-| 6000 | la radio | 200 | 200 | 200 | 200 | 199 |
+| 6000 | la radio | 200 | 200 | 200 | 200 | 200 |
 | | Dire Wolf | 200 | 200 | 200 | 200 | 200 (1) |
-| 9000 | la radio | 200 | 200 | 200 | 200 | 199 |
+| 9000 | la radio | 200 | 200 | 200 | 200 | 200 |
 | | Dire Wolf | 200 | 200 | 200 | 200 | 200 |
-| 12000 | la radio | 181 | 200 | 200 | 200 | 169 |
-| | Dire Wolf | 164 | 198 | 199 | 200 | 174 (8) |
-| 15000 | la radio | 34 | 87 | 158 | 199 | 16 |
-| | Dire Wolf | 17 | 86 | 125 | 135 | 9 (33) |
+| 12000 | la radio | 180 | 200 | 200 | 200 | 199 |
+| | Dire Wolf | 164 | 198 | 199 | 200 | 176 (7) |
+| 15000 | la radio | 35 | 88 | 158 | 198 | 79 |
+| | Dire Wolf | 18 | 85 | 123 | 136 | 10 (32) |
 
-1. **FX.25 con 64 bytes es lo que más aguanta**: con ruido 15 000 llegan 199 de 200, y en AX.25 a secas, 34. Con 32 bytes, 158.
+1. **FX.25 con 64 bytes es lo que más aguanta**: con ruido 15 000 llegan 198 de 200, y en AX.25 a secas, 35. Con 32 bytes, 158.
 2. **FX.25 lo lee también quien no lo conoce**: dentro va la trama AX.25 de siempre. Con IL2P no: quien no lo tenga no ve nada.
-3. **IL2P+CRC no gana a FX.25 aquí** (169 frente a 200 con ruido 12 000) y cae antes que AX.25. Solo lo lee el primer decisor, y sin bits dudosos. Es lo siguiente por mejorar.
-4. Dire Wolf da IL2P por bueno sin CRC: con ruido 15 000, de las 42 que saca, 33 **no son las que se emitieron**. La radio, ninguna: con IL2P exige el CRC, que es la regla de los trackers.
-5. El precio es tiempo en el aire. De media, con un cuarto de segundo de banderas delante, cada una de estas tramas dura 0,66 s en AX.25; 1,0 s, 1,1 s y 1,3 s en FX.25 con 16, 32 y 64 bytes; y 0,8 s en IL2P+CRC.
+3. **IL2P+CRC queda como FX.25 con 16 bytes** (199 con ruido 12 000 y 79 con 15 000, frente a 200 y 88), con menos tiempo en el aire. Antes de leerlo con los siete decisores y con bits dudosos eran 169 y 16.
+4. Dire Wolf da IL2P por bueno sin CRC: con ruido 15 000, de las 42 que saca, 32 **no son las que se emitieron**. La radio, ninguna: con IL2P exige el CRC, que es la regla de los trackers.
+5. **IL2P daría más con su corrección al máximo** (16 bytes de control por bloque en vez de los 2 a 8 de ahora): medido aparte, 167 de 200 con ruido 15 000, y 0,89 s por trama. No se ha hecho: los trackers, el iGate y el DM-32 emiten con el nivel bajo, y es un cambio para decidir en todo el ecosistema.
+6. El precio es tiempo en el aire. De media, con un cuarto de segundo de banderas delante, cada una de estas tramas dura 0,66 s en AX.25; 1,0 s, 1,1 s y 1,3 s en FX.25 con 16, 32 y 64 bytes; y 0,8 s en IL2P+CRC.
 
 De fábrica sigue AX.25 a secas, como el DM-32 y los trackers.
+
+## FSK de 9600 y 4800
+
+El FSK de los trackers APRS LoRa+ y de cualquier G3RUH. Lo leía el decodificador de WAVE-X+ (`fsk48.c`, un decisor). Ahora lo lee el mismo motor de señal débil (`g3ruh_muestras()` en `afsk12.c`), a cinco muestras por bit: un paso-bajo de raíz de coseno alzado, un reloj que sigue el paso del emisor y tres decisores que cortan a tres alturas, con la misma cola de bits dudosos. En FSK cada bit del aire toca tres de la trama (el aleatorizador), y eso lo tiene en cuenta al probar.
+
+Las mismas 200 tramas, emitidas por la radio a 9600 y con ruido (48 000 muestras por segundo; la señal, 16 384 de pico):
+
+| Ruido | Radio: ahora | Radio: antes (`fsk48.c`) | Dire Wolf | Dire Wolf -P + -F 1 |
+|---|---|---|---|---|
+| 0 | 200 | 200 | 200 | 200 |
+| 4000 | 200 | 200 | 200 | 200 |
+| 6000 | 200 | 190 | 195 | 200 |
+| 8000 | 192 | 77 | 107 | 190 |
+| 9000 | 172 | 34 | 32 | 118 |
+| 10000 | 85 | 6 | 6 | 43 |
+| 11000 | 34 | 1 | 0 | 8 |
+| 12000 | 9 | 0 | 0 | 1 |
+
+Ninguna trama equivocada en ninguna casilla de la radio.
+
+Con cada corrección de errores al emitir, a 9600 (la radio / Dire Wolf con `-P + -F 1`; entre paréntesis, las que no son las emitidas):
+
+| Ruido | AX.25 | FX.25 16 | FX.25 32 | FX.25 64 | IL2P+CRC |
+|---|---|---|---|---|---|
+| 9000 | 150 / 105 | 181 / 164 | 196 / 191 | 198 / 200 | 199 / 149 (30) |
+| 10000 | 83 / 40 | 122 / 70 | 168 / 116 | 196 / 178 | 178 / 59 (65) |
+| 11000 | 31 / 8 | 48 / 13 | 87 / 32 | 156 / 85 | 79 / 8 (73) |
+| 12000 | 9 / 2 | 17 / 1 | 32 / 2 | 60 / 9 | 20 / 0 (47) |
+| Tiempo por trama | 0,17 s | 0,21 s | 0,23 s | 0,26 s | 0,19 s |
+
+Con audio de Dire Wolf (`gen_packets -B 9600 -n 100`, cien tramas con ruido creciente):
+
+| Formato | Radio: ahora | Radio: antes | Dire Wolf | Dire Wolf -P + -F 1 |
+|---|---|---|---|---|
+| AX.25 | 74 | 54 | 66 | 69 |
+| FX.25, 16 bytes | 69 | 63 | 67 | 71 |
+| FX.25, 32 bytes | 74 | 67 | 70 | 71 |
+| FX.25, 64 bytes | 78 | 70 | 74 | 75 |
+| IL2P (el de Dire Wolf, sin CRC) | 64 | 58 | 77 | 78 |
+
+A 4800 (24 000 muestras por segundo), que Dire Wolf no tiene en FSK:
+
+| Ruido | Radio: ahora | Radio: antes (`fsk48.c`) |
+|---|---|---|
+| 0 | 200 | 200 |
+| 6000 | 200 | 191 |
+| 8000 | 198 | 99 |
+| 10000 | 111 | 8 |
+| 11000 | 40 | 1 |
+| 12000 | 10 | 0 |
+
+1. **A 9600 la radio pasa a Dire Wolf**: en su serie de cien tramas, 74 frente a 66 (69 con su mejor ajuste); antes eran 54. Con ruido 9000, 172 frente a 118.
+2. **Con FX.25 de 16 bytes en la serie de Dire Wolf se queda dos por debajo de su mejor ajuste** (69 frente a 71). FX.25 lo corrige `ax25.c` con los bits de un solo decisor y sin saber cuáles son dudosos: ahí queda margen.
+3. **IL2P sin CRC**: el de Dire Wolf no lo lleva, y la radio no da por buena una trama corregida sin él. Por eso 64 frente a 77. Con IL2P+CRC, que es lo que emiten la radio y los trackers, es al revés, y Dire Wolf da por buenas muchas que no lo son.
+4. El reloj aguanta ±1,5 % (5 muestras por bit dan menos margen que las 10 de 1200).
 
 ## Lo que cuesta
 
 | | |
 |---|---|
-| Flash | 3,8 KB (la radio entera, 241 KB de 246) |
-| RAM | 4,4 KB (la radio entera, 41 KB de 48) |
-| Procesador | unas 1380 instrucciones por muestra: la mitad de un procesador a 48 MHz; a 150 MHz, la sexta parte. Contado, no medido en la radio |
+| Flash | 5,5 KB el motor entero, que sirve para 1200, 4800 y 9600 (la radio entera, 242,5 KB de 246) |
+| RAM | 4,8 KB (la radio entera, 40,6 KB de 48) |
+| Procesador a 48 MHz, a 1200 | 40 % de media, 42 % en el peor bloque de 10 ms |
+| Procesador a 48 MHz, a 9600 | 45 % de media, 59 % en el peor bloque |
 
-Es el decodificador más caro de la radio. Lo que más pesa es el paso-banda de 81 puntos.
+Contado en instrucciones, a 1,5 ciclos por instrucción; **no medido en la radio**. A 150 MHz, la tercera parte. A 4800 entra la mitad de muestras que a 9600. Antes de esta vuelta el de 1200 costaba 52 % y 57 %: el código de FX.25 buscaba su marca en cada bit, y ahora solo trabaja mientras entra algo.
+
+Son los decodificadores más caros de la radio. A 1200 lo que más pesa es el paso-banda de 81 puntos.
+
+**La flash se acaba**: quedan 3,5 KB (la cuenta suma los objetos enteros; el enlazador quitará lo que no se use, como la recepción de `fsk48.c`, que ya no hace falta).
 
 ## Repetirlo
 
@@ -134,14 +199,17 @@ make -C core afsk12                 # la prueba del demodulador, con audio hecho
 cd tools/tnc_bench
 ./debil.sh rx pista1.raw "0 3000 6000 9000 12000"
 ./debil.sh tx pista1.raw "0 6000 9000 12000 15000"
+./fsk_bench txl 9600 tramas.txt f.raw 3      # 200 tramas en FSK 9600 con FX.25 de 64 bytes
+./afsk_bench ruido f.raw fr.wav 10000 1      # con ruido
+./fsk_bench rx fr.raw                        # lo que lee la radio (fr.raw: fr.wav sin su cabecera)
 ```
 
 `pista1.raw`: la pista del disco a 48 000 muestras por segundo, mono, 16 bits. `ATEST` dice dónde está el `atest` de Dire Wolf; sin él salen solo las columnas de la radio.
 
 ## Pendiente
 
-- Probarlo en la radio: si la placa da el audio, a qué nivel y con qué filtros.
-- IL2P con los siete decisores y con bits dudosos.
-- Lo mismo a 9600 (ahí Dire Wolf saca 66 de 100 y la radio, 54).
-- Abaratar el paso-banda.
-- El arreglo de AX.25 de `ax25.c`, en WAVE-X+.
+- Probarlo en la radio: si la placa da el audio, a qué nivel y con qué filtros. A 9600 hace falta plano hasta unos 5 kHz.
+- FX.25 con los bits de todos los decisores y con los dudosos como borrados.
+- IL2P con la corrección al máximo al emitir: es de todo el ecosistema.
+- Abaratar el paso-banda de 1200 y el paso-bajo de 9600; quitar la recepción de `fsk48.c`.
+- Volver a copiar `core/wavexplus/` cuando WAVE-X+ tenga el arreglo de `ax25.c` (y traer aquí el APRS de 300 bd, que WAVE-X+ ha quitado).
