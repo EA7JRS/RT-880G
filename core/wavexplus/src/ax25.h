@@ -35,7 +35,7 @@ typedef void (*ax25_sink_fn)(int tone, void *ctx);
 int ax25_tx_stream(const uint8_t *frame, int len, int fec, int lead, ax25_sink_fn sink, void *ctx);
 
 typedef void (*ax25_rx_fn)(const uint8_t *frame, int len, int kind, int fixed, void *ctx);	// frame without FCS
-// EA7JRS (2.1.23): the frame's least sure bits, as the demodulator saw them (ax25_rx_bitq): the bit fixer only tries those
+// EA7JRS (2.1.24): the frame's least sure bits, as the demodulator saw them (ax25_rx_bitq): the bit fixer only tries those
 #define AX25_WEAK 24
 typedef struct { uint8_t ones, synced; uint16_t nbits; uint8_t buf[AX25_MAX + 4]; uint16_t weak_at[AX25_WEAK]; uint8_t weak_q[AX25_WEAK], nweak; } ax25_hdlc_t;
 typedef struct {			// the FX.25 and IL2P receivers (a decoder can do without: plain AX.25 only)

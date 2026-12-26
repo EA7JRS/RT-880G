@@ -40,7 +40,7 @@ static int through_bits(const uint8_t *f, int len, int fec, int flips, int seed)
 	return got_n;
 }
 
-// EA7JRS (2.1.23): the same with how sure the demodulator is of each tone (ax25_rx_bitq): the tones at bad[] wrong,
+// EA7JRS (2.1.24): the same with how sure the demodulator is of each tone (ax25_rx_bitq): the tones at bad[] wrong,
 // the ones at weak[] unsure, the rest sure
 static int through_q(const uint8_t *f, int len, const int *bad, int nbad, const int *weak, int nweak, int nofix)
 {
@@ -116,7 +116,7 @@ static void test_bits(void)
 	CHECK(through_bits(f, n, FEC_FX25_32, 9, 2) == 1 && !memcmp(got_f, f, (size_t)n), "FX.25/32 with 9 errors");
 	CHECK(through_bits(f, n, FEC_FX25_64, 20, 2) == 1 && !memcmp(got_f, f, (size_t)n), "FX.25/64 with 20 errors");
 	CHECK(through_bits(f, n, FEC_IL2P, 1, 2) == 1 && got_kind == RXK_IL2P && !memcmp(got_f, f, (size_t)n), "IL2P with 1 error");
-	// EA7JRS (2.1.23): the bit fixer goes by the demodulator's doubt: a wrong tone is put right where it was unsure
+	// EA7JRS (2.1.24): the bit fixer goes by the demodulator's doubt: a wrong tone is put right where it was unsure
 	// (one, or two of them) and nowhere else; a receiver of bare bits (ax25_rx_bit) tries every bit, as before
 	{
 		const int a = 150, b = 230, far[2] = { 100, 300 }, both[2] = { a, b };

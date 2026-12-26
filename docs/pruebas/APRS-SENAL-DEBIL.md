@@ -12,7 +12,7 @@ Tramas correctas. Entre paréntesis, las que salen y ningún decodificador lee a
 
 - **Radio: afsk12** — el demodulador nuevo, por `modem_audio()` como en la radio. Audio a 12 000 muestras por segundo.
 - **Un decisor** — un solo decisor y un bit por símbolo, que es lo que entrega un chip como el CMX868. Es un modelo: **no es el CMX868**.
-- **afsk.c a 8 kHz** — el demodulador de WAVE-X+ (DM-32), tres decisores, como estaba en su 2.1.22. Con el arreglo de bits de la 2.1.23, que ya está en las copias de esta radio, la pista 1 da 985, 971, 655 (1), 250 (1) y 28.
+- **afsk.c a 8 kHz** — el demodulador de WAVE-X+ (DM-32), tres decisores, como estaba en su 2.1.22. Con el arreglo de bits de la 2.1.24, que ya está en las copias de esta radio, la pista 1 da 985, 971, 655 (1), 250 (1) y 28.
 - **Dire Wolf** — `atest` con sus ajustes de fábrica (perfil A, un decisor), y con lo mejor que tiene para 1200: `-P A+` (nueve decisores) y `-F 1` (arregla un bit). Commit `eda1383`.
 
 ### Pista 1 · 40 minutos de tráfico real, audio plano
@@ -94,7 +94,7 @@ Con el código de ahora (reloj que sigue el paso, IL2P) y otras 24 pasadas con r
 
 Además, una trama arreglada solo vale si tiene pinta de APRS: indicativos de letras y cifras, UI, y texto ASCII sin caracteres de control. **Lo que se pierde:** una trama con letras de fuera del ASCII (una «ñ» en un comentario) solo entra si llega limpia.
 
-**Para WAVE-X+.** El arreglo de `ax25.c` es el que usan el DM-32 y el camino del CMX868 de esta radio. En estas mismas pruebas deja pasar entre un 0,5 y un 1 % de tramas falsas con ruido fuerte (columna «afsk.c a 8 kHz»: 3 de 637, 2 de 225). La corrección está hecha allí (WAVE-X+ 2.1.23, PR 183) y copiada aquí: el arreglo solo prueba los bits de los que el demodulador dudó. En esas 24 pasadas, a 8 kHz: de 14 141 buenas y 24 equivocadas a 15 166 y 1. El camino del CMX868 entrega los bits sin calidad, así que sigue probándolos todos, como antes; el de 300 bd sí da la calidad.
+**Para WAVE-X+.** El arreglo de `ax25.c` es el que usan el DM-32 y el camino del CMX868 de esta radio. En estas mismas pruebas deja pasar entre un 0,5 y un 1 % de tramas falsas con ruido fuerte (columna «afsk.c a 8 kHz»: 3 de 637, 2 de 225). La corrección está hecha allí (WAVE-X+ 2.1.24, PR 183) y copiada aquí: el arreglo solo prueba los bits de los que el demodulador dudó. En esas 24 pasadas, a 8 kHz: de 14 141 buenas y 24 equivocadas a 15 166 y 1. El camino del CMX868 entrega los bits sin calidad, así que sigue probándolos todos, como antes; el de 300 bd sí da la calidad.
 
 ## Emisión: qué corrección de errores poner
 

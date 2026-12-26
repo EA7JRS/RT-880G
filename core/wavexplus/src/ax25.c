@@ -238,7 +238,7 @@ static int sane(const uint8_t *f, int len)
 	for (int i = a + 2; i < len; i++) { uint8_t b = f[i]; if (!(b == '\r' || b == '\n' || (b >= 0x1C && b <= 0x7F))) return 0; }
 	return 1;
 }
-// EA7JRS (2.1.23): where to look. Trying every bit of the frame (2 x 8 x len tries against a 16-bit CRC) put right a
+// EA7JRS (2.1.24): where to look. Trying every bit of the frame (2 x 8 x len tries against a 16-bit CRC) put right a
 // frame in five with noise, and let a wrong one through for every hundred of those: a frame with more errors than this
 // can fix, whose CRC then matched by chance. With the demodulator's own doubt (ax25_rx_bitq) only the unsure bits are
 // tried: a tone wrong on the air is two data bits side by side (NRZI), so one unsure tone, or two of them. WA8LMF TNC
