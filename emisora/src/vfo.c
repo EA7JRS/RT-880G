@@ -3,13 +3,13 @@
 #include "vfo.h"
 #include <string.h>
 
-_Static_assert(sizeof ((lado_t *)0)->por_banda / sizeof(canal_t) >= 21, "una entrada por banda");
+_Static_assert(sizeof ((lado_t *)0)->por_banda / sizeof(canal_t) >= 23, "una entrada por banda");
 
 static canal_t de_banda(int b)
 {
 	canal_t c;
 	memset(&c, 0, sizeof c);
-	c.hz = bandas[b].inicio; c.modo = bandas[b].modo; c.paso = bandas[b].paso;
+	c.hz = banda(b)->inicio; c.modo = banda(b)->modo; c.paso = banda(b)->paso;
 	return c;
 }
 canal_t *vfo_ahora(vfo_t *v) { return &v->l[v->activo].c; }
@@ -51,7 +51,7 @@ int vfo_poner(vfo_t *v, uint32_t hz)
 	lado_t *l = &v->l[v->activo];
 	const int de = banda_de(l->c.hz), a = banda_de(hz);
 	uint8_t m = l->c.modo;
-	if (a >= 0 && a != de) m = bandas[a].modo;
+	if (a >= 0 && a != de) m = banda(a)->modo;
 	if (!modo_vale(hz, (modo_t)m)) {
 		static const uint8_t orden[] = { M_FM, M_AM, M_WFM };
 		unsigned i = 0;
@@ -61,7 +61,7 @@ int vfo_poner(vfo_t *v, uint32_t hz)
 	}
 	guardar(l);
 	l->mr = 0;
-	if (a != de) { l->c.desplaza = 0; l->c.tono = 0; if (a >= 0) l->c.paso = bandas[a].paso; }
+	if (a != de) { l->c.desplaza = 0; l->c.tono = 0; if (a >= 0) l->c.paso = banda(a)->paso; }
 	l->c.hz = hz; l->c.modo = m;
 	return 1;
 }
@@ -76,13 +76,13 @@ void vfo_girar(vfo_t *v, int pasos)
 	}
 	const uint32_t p = l->c.paso ? l->c.paso : 12500u;
 	const int b = banda_de(l->c.hz);
-	const uint32_t base = b >= 0 ? bandas[b].de : 0;
+	const uint32_t base = b >= 0 ? banda(b)->de : 0;
 	/* sobre la rejilla del paso, contada desde el principio de la banda; en los bordes da la vuelta */
 	int64_t k = (int64_t)((l->c.hz - base) / p);
 	if (pasos < 0 && (l->c.hz - base) % p) k++;
 	int64_t hz = (int64_t)base + (k + pasos) * (int64_t)p;
 	if (b >= 0) {
-		const uint32_t ult = base + (bandas[b].a - base) / p * p;
+		const uint32_t ult = base + (banda(b)->a - base) / p * p;
 		if (hz > ult) hz = base; else if (hz < base) hz = ult;
 	}
 	if (hz > 0 && hz <= 1000000000 && modo_vale((uint32_t)hz, (modo_t)l->c.modo)) l->c.hz = (uint32_t)hz;
@@ -93,12 +93,12 @@ void vfo_banda(vfo_t *v, int dir)
 	int b = banda_de(l->c.hz);
 	if (b < 0) {            /* fuera de las bandas: la primera que haya en esa dirección */
 		b = dir > 0 ? n_bandas - 1 : 0;
-		for (int i = 0; i < n_bandas; i++) if (bandas[i].de > l->c.hz) { b = dir > 0 ? (i + n_bandas - 1) % n_bandas : i; break; }
+		for (int i = 0; i < n_bandas; i++) if (banda(i)->de > l->c.hz) { b = dir > 0 ? (i + n_bandas - 1) % n_bandas : i; break; }
 	}
 	guardar(l);
 	l->mr = 0;
-	b = ((b + dir) % n_bandas + n_bandas) % n_bandas;
-	l->c = l->por_banda[b].hz ? l->por_banda[b] : de_banda(b);
+	do b = ((b + dir) % n_bandas + n_bandas) % n_bandas; while (!banda(b)->a);     /* las que no hay en esta región se saltan */
+	l->c = l->por_banda[b].hz && banda_de(l->por_banda[b].hz) == b ? l->por_banda[b] : de_banda(b);
 }
 int vfo_modo_poner(vfo_t *v, modo_t m)
 {

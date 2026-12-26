@@ -9,6 +9,7 @@
 #include "rds.h"
 #include "ax25.h"
 #include "modem.h"
+#include "region.h"
 
 enum { ES_MENSAJE, ES_DESTINO, ES_AJUSTE };
 enum { PR_NADA, PR_FABRICA, PR_BORRAR, PR_MOB, PR_BALIZA };
@@ -17,7 +18,25 @@ static void copia(char *d, const char *s, unsigned max) { unsigned i = 0; for (;
 static void aviso(mando_t *m, const char *s) { copia(m->v.aviso, s, sizeof m->v.aviso); m->aviso_ms = 2000; m->v.pregunta = PR_NADA; }
 void mando_aviso(mando_t *m, const char *s) { if (!m->v.pregunta) aviso(m, s); }
 static void pregunta(mando_t *m, const char *s, int que) { aviso(m, s); m->v.pregunta = (uint8_t)que; m->aviso_ms = 0; }
-static void refleja(mando_t *m) { vor_ajuste(m->aj.vor_aj); m->v.tema = m->aj.tema; m->v.huso = m->aj.huso; m->v.rumbo_arriba = m->aj.rumbo_arriba; }
+/* Telegrafía: en Operación y en CW, las dos teclas laterales son el manipulador */
+static int en_cw(const mando_t *m) { return vfo_ahora((vfo_t *)(uintptr_t)&m->vfo)->modo == M_CW && m->v.cual == P_OPERACION && !m->v.bloqueo && !m->al.n && !m->v.pregunta; }
+/* La región de la IARU: la elegida; si no, la de la posición (la puesta a mano, la del GPS o la última que dio); y
+ * mientras no ha habido ninguna, la del huso horario, como en el DM-32 */
+int mando_region(const mando_t *m)
+{
+	const bcn_cfg_t *b = &m->aj.bcn;
+	int32_t la, lo;
+	if (m->aj.region >= 1 && m->aj.region <= 3) return m->aj.region;
+	if (b->a_mano) return region_of(b->lat_e5, b->lon_e5);
+	if (gps_best(&la, &lo)) return region_of(la, lo);
+	return m->aj.huso <= -3 && m->aj.huso >= -10 ? 2 : m->aj.huso >= 5 ? 3 : 1;
+}
+static void refleja(mando_t *m)
+{
+	vor_ajuste(m->aj.vor_aj); m->v.tema = m->aj.tema; m->v.huso = m->aj.huso; m->v.rumbo_arriba = m->aj.rumbo_arriba;
+	cw_config(&m->aj.cw);
+	bandas_region(m->v.region = (uint8_t)mando_region(m));
+}
 
 static void apila(mando_t *m)
 {
@@ -59,7 +78,7 @@ void mando_inicio(mando_t *m, const ajustes_t *g, const memoria_t *mem, int n, u
 	aprs_inicio(&m->aprs, &m->aj.bcn, semilla);
 	altura_inicio(&m->alt);
 	m->v.vfo = &m->vfo; m->v.aprs = &m->aprs; m->v.ed = &m->ed; m->v.aj = &m->aj; m->v.alt = &m->alt; m->v.rastro = &m->rastro; m->v.alcance = 4;
-	m->v.al = &m->al; m->v.esc = &m->esc; m->v.bus = &m->bus; m->v.pas = &m->pas; m->v.same = m->same; m->v.bar = &m->bar; m->bar.vano = 2; m->v.fm = &m->fm;
+	m->v.al = &m->al; m->v.esc = &m->esc; m->v.bus = &m->bus; m->v.pas = &m->pas; m->v.same = m->same; m->v.bar = &m->bar; m->bar.vano = 2; m->v.fm = &m->fm; m->v.cw = &m->cw;
 	refleja(m);
 	if (m->aj.mob) { pon_mob(m); m->v.cual = P_BRUJULA; mando_aviso(m, "MOB IS ACTIVE"); }          /* se apagó con un hombre al agua: sigue, y a la vista */
 }
@@ -328,7 +347,7 @@ static sintonia_t sint_scope(mando_t *m)        /* barre punto a punto, callado;
 	barrido_t *b = &m->bar;
 	uint32_t hz = barrido_hz(b, b->marca);
 	const int ba = banda_de(hz);
-	sintonia_t s = { hz, ba >= 0 && bandas[ba].modo == M_AM ? M_AM : M_FM, DEC_NADA, !b->oye, 0, 0 };
+	sintonia_t s = { hz, ba >= 0 && banda(ba)->modo == M_AM ? M_AM : M_FM, DEC_NADA, !b->oye, 0, 0 };
 	for (int k = 0; k < BAR_N && barrido_pide(b, &hz); k++) {
 		if (receptor_de(hz, M_FM) == RX_BK4819) return (sintonia_t){ hz, M_FM, DEC_NADA, 1, 1, 0 };
 		barrido_nivel(b, hz, -200);     /* el hueco de 620 a 840 MHz: sin medir */
@@ -379,6 +398,7 @@ sintonia_t mando_sintonia(const mando_t *m) { return m->sint; }
 uint16_t mando_tono(const mando_t *m)
 {
 	const uint16_t a = alerta_tono(&m->al);
+	if (!a && m->cw.suena) return (uint16_t)(600 + 100 * (m->aj.son.cw_tono % 3));  /* la nota de «CW pitch» */
 	if (a || !m->bus.pita || m->v.cual != P_BUSCAR || m->v.dbm < -120 || m->bus.ms % 400 >= 60) return a;
 	const int f = 400 + (m->v.dbm + 120) * 18;      /* más agudo, más cerca */
 	return (uint16_t)(f > 2200 ? 2200 : f);
@@ -677,6 +697,7 @@ void mando_tecla(mando_t *m, pulsa_t p)
 	}
 	if (k >= T_LAT1) {
 		if (dir || v->edita || escribiendo) return;
+		if (k != T_ALARMA && en_cw(m)) return;          /* en telegrafía son el manipulador: mando_manipula() */
 		mando_funcion(m, k == T_ALARMA ? m->aj.alarma[g == G_LARGA] : m->aj.lateral[k - T_LAT1][g == G_LARGA]);
 		return;
 	}
@@ -865,13 +886,27 @@ void mando_tecla(mando_t *m, pulsa_t p)
 	default: if (k == T_OK) atras(m); break;
 	}
 }
-void mando_ptt(mando_t *m) { if (!m->v.tx_abierta) aviso(m, "TX LOCKED"); }
+void mando_ptt(mando_t *m)
+{
+	if (en_cw(m)) aviso(m, "CW: KEY WITH SIDE 1 / 2");      /* como en el DM-32: la PTT no manipula */
+	else if (!m->v.tx_abierta) aviso(m, "TX LOCKED");
+}
+cw_estado_t mando_manipula(mando_t *m, uint32_t ms, int lat1, int lat2)
+{
+	if (!en_cw(m)) { if (m->cw.tx || m->cw.abajo) cw_suelta(&m->cw); return CW_RX; }
+	const permiso_t p = tx_permiso(vfo_ahora(&m->vfo)->hz, CW_ANCHO, TX_CW);
+	const int antes = m->cw.abajo;
+	const cw_estado_t e = cw_tic(&m->cw, &m->aj.cw, ms, lat1, lat2, m->v.tx_abierta && p == TX_SI);
+	if (m->cw.abajo && !antes && e == CW_RX && !m->aj.cw.practica) aviso(m, p != TX_SI ? tx_motivo(p, TX_CW) : "TX LOCKED");
+	return e;
+}
 int mando_oida(mando_t *m, const uint8_t *f, int len) { const int r = aprs_oida(&m->aprs, f, len); if (r == APRS_EMERGENCIA) alerta_aprs(m); return r; }
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 {
 	if (m->aviso_ms) { if (m->aviso_ms <= ms) { m->aviso_ms = 0; m->v.aviso[0] = 0; } else m->aviso_ms = (uint16_t)(m->aviso_ms - ms); }
 	editor_tic(&m->ed, ms);
 	altura_tic(&m->alt, ms);
+	if (mando_region(m) != m->v.region) refleja(m);         /* ha llegado la posición, o se ha cruzado de región */
 	m->rastro_ms = (uint16_t)(m->rastro_ms + (ms > 5000u ? 5000u : ms));
 	if (m->rastro_ms >= 5000u) { m->rastro_ms = 0; rastro_tic(&m->rastro); }
 	seguir_destino(m);

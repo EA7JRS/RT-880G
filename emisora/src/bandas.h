@@ -13,11 +13,16 @@ typedef struct {
 	uint32_t inicio;        /* donde se abre la primera vez */
 	uint32_t paso;
 	uint8_t modo;
+	uint8_t donde;          /* regiones de la IARU en las que existe: un bit por región (1, 2, 4) */
 } banda_t;
 
-extern const banda_t bandas[];
-extern const int n_bandas;
+/* La región de la IARU en la que está la radio (1 a 3): de ella salen los bordes de las bandas y lo que se puede emitir.
+ * 1: Europa, África, Oriente Medio y el norte de Asia. 2: América. 3: el resto de Asia y Oceanía. */
+void bandas_region(int r);
+int bandas_region_ahora(void);
 
+extern const int n_bandas;
+const banda_t *banda(int i);                    /* como es en la región puesta; a == 0: ahí no existe */
 int banda_de(uint32_t hz);                      /* índice, o -1 si no cae en ninguna */
 receptor_t receptor_de(uint32_t hz, modo_t m);  /* quién la recibe; RX_NINGUNO si no se puede */
 /* La ayuda a la navegación que hay en esa frecuencia, 108,000 a 117,975 MHz */
@@ -25,13 +30,15 @@ typedef enum { NAV_NO, NAV_VOR, NAV_ILS } nav_t;
 nav_t nav_en(uint32_t hz);
 int modo_vale(uint32_t hz, modo_t m);
 
-/* ¿Se puede transmitir ahí en FM? Solo mira la norma y lo medido en el equipo: el cierre general de TX va aparte. */
+/* ¿Se puede transmitir ahí? Solo mira la norma de la región y lo medido en el equipo: el cierre general de TX va aparte. */
 typedef enum {
 	TX_SI,
-	TX_FUERA,       /* no es banda de radioaficionado en España */
-	TX_EQUIPO,      /* la radio no puede hacerlo limpio (6 m y 4 m) */
-	TX_SEGMENTO,    /* dentro de la banda, pero ahí no se hace FM: telegrafía, balizas, satélites */
-	TX_MEDIR,       /* 70 cm: falta medir los armónicos de esta radio */
+	TX_FUERA,       /* no es banda de radioaficionado en esa región */
+	TX_EQUIPO,      /* la radio no puede hacerlo limpio (6 m y 4 m), o no llega (telegrafía por debajo de 10 m) */
+	TX_SEGMENTO,    /* dentro de la banda, pero el plan de la región no pone eso ahí */
+	TX_MEDIR,       /* 70 cm y 1,25 m: falta medir los armónicos de esta radio */
 } permiso_t;
-permiso_t tx_permiso(uint32_t hz, uint32_t ancho_hz);
-const char *tx_motivo(permiso_t p);             /* corto, para la pantalla */
+typedef enum { TX_FM, TX_DATOS, TX_CW } tx_tipo_t;      /* voz en FM; APRS, que sale solo; telegrafía A1A */
+permiso_t tx_permiso(uint32_t hz, uint32_t ancho_hz, tx_tipo_t que);
+const char *tx_motivo(permiso_t p, tx_tipo_t que);      /* corto, para la pantalla */
+#define CW_ANCHO 200u   /* lo que ocupa la telegrafía a mano, con margen */

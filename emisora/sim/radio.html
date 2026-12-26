@@ -58,8 +58,9 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0}d
 <dt>En el mapa</dt><dd>▲ ▼ eligen estación, * y # cambian el alcance, OK abre la ficha.</dd>
 <dt>Con una alerta</dt><dd>OK la abre, # escucha su canal, BACK la cierra. Otra tecla solo calla el sonido.</dd>
 <dt>Alarma mantenida</dt><dd>Hombre al agua: marca el sitio y guía de vuelta. Otra vez, para acabar.</dd>
-<dt>* mantenida</dt><dd>Bloquea y desbloquea.</dd></dl>
-<p class="nota">Con el teclado: números, * y #, Intro, Esc y flechas.</p>
+<dt>* mantenida</dt><dd>Bloquea y desbloquea.</dd>
+<dt>S1 y S2 en CW</dt><dd>El manipulador, en modo CW: 28,000–28,070 y 144,000–144,400 MHz. Con «Practice» suena sin emitir.</dd></dl>
+<p class="nota">Con el teclado: números, * y #, Intro, Esc y flechas; [ y ] son S1 y S2.</p>
 <h2>Para empezar</h2>
 <p>Pon tu indicativo: OK, 0, y busca «Callsign». Luego mira S.LIST manteniendo 3, o busca un ajuste con OK mantenida.</p>
 <h2>En el aire</h2><pre id="aire" tabindex="0" aria-live="off"></pre></section></main>
@@ -101,11 +102,11 @@ WebAssembly.instantiate(W).then(({instance:{exports:w}})=>{
  $('ptt').onclick=()=>w.ptt();
  const toca=(k,s)=>{const b=document.querySelector(`[data-k="${k}"]`);if(s){mask|=1<<k;b?.classList.add('on')}else{mask&=~(1<<k);b?.classList.remove('on')}};
  document.querySelectorAll('[data-k]').forEach(b=>{const k=+b.dataset.k;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);toca(k,1)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>toca(k,0);b.oncontextmenu=e=>e.preventDefault()});
- const K={Enter:12,Escape:15,Backspace:10,ArrowUp:13,ArrowDown:14,ArrowLeft:10,ArrowRight:11,'*':10,'#':11},tk=e=>K[e.key]??(/^\d$/.test(e.key)?+e.key:null),en=e=>e.target.closest?.('.op,a')||e.ctrlKey||e.metaKey||e.altKey;
+ const K={Enter:12,Escape:15,Backspace:10,ArrowUp:13,ArrowDown:14,ArrowLeft:10,ArrowRight:11,'*':10,'#':11,'[':16,']':17},tk=e=>K[e.key]??(/^\d$/.test(e.key)?+e.key:null),en=e=>e.target.closest?.('.op,a')||e.ctrlKey||e.metaKey||e.altKey;
  addEventListener('keydown',e=>{const k=tk(e);if(k===null||en(e))return;e.preventDefault();if(!e.repeat)toca(k,1)});
  addEventListener('keyup',e=>{const k=tk(e);if(k!==null)toca(k,0)});addEventListener('blur',()=>{for(let k=0;k<19;k++)toca(k,0)});
  const paso=t=>{let d=Math.min(ant?t-ant:16,2000);ant=t;
-  while(d>0){const q=Math.min(d,20);d-=q;w.ajusta(Math.round(dbm+2*Math.sin(t/300)),82,tx?1:0);const l=w.tic(mask,q);if(l){const s=lee(w.buffer());apunta('TX '+s+'   (de mentira)',1);const m=s.match(/^([^>]+)>[^:]*::(.{9}):(.*)\{(\w+)$/);if(m)resp.push([t+4000,`${m[2].trim()}>APZWVX::${m[1].padEnd(9)}:ack${m[4]}`])}}
+  while(d>0){const q=Math.min(d,20);d-=q;w.ajusta(Math.round(dbm+2*Math.sin(t/300)),82,tx?1:0);const l=w.tic(mask,q);if(w.cw_fin())apunta('TX CW '+lee(w.cw_texto())+'   (de mentira)',1);suena();if(l){const s=lee(w.buffer());apunta('TX '+s+'   (de mentira)',1);const m=s.match(/^([^>]+)>[^:]*::(.{9}):(.*)\{(\w+)$/);if(m)resp.push([t+4000,`${m[2].trim()}>APZWVX::${m[1].padEnd(9)}:ack${m[4]}`])}}
   dbm+=(-118-dbm)*.02;const s=Math.floor(t/1000);if(s!=seg){seg=s;if(gps)fija();salva()}
   resp=resp.filter(([c,s])=>c>t||(dbm=-90,oye(s),false));suena();pinta();requestAnimationFrame(paso)};
  E.slice(0,4).forEach(()=>$('pos').click());requestAnimationFrame(paso);window.__listo=1;

@@ -6,11 +6,11 @@
 #include "funciones.h"
 
 #define MARCA 0x52383830u       /* "R880" */
-#define VERSION 5
+#define VERSION 6
 
 const char *const aj_grupo[N_GRUPOS] = { "AM", "APRS", "AUDIO", "CW", "DISPLAY", "EQUALIZER", "FM", "KEYS", "RADIO", "SSB", "SYSTEM", "WATCH" };
-const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "Beacon, callsign, format", "AGC, blanker, noise, notch", "Filter and pitch", "Theme, compass, clock",
-	"Bass and treble", "Tone, shift, width", "Side, alarm and soft keys", "Squelch, step", "Filter", "About, factory settings", "DSC, 406, CH 16, SAME, MMSI" };
+const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "Beacon, callsign, format", "AGC, blanker, noise, notch", "Keyer, speed, filter, pitch", "Theme, compass, clock",
+	"Bass and treble", "Tone, shift, width", "Side, alarm and soft keys", "Region, squelch, step", "Filter", "About, factory settings", "DSC, 406, CH 16, SAME, MMSI" };
 static const char *const si_no[] = { "Off", "On" };
 static const char *const modos[] = { "Off", "Fixed", "Smart", "Slot" };
 static const char *const modems[] = { "AFSK 1200", "FSK 4800", "Off" };          /* MODEM_* */
@@ -28,10 +28,16 @@ static const char *const am_aire[] = { "Wide", "8.33 kHz" };
 static const char *const am_oc[] = { "1 kHz", "1.8 kHz", "2 kHz", "2.5 kHz", "3 kHz", "4 kHz", "6 kHz" };
 static const char *const cw_ancho[] = { "100 Hz", "225 Hz", "500 Hz" };
 static const char *const cw_tono[] = { "600 Hz", "700 Hz", "800 Hz" };
+static const char *const manips[] = { "Straight", "Iambic A", "Iambic B" };        /* CWK_* */
+static const char *const palas[] = { "Normal", "Reversed" };
+static const char *const pesos[] = { "2.5", "2.8", "3.0", "3.2", "3.5", "4.0", "4.5" };       /* cw_peso10 */
+static const char *const pausas[] = { "0.5 s", "0.8 s", "1.0 s", "1.5 s", "2.0 s" };           /* cw_pausa_ms */
+static const char *const niveles[] = { "Off", "Low", "Mid", "High" };
+static const char *const regiones[] = { "Auto", "1", "2", "3" };
 static const char *const ssb[] = { "0.5 kHz", "1 kHz", "1.2 kHz", "2.2 kHz", "3 kHz", "4 kHz" };
 static const struct { const char *n; int32_t hz; } despl[] = { { "Simplex", 0 }, { "-0.1 MHz", -100000 }, { "-0.6 MHz", -600000 }, { "+0.6 MHz", 600000 }, { "-1.6 MHz", -1600000 }, { "+1.6 MHz", 1600000 },
 	{ "-5 MHz", -5000000 }, { "+5 MHz", 5000000 }, { "-7.6 MHz", -7600000 }, { "+7.6 MHz", 7600000 } };
-static const struct { const char *n; uint32_t hz; } pasos[] = { { "1 kHz", 1000 }, { "5 kHz", 5000 }, { "6.25 kHz", 6250 }, { "9 kHz", 9000 }, { "10 kHz", 10000 }, { "12.5 kHz", 12500 },
+static const struct { const char *n; uint32_t hz; } pasos[] = { { "100 Hz", 100 }, { "1 kHz", 1000 }, { "5 kHz", 5000 }, { "6.25 kHz", 6250 }, { "9 kHz", 9000 }, { "10 kHz", 10000 }, { "12.5 kHz", 12500 },
 	{ "25 kHz", 25000 }, { "50 kHz", 50000 }, { "100 kHz", 100000 } };
 static const uint16_t tonos[] = { 0, 670, 693, 719, 744, 770, 797, 825, 854, 885, 915, 948, 974, 1000, 1035, 1072, 1109, 1148, 1188, 1230, 1273, 1318, 1365, 1413, 1462, 1514, 1567, 1598,
 	1622, 1655, 1679, 1713, 1738, 1773, 1799, 1835, 1862, 1899, 1928, 1966, 1995, 2035, 2065, 2107, 2181, 2257, 2291, 2336, 2418, 2503, 2541 };
@@ -59,8 +65,16 @@ const ajuste_t ajuste[] = {
 	{ "Blanker", "Takes out clicks: ignition, fences", GR_AUDIO, AJ_LISTA, AJ_BLANKER, 0, 1 },
 	{ "Noise reduction", "NR2 is stronger and slower", GR_AUDIO, AJ_LISTA, AJ_NR, 0, N(reduce) },
 	{ "Notch", "Takes out a steady whistle", GR_AUDIO, AJ_LISTA, AJ_NOTCH, 0, 1 },
+	{ "Auto space", "Holds a letter until the gap is right", GR_CW, AJ_LISTA, AJ_CW_ACS, 0, 1 },
+	{ "Break-in", "Back to receive this long after the key", GR_CW, AJ_LISTA, AJ_CW_PAUSA, 0, N(pausas) },
 	{ "CW filter", "Width around the note", GR_CW, AJ_LISTA, AJ_CW_ANCHO, 0, N(cw_ancho) },
 	{ "CW pitch", "Note of a signal tuned dead on", GR_CW, AJ_LISTA, AJ_CW_TONO, 0, N(cw_tono) },
+	{ "Keyer", "Side 1 and 2 are the key in CW", GR_CW, AJ_LISTA, AJ_CW_MANIP, 0, N(manips) },
+	{ "Paddles", "Normal: side 1 dots, side 2 dashes", GR_CW, AJ_LISTA, AJ_CW_PALAS, 0, 1 },
+	{ "Practice", "The key sounds, nothing is sent", GR_CW, AJ_LISTA, AJ_CW_PRACT, 0, 1 },
+	{ "Sidetone", "The key heard in the speaker", GR_CW, AJ_LISTA, AJ_CW_LOCAL, 0, N(niveles) },
+	{ "Speed", "Words per minute, iambic keyer", GR_CW, AJ_NUMERO, AJ_CW_WPM, CW_WPM_MIN, CW_WPM_MAX },
+	{ "Weight", "Dash to dot ratio. 3.0 is standard", GR_CW, AJ_LISTA, AJ_CW_PESO, 0, N(pesos) },
 	{ "Compass", "What is at the top", GR_PANTALLA, AJ_LISTA, AJ_RUMBO, 0, 1 },
 	{ "Theme", "Night: red, keeps night vision", GR_PANTALLA, AJ_LISTA, AJ_TEMA, 0, N(temas) },
 	{ "Time zone", "Hours from UTC", GR_PANTALLA, AJ_NUMERO, AJ_HUSO, -12, 14 },
@@ -79,6 +93,7 @@ const ajuste_t ajuste[] = {
 	{ "Soft key 2", "Hold 2", GR_TECLAS, AJ_LISTA, AJ_P2, 0, N_FN - 1 },
 	{ "Soft key 3", "Hold 3", GR_TECLAS, AJ_LISTA, AJ_P3, 0, N_FN - 1 },
 	{ "Soft key 4", "Hold 4", GR_TECLAS, AJ_LISTA, AJ_P4, 0, N_FN - 1 },
+	{ "Region", "IARU band plan. Auto: by position", GR_RADIO, AJ_LISTA, AJ_REGION, 0, N(regiones) },
 	{ "Squelch", "0 is open. Higher: stronger signals only", GR_RADIO, AJ_NUMERO, AJ_SQL, 0, 9 },
 	{ "Step", "Tuning step", GR_RADIO, AJ_LISTA, AJ_PASO, 0, N(pasos) },
 	{ "SSB filter", "Audio width in LSB and USB", GR_SSB, AJ_LISTA, AJ_SSB, 0, N(ssb) },
@@ -114,6 +129,7 @@ void ajustes_fabrica(ajustes_t *a)
 	memcpy(a->programa, p, 4);
 	a->lateral[0][0] = FN_AB; a->lateral[0][1] = FN_BAND; a->lateral[1][0] = FN_MODE; a->lateral[1][1] = FN_THEME;
 	a->alarma[0] = FN_NADA; a->alarma[1] = FN_MOB;
+	a->cw.wpm = 20; a->cw.peso = 2; a->cw.pausa = 1; a->cw.local = 2;      /* vertical, 20 ppm, 3,0, 0,8 s, tono medio */
 	a->son.am_oc = 2; a->son.cw_ancho = 1; a->son.cw_tono = 1; a->son.ssb = 4; a->son.sql = 4;       /* 2 kHz, 225 Hz, 700 Hz, 3 kHz */
 	ajustes_sella(a);
 }
@@ -158,11 +174,13 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	case AJ_HUSO: return a->huso;
 	case AJ_AUTOCANAL: return a->canal_auto;
 	case AJ_MODEM: return a->modem;
+	case AJ_REGION: return a->region;
 	case AJ_VOR: return a->vor_aj;
 	case AJ_GRAVES: return a->son.graves;
 	case AJ_AGUDOS: return a->son.agudos;
 	case AJ_G16: case AJ_GDSC: case AJ_G406: case AJ_GSAME: return a->guardia >> (id - AJ_G16) & 1;
 	default: if (id >= AJ_AGC && id <= AJ_SQL) return (&a->son.agc)[id - AJ_AGC];
+		if (id >= AJ_CW_MANIP && id <= AJ_CW_PRACT) return (&a->cw.manip)[id - AJ_CW_MANIP];
 		return id >= AJ_ALARMA && id <= AJ_P4 ? *tecla((ajustes_t *)(uintptr_t)a, id) : 0;
 	}
 }
@@ -194,11 +212,16 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	case AJ_HUSO: a->huso = (int8_t)v; break;
 	case AJ_AUTOCANAL: a->canal_auto = (uint8_t)v; break;
 	case AJ_MODEM: a->modem = (uint8_t)v; break;
+	case AJ_REGION: a->region = (uint8_t)v; break;
 	case AJ_VOR: a->vor_aj = (int16_t)v; break;
 	case AJ_GRAVES: a->son.graves = (int8_t)v; break;
 	case AJ_AGUDOS: a->son.agudos = (int8_t)v; break;
 	case AJ_G16: case AJ_GDSC: case AJ_G406: case AJ_GSAME: { const int k = 1 << (id - AJ_G16); a->guardia = (uint8_t)(v ? a->guardia | k : a->guardia & ~k); break; }
-	default: if (id >= AJ_AGC && id <= AJ_SQL) (&a->son.agc)[id - AJ_AGC] = (uint8_t)v; else if (id >= AJ_ALARMA && id <= AJ_P4) *tecla(a, id) = (uint8_t)v; break;
+	default:
+		if (id >= AJ_CW_MANIP && id <= AJ_CW_PRACT) (&a->cw.manip)[id - AJ_CW_MANIP] = (uint8_t)v;
+		else if (id >= AJ_AGC && id <= AJ_SQL) (&a->son.agc)[id - AJ_AGC] = (uint8_t)v;
+		else if (id >= AJ_ALARMA && id <= AJ_P4) *tecla(a, id) = (uint8_t)v;
+		break;
 	}
 }
 char *aj_texto(ajustes_t *a, int id, int *max)
@@ -235,9 +258,17 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_CW_TONO: pon(o, max, cw_tono[v % 3]); break;
 	case AJ_SSB: pon(o, max, ssb[v % (N(ssb) + 1)]); break;
 	case AJ_SQL: if (v) cifra(o, max, v, "", 0); else pon(o, max, "Open"); break;
+	case AJ_CW_MANIP: pon(o, max, manips[v % 3]); break;
+	case AJ_CW_PALAS: pon(o, max, palas[v & 1]); break;
+	case AJ_CW_PESO: pon(o, max, pesos[v % (N(pesos) + 1)]); break;
+	case AJ_CW_PAUSA: pon(o, max, pausas[v % (N(pausas) + 1)]); break;
+	case AJ_CW_LOCAL: pon(o, max, niveles[v & 3]); break;
+	case AJ_CW_WPM: cifra(o, max, v, " WPM", 0); break;
+	case AJ_REGION: if (v) pon(o, max, regiones[v & 3]); else { char u[8] = "Auto: 1"; u[6] = (char)('0' + bandas_region_ahora()); pon(o, max, u); } break;
 	case AJ_MODEM: pon(o, max, modems[v >= 0 && v <= N(modems) ? v : 0]); break;
 	case AJ_GRAVES: case AJ_AGUDOS: if (v) cifra(o, max, v * 3, " dB", 1); else pon(o, max, "Flat"); break;
 	case AJ_AGC: case AJ_BLANKER: case AJ_NOTCH:
+	case AJ_CW_ACS: case AJ_CW_PRACT:
 	case AJ_ALTITUD: case AJ_DAO: case AJ_HORA: case AJ_AUTOCANAL: case AJ_G16: case AJ_GDSC: case AJ_G406: case AJ_GSAME: pon(o, max, si_no[v & 1]); break;
 	case AJ_BCN_MODO: pon(o, max, modos[v & 3]); break;
 	case AJ_FORMATO: pon(o, max, formatos[v % 3]); break;

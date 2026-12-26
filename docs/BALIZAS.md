@@ -38,5 +38,5 @@ La tabla es de las versiones miradas, antes de las correcciones de abajo. Una ra
 - **WAVE-X+** redondeaba a mph enteras. Andando a 3 km/h pedía 90° de giro donde la fórmula da 62°. Corrección en [wavexplus #167](https://github.com/EA7JRS/wavexplus/pull/167).
 
 ## Por contrastar
-- Los segmentos de FM de 10 m (29,100–29,200 y 29,520–29,700 MHz) están puestos de memoria: comprobar con el plan de la IARU Región 1.
+- Los segmentos de FM de 10 m de la Región 1 (29,100–29,300 y 29,520–29,700 MHz) están puestos de memoria, y los de la Región 2 salen de su plan de 2008: comprobar con los planes vigentes ([normas/BANDAS.md](normas/BANDAS.md)).
 - El nivel en dBm necesita la calibración de cada radio.

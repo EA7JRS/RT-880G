@@ -4,7 +4,7 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 
 | Archivo | Qué hace |
 |---|---|
-| `src/bandas.c` | 21 bandas, qué receptor atiende cada frecuencia y dónde se podría transmitir |
+| `src/bandas.c` | 23 bandas con sus bordes en las tres regiones de la IARU, qué receptor atiende cada frecuencia y dónde se podría transmitir FM, datos o telegrafía (2 m y 70 cm, con el plan de WAVE-X+) |
 | `src/vfo.c` | VFO A y B, memorias, pasos, bandas y teclado |
 | `src/smeter.c` | S-meter IARU, la escala de la app |
 | `src/baliza.c` | Hora del GPS y balizas APRS ([detalle](../docs/BALIZAS.md)) |
@@ -25,6 +25,7 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `src/pasos.c` | Próximos pasos de satélites, camino por el cielo y Doppler |
 | `src/barrido.c` | SCOPE: barrido punto a punto, picos, suelo de ruido, cascada y marcas de las memorias |
 | `src/sonido.c` | Qué filtro lleva cada modo ([detalle](../docs/SONIDO.md)) |
+| `src/cw.c` | Telegrafía A1A: cuándo hay portadora, con el manipulador de WAVE-X+ y la pausa de vuelta a recepción |
 | `src/modem.c` | El módem del modo APRS: cuál toca en cada frecuencia, y la recepción a 300 bd y en FSK 4800 con los decodificadores de WAVE-X+ |
 | `src/enlace.c` | El cable con el [instalador web](../instalador/README.md) |
 | `src/faros.c` | Los VOR del mundo en la flash externa: nombre, distancia y radial según el GPS |
@@ -46,7 +47,7 @@ Enviar menos a la pantalla es menos ruido en recepción. Pantalla entera: 153 60
 
 **TX BAND** quiere decir que la norma y el equipo lo permiten ahí. No abre la transmisión: eso lo dice **TX LOCKED**, arriba.
 
-Todo esto ocupa 234 KB de los 246 KB de flash que deja el cargador, y unos 36 KB de los 48 KB de RAM (el SCOPE, 3,3 KB: casi todo, su cascada; los dos módems de APRS del procesador, 4,2 KB). La cuenta de RAM supone que el enlazador descarta la cola de emisión de FSK 4800, que no se usa: son otros 6 KB.
+Todo esto ocupa 236 KB de los 246 KB de flash que deja el cargador (contado con la carpeta de compilación limpia; el plan de bandas de las tres regiones, 2,5 KB, y la telegrafía, 0,7 KB), y unos 36 KB de los 48 KB de RAM (el SCOPE, 3,3 KB: casi todo, su cascada; los dos módems de APRS del procesador, 4,2 KB). La cuenta de RAM supone que el enlazador descarta la cola de emisión de FSK 4800, que no se usa: son otros 6 KB.
 
 Falta: unir todo esto a la placa (pantalla, teclas, GPS y flash).
 

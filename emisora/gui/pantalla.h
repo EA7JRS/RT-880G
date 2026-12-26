@@ -40,6 +40,8 @@ typedef struct {
 	uint8_t abierto;        /* hay señal: silenciador abierto */
 	uint8_t bateria;        /* 0 a 100 */
 	uint8_t tx_abierta;     /* 0: TX cerrada por el firmware (hasta superar la puerta P3) */
+	uint8_t region;         /* de la IARU, 1 a 3 */
+	const cw_t *cw;         /* telegrafía: lo que hace el manipulador */
 	int8_t huso;            /* horas respecto a UTC, para la hora local */
 	uint8_t rumbo_arriba;
 	faro_t faro;            /* la emisora VOR que se oye, si está en los datos */

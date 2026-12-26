@@ -4,6 +4,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include "cwkeyer.h"
 #include "demo.h"
 
 static color_t pant[ALTO][ANCHO];
@@ -118,6 +119,28 @@ static void modems(void)
 	mando_funcion(&m, FN_SETAPRS); teclea("ddddddddd"); foto("ajustes_aprs_modem");
 	m = antes; m.aviso_ms = 0; m.v.aviso[0] = 0;
 }
+static void manip(int ms, int a, int b) { while (ms--) mando_manipula(&m, 1, a, b); }
+static void telegrafia(void)
+{
+	static mando_t antes; antes = m;
+	teclea("!B"); mando_tic(&m, 5, 0, 0);
+	vfo_poner(&m.vfo, 28030000u); vfo_modo_poner(&m.vfo, M_CW); m.aj.cw.manip = CWK_IAMBIC_B; cw_config(&m.aj.cw); mando_tic(&m, 5, 0, 0); foto("operacion_cw");
+	m.v.tx_abierta = 1; manip(30, 0, 1); foto("operacion_cw_tx");           /* a media raya */
+	manip(300, 0, 0); foto("operacion_cw_pausa");                           /* manipulador arriba, aún en transmisión */
+	manip(3000, 0, 0);
+	m.v.tx_abierta = 0; m.aj.cw.practica = 1; manip(30, 1, 0); foto("operacion_cw_practica");
+	manip(3000, 0, 0);
+	m.aj.cw.practica = 0; vfo_poner(&m.vfo, 28120000u); mando_manipula(&m, 1, 1, 0); foto("operacion_cw_fuera"); mando_manipula(&m, 1, 0, 0);
+	m.aviso_ms = 0; m.v.aviso[0] = 0;
+	/* en 2 m, por el mismo receptor y la misma antena; la banda lateral, solo recepción */
+	vfo_poner(&m.vfo, 144050000u); vfo_modo_poner(&m.vfo, M_CW); vfo_ahora(&m.vfo)->paso = 100; mando_tic(&m, 5, 0, 0); foto("operacion_cw_2m");
+	vfo_poner(&m.vfo, 144300000u); vfo_modo_poner(&m.vfo, M_USB); mando_tic(&m, 5, 0, 0); foto("operacion_usb_2m");
+	/* la misma frecuencia en la Región 1 y en la 2 */
+	vfo_poner(&m.vfo, 146520000u); vfo_modo_poner(&m.vfo, M_FM); mando_tic(&m, 5, 0, 0); foto("operacion_146_r1");
+	m.aj.region = 2; mando_tic(&m, 5, 0, 0); foto("operacion_146_r2");
+	bandas_region(1);
+	m = antes; m.aviso_ms = 0; m.v.aviso[0] = 0; cw_config(&m.aj.cw);
+}
 static void socorro(void)
 {
 	static uint8_t tle[16 + 176 * 8];
@@ -189,7 +212,7 @@ int main(int argc, char **argv)
 	teclea("!O"); foto("ajustes");
 	teclea("ddO"); foto("ajustes_aprs"); teclea("dddOd"); foto("ajustes_cambiar"); teclea("BB");
 	teclea("dddddd"); foto("ajustes_abajo"); teclea("uuuuuO"); foto("ajustes_audio"); teclea("ddOd"); foto("ajustes_reduccion"); teclea("BB");
-	teclea("dO"); foto("ajustes_cw"); teclea("BddO"); foto("ajustes_ecualizador"); teclea("OuuO"); teclea("B"); teclea("dO"); foto("ajustes_fm"); teclea("BddO"); foto("ajustes_radio"); teclea("BdO"); foto("ajustes_ssb"); teclea("B"); teclea("uuuuuuuuuu");
+	teclea("dO"); foto("ajustes_cw"); teclea("dddddd"); foto("ajustes_cw_2"); teclea("BddO"); foto("ajustes_ecualizador"); teclea("OuuO"); teclea("B"); teclea("dO"); foto("ajustes_fm"); teclea("BddO"); foto("ajustes_radio"); teclea("BdO"); foto("ajustes_ssb"); teclea("B"); teclea("uuuuuuuuuu");
 	teclea("8436"); foto("ajustes_buscar"); teclea("Odd"); foto("ajustes_tema_noche"); teclea("B!B");
 	teclea("!3#"); teclea("d"); foto("estaciones"); teclea("OO"); foto("brujula");
 	teclea("#"); foto("gps"); teclea("#"); foto("altitud"); teclea("#"); foto("reloj"); teclea("!B");
@@ -210,7 +233,7 @@ int main(int argc, char **argv)
 	teclea("!OuuOdO"); foto("ajustes_fabrica"); teclea("BuO"); foto("acerca"); teclea("!B");
 	socorro();
 	scope();
-	radio_fm(); modems();
+	radio_fm(); modems(); telegrafia();
 	m.v.dbm = -48; m.aj.tema = m.v.tema = TEMA_CLARO; foto("operacion_claro"); m.v.tema = TEMA_NOCHE; foto("operacion_noche");
 	teclea("!3"); foto("estaciones_noche"); m.v.tema = TEMA_OSCURO;
 	const char *f[] = { "EA7ZZA-9", "EA7ZZC-13" }, *n[] = { "ficha_movil", "ficha_meteo" };

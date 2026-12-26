@@ -1,5 +1,42 @@
 # Bandas, FM y S-meter
 
+## Las tres regiones de la IARU
+
+La radio sabe en qué región está (*RADIO > Region*: la de la posición, o la que se ponga) y de ella salen los bordes de las bandas y lo que se puede emitir. Lo de abajo de este apartado vale en cualquiera; el resto del documento es la Región 1 y España.
+
+| Banda | Región 1 | Región 2 | Región 3 | ¿TX en esta radio? |
+|---|---|---|---|---|
+| 80 m | 3,5–3,8 MHz | 3,5–4,0 | 3,5–3,9 | no: el transmisor empieza en 18 MHz |
+| 40 m | 7,0–7,2 | 7,0–7,3 | 7,0–7,2 | no |
+| 10 m | 28,0–29,7 | igual | igual | sí, en los tramos de la tabla siguiente |
+| 6 m | 50–52 | 50–54 | 50–54 | **bloqueada** |
+| 4 m | 70,15–70,25 (España) | no hay | no hay | **bloqueada** |
+| 2 m | 144–146 | 144–148 | 144–148 | sí, según el plan |
+| 1,25 m | no hay | 222–225 | no hay | **tras medir** |
+| 70 cm | 430–440 | 420–450 | 430–440 | **tras medir**, según el plan |
+
+Son las bandas comunes a cada región: un país puede tener menos (Japón, 2 m hasta 146). Manda la licencia de cada uno.
+
+**10 m, por la portadora** (`bandas.c`):
+
+| Tramo | Región 1 | Región 2 | Región 3 |
+|---|---|---|---|
+| 28,000–28,070 | telegrafía, 200 Hz | igual | igual |
+| 28,070–29,100 | modos estrechos, balizas (28,190–28,225), banda lateral: nada de esta radio | igual, hasta 29,200 (29,0–29,2: AM preferente) | igual |
+| 29,100–29,200 | FM símplex | — | FM y datos |
+| 29,200–29,300 | FM y datos | FM y datos | FM y datos |
+| 29,300–29,510 | satélites: nada | nada | nada |
+| 29,510–29,520 | guarda: nada | nada | FM |
+| 29,520–29,700 | FM: repetidores y llamada (29,600) | igual | igual |
+
+**2 m y 70 cm:** `bandplan.c` de WAVE-X+, el mismo archivo que lleva el DM-32, copiado sin cambios: R1, *VHF Handbook* 10.03; R2, plan de 2016; R3, R3-004 rev. 2. Cada tramo dice si admite voz en FM, datos (y si pueden salir solos, como una baliza APRS) o telegrafía A1A.
+
+- Se mira **la portadora** contra el tramo, como en el DM-32, y **la señal entera** contra los bordes de la banda: 145,994 MHz con 12 kHz sí; 145,995, no.
+- La telegrafía A1A entra en los tramos de telegrafía y en los de todos los modos, nunca en los de balizas.
+- Sin posición ni región puesta, sale del huso horario; ante un valor que no existe se usa la 1, la más estrecha en 2 m y 70 cm.
+
+Fuentes de 10 m: Región 1, plan de HF (tramo de telegrafía y balizas, leídos; los tramos de FM, de memoria); Región 2, plan de MF/HF en vigor desde el 1-1-2008 (**sin contrastar con sus revisiones posteriores**); Región 3, R3-004 rev. 2 (leído).
+
 Fuentes: IARU Región 1, *VHF Handbook* 10.03 (febrero de 2026); planes de banda VHF y UHF de la Región 1 (diciembre de 2020); IARU Región 3, R3-004 rev. 2 (septiembre de 2019); [URE, bandas atribuidas](https://www.ure.es/bandas-atribuidas/) (página de junio de 2024); CNAF 2026 (BOE-A-2026-15661).
 
 **Orden de prioridad:** ley nacional → plan IARU de la región → costumbre local. Si las hojas de 2020 y el manual de 2026 difieren, vale el manual.
