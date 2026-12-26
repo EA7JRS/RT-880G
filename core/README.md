@@ -125,7 +125,7 @@ Cómo se manejan en WAVE-X+ y qué haremos aquí: [DECODIFICADORES](../docs/DECO
 
 **Lo que la radio ya no toma de las copias.** `afsk.c` (el APRS de 1200 a 8 kHz) y `fsk48.c` (FSK 4800) siguen copiados, con sus pruebas, pero la emisora no los lleva: el APRS de 1200 y los FSK se reciben con `afsk12`, y la línea de FSK para emitir se arma en `emisora/src/modem.c` (la prueba de la emisora comprueba que es, bit a bit, la de `fsk48.c`). Con eso y con la copia nueva, la radio entera baja 3,1 KB de flash y 7,3 KB de RAM.
 
-**El APRS de 300 bd es propio desde la copia de WAVE-X+ 2.1.23** (`src/afsk300.c`): WAVE-X+ lo retiró en su 2.1.22 y aquí hace falta para la onda corta. Sale de su `afsk.c`, con tres cambios que pedía el ruido de fondo: el corte entre los dos tonos a media altura entre el pico y el valle, un reloj de bit que corrige menos de cada vez, y el arreglo de bits solo en los dudosos. Con la prueba de `test/afsk300.c` (ruido también antes y después de la trama), de 40 tramas:
+**El APRS de 300 bd es propio desde la copia de WAVE-X+ 2.1.24** (`src/afsk300.c`): WAVE-X+ lo retiró en su 2.1.22 y aquí hace falta para la onda corta. Sale de su `afsk.c`, con tres cambios que pedía el ruido de fondo: el corte entre los dos tonos a media altura entre el pico y el valle, un reloj de bit que corrige menos de cada vez, y el arreglo de bits solo en los dudosos. Con la prueba de `test/afsk300.c` (ruido también antes y después de la trama), de 40 tramas:
 
 | Ruido (valor eficaz, en veces la amplitud del tono) | 0,2 | 0,3 | 0,4 | 0,5 | 0,6 | 0,7 | 0,8 |
 |---|---|---|---|---|---|---|---|

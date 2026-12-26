@@ -175,7 +175,7 @@ void afsk_samples(const int16_t *x, int n)
 			z->clk += 644245094u;
 			if (sym != z->last) { int32_t e = (int32_t)(z->clk - 0x80000000u); z->clk -= (uint32_t)(e / 4); z->last = sym; }
 			if (z->clk < before) {
-				// EA7JRS (2.1.23): how far from the cut, against half the gap: the bit fixer only tries the unsure bits
+				// EA7JRS (2.1.24): how far from the cut, against half the gap: the bit fixer only tries the unsure bits
 				int32_t d = val > cut ? val - cut : cut - val, sure = gap > 1 ? d * 510 / gap : 0;
 				ax25_rx_bitq(&z->rx, sym, sure > 255 ? 255 : (int)sure);
 				if (!j) pk_bit(sym, &z->rx.h);
