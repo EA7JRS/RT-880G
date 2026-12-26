@@ -4,9 +4,10 @@
 #include <string.h>
 #include "aprs_fmt.h"
 #include "funciones.h"
+#include "sonido.h"
 
 #define MARCA 0x52383830u       /* "R880" */
-#define VERSION 6
+#define VERSION 7       /* 7: CW filter y CW pitch con las listas de WAVE-X+ 2.1.25 */
 
 const char *const aj_grupo[N_GRUPOS] = { "AM", "APRS", "AUDIO", "CW", "DISPLAY", "EQUALIZER", "FM", "KEYS", "RADIO", "SSB", "SYSTEM", "WATCH" };
 const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "Beacon, callsign, format", "AGC, blanker, noise, notch", "Keyer, speed, filter, pitch", "Theme, compass, clock",
@@ -26,8 +27,7 @@ static const char *const anchos[] = { "Wide", "Narrow" };
 static const char *const reduce[] = { "Off", "NR", "NR2" };
 static const char *const am_aire[] = { "Wide", "8.33 kHz" };
 static const char *const am_oc[] = { "1 kHz", "1.8 kHz", "2 kHz", "2.5 kHz", "3 kHz", "4 kHz", "6 kHz" };
-static const char *const cw_ancho[] = { "100 Hz", "225 Hz", "500 Hz" };
-static const char *const cw_tono[] = { "600 Hz", "700 Hz", "800 Hz" };
+static const char *const cw_ancho[] = { "50 Hz", "100 Hz", "150 Hz", "250 Hz", "350 Hz", "500 Hz" };           /* sonido.c: cw_a */
 static const char *const manips[] = { "Straight", "Iambic A", "Iambic B" };        /* CWK_* */
 static const char *const palas[] = { "Normal", "Reversed" };
 static const char *const pesos[] = { "2.5", "2.8", "3.0", "3.2", "3.5", "4.0", "4.5" };       /* cw_peso10 */
@@ -70,7 +70,8 @@ const ajuste_t ajuste[] = {
 	{ "Auto space", "Holds a letter until the gap is right", GR_CW, AJ_LISTA, AJ_CW_ACS, 0, 1 },
 	{ "Break-in", "Back to receive this long after the key", GR_CW, AJ_LISTA, AJ_CW_PAUSA, 0, N(pausas) },
 	{ "CW filter", "Width around the note", GR_CW, AJ_LISTA, AJ_CW_ANCHO, 0, N(cw_ancho) },
-	{ "CW pitch", "Note of a signal tuned dead on", GR_CW, AJ_LISTA, AJ_CW_TONO, 0, N(cw_tono) },
+	{ "CW offset", "Moves the received note onto the pitch", GR_CW, AJ_NUMERO, AJ_CW_DESP, -6, 6 },
+	{ "CW pitch", "Note of a signal tuned dead on", GR_CW, AJ_LISTA, AJ_CW_TONO, 0, 14 },
 	{ "Keyer", "Side 1 and 2 are the key in CW", GR_CW, AJ_LISTA, AJ_CW_MANIP, 0, N(manips) },
 	{ "Paddles", "Normal: side 1 dots, side 2 dashes", GR_CW, AJ_LISTA, AJ_CW_PALAS, 0, 1 },
 	{ "Practice", "The key sounds, nothing is sent", GR_CW, AJ_LISTA, AJ_CW_PRACT, 0, 1 },
@@ -132,7 +133,7 @@ void ajustes_fabrica(ajustes_t *a)
 	a->lateral[0][0] = FN_AB; a->lateral[0][1] = FN_BAND; a->lateral[1][0] = FN_MODE; a->lateral[1][1] = FN_THEME;
 	a->alarma[0] = FN_NADA; a->alarma[1] = FN_MOB;
 	a->cw.wpm = 20; a->cw.peso = 2; a->cw.pausa = 1; a->cw.local = 2;      /* vertical, 20 ppm, 3,0, 0,8 s, tono medio */
-	a->son.am_oc = 2; a->son.cw_ancho = 1; a->son.cw_tono = 1; a->son.ssb = 4; a->son.sql = 4;       /* 2 kHz, 225 Hz, 700 Hz, 3 kHz */
+	a->son.am_oc = 2; a->son.cw_ancho = 3; a->son.cw_tono = 8; a->son.ssb = 4; a->son.sql = 4;       /* 2 kHz, 250 Hz, 700 Hz, 3 kHz */
 	ajustes_sella(a);
 }
 void ajustes_sella(ajustes_t *a) { a->suma = suma(a); }
@@ -181,6 +182,7 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	case AJ_VOR: return a->vor_aj;
 	case AJ_GRAVES: return a->son.graves;
 	case AJ_AGUDOS: return a->son.agudos;
+	case AJ_CW_DESP: return a->son.cw_desp;
 	case AJ_G16: case AJ_GDSC: case AJ_G406: case AJ_GSAME: return a->guardia >> (id - AJ_G16) & 1;
 	default: if (id >= AJ_AGC && id <= AJ_SQL) return (&a->son.agc)[id - AJ_AGC];
 		if (id >= AJ_CW_MANIP && id <= AJ_CW_PRACT) return (&a->cw.manip)[id - AJ_CW_MANIP];
@@ -220,6 +222,7 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	case AJ_VOR: a->vor_aj = (int16_t)v; break;
 	case AJ_GRAVES: a->son.graves = (int8_t)v; break;
 	case AJ_AGUDOS: a->son.agudos = (int8_t)v; break;
+	case AJ_CW_DESP: a->son.cw_desp = (int8_t)v; break;
 	case AJ_G16: case AJ_GDSC: case AJ_G406: case AJ_GSAME: { const int k = 1 << (id - AJ_G16); a->guardia = (uint8_t)(v ? a->guardia | k : a->guardia & ~k); break; }
 	default:
 		if (id >= AJ_CW_MANIP && id <= AJ_CW_PRACT) (&a->cw.manip)[id - AJ_CW_MANIP] = (uint8_t)v;
@@ -258,8 +261,9 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_NR: pon(o, max, reduce[v % 3]); break;
 	case AJ_AM_AIRE: pon(o, max, am_aire[v & 1]); break;
 	case AJ_AM_OC: pon(o, max, am_oc[v % (N(am_oc) + 1)]); break;
-	case AJ_CW_ANCHO: pon(o, max, cw_ancho[v % 3]); break;
-	case AJ_CW_TONO: pon(o, max, cw_tono[v % 3]); break;
+	case AJ_CW_ANCHO: pon(o, max, cw_ancho[v % (N(cw_ancho) + 1)]); break;
+	case AJ_CW_TONO: cifra(o, max, sonido_nota_hz(v), " Hz", 0); break;
+	case AJ_CW_DESP: if (v) cifra(o, max, v * 50, " Hz", 1); else pon(o, max, "0 Hz"); break;
 	case AJ_SSB: pon(o, max, ssb[v % (N(ssb) + 1)]); break;
 	case AJ_SQL: if (v) cifra(o, max, v, "", 0); else pon(o, max, "Open"); break;
 	case AJ_FEC: pon(o, max, fecs[v >= 0 && v <= N(fecs) ? v : 0]); break;

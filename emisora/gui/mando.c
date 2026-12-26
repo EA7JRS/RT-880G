@@ -9,6 +9,7 @@
 #include "rds.h"
 #include "ax25.h"
 #include "modem.h"
+#include "sonido.h"
 #include "region.h"
 
 enum { ES_MENSAJE, ES_DESTINO, ES_AJUSTE };
@@ -410,7 +411,7 @@ sintonia_t mando_sintonia(const mando_t *m) { return m->sint; }
 uint16_t mando_tono(const mando_t *m)
 {
 	const uint16_t a = alerta_tono(&m->al);
-	if (!a && m->cw.suena) return (uint16_t)(600 + 100 * (m->aj.son.cw_tono % 3));  /* la nota de «CW pitch» */
+	if (!a && m->cw.suena) return sonido_nota_hz(m->aj.son.cw_tono);      /* la nota de «CW pitch» */
 	if (a || !m->bus.pita || m->v.cual != P_BUSCAR || m->v.dbm < -120 || m->bus.ms % 400 >= 60) return a;
 	const int f = 400 + (m->v.dbm + 120) * 18;      /* más agudo, más cerca */
 	return (uint16_t)(f > 2200 ? 2200 : f);

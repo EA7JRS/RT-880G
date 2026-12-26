@@ -179,7 +179,7 @@ Las bandas y lo que se puede emitir dependen de la región. *RADIO > Region*: **
 | AM | AM filter (banda aérea: ancho o canales de 8,33 kHz), SW filter (onda corta, de 1 a 6 kHz) |
 | APRS | baliza, indicativo, formato, corrección de errores (FEC), módem, ruta, símbolo… |
 | AUDIO | AGC, Blanker, Noise reduction (Off, NR, NR2), Notch |
-| CW | Auto space, Break-in, CW filter (100, 225, 500 Hz), CW pitch (600, 700, 800 Hz), Keyer, Paddles, Practice, Sidetone, Speed, Weight |
+| CW | Auto space, Break-in, CW filter (50, 100, 150, 250, 350, 500 Hz), CW offset (±300 Hz), CW pitch (300 a 1000 Hz), Keyer, Paddles, Practice, Sidetone, Speed, Weight |
 | DISPLAY | Compass, Theme, Time zone |
 | EQUALIZER | Bass, Treble: de −12 a +12 dB, de 3 en 3 |
 | FM | RPT shift, Tone, Width: del canal que se tiene delante |
@@ -189,7 +189,7 @@ Las bandas y lo que se puede emitir dependen de la región. *RADIO > Region*: **
 | SYSTEM | About, Factory settings |
 | WATCH | guardias, MMSI, condado, VOR |
 
-Los de AM, AUDIO, EQUALIZER y SSB, *CW filter* y Squelch **se guardan pero aún no se oyen**: dicen qué filtro lleva cada modo ([SONIDO.md](SONIDO.md)), y sonarán cuando el audio pase por el procesador. El resto ya hace algo.
+Los de AM, AUDIO, EQUALIZER y SSB, *CW filter*, *CW offset* y Squelch **se guardan pero aún no se oyen**: dicen qué filtro lleva cada modo ([SONIDO.md](SONIDO.md)), y sonarán cuando el audio pase por el procesador. El resto ya hace algo.
 
 - **Búsqueda:** una pulsación por letra, como en un teléfono. 8-4-3-6 encuentra Theme.
 - El valor se ve mientras se elige. OK lo guarda y BACK lo deja como estaba.

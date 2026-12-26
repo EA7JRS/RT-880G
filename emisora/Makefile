@@ -22,7 +22,9 @@ $(O)/nucleo_vor.o $(O)/nucleo_vorid.o $(O)/nucleo_afsk12.o $(O)/nucleo_afsk300.o
 # El «aire» de las pruebas y del simulador (sim/aire.h) emite el FSK con fsk48.c de WAVE-X+, que la radio ya no lleva:
 # así la emisión de la radio se contrasta con un código que no es el suyo
 AIRE := $(O)/nucleo_fsk48.o
-$(O)/test: test/test_emisora.c $(NUESTRO) $(OBJ_NUCLEO) $(AIRE)
+# El filtro de CW de WAVE-X+ (adsp.c): en las pruebas, para comprobar que cada opción del menú llega al filtro que dice
+PRUEBA := $(O)/nucleo_adsp.o
+$(O)/test: test/test_emisora.c $(NUESTRO) $(OBJ_NUCLEO) $(AIRE) $(PRUEBA)
 	$(CC) -std=gnu11 $(SAN) $(FIRMA) $(AVISOS) $(INC) $^ -lm -o $@
 $(O)/captura: sim/captura.c $(NUESTRO) $(OBJ_NUCLEO) $(AIRE)
 	$(CC) -std=gnu11 $(SAN) $(AVISOS) $(INC) $^ -lm -o $@

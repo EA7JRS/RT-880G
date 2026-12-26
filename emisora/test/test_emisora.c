@@ -4,6 +4,7 @@
 #include <string.h>
 #include <strings.h>
 #include <stdlib.h>
+#include <math.h>
 #include "afsk12.h"
 #include "aprs.h"
 #include "cwkeyer.h"
@@ -1282,7 +1283,7 @@ static void telegrafia(void)
 	/* en práctica suena la nota de «CW pitch» y no sale nada, ni con la TX abierta */
 	M.aj.cw.practica = 1; M.v.tx_abierta = 1;
 	V(mando_manipula(&M, 1, 1, 0) == CW_RX && M.cw.suena == 2 && mando_tono(&M) == 700 && !M.v.aviso[0] && !M.cw.tx);
-	M.aj.son.cw_tono = 2; V(mando_tono(&M) == 800); M.aj.son.cw_tono = 1;
+	M.aj.son.cw_tono = 10; V(mando_tono(&M) == 800); M.aj.son.cw_tono = 0; V(mando_tono(&M) == 300); M.aj.son.cw_tono = 8;
 	M.aj.cw.local = 0; V(mando_manipula(&M, 1, 0, 1) == CW_RX && M.cw.suena == 2);         /* en práctica se oye aunque el tono local esté quitado */
 	M.aj.cw.local = 3; V(mando_manipula(&M, 1, 0, 1) == CW_RX && M.cw.suena == 3);
 	V(mando_manipula(&M, 1, 0, 0) == CW_RX && !M.cw.suena && !mando_tono(&M));
@@ -1374,7 +1375,7 @@ static void telegrafia(void)
 	{ const ajuste_t *jr = 0, *jw = 0, *jp = 0; char o[24]; uint8_t ix[32]; canal_t *c = vfo_ahora(&M.vfo);
 	  for (int i = 0; i < n_ajustes; i++) { if (ajuste[i].id == AJ_REGION) jr = &ajuste[i]; if (ajuste[i].id == AJ_CW_WPM) jw = &ajuste[i]; if (ajuste[i].id == AJ_PASO) jp = &ajuste[i]; }
 	  V(jr && jw && jp && jr->grupo == GR_RADIO && jw->grupo == GR_CW);
-	  const int nc = aj_en_grupo(GR_CW, ix, sizeof ix); V(nc == 10);
+	  const int nc = aj_en_grupo(GR_CW, ix, sizeof ix); V(nc == 11);
 	  for (int i = 1; i < nc; i++) V(strcasecmp(ajuste[ix[i - 1]].nombre, ajuste[ix[i]].nombre) < 0);
 	  aj_valor(&M.aj, c, jr, o, sizeof o); V(!strcmp(o, "Auto: 1"));
 	  aj_pon(&M.aj, c, AJ_REGION, 2); aj_valor(&M.aj, c, jr, o, sizeof o); V(!strcmp(o, "2") && M.aj.region == 2);
@@ -1393,22 +1394,70 @@ static void telegrafia(void)
 	  V(sizeof(ajustes_t) == 224); }
 	mando_inicio(&M, 0, mem, 1, 3);
 }
+/* Ganancia (dB) del filtro de CW de adsp.c para un tono de f Hz a 8 kHz, ya asentado */
+static double ganancia_cw(const sonido_t *s, double f)
+{
+	int16_t x[400]; double e = 0;
+	adsp_set(ADSP_CLEAN); adsp_opts(0, 0); adsp_cw(s->cw_ancho, s->cw_tono); adsp_reset();
+	for (int k = 0; k < 4; k++) {
+		for (int i = 0; i < 400; i++) x[i] = (int16_t)(8000.0 * sin(2 * M_PI * f * (k * 400 + i) / 8000.0));
+		adsp_run(x, 400, 1);
+		if (k >= 2) for (int i = 0; i < 400; i++) e += (double)x[i] * x[i];
+	}
+	return 10.0 * log10(e / 800.0 / (8000.0 * 8000.0 / 2.0));
+}
+/* Cada opción de «CW filter» y «CW pitch» llega al filtro que dice: la nota en el centro, y a 700 Hz el ancho que pone */
+static void filtro_cw(void)
+{
+	static const int ancho[6] = { 50, 100, 150, 250, 350, 500 };
+	ajustes_t a; sonido_t s; char o[24];
+	const ajuste_t *jw = 0, *jp = 0, *jd = 0;
+	for (int i = 0; i < n_ajustes; i++) { if (ajuste[i].id == AJ_CW_ANCHO) jw = &ajuste[i]; if (ajuste[i].id == AJ_CW_TONO) jp = &ajuste[i]; if (ajuste[i].id == AJ_CW_DESP) jd = &ajuste[i]; }
+	V(jw && jp && jd && jw->max == 5 && jp->max == 14 && jd->min == -6 && jd->max == 6);
+	ajustes_fabrica(&a);
+	for (int t = 0; t <= 14; t++) {
+		a.son.cw_tono = (uint8_t)t; aj_valor(&a, 0, jp, o, sizeof o);
+		char e[12]; snprintf(e, sizeof e, "%d Hz", 300 + 50 * t); V(!strcmp(o, e));
+		for (int w = 0; w <= 5; w++) {
+			a.son.cw_ancho = (uint8_t)w; sonido_de(&a, M_CW, 7030000u, &s);
+			V(s.cw_nota == 300 + 50 * t);
+			if (t == 0 || t == 8 || t == 14 || w == 0) {             /* la nota, en el centro del filtro */
+				const double g0 = ganancia_cw(&s, s.cw_nota);
+				V(g0 > -0.5 && g0 > ganancia_cw(&s, s.cw_nota - 20.0) && g0 > ganancia_cw(&s, s.cw_nota + 20.0));
+			}
+			if (t == 8) {                                           /* a 700 Hz, el ancho a -3 dB, con un 10 % de margen */
+				aj_valor(&a, 0, jw, o, sizeof o); snprintf(e, sizeof e, "%d Hz", ancho[w]); V(!strcmp(o, e));
+				double lo = 700, hi = 700;
+				while (ganancia_cw(&s, lo) > -3.0 && lo > 100) lo -= 2;
+				while (ganancia_cw(&s, hi) > -3.0 && hi < 1500) hi += 2;
+				V(fabs(hi - lo - ancho[w]) <= 0.1 * ancho[w] + 4);
+			}
+		}
+	}
+	a.son.cw_desp = 0; aj_valor(&a, 0, jd, o, sizeof o); V(!strcmp(o, "0 Hz"));
+	aj_pon(&a, 0, AJ_CW_DESP, -6); aj_valor(&a, 0, jd, o, sizeof o); V(!strcmp(o, "-300 Hz"));
+	aj_pon(&a, 0, AJ_CW_DESP, 2); aj_valor(&a, 0, jd, o, sizeof o); V(!strcmp(o, "+100 Hz") && aj_lee(&a, 0, AJ_CW_DESP) == 2);
+	aj_pon(&a, 0, AJ_CW_DESP, 7); V(a.son.cw_desp == 2);            /* fuera de ±300 Hz no se acepta */
+	aj_pon(&a, 0, AJ_CW_TONO, 15); aj_pon(&a, 0, AJ_CW_ANCHO, 6); V(a.son.cw_tono == 14 && a.son.cw_ancho == 5);
+	ajustes_fabrica(&a); sonido_de(&a, M_CW, 7030000u, &s); V(s.cw_nota == 700 && s.cw_ancho == 0 && s.cw_tono == 0);     /* de fábrica: 250 Hz en 700 Hz */
+	adsp_set(ADSP_OFF);
+}
 static void filtros(void)
 {
 	ajustes_t a; sonido_t s;
 	ajustes_fabrica(&a);
 	sonido_de(&a, M_FM, 145500000u, &s); V(s.altavoz && s.adsp == ADSP_CLEAN && s.banda == 0 && !s.agc && !s.blanker && !s.graves && !s.agudos);
-	sonido_de(&a, M_CW, 7030000u, &s); V(s.banda == 1 && s.cw_ancho == 0 && s.cw_tono == 0);              /* 225 Hz y 700 Hz */
+	sonido_de(&a, M_CW, 7030000u, &s); V(s.banda == 1 && s.cw_ancho == 0 && s.cw_tono == 0 && s.cw_nota == 700 && !s.cw_desp);      /* 250 Hz y 700 Hz */
 	sonido_de(&a, M_USB, 14200000u, &s); V(s.banda == 2 && s.si_ssb == 2);                                /* 3 kHz */
 	sonido_de(&a, M_AM, 9500000u, &s); V(s.banda == 3 && s.si_am == 3);                                   /* 2 kHz */
 	sonido_de(&a, M_APRS, 144800000u, &s); V(!s.altavoz && s.adsp == ADSP_OFF);
 	sonido_de(&a, M_WFM, 98000000u, &s); V(!s.altavoz);
-	a.son.am_aire = 1; a.son.agc = 1; a.son.nr = 2; a.son.notch = 1; a.son.blanker = 1; a.son.graves = 2; a.son.agudos = -4; a.son.cw_ancho = 0; a.son.cw_tono = 2; a.son.am_oc = 6; a.son.ssb = 0;
+	a.son.am_aire = 1; a.son.agc = 1; a.son.nr = 2; a.son.notch = 1; a.son.blanker = 1; a.son.graves = 2; a.son.agudos = -4; a.son.cw_ancho = 1; a.son.cw_tono = 10; a.son.cw_desp = -3; a.son.am_oc = 6; a.son.ssb = 0;
 	sonido_de(&a, M_AM, 121500000u, &s); V(s.banda == 4 && s.agc && s.adsp == ADSP_BOTH2 && s.blanker && s.graves == 6 && s.agudos == -12 && s.si_am == 0);
 	sonido_de(&a, M_AM, 113000000u, &s); V(s.banda == 3);           /* un VOR no es un canal de voz de 8,33 kHz */
 	sonido_de(&a, M_AM, 9500000u, &s); V(s.banda == 3);
 	sonido_de(&a, M_FM, 145500000u, &s); V(!s.agc && s.adsp == ADSP_BOTH2);
-	sonido_de(&a, M_CW, 7030000u, &s); V(s.cw_ancho == 1 && s.cw_tono == 2 && s.agc);                     /* 100 Hz y 800 Hz */
+	sonido_de(&a, M_CW, 7030000u, &s); V(s.cw_ancho == 2 && s.cw_tono == 10 && s.cw_nota == 800 && s.cw_desp == -150 && s.agc);     /* 100 Hz y 800 Hz */
 	sonido_de(&a, M_LSB, 7100000u, &s); V(s.si_ssb == 4);                                                 /* 0,5 kHz */
 	a.son.nr = 1; a.son.notch = 0; sonido_de(&a, M_FM, 145500000u, &s); V(s.adsp == ADSP_NR);
 	/* del menú: cada lista, del más estrecho al más ancho */
@@ -1421,7 +1470,7 @@ static void filtros(void)
 int main(void)
 {
 	balizas();      /* la primera: necesita el GPS recién encendido */
-	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo(); guardado(); satelites(); mapa_y_memoria(); alertas(); escuchar(); satelites(); socorro(); scope(); filtros(); modems(); telegrafia();
+	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo(); guardado(); satelites(); mapa_y_memoria(); alertas(); escuchar(); satelites(); socorro(); scope(); filtros(); filtro_cw(); modems(); telegrafia();
 	printf("%d comprobaciones, %d fallos\n", n, mal);
 	return mal != 0;
 }
