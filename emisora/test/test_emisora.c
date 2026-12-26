@@ -1406,7 +1406,7 @@ static double ganancia_cw(const sonido_t *s, double f)
 	}
 	return 10.0 * log10(e / 800.0 / (8000.0 * 8000.0 / 2.0));
 }
-/* Cada opción de «CW filter» y «CW pitch» llega al filtro que dice: la nota en el centro, y a 700 Hz el ancho que pone */
+/* Cada opción de «CW filter» y «CW pitch» llega al filtro que dice: la nota en el centro y el ancho que pone */
 static void filtro_cw(void)
 {
 	static const int ancho[6] = { 50, 100, 150, 250, 350, 500 };
@@ -1425,12 +1425,13 @@ static void filtro_cw(void)
 				const double g0 = ganancia_cw(&s, s.cw_nota);
 				V(g0 > -0.5 && g0 > ganancia_cw(&s, s.cw_nota - 20.0) && g0 > ganancia_cw(&s, s.cw_nota + 20.0));
 			}
-			if (t == 8) {                                           /* a 700 Hz, el ancho a -3 dB, con un 10 % de margen */
-				aj_valor(&a, 0, jw, o, sizeof o); snprintf(e, sizeof e, "%d Hz", ancho[w]); V(!strcmp(o, e));
-				double lo = 700, hi = 700;
-				while (ganancia_cw(&s, lo) > -3.0 && lo > 100) lo -= 2;
-				while (ganancia_cw(&s, hi) > -3.0 && hi < 1500) hi += 2;
-				V(fabs(hi - lo - ancho[w]) <= 0.1 * ancho[w] + 4);
+			if (t == 8) { aj_valor(&a, 0, jw, o, sizeof o); snprintf(e, sizeof e, "%d Hz", ancho[w]); V(!strcmp(o, e)); }
+			if (t == 0 || t == 8 || t == 14) {                      /* el ancho a -3 dB es el del menú con cualquier nota (WAVE-X+ 2.1.26) */
+				const double c = s.cw_nota;
+				double lo = c, hi = c;
+				while (ganancia_cw(&s, lo) > -3.0 && lo > 20) lo -= 2;
+				while (ganancia_cw(&s, hi) > -3.0 && hi < 2000) hi += 2;
+				V(fabs(hi - lo - ancho[w]) <= 0.03 * ancho[w] + 4);
 			}
 		}
 	}
