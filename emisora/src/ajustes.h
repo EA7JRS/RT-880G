@@ -18,6 +18,7 @@ typedef struct {
 	uint8_t alarma[2];
 	uint8_t mob, mob_h, mob_m;      /* hombre al agua: se guarda, por si la radio se apaga */
 	int32_t mob_lat, mob_lon;
+	uint8_t modem;                  /* MODEM_* (modem.h) */
 	uint8_t guardia, canal_auto;    /* guardia: un bit por GU_*; canal_auto: DSC va solo al canal propuesto */
 	char mmsi[2][10], condado[7];
 	int16_t vor_aj;                 /* décimas de grado que esta radio gira el radial */
@@ -37,6 +38,7 @@ typedef enum {
 	AJ_ACERCA, AJ_FABRICA,
 	AJ_AUTOCANAL, AJ_MMSI1, AJ_MMSI2, AJ_CONDADO, AJ_G16, AJ_GDSC, AJ_G406, AJ_GSAME, AJ_VOR,         /* los cuatro AJ_G, en el orden de GU_* */
 	AJ_AGC, AJ_BLANKER, AJ_NR, AJ_NOTCH, AJ_AM_AIRE, AJ_AM_OC, AJ_CW_ANCHO, AJ_CW_TONO, AJ_SSB, AJ_SQL, AJ_GRAVES, AJ_AGUDOS,       /* en el orden de ajustes_t.son */
+	AJ_MODEM,
 } aj_id_t;
 typedef struct {
 	const char *nombre, *ayuda;

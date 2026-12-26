@@ -8,6 +8,7 @@
 #include "alerta.h"
 #include "altura.h"
 #include "aprs.h"
+#include "modem.h"
 #include "editor.h"
 #include "escucha.h"
 #include "funciones.h"

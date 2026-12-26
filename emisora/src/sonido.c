@@ -14,6 +14,7 @@ void sonido_de(const ajustes_t *a, modo_t m, uint32_t hz, sonido_t *s)
 	memset(s, 0, sizeof *s);
 	s->si_am = am[a->son.am_oc % 7]; s->si_ssb = ssb[a->son.ssb % 6];
 	s->cw_ancho = cw_a[a->son.cw_ancho % 3]; s->cw_tono = cw_t[a->son.cw_tono % 3];
+	if (m == M_APRS && hz < 28000000u) s->si_ssb = 1;       /* APRS a 300 bd: 2,2 kHz, que los tonos de 1600 y 1800 Hz no caben en los filtros estrechos */
 	if (m == M_APRS || m == M_WFM) return;          /* los datos van al decodificador sin tocar; la radio comercial no pasa por el procesador */
 	s->altavoz = 1;
 	s->adsp = dsp[a->son.nr % 3][a->son.notch & 1];

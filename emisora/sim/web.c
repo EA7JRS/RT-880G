@@ -9,6 +9,7 @@
 #include "memoria.h"
 #include "fmath.h"
 #include "mar.h"
+#include "aire.h"
 #include "vor_dat.h"
 
 #define WEB(n) __attribute__((export_name(#n)))
@@ -75,6 +76,31 @@ static void emisora_vor(uint32_t ms)
 		if (n % 480 == 479 || n == ms * 8u - 1) vorid_muestras(x, (int)(n % 480) + 1);
 	}
 }
+/* APRS por el módem del procesador: en 10,1476 MHz, un velero a 300 bd; en 432,500 MHz, dos trackers en FSK 4800. El audio
+ * pasa de verdad por el decodificador, al ritmo del reloj */
+static void emisora_aprs(uint32_t ms)
+{
+	static const char *const t300[] = { "EA7ZZH-8>APLJRT:!3615.20N/00702.60WY245/005Velero en travesia", "CT1ZZK-8>APLJRT:!3655.40N/00830.10WY080/006Rumbo a Cadiz" };
+	static const char *const t48[] = { "EA7ZZJ-7>APLJRT:!3631.80N/00617.00W[/A=000030Tracker por FSK", "EA7ZZL-9>APLJRT:!3638.50N/00610.20W>090/040Tracker LoRa+" };
+	static int16_t x[26000];
+	static int n, i;
+	static uint32_t espera = 3000, cual;
+	static uint8_t antes;
+	const sintonia_t q = mando_sintonia(&m);
+	const int es300 = q.dec == DEC_APRS300 && q.hz == 10147600u, es48 = q.dec == DEC_APRS48 && q.hz == 432500000u;
+	if (q.dec != antes) { antes = q.dec; n = i = 0; espera = 3000; }
+	if (!es300 && !es48) return;
+	if (!n) {
+		if (espera > ms) { espera -= ms; return; }
+		const int k = ax25_from_tnc2(es300 ? t300[cual % 2] : t48[cual % 2], f, (int)sizeof f);
+		n = es300 ? aire_300(f, k, x, 26000) : aire_4800(f, k, FEC_AX25, x, 26000); i = 0; cual++;
+		if (!n) return;
+	}
+	int van = (int)(ms * (es300 ? 8u : 24u));
+	if (van > n - i) van = n - i;
+	for (int k = 0; k < van; k += 240) modem_audio((dec_t)q.dec, x + i + k, van - k < 240 ? van - k : 240);
+	if ((i += van) >= n) { n = 0; espera = 12000; }
+}
 WEB(mar) void mar(int n) { if (n < 3) demo_dsc_cual(n); else demo_406(n - 3); if (n == 1 && !m.aj.mmsi[0][0]) { strcpy(m.aj.mmsi[0], "224000099"); ajustes_sella(&m.aj); m.guardar = 1; } }
 WEB(tono) int tono(void) { return mando_tono(&m); }
 WEB(tic) int tic(uint32_t apretadas, uint32_t ms)       /* >0: hay una trama en buffer, en texto */
@@ -83,6 +109,7 @@ WEB(tic) int tic(uint32_t apretadas, uint32_t ms)       /* >0: hay una trama en 
 	if (p.gesto) mando_tecla(&m, p);
 	gps_tick(ms);
 	emisora_vor(ms);
+	emisora_aprs(ms);
 	const int n = mando_tic(&m, ms, f, (int)sizeof f);
 	{ static uint32_t g, ms_; const sintonia_t q = mando_sintonia(&m);      /* radio comercial: en 98,0 MHz, una emisora inventada; unos 11 grupos por segundo */
 	  if (q.modo == M_WFM && q.hz == 98000000u) for (ms_ += ms; ms_ >= 88; ms_ -= 88) demo_rds(g++, 0); }
@@ -102,6 +129,8 @@ WEB(oye) int oye(void) { const int n = ax25_from_tnc2(texto_, f, (int)sizeof f);
 WEB(ajusta) void ajusta(int dbm, int bateria, int abierta) { mando_senal(&m, dbm, dbm > -105); m.v.bateria = (uint8_t)bateria; m.v.tx_abierta = (uint8_t)abierta; }
 WEB(yo) const char *yo(void) { return m.aprs.yo; }
 WEB(hz) uint32_t hz(void) { return vfo_ahora(&m.vfo)->hz; }
+WEB(oidas) int oidas(void) { return m.aprs.est.n; }             /* estaciones en la lista (para las pruebas del simulador) */
+WEB(sint) uint32_t sint(void) { const sintonia_t q = mando_sintonia(&m); return (uint32_t)q.dec << 8 | q.modo; }
 WEB(huso) void huso(int h) { m.aj.huso = (int8_t)h; ajustes_sella(&m.aj); m.v.huso = (int8_t)h; }
 
 uint32_t board_ticks(void) { return 0; }

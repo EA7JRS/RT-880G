@@ -107,6 +107,17 @@ static void radio_fm(void)
 	teclea("!B"); corre(1); vfo_poner(&m.vfo, 98000000u); corre(1); for (uint32_t k = 0; k < 420; k++) demo_rds(k, 0); foto("operacion_fm");
 	m = antes; m.aviso_ms = 0; m.v.aviso[0] = 0; rds_reset();
 }
+/* El módem del modo APRS: FSK 4800 en UHF, 300 bd en onda corta y el de siempre */
+static void modems(void)
+{
+	static mando_t antes; antes = m;
+	teclea("!B"); mando_tic(&m, 5, 0, 0);
+	m.aj.modem = MODEM_4800; vfo_poner(&m.vfo, 432500000u); vfo_modo_poner(&m.vfo, M_APRS); mando_tic(&m, 5, 0, 0); foto("operacion_fsk4800");
+	vfo_poner(&m.vfo, 10147600u); vfo_modo_poner(&m.vfo, M_APRS); mando_tic(&m, 5, 0, 0); foto("operacion_hf300");
+	m.aj.modem = MODEM_1200; vfo_poner(&m.vfo, 144800000u); vfo_modo_poner(&m.vfo, M_APRS); mando_tic(&m, 5, 0, 0); foto("operacion_aprs");
+	mando_funcion(&m, FN_SETAPRS); teclea("ddddddddd"); foto("ajustes_aprs_modem");
+	m = antes; m.aviso_ms = 0; m.v.aviso[0] = 0;
+}
 static void socorro(void)
 {
 	static uint8_t tle[16 + 176 * 8];
@@ -199,7 +210,7 @@ int main(int argc, char **argv)
 	teclea("!OuuOdO"); foto("ajustes_fabrica"); teclea("BuO"); foto("acerca"); teclea("!B");
 	socorro();
 	scope();
-	radio_fm();
+	radio_fm(); modems();
 	m.v.dbm = -48; m.aj.tema = m.v.tema = TEMA_CLARO; foto("operacion_claro"); m.v.tema = TEMA_NOCHE; foto("operacion_noche");
 	teclea("!3"); foto("estaciones_noche"); m.v.tema = TEMA_OSCURO;
 	const char *f[] = { "EA7ZZA-9", "EA7ZZC-13" }, *n[] = { "ficha_movil", "ficha_meteo" };
