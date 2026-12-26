@@ -25,9 +25,9 @@ Dos mandos, de −12 a +12 dB de 3 en 3: graves con el codo en 250 Hz y agudos c
 
 ## CW
 
-Los filtros y las notas son los de WAVE-X+ 2.1.25 (`adsp.c`): dos filtros paso-banda en cascada a 8 kHz. Hasta el 2026-12-26 la tabla de `sonido.c` seguía con la numeración antigua de WAVE-X+ (3 anchos y 3 notas) y lo elegido no era lo que se aplicaba: *100 Hz* daba 50, *500 Hz* daba 100, la nota de 600 Hz salía en 300 y la de 800 en 350. Las pruebas comprueban ahora cada combinación: la nota cae en el centro del filtro y, a 700 Hz, el ancho a −3 dB es el que dice el menú (medido: 49, 96, 143, 237, 330 y 469 Hz).
+Los filtros y las notas son los de WAVE-X+ 2.1.26 (`adsp.c`): dos filtros paso-banda en cascada a 8 kHz. Hasta el 2026-12-26 la tabla de `sonido.c` seguía con la numeración antigua de WAVE-X+ (3 anchos y 3 notas) y lo elegido no era lo que se aplicaba: *100 Hz* daba 50, *500 Hz* daba 100, la nota de 600 Hz salía en 300 y la de 800 en 350. Las pruebas comprueban ahora cada combinación: la nota cae en el centro del filtro y el ancho a −3 dB es el que dice el menú, con 300, 700 y 1000 Hz.
 
-- **El ancho crece con la nota.** WAVE-X+ calcula cada filtro con el mismo Q para todas las notas (Q = 450 / ancho), así que el ancho solo es el del menú a 700 Hz: a 300 Hz, *250 Hz* mide 106 Hz; a 1000 Hz, 320 Hz. El arreglo va en WAVE-X+ (regenerar la tabla con Q = nota × 450 / (700 × ancho)) y se trae con `core/sincronizar.sh`.
+- **El ancho es el mismo con cualquier nota** desde WAVE-X+ 2.1.26: antes cada filtro tenía el mismo Q para todas las notas y el ancho solo era el del menú a 700 Hz (*250 Hz* medía 106 Hz a 300 Hz y 320 Hz a 1000 Hz). WAVE-X+ mide las 90 combinaciones: 0,4 % de error como mucho.
 - **CW offset** (±300 Hz, de 50 en 50): corre la nota recibida para que caiga en el filtro, como en WAVE-X+. Lo aplicará el driver del receptor junto con la nota (`sonido_t.cw_nota` y `cw_desp`); con la radio sin unir, todavía no hace nada.
 - El tono local suena en la nota de *CW pitch*.
 

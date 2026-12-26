@@ -13,7 +13,7 @@
 #pragma once
 #include <stdint.h>
 enum { ADSP_OFF, ADSP_CLEAN, ADSP_NOTCH, ADSP_NR, ADSP_BOTH, ADSP_NR2, ADSP_BOTH2, ADSP_N };	// NR2: spectral (adsp.c)
-void adsp_cw(int width, int pitch);	// Settings > CW filter (0 225, 1 100, 2 500 Hz) and CW pitch (0 700, 1 600, 2 800 Hz)
+void adsp_cw(int width, int pitch);	// Settings > CW filter (0 250, 1 50, 2 100, 3 150, 4 350, 5 500 Hz) and CW pitch (0 700, 1..8 300..650, 9..14 750..1000 Hz)
 void adsp_opts(int blanker, int agc);	// Settings > Blanker, DSP AGC (AM, SSB, CW)
 void adsp_set(int mode);		// Settings > Analog DSP
 int adsp_mode(void);
