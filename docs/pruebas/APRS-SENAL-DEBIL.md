@@ -108,17 +108,19 @@ Con señal débil lo que la radio puede hacer al emitir es elegir bien *APRS > F
 | | Dire Wolf | 200 | 200 | 200 | 200 | 200 (1) |
 | 9000 | la radio | 200 | 200 | 200 | 200 | 200 |
 | | Dire Wolf | 200 | 200 | 200 | 200 | 200 |
-| 12000 | la radio | 180 | 200 | 200 | 200 | 199 |
-| | Dire Wolf | 164 | 198 | 199 | 200 | 176 (7) |
-| 15000 | la radio | 35 | 88 | 158 | 198 | 79 |
-| | Dire Wolf | 18 | 85 | 123 | 136 | 10 (32) |
+| 12000 | la radio | 180 | 200 | 200 | 200 | 200 |
+| | Dire Wolf | 164 | 198 | 199 | 200 | 198 (1) |
+| 15000 | la radio | 35 | 88 | 158 | 198 | 166 |
+| | Dire Wolf | 18 | 85 | 123 | 136 | 88 (1) |
+| 17000 | la radio | 1 | 7 | 53 | 122 | 44 |
+| | Dire Wolf | 2 | 7 | 25 | 36 | 9 |
 
-1. **FX.25 con 64 bytes es lo que más aguanta**: con ruido 15 000 llegan 198 de 200, y en AX.25 a secas, 35. Con 32 bytes, 158.
+1. **A 1200, FX.25 con 64 bytes es lo que más aguanta**: con ruido 15 000 llegan 198 de 200, y en AX.25 a secas, 35. Con ruido 17 000, 122.
 2. **FX.25 lo lee también quien no lo conoce**: dentro va la trama AX.25 de siempre. Con IL2P no: quien no lo tenga no ve nada.
-3. **IL2P+CRC queda como FX.25 con 16 bytes** (199 con ruido 12 000 y 79 con 15 000, frente a 200 y 88), con menos tiempo en el aire. Antes de leerlo con los siete decisores y con bits dudosos eran 169 y 16.
-4. Dire Wolf da IL2P por bueno sin CRC: con ruido 15 000, de las 42 que saca, 32 **no son las que se emitieron**. La radio, ninguna: con IL2P exige el CRC, que es la regla de los trackers.
-5. **IL2P daría más con su corrección al máximo** (16 bytes de control por bloque en vez de los 2 a 8 de ahora): medido aparte, 167 de 200 con ruido 15 000, y 0,89 s por trama. No se ha hecho: los trackers, el iGate y el DM-32 emiten con el nivel bajo, y es un cambio para decidir en todo el ecosistema.
-6. El precio es tiempo en el aire. De media, con un cuarto de segundo de banderas delante, cada una de estas tramas dura 0,66 s en AX.25; 1,0 s, 1,1 s y 1,3 s en FX.25 con 16, 32 y 64 bytes; y 0,8 s en IL2P+CRC.
+3. **IL2P+CRC queda entre FX.25 con 32 y con 64 bytes** (166 con ruido 15 000, frente a 158 y 198), con menos tiempo en el aire que los dos. Se emite con su corrección al máximo: el nivel 1 de IL2P («max FEC»), 16 bytes de control por bloque, que es lo que Dire Wolf usa de fábrica. Con el nivel 0 (de 2 a 8 bytes según el tamaño), que es como se emitía antes, eran 79; y antes de leerlo con los siete decisores y los bits dudosos, 16.
+4. **Lo lee quien no se haya actualizado**: la cabecera dice el nivel, y los trackers, el iGate, la app, el DM-32 y Dire Wolf leían ya los dos. Es un cambio de todo el ecosistema (`aprs-core`): los demás equipos emiten igual.
+5. Con el nivel 0, Dire Wolf daba por buenas muchas tramas IL2P que no eran las emitidas (con ruido 15 000, 32 de las 42 que sacaba); con el nivel 1, una. La radio, ninguna: con IL2P exige el CRC, que es la regla de los trackers.
+6. El precio es tiempo en el aire. De media, con un cuarto de segundo de banderas delante, cada una de estas tramas dura 0,66 s en AX.25; 1,0 s, 1,1 s y 1,3 s en FX.25 con 16, 32 y 64 bytes; y 0,89 s en IL2P+CRC (0,8 s con el nivel 0).
 
 De fábrica sigue AX.25 a secas, como el DM-32 y los trackers.
 
@@ -145,11 +147,14 @@ Con cada corrección de errores al emitir, a 9600 (la radio / Dire Wolf con `-P 
 
 | Ruido | AX.25 | FX.25 16 | FX.25 32 | FX.25 64 | IL2P+CRC |
 |---|---|---|---|---|---|
-| 9000 | 150 / 105 | 181 / 164 | 196 / 191 | 198 / 200 | 199 / 149 (30) |
-| 10000 | 83 / 40 | 122 / 70 | 168 / 116 | 196 / 178 | 178 / 59 (65) |
-| 11000 | 31 / 8 | 48 / 13 | 87 / 32 | 156 / 85 | 79 / 8 (73) |
-| 12000 | 9 / 2 | 17 / 1 | 32 / 2 | 60 / 9 | 20 / 0 (47) |
-| Tiempo por trama | 0,17 s | 0,21 s | 0,23 s | 0,26 s | 0,19 s |
+| 9000 | 161 / 113 | 189 / 159 | 198 / 195 | 200 / 200 | 198 / 198 (1) |
+| 10000 | 95 / 44 | 124 / 59 | 170 / 114 | 196 / 179 | 193 / 174 |
+| 11000 | 31 / 11 | 39 / 7 | 83 / 25 | 152 / 78 | 174 / 101 |
+| 12000 | 15 / 1 | 7 / 0 | 26 / 2 | 60 / 7 | 113 / 36 |
+| 13000 | 2 / 0 | 1 / 0 | 4 / 0 | 10 / 0 | 43 / 5 |
+| Tiempo por trama | 0,16 s | 0,21 s | 0,22 s | 0,25 s | 0,19 s |
+
+**A 9600, IL2P+CRC es lo que más aguanta**, y con menos tiempo en el aire que FX.25: con ruido 12 000 llegan 113 de 200, y con FX.25 de 64 bytes, 60. Con el nivel 0 de IL2P eran 21. A 4800 pasa lo mismo: 126 de 200 con ruido 12 000, donde con el nivel 0 llegaban 15.
 
 Con audio de Dire Wolf (`gen_packets -B 9600 -n 100`, cien tramas con ruido creciente):
 
@@ -174,7 +179,7 @@ A 4800 (24 000 muestras por segundo), que Dire Wolf no tiene en FSK:
 
 1. **A 9600 la radio pasa a Dire Wolf**: en su serie de cien tramas, 74 frente a 66 (69 con su mejor ajuste); antes eran 54. Con ruido 9000, 172 frente a 118.
 2. **Con FX.25 de 16 bytes en la serie de Dire Wolf se queda dos por debajo de su mejor ajuste** (69 frente a 71). FX.25 lo corrige `ax25.c` con los bits de un solo decisor y sin saber cuáles son dudosos: ahí queda margen.
-3. **IL2P sin CRC**: el de Dire Wolf no lo lleva, y la radio no da por buena una trama corregida sin él. Por eso 64 frente a 77. Con IL2P+CRC, que es lo que emiten la radio y los trackers, es al revés, y Dire Wolf da por buenas muchas que no lo son.
+3. **IL2P sin CRC**: el de Dire Wolf no lo lleva, y la radio no da por buena una trama corregida sin él. Por eso 64 frente a 77. Con IL2P+CRC, que es lo que emiten la radio y los trackers, es al revés.
 4. El reloj aguanta ±1,5 % (5 muestras por bit dan menos margen que las 10 de 1200).
 
 ## 300 bd de onda corta
@@ -223,6 +228,5 @@ cd tools/tnc_bench
 
 - Probarlo en la radio: si la placa da el audio, a qué nivel y con qué filtros. A 9600 hace falta plano hasta unos 5 kHz.
 - FX.25 con los bits de todos los decisores y con los dudosos como borrados.
-- IL2P con la corrección al máximo al emitir: es de todo el ecosistema.
 - Abaratar el paso-banda de 1200 y el paso-bajo de 9600.
 - 300 bd: grabaciones reales de onda corta, y más de un decisor.

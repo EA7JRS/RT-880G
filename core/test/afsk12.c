@@ -29,8 +29,9 @@ typedef struct {
 	int duro;               /* 1: el tono cambiado, entero; 0: los dos tonos a la vez y algo más del que no es, como con una interferencia */
 	int banderas, pegadas;  /* banderas de entrada; pegadas: la segunda trama, tras una sola bandera */
 	int reves;              /* los dos tonos cambiados (un receptor que da el audio invertido): a AX.25 le da igual; a IL2P, no */
+	int muchos, paso;       /* o muchos bits mal: desde rompe, uno cada paso */
 } caso_t;
-static const caso_t NORMAL = { 6000, 0, 1, 1, FEC_AX25, 0, 0, 0, 0, 40, 0, 0 };
+static const caso_t NORMAL = { 6000, 0, 1, 1, FEC_AX25, 0, 0, 0, 0, 40, 0, 0, 0, 0 };
 static uint8_t aire[6000];
 static double fase, otra_fase;
 static int16_t blq[120]; static int nb;
@@ -48,7 +49,9 @@ static void emite(const char *tnc2, const char *otra, caso_t c)
 		const int base = k ? 0 : c.banderas * 8;
 		for (int i = 0; i < bits; i++) {
 			int tono = (aire[i >> 3] >> (7 - (i & 7)) & 1) ^ c.reves;
-			const int roto = !k && ((c.rompe && i == base + c.rompe) || (c.rompe2 && i == base + c.rompe2) || (c.rompe3 && i == base + c.rompe3));
+			const int d = i - base - c.rompe;
+			const int roto = !k && ((c.rompe && i == base + c.rompe) || (c.rompe2 && i == base + c.rompe2) || (c.rompe3 && i == base + c.rompe3)
+				|| (c.muchos && d >= 0 && d < c.muchos * c.paso && d % c.paso == 0));
 			if (roto && c.duro) tono ^= 1;
 			pos += AFSK12_FS / 1200. / c.reloj;
 			for (; pos >= 1; pos -= 1) {
@@ -136,17 +139,22 @@ int main(void)
 	 * lo que arregla su Reed-Solomon), nada; y detrás de ella, una de AX.25, que entra igual */
 	c = NORMAL; c.fec = FEC_IL2P; c.reves = 1; prueba(T1, 0, c); V(n_oidas == 1 && !strcmp(oida[0], T1), "IL2P del revés: %d", n_oidas);
 	c = NORMAL; c.reves = 1; prueba(T1, 0, c); V(n_oidas == 1 && !strcmp(oida[0], T1), "AX.25 del revés: %d", n_oidas);
-	{ int salen = 0, conf = 0, falsas = 0;      /* con ruido (2 dB), que es donde el Reed-Solomon no llega: lo que falta lo ponen los bits dudosos */
+	for (int db = 2; db >= -1; db--) { int salen = 0, conf = 0, falsas = 0;      /* con ruido: a 2 dB el Reed-Solomon (16 bytes de control por bloque) llega solo; más abajo, lo que falta lo ponen los bits dudosos */
 	  for (int k = 0; k < 40; k++) {
-		c = NORMAL; c.fec = FEC_IL2P; c.reloj = 1 + (k % 5 - 2) * .002; c.ruido = c.nivel * sqrt(.5) / pow(10, 2 / 20.);
+		c = NORMAL; c.fec = FEC_IL2P; c.reloj = 1 + (k % 5 - 2) * .002; c.ruido = c.nivel * sqrt(.5) / pow(10, db / 20.);
 		prueba(k & 1 ? T1 : LARGA, 0, c);
 		const int ok = n_oidas >= 1 && !strcmp(oida[0], k & 1 ? T1 : LARGA);
 		salen += ok; conf += (int)afsk12_cuenta.por_confianza; falsas += n_oidas - ok;
 	  }
-	  printf("IL2P con ruido (2 dB): salen %d de 40, %d de ellas por confianza\n", salen, conf);
-	  V(salen >= 15 && conf >= 3 && !falsas, "IL2P con ruido: %d de 40, %d por confianza, %d falsas", salen, conf, falsas); }
-	c = NORMAL; c.fec = FEC_IL2P; c.duro = 1; c.rompe = 200; c.rompe2 = 290; c.rompe3 = 390; prueba(T1, 0, c);
-	V(n_oidas == 0, "IL2P con tres tonos cambiados enteros: %d", n_oidas);
+	  printf("IL2P con ruido (%d dB): salen %d de 40, %d de ellas por confianza\n", db, salen, conf);
+	  V(!falsas, "IL2P con ruido %d dB: %d falsas", db, falsas);
+	  if (db == 2) V(salen >= 39, "IL2P con ruido 2 dB: %d de 40", salen);
+	  if (db == 1) V(salen >= 24 && conf >= 3, "IL2P con ruido %d dB: %d de 40, %d por confianza", db, salen, conf); }
+	/* ocho tonos cambiados enteros, en ocho bytes del cuerpo: los arregla el Reed-Solomon; nueve, no, y no sale nada */
+	c = NORMAL; c.fec = FEC_IL2P; c.duro = 1; c.rompe = 200; c.muchos = 8; c.paso = 11; prueba(T1, 0, c);
+	V(n_oidas == 1 && !strcmp(oida[0], T1) && n_corregidas == 1, "IL2P con ocho tonos cambiados enteros: %d", n_oidas);
+	c = NORMAL; c.fec = FEC_IL2P; c.duro = 1; c.rompe = 200; c.muchos = 9; c.paso = 11; prueba(T1, 0, c);
+	V(n_oidas == 0, "IL2P con nueve tonos cambiados enteros: %d", n_oidas);
 	afsk12_inicio(trama); n_oidas = n_corregidas = 0; nb = 0; silencio(.2, 0);
 	c = NORMAL; c.fec = FEC_IL2P; emite(T1, 0, c); c = NORMAL; c.banderas = 3; emite(T2, 0, c); silencio(.3, 0);
 	V(n_oidas == 2 && !strcmp(oida[0], T1) && !strcmp(oida[1], T2), "AX.25 detrás de IL2P: %d", n_oidas);
