@@ -28,6 +28,7 @@ typedef struct {
 	uint16_t fm_mem[FM_MEMORIAS];   /* radio comercial: emisoras guardadas, en décimas de MHz; 0 libre */
 	cw_cfg_t cw;                    /* el manipulador (cw.h) */
 	uint8_t region;                 /* 0: la de la posición; 1 a 3: la región de la IARU puesta a mano */
+	uint8_t fec;                    /* FEC_* (ax25.h): cómo salen las tramas APRS; se reciben todas */
 	uint32_t suma;
 } ajustes_t;
 
@@ -43,7 +44,7 @@ typedef enum {
 	AJ_AGC, AJ_BLANKER, AJ_NR, AJ_NOTCH, AJ_AM_AIRE, AJ_AM_OC, AJ_CW_ANCHO, AJ_CW_TONO, AJ_SSB, AJ_SQL, AJ_GRAVES, AJ_AGUDOS,       /* en el orden de ajustes_t.son */
 	AJ_MODEM,
 	AJ_CW_MANIP, AJ_CW_WPM, AJ_CW_PALAS, AJ_CW_PESO, AJ_CW_ACS, AJ_CW_PAUSA, AJ_CW_LOCAL, AJ_CW_PRACT,     /* en el orden de cw_cfg_t */
-	AJ_REGION,
+	AJ_REGION, AJ_FEC,
 } aj_id_t;
 typedef struct {
 	const char *nombre, *ayuda;

@@ -39,7 +39,7 @@ La frecuencia de muestreo tendrá hasta un ±2,5 % de error por el oscilador int
 2. Tres condiciones: squelch cerrado, portadora sin modular y tonos de 300, 1000 y 2500 Hz. Para el VOR, además, 30 Hz y 9960 Hz a 24 kHz.
 3. Válido si el tono aparece limpio, sin recorte, y el teclado sigue respondiendo.
 
-Además hay que saber si llega audio **plano**, sin el filtro de graves ni el desénfasis: DSC, 406 MHz, POCSAG, FLEX, FSK 4800 y CTCSS lo necesitan. CW, SAME, APRS, DTMF y SSTV funcionan con el audio de altavoz.
+Además hay que saber si llega audio **plano**, sin el filtro de graves ni el desénfasis: DSC, 406 MHz, POCSAG, FLEX, FSK 4800 y 9600 y CTCSS lo necesitan. CW, SAME, APRS, DTMF y SSTV funcionan con el audio de altavoz.
 
 **Lo que pide ya la lógica de la radio** (`emisora/src/modem.c`, probado en el PC con audio hecho a propósito):
 
@@ -47,8 +47,17 @@ Además hay que saber si llega audio **plano**, sin el filtro de graves ni el de
 |---|---|
 | `DEC_APRS300` | el del receptor de onda corta en USB, a 8000 muestras por segundo. Filtro de 2,2 kHz o más ancho: los tonos son de 1600 y 1800 Hz |
 | `DEC_APRS48` | el del discriminador del BK4819 **sin** filtro de graves, de agudos ni desénfasis, a 24 000 muestras por segundo |
+| `DEC_APRS96` | el mismo, a 48 000 muestras por segundo y **plano hasta unos 5 kHz**, con el filtro de canal de 25 kHz |
 
 Las tramas se recogen en el bucle principal (`modem_saca`); `modem_audio()` puede llamarse desde la interrupción del conversor.
+
+**Y para emitir en FSK** (4800 y 9600): cuando `mando_tic()` da una trama y el módem de esa frecuencia es `MD_FSK4800` o `MD_FSK9600`, la placa:
+
+1. Prepara la trama con `modem_tx_pon()`, con el ajuste *APRS > FEC* (`aj.fec`), y sube el transmisor **sin modulación de voz**: micrófono, preénfasis, limitador, filtro de graves y subtonos, fuera.
+2. Saca las muestras de `modem_tx_muestras()` por el conversor, a `modem_tx_hz()` por segundo (24 000 o 48 000), directas al modulador. `MODEM_TX_PICO` ha de dar la desviación de `modem_tx_desvio()`: 1,2 kHz a 4800 y 3 kHz a 9600. Ya llevan el filtro gaussiano (BT 0,5) y 100 ms de banderas delante.
+3. Cuando no quedan muestras, baja el transmisor.
+
+El camino al modulador ha de ser plano desde unas decenas de hercios hasta 5 kHz. **No se sabe si esta placa lo tiene**: es lo primero que hay que mirar, con el esquema o midiendo.
 
 F2 ya tiene una herramienta equivalente (MIT), sin resultados publicados en su repositorio.
 

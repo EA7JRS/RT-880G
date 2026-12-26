@@ -13,7 +13,7 @@ const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "B
 	"Bass and treble", "Tone, shift, width", "Side, alarm and soft keys", "Region, squelch, step", "Filter", "About, factory settings", "DSC, 406, CH 16, SAME, MMSI" };
 static const char *const si_no[] = { "Off", "On" };
 static const char *const modos[] = { "Off", "Fixed", "Smart", "Slot" };
-static const char *const modems[] = { "AFSK 1200", "FSK 4800", "Off" };          /* MODEM_* */
+static const char *const modems[] = { "AFSK 1200", "FSK 4800", "FSK 9600", "Off" };      /* MODEM_* */
 static const char *const formatos[] = { "Plain", "Compressed", "Mic-E" };
 static const char *const perfiles[] = { "Standard", "Walking", "Cycling", "Driving", "Sailing" };
 static const char *const rutas[] = { "Direct", "WIDE1-1", "WIDE2-1", "WIDE1-1,WIDE2-1" };
@@ -33,6 +33,7 @@ static const char *const palas[] = { "Normal", "Reversed" };
 static const char *const pesos[] = { "2.5", "2.8", "3.0", "3.2", "3.5", "4.0", "4.5" };       /* cw_peso10 */
 static const char *const pausas[] = { "0.5 s", "0.8 s", "1.0 s", "1.5 s", "2.0 s" };           /* cw_pausa_ms */
 static const char *const niveles[] = { "Off", "Low", "Mid", "High" };
+static const char *const fecs[] = { "AX.25", "FX.25 16", "FX.25 32", "FX.25 64", "IL2P+CRC" };      /* FEC_*: los nombres de WAVE-X+ y el orden del tracker */
 static const char *const regiones[] = { "Auto", "1", "2", "3" };
 static const char *const ssb[] = { "0.5 kHz", "1 kHz", "1.2 kHz", "2.2 kHz", "3 kHz", "4 kHz" };
 static const struct { const char *n; int32_t hz; } despl[] = { { "Simplex", 0 }, { "-0.1 MHz", -100000 }, { "-0.6 MHz", -600000 }, { "+0.6 MHz", 600000 }, { "-1.6 MHz", -1600000 }, { "+1.6 MHz", 1600000 },
@@ -54,8 +55,9 @@ const ajuste_t ajuste[] = {
 	{ "Callsign", "Nothing is sent without it", GR_APRS, AJ_TEXTO, AJ_INDICATIVO, 0, 6 },
 	{ "DAO precision", "DAO: position to about 2 m", GR_APRS, AJ_LISTA, AJ_DAO, 0, 1 },
 	{ "Digi path", "Digipeaters asked to repeat it", GR_APRS, AJ_LISTA, AJ_RUTA, 0, N(rutas) },
+	{ "FEC", "Error correction sent. All are received", GR_APRS, AJ_LISTA, AJ_FEC, 0, N(fecs) },
 	{ "Format", "Mic-E is the shortest", GR_APRS, AJ_LISTA, AJ_FORMATO, 0, N(formatos) },
-	{ "Modem", "FSK 4800: LoRa+ trackers. HF is 300 bd", GR_APRS, AJ_LISTA, AJ_MODEM, 0, N(modems) },
+	{ "Modem", "FSK 9600: UHF only. HF is 300 bd", GR_APRS, AJ_LISTA, AJ_MODEM, 0, N(modems) },
 	{ "My symbol", "What others see on the map", GR_APRS, AJ_LISTA, AJ_SIMBOLO, 0, N(simb) },
 	{ "Slot", "Second of the interval, UTC", GR_APRS, AJ_NUMERO, AJ_TURNO, -1, 359 },
 	{ "SmartBeaconing", "Profile for the Smart mode", GR_APRS, AJ_LISTA, AJ_PERFIL, 0, N(perfiles) },
@@ -175,6 +177,7 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	case AJ_AUTOCANAL: return a->canal_auto;
 	case AJ_MODEM: return a->modem;
 	case AJ_REGION: return a->region;
+	case AJ_FEC: return a->fec;
 	case AJ_VOR: return a->vor_aj;
 	case AJ_GRAVES: return a->son.graves;
 	case AJ_AGUDOS: return a->son.agudos;
@@ -213,6 +216,7 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	case AJ_AUTOCANAL: a->canal_auto = (uint8_t)v; break;
 	case AJ_MODEM: a->modem = (uint8_t)v; break;
 	case AJ_REGION: a->region = (uint8_t)v; break;
+	case AJ_FEC: a->fec = (uint8_t)v; break;
 	case AJ_VOR: a->vor_aj = (int16_t)v; break;
 	case AJ_GRAVES: a->son.graves = (int8_t)v; break;
 	case AJ_AGUDOS: a->son.agudos = (int8_t)v; break;
@@ -258,6 +262,7 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_CW_TONO: pon(o, max, cw_tono[v % 3]); break;
 	case AJ_SSB: pon(o, max, ssb[v % (N(ssb) + 1)]); break;
 	case AJ_SQL: if (v) cifra(o, max, v, "", 0); else pon(o, max, "Open"); break;
+	case AJ_FEC: pon(o, max, fecs[v >= 0 && v <= N(fecs) ? v : 0]); break;
 	case AJ_CW_MANIP: pon(o, max, manips[v % 3]); break;
 	case AJ_CW_PALAS: pon(o, max, palas[v & 1]); break;
 	case AJ_CW_PESO: pon(o, max, pesos[v % (N(pesos) + 1)]); break;

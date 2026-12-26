@@ -13,7 +13,7 @@ Revisados [WSJT-X](https://github.com/WSJTX/wsjtx) (`967c85a`) y [fldigi](https:
 | Modo | ¿En la radio? | Motivo |
 |---|---|---|
 | APRS 1200, FX.25, IL2P | **sí** | CMX868 + `aprs-core` |
-| APRS a 300 bd (onda corta) y APRS FSK 4800 (trackers APRS LoRa+) | **sí, solo RX**, si se confirma PA5 | decodificadores de WAVE-X+, ya [conectados a la lógica](MANEJO.md#el-módem-del-modo-aprs) |
+| APRS a 300 bd (onda corta, solo RX) y APRS FSK 4800 y 9600 (trackers APRS LoRa+, G3RUH) | **sí**, si se confirma PA5 y, para emitir, un camino al modulador sin el del micrófono | decodificadores de WAVE-X+, ya [conectados a la lógica](MANEJO.md#el-módem-del-modo-aprs) |
 | DSC de VHF | **sí**, RX | modo V.23 del CMX868 |
 | QAM-16 a 2400 bps (V.22 bis) | el CMX868 lo trae; **no se usará para APRS** | ver abajo |
 | CW, SAME, DSC, 406 MHz, POCSAG, FLEX, SSTV, DTMF | si se confirma PA5 | **ya importados de WAVE-X+**, probados en PC ([núcleo](../core/README.md)) |

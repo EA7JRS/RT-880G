@@ -637,6 +637,10 @@ static void manejo(void)
 	mando_ptt(&M); V(!strcmp(M.v.aviso, "TX LOCKED")); gps_seg(50100, 0, 0); pulsa("!1"); V(!strcmp(M.v.aviso, "TX LOCKED")); V(!mando_tic(&M, 1000, f, sizeof f));
 	/* abierta, BCN sale en el momento aunque la automática esté apagada, y una sola vez */
 	M.aj.bcn.modo = BCN_OFF; ajustes_sella(&M.aj); aprs_config(&M.aprs, &M.aj.bcn); M.v.tx_abierta = 1;
+	/* ...pero no en un canal de voz: el plan de la región no pone datos ahí, y se dice */
+	{ const canal_t antes = *vfo_ahora(&M.vfo); V(vfo_poner(&M.vfo, 145500000u) && vfo_modo_poner(&M.vfo, M_FM)); M.v.aviso[0] = 0;
+	  V(tx_permiso(145500000u, 12000, TX_DATOS) == TX_SEGMENTO); pulsa("!1"); V(!strcmp(M.v.aviso, "NO DATA HERE")); V(!mando_tic(&M, 1000, f, sizeof f)); *vfo_ahora(&M.vfo) = antes; }
+	V(vfo_poner(&M.vfo, 144800000u)); M.v.aviso[0] = 0; M.aviso_ms = 0;
 	pulsa("!1"); int k = mando_tic(&M, 1000, f, sizeof f); V(k > 0); aprs_salio(&M.aprs); V(ax25_to_tnc2(f, k, t, sizeof t) && strstr(t, "EA7JRS-7>APZ880") && strstr(t, "3631.78N"));
 	for (int i = 0; i < 1000; i++) { gps_seg(50101 + i, 0, 0); V(!mando_tic(&M, 1000, f, sizeof f)); }
 	M.v.tx_abierta = 0;
@@ -1064,6 +1068,14 @@ static int oye_audio(dec_t dec, const int16_t *x, int nx)       /* a trozos, com
 	while (modem_saca(f, sizeof f) > 0) tramas++;
 	return tramas;
 }
+static int vuelve(dec_t dec, const int16_t *x, int nx, uint8_t g[AX25_MAX])        /* una trama, y solo una: su largo */
+{
+	modem_reinicia();
+	for (int i = 0; i < nx; i += 480) modem_audio(dec, x + i, nx - i < 480 ? nx - i : 480);
+	const int n1 = modem_saca(g, AX25_MAX);
+	uint8_t otra[AX25_MAX];
+	return modem_saca(otra, AX25_MAX) ? -1 : n1;
+}
 static void modems(void)
 {
 	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u } } };
@@ -1074,7 +1086,12 @@ static void modems(void)
 	V(modem_de(MODEM_1200, 144800000u) == MD_AFSK1200 && modem_de(MODEM_4800, 432500000u) == MD_FSK4800 && modem_de(MODEM_OFF, 144800000u) == MD_NADA);
 	V(modem_de(MODEM_1200, 10147600u) == MD_HF300 && modem_de(MODEM_4800, 14099600u) == MD_HF300 && modem_de(MODEM_OFF, 10147600u) == MD_NADA);      /* en onda corta, siempre a 300 */
 	V(modem_de(MODEM_1200, 29250000u) == MD_AFSK1200 && modem_de(MODEM_1200, 1800000u) == MD_NADA && modem_de(77, 144800000u) == MD_AFSK1200);
-	V(modem_emite(MD_AFSK1200) && !modem_emite(MD_FSK4800) && !modem_emite(MD_HF300) && !modem_emite(MD_NADA));
+	V(modem_emite(MD_AFSK1200) && modem_emite(MD_FSK4800) && modem_emite(MD_FSK9600) && !modem_emite(MD_HF300) && !modem_emite(MD_NADA));
+	/* 9600 pide un canal de 25 kHz: solo de 400 MHz arriba; en 2 m y en 10 m, el de 1200 */
+	V(modem_de(MODEM_9600, 432500000u) == MD_FSK9600 && modem_de(MODEM_9600, 144800000u) == MD_AFSK1200 && modem_de(MODEM_9600, 29250000u) == MD_AFSK1200 && modem_de(MODEM_9600, 10147600u) == MD_HF300);
+	V(!strcmp(modem_nombre(MD_FSK9600), "FSK 9600") && !strcmp(modem_nombre((modem_t)9), "MODEM OFF"));
+	V(modem_tx_hz(MD_FSK9600) == 48000u && modem_tx_hz(MD_FSK4800) == 24000u && !modem_tx_hz(MD_AFSK1200) && modem_tx_desvio(MD_FSK9600) == 3000u && modem_tx_desvio(MD_FSK4800) == 1200u);
+	V(modem_ancho_hz(MD_FSK9600) == 16000u && modem_ancho_hz(MD_FSK4800) == 8000u && !modem_ancho_hz(MD_AFSK1200));
 	V(receptor_de(10147600u, M_APRS) == RX_SI4732 && receptor_de(144800000u, M_APRS) == RX_BK4819 && receptor_de(1000000u, M_APRS) == RX_NINGUNO && receptor_de(700000000u, M_APRS) == RX_NINGUNO);
 	/* lo que se pide a la placa en cada caso */
 	mando_inicio(&M, 0, mem, 1, 3); modem_reinicia();
@@ -1116,19 +1133,83 @@ static void modems(void)
 	for (int v = 0; v < 3; v++) { f[k - 1] = (uint8_t)('a' + v); nx = aire_4800(f, k, FEC_AX25, x, 60000); for (int i = 0; i < nx; i += 240) modem_audio(DEC_APRS48, x + i, nx - i < 240 ? nx - i : 240); }
 	V(modem_cuenta.tramas == 3 && modem_cuenta.perdidas == 1 && modem_saca(g, sizeof g) == k && g[k - 1] == 'a' && modem_saca(g, sizeof g) == k && g[k - 1] == 'b' && !modem_saca(g, sizeof g));
 	V(!modem_saca(g, 10));                                                  /* y una que no cabe donde se pide, no se da a medias */
-	/* con un módem que solo recibe no sale ninguna baliza, ni a mano */
+	/* en 70 cm (sin medir) y en onda corta (solo recibe) no sale ninguna baliza, ni a mano */
 	gps_seg(50000, 0, 0); M.v.tx_abierta = 1; M.aj.bcn.modo = BCN_FIJA; M.aj.bcn.cada_s = 60; aprs_config(&M.aprs, &M.aj.bcn);
 	{ int sale = 0; for (int i = 0; i < 300; i++) { gps_seg(50001 + i, 0, 0); if (mando_tic(&M, 1000, g, sizeof g)) { sale++; aprs_salio(&M.aprs); } } V(!sale); }
-	mando_funcion(&M, FN_BCN); V(!strcmp(M.v.aviso, "THIS MODEM ONLY RECEIVES"));
+	mando_funcion(&M, FN_BCN); V(!strcmp(M.v.aviso, "TX UNTESTED"));                /* 70 cm: hasta medir los armónicos de la radio, nada */
 	V(vfo_poner(&M.vfo, 10147600u)); vfo_modo_poner(&M.vfo, M_APRS); mando_funcion(&M, FN_BCN); V(!strcmp(M.v.aviso, "THIS MODEM ONLY RECEIVES"));
 	/* y con el de 1200 vuelven a salir */
 	M.aj.modem = MODEM_1200; V(vfo_poner(&M.vfo, 144800000u)); vfo_modo_poner(&M.vfo, M_APRS);
 	{ int sale = 0; for (int i = 0; i < 300; i++) { gps_seg(50400 + i, 0, 0); if (mando_tic(&M, 1000, g, sizeof g)) { sale++; aprs_salio(&M.aprs); } } V(sale >= 2); }
+	/* ---- emisión en FSK: lo que se da al modulador vuelve por el decodificador, a 4800 y a 9600 ---- */
+	V(!modem_tx_muestras(x, 100));                                          /* sin trama preparada, nada */
+	V(!modem_tx_pon(MD_AFSK1200, f, k, 0) && !modem_tx_pon(MD_HF300, f, k, 0) && !modem_tx_pon(MD_NADA, f, k, 0) && !modem_tx_pon(MD_FSK9600, f, 0, 0) && !modem_tx_pon(MD_FSK9600, f, AX25_MAX + 1, 0));
+	for (int v = 0; v < 2; v++) {
+		const modem_t md = v ? MD_FSK9600 : MD_FSK4800;
+		const dec_t de = v ? DEC_APRS96 : DEC_APRS48;
+		int pico = 0, salto = 0, n1;
+		f[k - 1] = (uint8_t)('p' + v);
+		V(modem_tx_pon(md, f, k, FEC_AX25));
+		nx = 0; while ((n1 = modem_tx_muestras(x + nx, 317)) > 0) { nx += n1; V(nx < 59000); }  /* a trozos de cualquier tamaño */
+		V(nx > 3000 && nx % 5 == 0 && !modem_tx_muestras(x, 100));
+		for (int i = 0; i < nx; i++) { const int a = abs(x[i]), d = i ? abs(x[i] - x[i - 1]) : abs(x[0]); if (a > pico) pico = a; if (d > salto) salto = d; }
+		V(pico == MODEM_TX_PICO); V(salto < 10000);                     /* justo la desviación nominal, y sin escalones: el filtro gaussiano */
+		V(abs(x[0]) < 100 && abs(x[nx - 1]) < 100);                    /* empieza y acaba en el centro */
+		V(vuelve(de, x, nx, g) == k && !memcmp(f, g, (size_t)k));
+		for (int i = 0; i < nx; i++) x[i] = (int16_t)(-x[i] / 4);              /* al revés y más flojo: da igual (NRZI) */
+		V(vuelve(de, x, nx, g) == k && !memcmp(f, g, (size_t)k));
+		{ uint32_t z = 99; for (int i = 0; i < nx; i++) { z = z * 1664525u + 1013904223u; x[i] = (int16_t)(x[i] + (int)(z >> 22) - 512 + 300); } }     /* con ruido y la portadora descentrada */
+		V(vuelve(de, x, nx, g) == k && !memcmp(f, g, (size_t)k));
+	}
+	{ static uint8_t larga[AX25_MAX]; memcpy(larga, f, 16); larga[14] = 0x03; larga[15] = 0xF0; for (int i = 16; i < AX25_MAX; i++) larga[i] = (uint8_t)(' ' + i % 90);        /* la más larga que cabe */
+	  int n1; V(modem_tx_pon(MD_FSK9600, larga, AX25_MAX, FEC_IL2P));        /* no cabe en IL2P: sale como AX.25 */ nx = 0; while ((n1 = modem_tx_muestras(x + nx, 500)) > 0) nx += n1;
+	  V(nx <= 4096 * 5 + 15); V(vuelve(DEC_APRS96, x, nx, g) == AX25_MAX && !memcmp(larga, g, AX25_MAX)); }
+	/* ---- corrección de errores al emitir: AX.25, FX.25 (16, 32, 64) e IL2P+CRC, a 4800 y a 9600 ----
+	 * Cada una vuelve por el decodificador como lo que es. Con un bit del aire cambiado a propósito, AX.25 se pierde y las
+	 * otras cuatro la recuperan, y lo dicen */
+	f[k - 1] = 'q';
+	V(ax25_tx_kind(f, k, FEC_IL2P) == FEC_IL2P && ax25_tx_kind(f, k, FEC_FX25_16) == FEC_FX25_16 && ax25_tx_kind(f, k, 99) == FEC_AX25);
+	for (int v = 0; v < 2; v++) for (int fec = 0; fec < FEC_N; fec++) {
+		const modem_t md = v ? MD_FSK9600 : MD_FSK4800;
+		const dec_t de = v ? DEC_APRS96 : DEC_APRS48;
+		int n1;
+		V(modem_tx_pon(md, f, k, fec));
+		nx = 0; while ((n1 = modem_tx_muestras(x + nx, 480)) > 0) nx += n1;
+		char t1[400], t2[400];
+		const int vino = vuelve(de, x, nx, g);
+		V(vino > 0 && ax25_to_tnc2(f, k, t1, sizeof t1) && ax25_to_tnc2(g, vino, t2, sizeof t2) && !strcmp(t1, t2) && !modem_cuenta.corregidas);       /* por su texto: IL2P rehace la cabecera */
+		V(fsk48_stats.ax25 == (fec == FEC_AX25) && fsk48_stats.il2p == (fec == FEC_IL2P) && fsk48_stats.fx25 == (fec >= FEC_FX25_16 && fec <= FEC_FX25_64));
+		/* el bit 224 tras las banderas (60 o 120 de ellas): dentro de la trama en las cinco; el centro del periodo j es la muestra 5j + 7 */
+		const int donde = ((v ? 960 : 480) + 224) * 5 + 5;
+		for (int i = 0; i < 5; i++) x[donde + i] = (int16_t)-x[donde + i];
+		const int otra = vuelve(de, x, nx, g);
+		if (fec == FEC_AX25) V(otra == 0);
+		else { V(otra > 0 && ax25_to_tnc2(g, otra, t2, sizeof t2) && !strcmp(t1, t2)); V(modem_cuenta.corregidas == 1 && modem_cuenta.tramas == 1); }
+	}
+	/* una trama que no cabe con corrección sale como AX.25, entera */
+	V(ax25_tx_kind(f, AX25_MAX, FEC_FX25_16) == FEC_AX25 && ax25_tx_kind(f, AX25_MAX, FEC_FX25_64) == FEC_AX25 && ax25_tx_kind(f, AX25_MAX, FEC_IL2P) == FEC_AX25);
+	/* por el mando: en FSK 4800 y 144,800 la baliza sale y es la misma que se oye; en FSK 9600 y 2 m se queda en AFSK 1200 */
+	M.aj.modem = MODEM_4800; V(vfo_poner(&M.vfo, 144800000u)); vfo_modo_poner(&M.vfo, M_APRS); mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).dec == DEC_APRS48);
+	{ int sale = 0, n1; for (int i = 0; i < 300 && !sale; i++) { gps_seg(51000 + i, 0, 0); sale = mando_tic(&M, 1000, f, sizeof f); } V(sale > 0); aprs_salio(&M.aprs);
+	  V(modem_tx_pon(modem_de(M.aj.modem, 144800000u), f, sale, M.aj.fec)); nx = 0; while ((n1 = modem_tx_muestras(x + nx, 480)) > 0) nx += n1;
+	  V(vuelve(DEC_APRS48, x, nx, g) == sale && !memcmp(f, g, (size_t)sale)); }
+	M.aj.modem = MODEM_9600; mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).dec == DEC_NADA && modem_de(M.aj.modem, 144800000u) == MD_AFSK1200);
+	V(vfo_poner(&M.vfo, 432500000u)); vfo_modo_poner(&M.vfo, M_APRS); mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).dec == DEC_APRS96 && mando_sintonia(&M).modo == M_APRS);
+	{ int sale = 0; for (int i = 0; i < 300; i++) { gps_seg(51400 + i, 0, 0); if (mando_tic(&M, 1000, g, sizeof g)) { sale++; aprs_salio(&M.aprs); } } V(!sale); }       /* 70 cm: sin medir, no sale */
+	mando_funcion(&M, FN_BCN); V(!strcmp(M.v.aviso, "TX UNTESTED"));
+	M.aj.modem = MODEM_1200;
 	M.v.tx_abierta = 0; modem_reinicia();
 	/* el ajuste: en el grupo APRS, y de fábrica el de siempre */
 	{ ajustes_t a; ajustes_fabrica(&a); char o[24]; V(a.modem == MODEM_1200); for (k = 0; k < n_ajustes && ajuste[k].id != AJ_MODEM; k++) { }
 	  V(k < n_ajustes && ajuste[k].grupo == GR_APRS && ajuste[k].max == N_MODEM - 1); aj_pon(&a, 0, AJ_MODEM, MODEM_4800); V(aj_lee(&a, 0, AJ_MODEM) == MODEM_4800);
-	  aj_valor(&a, 0, &ajuste[k], o, sizeof o); V(!strcmp(o, "FSK 4800")); }
+	  aj_valor(&a, 0, &ajuste[k], o, sizeof o); V(!strcmp(o, "FSK 4800"));
+	  aj_pon(&a, 0, AJ_MODEM, MODEM_9600); aj_valor(&a, 0, &ajuste[k], o, sizeof o); V(!strcmp(o, "FSK 9600")); aj_pon(&a, 0, AJ_MODEM, MODEM_OFF); aj_valor(&a, 0, &ajuste[k], o, sizeof o); V(!strcmp(o, "Off"));
+	  /* y la corrección de errores: AX.25 de fábrica, como el tracker y el DM-32, con sus mismos nombres */
+	  V(a.fec == FEC_AX25); for (k = 0; k < n_ajustes && ajuste[k].id != AJ_FEC; k++) { }
+	  V(k < n_ajustes && ajuste[k].grupo == GR_APRS && ajuste[k].max == FEC_N - 1);
+	  { static const char *const nf[FEC_N] = { "AX.25", "FX.25 16", "FX.25 32", "FX.25 64", "IL2P+CRC" };
+	    for (int i = 0; i < FEC_N; i++) { aj_pon(&a, 0, AJ_FEC, i); V(aj_lee(&a, 0, AJ_FEC) == i && a.fec == i); aj_valor(&a, 0, &ajuste[k], o, sizeof o); V(!strcmp(o, nf[i])); } }
+	  aj_pon(&a, 0, AJ_FEC, FEC_N); V(a.fec == FEC_N - 1); }
 }
 static int cw_antes;
 static int abajo_ms(int lat1, int lat2, int ms, int *flancos)   /* cuánto hay portadora en ese tiempo, de milisegundo en milisegundo */

@@ -14,5 +14,6 @@ core-test.jar
 tools/tnc_bench/tnc_bench
 tools/tnc_bench/radio_bench
 tools/tnc_bench/radio_bench_san
+tools/tnc_bench/fsk_bench
 __pycache__/
 core/build/

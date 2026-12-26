@@ -18,6 +18,15 @@ static void copia(char *d, const char *s, unsigned max) { unsigned i = 0; for (;
 static void aviso(mando_t *m, const char *s) { copia(m->v.aviso, s, sizeof m->v.aviso); m->aviso_ms = 2000; m->v.pregunta = PR_NADA; }
 void mando_aviso(mando_t *m, const char *s) { if (!m->v.pregunta) aviso(m, s); }
 static void pregunta(mando_t *m, const char *s, int que) { aviso(m, s); m->v.pregunta = (uint8_t)que; m->aviso_ms = 0; }
+/* ¿Puede salir una trama APRS en lo que hay en el VFO? Con el módem que toque (fuera del modo APRS, el de 1200) y por el
+ * plan de la región para datos que salen solos. TX_FUERA también si ese módem no emite. */
+static permiso_t datos_permiso(const mando_t *m)
+{
+	const canal_t *c = vfo_ahora((vfo_t *)(uintptr_t)&m->vfo);
+	const modem_t md = c->modo == M_APRS ? modem_de(m->aj.modem, c->hz) : MD_AFSK1200;
+	const uint32_t an = modem_ancho_hz(md);
+	return modem_emite(md) ? tx_permiso(vfo_tx_hz(c), an ? an : vfo_ancho(c), TX_DATOS) : TX_FUERA;
+}
 /* Telegrafía: en Operación y en CW, las dos teclas laterales son el manipulador */
 static int en_cw(const mando_t *m) { return vfo_ahora((vfo_t *)(uintptr_t)&m->vfo)->modo == M_CW && m->v.cual == P_OPERACION && !m->v.bloqueo && !m->al.n && !m->v.pregunta; }
 /* La región de la IARU: la elegida; si no, la de la posición (la puesta a mano, la del GPS o la última que dio); y
@@ -363,6 +372,7 @@ static void sintoniza(mando_t *m, uint32_t ms)
 	if (c->modo == M_APRS) switch (modem_de(m->aj.modem, c->hz)) {         /* el de 1200 es el CMX868: no pide decodificador */
 	case MD_HF300: s.modo = M_USB; s.dec = DEC_APRS300; break;
 	case MD_FSK4800: s.dec = DEC_APRS48; break;
+	case MD_FSK9600: s.dec = DEC_APRS96; break;
 	case MD_NADA: s.modo = M_FM; break;                             /* sin módem: se oye como FM */
 	default: break;
 	}
@@ -377,7 +387,7 @@ static void sintoniza(mando_t *m, uint32_t ms)
 	case P_FM: s.busca = m->fm.busca; break;
 	default: solo = 0; break;
 	}
-	switch (m->sint.dec) { case DEC_APRS300: case DEC_APRS48: leyendo = modem_ocupado(); break; case DEC_DSC: leyendo = dsc_busy(); break; case DEC_406: leyendo = b406_busy(); break; case DEC_SAME: leyendo = same_busy(); break; default: break; }
+	switch (m->sint.dec) { case DEC_APRS300: case DEC_APRS48: case DEC_APRS96: leyendo = modem_ocupado(); break; case DEC_DSC: leyendo = dsc_busy(); break; case DEC_406: leyendo = b406_busy(); break; case DEC_SAME: leyendo = same_busy(); break; default: break; }
 	m->sint = escucha_tic(&m->esc, &s, solo, m->aj.guardia, ms, v->abierto, leyendo, v->dbm);
 }
 void mando_senal(mando_t *m, int dbm, int abierto) { if (!m->esc.mira) m->v.dbm = dbm; m->v.abierto = abierto != 0; }
@@ -490,6 +500,8 @@ void mando_funcion(mando_t *m, int f)
 	switch (f) {
 	case FN_BCN: { const canal_t *cb = vfo_ahora(&m->vfo);
 		if (cb->modo == M_APRS && !modem_emite(modem_de(m->aj.modem, cb->hz))) { aviso(m, "THIS MODEM ONLY RECEIVES"); break; }
+		const permiso_t pd = datos_permiso(m);
+		if (v->tx_abierta && pd != TX_SI) { aviso(m, tx_motivo(pd, TX_DATOS)); break; }         /* ahí no saldría: se dice por qué */
 		const bcn_espera_t e = aprs_baliza_ya(&m->aprs, v->tx_abierta); aviso(m, e == BCN_LISTA ? "BEACON ON ITS WAY" : baliza_motivo(e)); break; }
 	case FN_MSG: ir(m, P_MENSAJES); break;
 	case FN_SLIST: ir(m, P_ESTACIONES); v->solo_wx = 0; break;
@@ -924,8 +936,8 @@ int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 	}
 	sintoniza(m, ms);
 	if (m->v.cual == P_CHARLA) msj_leido(&m->aprs.msj, m->v.con);
-	/* en modo APRS con un módem que solo recibe (o sin ninguno), no sale nada */
-	const canal_t *c = vfo_ahora(&m->vfo);
-	const int puede = c->modo != M_APRS || modem_emite(modem_de(m->aj.modem, c->hz));
+	/* Solo sale algo donde el plan de la región pone datos que salen solos y la radio emite limpio; en modo APRS, además,
+	 * con un módem que emita */
+	const int puede = datos_permiso(m) == TX_SI;
 	return aprs_tic(&m->aprs, ms, m->v.tx_abierta && puede, t, max);
 }
