@@ -1,6 +1,6 @@
 # Manejo: teclas, menú F y ajustes
 
-Código: [`emisora/gui/mando.c`](../emisora/gui/mando.c). Se prueba en el PC y en el navegador (`make -C emisora web` → `emisora/build/radio.html`). **Sin probar en la radio.**
+Código: [`emisora/gui/mando.c`](../emisora/gui/mando.c). Se prueba en el PC y en el navegador (`make -C emisora web` → `emisora/build/radio.html`). **Sin probar en la radio.** No va en la 0.0.1, que solo lleva el [diagnóstico](DIAGNOSTICO.md).
 
 ## Teclas
 

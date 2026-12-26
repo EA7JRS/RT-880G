@@ -1,0 +1,54 @@
+# Copyright (C) 2026 Manuel - EA7JRS
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Al publicar una release (etiqueta vX.Y.Z, la crea Manuel) o a mano con la etiqueta: compila el diagnóstico con esa
+# versión, pasa sus pruebas y adjunta la imagen, su ELF, SHA256SUMS y las notas. La firma (SHA256SUMS.sig) la añade
+# Manuel con tools/firmar_release.sh: la clave privada no está en GitHub.
+name: Release
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Etiqueta de la release (v0.0.1)"
+        required: true
+permissions:
+  contents: write
+jobs:
+  imagen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Herramientas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi
+          python3 -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/pip" install unicorn==2.1.4 pyserial==3.5
+          echo "$RUNNER_TEMP/v/bin" >> "$GITHUB_PATH"
+      - name: La etiqueta es la de VERSION
+        run: |
+          V=$(cat VERSION)
+          [ "$TAG" = "v$V" ] || { echo "La etiqueta $TAG no es v$V (VERSION)"; exit 1; }
+          echo "V=$V" >> "$GITHUB_ENV"
+      - name: Compilar y probar
+        run: |
+          make -C diag clean test VER="$V"
+          python3 tools/test_verify_release.py
+      - name: Archivos
+        run: |
+          mkdir dist
+          cp diag/build/rt880g-diag.bin "dist/rt880g-diag-$V.bin"
+          cp diag/build/diag.elf "dist/rt880g-diag-$V.elf"
+          cp "docs/releases/v$V.md" "dist/NOTAS-v$V.md"
+          cd dist && sha256sum "rt880g-diag-$V.bin" "rt880g-diag-$V.elf" > SHA256SUMS && cat SHA256SUMS
+          python3 ../tools/verify_release.py "rt880g-diag-$V.bin" --sumas SHA256SUMS
+      - name: Adjuntar a la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"

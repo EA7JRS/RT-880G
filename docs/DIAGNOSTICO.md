@@ -1,6 +1,6 @@
 # Diagnóstico solo de recepción
 
-> **No cargar todavía.** Falta completar la lista de abajo. Hasta hoy (2026-12-24) solo se ha ejecutado en un procesador **emulado**, nunca en una radio.
+> **Versión 0.0.1, preliminar** ([notas](releases/v0.0.1.md)). No cargar hasta completar la lista de abajo. Solo se ha ejecutado en un procesador **emulado**, nunca en una radio.
 
 Programa pequeño (`diag/`, 13 KB) que sustituye temporalmente al firmware de fábrica, dice qué lleva dentro la radio y **no puede transmitir**. Es la puerta P1 de [CALIDAD](CALIDAD.md).
 
@@ -11,6 +11,14 @@ Programa pequeño (`diag/`, 13 KB) que sustituye temporalmente al firmware de f�
 - [ ] Ensayo de recuperación: volver a cargar esa imagen de fábrica y comprobar que la radio funciona ([ficha 11](drivers/11-arranque-carga.md)).
 - [ ] Cable de **3,3 V** y batería cargada.
 - [ ] Antena quitada y **carga artificial de 50 Ω** puesta en el primer encendido, por si la placa no fuera como la documentada.
+
+## Cargar
+
+```
+python3 tools/verify_release.py rt880g-diag-0.0.1.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
+```
+
+Comprueba que la imagen tiene los 246 bloques que espera el cargador, que la pila y el arranque caen en la RAM y la flash del AT32F423, el SHA-256 y la firma de EA7JRS. El cargador de Radtel no comprueba nada. Después se carga como cualquier firmware del RT-880: encender con la PTT pulsada y enviar el `.bin` por el cable. El informe dice la versión en la primera línea (`version=0.0.1`).
 
 Para volver a fábrica: encender con la PTT pulsada y cargar la imagen 1.16. El diagnóstico no toca el cargador, ni la calibración, ni la flash externa.
 
@@ -78,6 +86,8 @@ python3 tools/rt880_diag.py pa5 tono1000.txt --tono 1000 --wav tono1000.wav
 
 ```
 make -C diag test            # PC con sanitizers, emulación del .bin y herramienta
+make -C diag VER=0.0.1       # la imagen de la release, byte a byte
+python3 tools/test_verify_release.py
 sh diag/test/mutantes.sh     # estropea el firmware a propósito y exige que se detecte
 ```
 
