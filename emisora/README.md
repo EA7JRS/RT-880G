@@ -26,7 +26,7 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `src/barrido.c` | SCOPE: barrido punto a punto, picos, suelo de ruido, cascada y marcas de las memorias |
 | `src/sonido.c` | Qué filtro lleva cada modo ([detalle](../docs/SONIDO.md)) |
 | `src/cw.c` | Telegrafía A1A: cuándo hay portadora, con el manipulador de WAVE-X+ y la pausa de vuelta a recepción |
-| `src/modem.c` | El módem del modo APRS: cuál toca en cada frecuencia, y la recepción a 300 bd y en FSK 4800 con los decodificadores de WAVE-X+ |
+| `src/modem.c` | El módem del modo APRS: cuál toca en cada frecuencia, la recepción con los decodificadores propios del núcleo (`afsk12`, `afsk300`) y la línea de FSK para emitir |
 | `src/enlace.c` | El cable con el [instalador web](../instalador/README.md) |
 | `src/faros.c` | Los VOR del mundo en la flash externa: nombre, distancia y radial según el GPS |
 | `gui/memoria.c` | Qué se guarda y cuándo |
@@ -47,7 +47,7 @@ Enviar menos a la pantalla es menos ruido en recepción. Pantalla entera: 153 60
 
 **TX BAND** quiere decir que la norma y el equipo lo permiten ahí. No abre la transmisión: eso lo dice **TX LOCKED**, arriba.
 
-Todo esto ocupa 242,5 KB de los 246 KB de flash que deja el cargador (contado con la carpeta de compilación limpia; el plan de bandas de las tres regiones, 2,5 KB, y la telegrafía, 0,7 KB), y 40,6 KB de los 48 KB de RAM (el SCOPE, 3,3 KB: casi todo, su cascada; los módems de APRS del procesador: 4,8 KB del motor de señal débil, que lee el AFSK 1200 y los dos FSK y ocupa 5,5 KB de flash; 3,1 KB del de 300 bd; y 6,6 KB de `fsk48.c`, que ya solo emite). **Quedan 3,5 KB de flash.** La cuenta suma los objetos enteros; el enlazador quitará lo que no se use (la recepción de `fsk48.c`).
+Todo esto ocupa 239,4 KB de los 246 KB de flash que deja el cargador (contado con la carpeta de compilación limpia; el plan de bandas de las tres regiones, 2,5 KB, y la telegrafía, 0,7 KB), y 33,3 KB de los 48 KB de RAM (el SCOPE, 3,3 KB: casi todo, su cascada; los módems de APRS del procesador, 7,6 KB: 5,5 del motor de señal débil, que lee el AFSK 1200 y los dos FSK y ocupa 5,5 KB de flash; 0,9 del de 300 bd; y 1,2 de la línea de FSK para emitir). **Quedan 6,6 KB de flash.** La cuenta suma los objetos enteros.
 
 Falta: unir todo esto a la placa (pantalla, teclas, GPS y flash).
 

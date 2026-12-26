@@ -2,10 +2,28 @@
 // WaveX DM-32: FM satellites. Orbit data: AMSAT's current elements, 5 December 2026 (nasabare.txt). Elements age:
 // passes stay good to a minute or so for a few weeks; new ones come with each WaveX build (later: from the website).
 #include "sats.h"
+#include "coldram.h"
 #include "fmath.h"
 #include "flash.h"
 #include "mini.h"
 
+// EA7JRS: the frequencies of the satellites this radio can work, by catalog number: for a list written without them
+// (a plain TLE; the installer writes them now). FM voice on 2 m / 70 cm and the APRS digipeaters on 145.825, as
+// tools/flasher-template.html's list (AMSAT's live FM satellites, December 2026)
+static const struct { uint32_t cat, down, up; uint16_t tone; } known[] = {
+	{ 25544, 437800000, 145990000, 670 },	// ISS, the cross-band repeater
+	{ 27607, 436795000, 145850000, 670 },	// SO-50
+	{ 43017, 145960000, 435250000, 670 },	// AO-91
+	{ 61781, 435400000, 145850000, 670 },	// AO-123
+	{ 101101, 436888000, 145925000, 0 },	// SO-131 (its temporary number)
+	{ 59112, 145825000, 145825000, 0 },	// SONATE-2, APRS
+	{ 26931, 145827000, 145827000, 0 },	// NO-44, APRS
+	{ 40908, 437200000, 144350000, 0 },	// CAS-3H (LilacSat-2)
+	{ 67291, 436950000, 145920000, 670 },	// RS95S
+	{ 43678, 145900000, 437500000, 1413 },	// PO-101
+	{ 40931, 435880000, 145880000, 885 },	// IO-86
+};
+#ifdef SATS_TEST		// (the elements of the PC tests only: the app shows what the installer wrote)
 #define NBUILT 8
 static const satdef_t builtin[NBUILT] = {
 	{ "ISS", "1 25544U 98067A   26339.00491399  .00008056  00000-0  15037-3 0  9996",
@@ -25,8 +43,9 @@ static const satdef_t builtin[NBUILT] = {
 	{ "LilacSat-2", "1 40908U 15049K   26339.27350713  .00026516  00000-0  36450-3 0  9992",
 		 "2 40908  97.4429  23.0897 0005729   1.5262 358.6009 15.57259087622321", 437200000, 144350000, 0, "FM repeater" },
 };
+#endif
 satdef_t satdefs[MAXSATS];
-sat_t sats[MAXSATS];
+COLD_RAM sat_t sats[MAXSATS];	// (EA7JRS: in the cold RAM, coldram.h: the main loop works the passes out)
 pass_t passes[MAXSATS];
 int nsats;
 static int web;
@@ -36,21 +55,22 @@ int sats_from_web(void) { return web; }
 // The website's list (FLASH_TLE): "WXTL", count (u16), record size 176 at byte 8, records from byte 16. A record: name 0-15,
 // TLE line 1 16-85, line 2 86-155, down 156, up 160 (u32 Hz), tone 164 (u16, 0.1 Hz), note 166-175. Lines are parsed, then dropped.
 static char names[MAXSATS][16], notes[MAXSATS][12];
-// EA7JRS: the NORAD catalog number from a TLE line 1 (columns 3-7)
+// EA7JRS: the NORAD catalog number from a TLE line 1 (columns 3-7); over 99999 in the Alpha-5 form (A1101 = 101101)
 static uint32_t tle_catnum(const char *l1)
 {
 	uint32_t n = 0;
-	for (int i = 2; i < 7; i++) { char c = l1[i]; if (c >= '0' && c <= '9') n = n * 10 + (uint32_t)(c - '0'); }
+	for (int i = 2; i < 7; i++) {
+		char c = l1[i];
+		if (c >= '0' && c <= '9') n = n * 10 + (uint32_t)(c - '0');
+		else if (i == 2 && c >= 'A' && c <= 'Z') n = (uint32_t)(c - 'A' - (c > 'I') - (c > 'O')) + 10;	// (no I, no O)
+	}
 	return n;
 }
-// EA7JRS: known amateur-satellite frequencies, matched by catalog number, used to enrich a raw downloaded TLE that has
-// no frequencies of its own (the factory list is no longer shown as satellites, only used here as a frequency source).
-static const satdef_t *sat_known_freq(const char *l1)
+static int sat_known(const char *l1)	// its place in known[], or -1
 {
 	uint32_t cat = tle_catnum(l1);
-	if (!cat) return 0;
-	for (int i = 0; i < NBUILT; i++) if (builtin[i].down && tle_catnum(builtin[i].l1) == cat) return &builtin[i];
-	return 0;
+	for (unsigned i = 0; cat && i < sizeof known / sizeof known[0]; i++) if (known[i].cat == cat) return (int)i;
+	return -1;
 }
 void sats_init(void)
 {
@@ -71,7 +91,7 @@ void sats_init(void)
 			if (l1[0] != '1' || l2[0] != '2' || !sgp4_init(&sats[nsats], l1, l2)) continue;
 			// EA7JRS: a raw TLE carries no frequencies. If the record has none, look the satellite up by its NORAD catalog
 			// number among the known amateur satellites and borrow their down/up/tone, so Doppler still works.
-			if (!d->down) { const satdef_t *k = sat_known_freq(l1); if (k) { d->down = k->down; d->up = k->up; d->tone = k->tone; } }
+			if (!d->down) { int k = sat_known(l1); if (k >= 0) { d->down = known[k].down; d->up = known[k].up; d->tone = known[k].tone; } }
 			passes[nsats].state = 0; nsats++;
 		}
 		web = nsats > 0;

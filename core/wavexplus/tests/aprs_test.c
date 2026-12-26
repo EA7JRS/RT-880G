@@ -40,6 +40,26 @@ static int through_bits(const uint8_t *f, int len, int fec, int flips, int seed)
 	return got_n;
 }
 
+// EA7JRS (2.1.23): the same with how sure the demodulator is of each tone (ax25_rx_bitq): the tones at bad[] wrong,
+// the ones at weak[] unsure, the rest sure
+static int through_q(const uint8_t *f, int len, const int *bad, int nbad, const int *weak, int nweak, int nofix)
+{
+	static uint8_t bits[2000];
+	int nb = ax25_tx_bits(f, len, FEC_AX25, 8, bits, sizeof bits);
+	for (int k = 0; k < nbad; k++) bits[bad[k] >> 3] ^= (uint8_t)(0x80 >> (bad[k] & 7));
+	static ax25_rx_t rx; static ax25_fec_t fx;
+	ax25_rx_init(&rx, &fx, on_frame, 0);
+	rx.nofix = (uint8_t)nofix;
+	got_n = 0; got_len = 0; got_fixed = 0;
+	for (int i = 0; i < nb; i++) {
+		int q = 255;
+		for (int k = 0; k < nweak; k++) if (weak[k] == i) q = 20;
+		ax25_rx_bitq(&rx, bit_at(bits, i), q);
+	}
+	for (int i = 0; i < 64; i++) ax25_rx_bitq(&rx, i & 1, 255);	// flush
+	return got_n;
+}
+
 // ---- AFSK synthesis at 8 kHz, with de-emphasis and noise ----
 static int16_t audio[200000]; static int nau;
 static void synth(const uint8_t *bits, int nb, double noise, int deemph, int seed)
@@ -96,6 +116,28 @@ static void test_bits(void)
 	CHECK(through_bits(f, n, FEC_FX25_32, 9, 2) == 1 && !memcmp(got_f, f, (size_t)n), "FX.25/32 with 9 errors");
 	CHECK(through_bits(f, n, FEC_FX25_64, 20, 2) == 1 && !memcmp(got_f, f, (size_t)n), "FX.25/64 with 20 errors");
 	CHECK(through_bits(f, n, FEC_IL2P, 1, 2) == 1 && got_kind == RXK_IL2P && !memcmp(got_f, f, (size_t)n), "IL2P with 1 error");
+	// EA7JRS (2.1.23): the bit fixer goes by the demodulator's doubt: a wrong tone is put right where it was unsure
+	// (one, or two of them) and nowhere else; a receiver of bare bits (ax25_rx_bit) tries every bit, as before
+	{
+		const int a = 150, b = 230, far[2] = { 100, 300 }, both[2] = { a, b };
+		CHECK(through_q(f, n, 0, 0, 0, 0, 0) == 1 && !got_fixed && got_len == n && !memcmp(got_f, f, (size_t)n), "with quality, clean");
+		CHECK(through_q(f, n, &a, 1, &a, 1, 0) == 1 && got_fixed && !memcmp(got_f, f, (size_t)n), "an unsure tone wrong: put right");
+		CHECK(through_q(f, n, &a, 1, far, 2, 0) == 0, "a sure tone wrong: left alone (%d)", got_n);
+		CHECK(through_q(f, n, both, 2, both, 2, 0) == 1 && got_fixed && !memcmp(got_f, f, (size_t)n), "two unsure tones wrong: put right");
+		CHECK(through_q(f, n, both, 2, &a, 1, 0) == 0, "two tones wrong, one of them sure: left alone (%d)", got_n);
+		CHECK(through_q(f, n, &a, 1, &a, 1, 1) == 0, "no fixing asked (FSK): left alone (%d)", got_n);
+		// bare bits: one tone wrong is put right wherever it is, two are not
+		int nb; static uint8_t bits[2000]; static ax25_rx_t rx; static ax25_fec_t fx;
+		for (int two = 0; two < 2; two++) {
+			nb = ax25_tx_bits(f, n, FEC_AX25, 8, bits, sizeof bits);
+			bits[a >> 3] ^= (uint8_t)(0x80 >> (a & 7));
+			if (two) bits[b >> 3] ^= (uint8_t)(0x80 >> (b & 7));
+			ax25_rx_init(&rx, &fx, on_frame, 0); got_n = 0; got_fixed = 0;
+			for (int i = 0; i < nb; i++) ax25_rx_bit(&rx, bit_at(bits, i));
+			for (int i = 0; i < 64; i++) ax25_rx_bit(&rx, i & 1);
+			CHECK(two ? got_n == 0 : got_n == 1 && got_fixed && !memcmp(got_f, f, (size_t)n), "bare bits, %d tone(s) wrong: %d frames", two + 1, got_n);
+		}
+	}
 	// an old TNC (no FX.25) still reads the AX.25 frame inside an FX.25 block; it can't read IL2P
 	plain_rx = 1;
 	for (int fec = FEC_FX25_16; fec <= FEC_FX25_64; fec++)
@@ -195,40 +237,11 @@ static void test_busy(void)
 	}
 }
 
-static void test_hf300(void)
-{
-	uint8_t f[400]; static uint8_t bits[2000];
-	int n = ax25_from_tnc2("EA7JRS-9>APZWVX,WIDE1-1:!3630.50N/00612.25W>HF 300bd APRS", f, sizeof f);
-	int nb = ax25_tx_bits(f, n, FEC_AX25, 16, bits, sizeof bits);
-	// Synthesize 300 baud AFSK (1600/1800 Hz at 8 kHz): clean and noisy
-	for (int pass = 0; pass < 2; pass++) {
-		double noise = pass ? 0.3 : 0.0, ph = 0, t = 0;
-		srand(pass ? 777 : 123);
-		nau = 0;
-		for (int i = 0; i < 800; i++) audio[nau++] = 0;
-		for (int i = 0; i < nb; i++) {
-			double freq = bit_at(bits, i) ? 1600.0 : 1800.0;
-			t += 8000.0 / 300.0;
-			while (t >= 1.0 && nau < (int)(sizeof audio / sizeof audio[0]) - 800) {
-				ph += 2 * M_PI * freq / 8000.0;
-				double r = noise * 8000 * (((rand() + rand() + rand()) / (3.0 * RAND_MAX)) - 0.5) * 2;
-				audio[nau++] = (int16_t)(sin(ph) * 8000 + r);
-				t -= 1.0;
-			}
-		}
-		for (int i = 0; i < 800 && nau < (int)(sizeof audio / sizeof audio[0]); i++) audio[nau++] = 0;
-		afsk_init(on_afsk); af_n = 0;
-		for (int i = 0; i < nau; i += 256) afsk_samples300(audio + i, nau - i < 256 ? nau - i : 256);
-		CHECK(af_n && af_len == n && !memcmp(af_f, f, (size_t)n), "HF 300 baud AFSK (%s)", pass ? "noisy" : "clean");
-	}
-}
-
 int main(void)
 {
 	test_bits();
 	test_air();
 	test_busy();
-	test_hf300();
 	aprs_fmt_tests(&checks, &fails);
 	printf("%d checks, %d failed\n", checks, fails);
 	return fails != 0;

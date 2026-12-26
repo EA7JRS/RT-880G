@@ -1,4 +1,4 @@
-# APRS con señal débil: 1200, 4800 y 9600
+# APRS con señal débil: 1200, 4800, 9600 y 300 bd
 
 Medido el 2026-12-26 en el PC con el **TNC Test CD 2.0 de WA8LMF** y ruido blanco añadido. El audio del disco tiene dueño y **no se sube** al repositorio. Continúa la [línea base](APRS-TNC-CD.md).
 
@@ -12,7 +12,7 @@ Tramas correctas. Entre paréntesis, las que salen y ningún decodificador lee a
 
 - **Radio: afsk12** — el demodulador nuevo, por `modem_audio()` como en la radio. Audio a 12 000 muestras por segundo.
 - **Un decisor** — un solo decisor y un bit por símbolo, que es lo que entrega un chip como el CMX868. Es un modelo: **no es el CMX868**.
-- **afsk.c a 8 kHz** — el demodulador de WAVE-X+ (DM-32), tres decisores.
+- **afsk.c a 8 kHz** — el demodulador de WAVE-X+ (DM-32), tres decisores, como estaba en su 2.1.22. Con el arreglo de bits de la 2.1.23, que ya está en las copias de esta radio, la pista 1 da 985, 971, 655 (1), 250 (1) y 28.
 - **Dire Wolf** — `atest` con sus ajustes de fábrica (perfil A, un decisor), y con lo mejor que tiene para 1200: `-P A+` (nueve decisores) y `-F 1` (arregla un bit). Commit `eda1383`.
 
 ### Pista 1 · 40 minutos de tráfico real, audio plano
@@ -94,7 +94,7 @@ Con el código de ahora (reloj que sigue el paso, IL2P) y otras 24 pasadas con r
 
 Además, una trama arreglada solo vale si tiene pinta de APRS: indicativos de letras y cifras, UI, y texto ASCII sin caracteres de control. **Lo que se pierde:** una trama con letras de fuera del ASCII (una «ñ» en un comentario) solo entra si llega limpia.
 
-**Para WAVE-X+.** El arreglo de `ax25.c` es el que usan el DM-32 y el camino del CMX868 de esta radio. En estas mismas pruebas deja pasar entre un 0,5 y un 1 % de tramas falsas con ruido fuerte (columna «afsk.c a 8 kHz»: 3 de 637, 2 de 225). La corrección está hecha allí (WAVE-X+ 2.1.23, PR 183): el arreglo solo prueba los bits de los que el demodulador dudó. En esas 24 pasadas, a 8 kHz: de 14 141 buenas y 24 equivocadas a 15 166 y 1. Llegará a esta radio al volver a copiar `core/wavexplus/`; hasta entonces el camino del CMX868, que entrega los bits sin calidad, sigue como estaba.
+**Para WAVE-X+.** El arreglo de `ax25.c` es el que usan el DM-32 y el camino del CMX868 de esta radio. En estas mismas pruebas deja pasar entre un 0,5 y un 1 % de tramas falsas con ruido fuerte (columna «afsk.c a 8 kHz»: 3 de 637, 2 de 225). La corrección está hecha allí (WAVE-X+ 2.1.23, PR 183) y copiada aquí: el arreglo solo prueba los bits de los que el demodulador dudó. En esas 24 pasadas, a 8 kHz: de 14 141 buenas y 24 equivocadas a 15 166 y 1. El camino del CMX868 entrega los bits sin calidad, así que sigue probándolos todos, como antes; el de 300 bd sí da la calidad.
 
 ## Emisión: qué corrección de errores poner
 
@@ -177,20 +177,33 @@ A 4800 (24 000 muestras por segundo), que Dire Wolf no tiene en FSK:
 3. **IL2P sin CRC**: el de Dire Wolf no lo lleva, y la radio no da por buena una trama corregida sin él. Por eso 64 frente a 77. Con IL2P+CRC, que es lo que emiten la radio y los trackers, es al revés, y Dire Wolf da por buenas muchas que no lo son.
 4. El reloj aguanta ±1,5 % (5 muestras por bit dan menos margen que las 10 de 1200).
 
+## 300 bd de onda corta
+
+WAVE-X+ retiró su receptor de 300 bd en la 2.1.22. Aquí sigue (`core/src/afsk300.c`), y al probarlo con ruido también antes y después de la trama, que es lo que hay siempre en onda corta, se vio que perdía casi todo. Tres cambios: el corte entre los dos tonos, a media altura entre el pico y el valle; el reloj de bit, que corrige menos de cada vez; y el arreglo de bits, solo en los dudosos. De 40 tramas hechas a propósito:
+
+| Ruido (valor eficaz, en veces la amplitud del tono) | 0,2 | 0,3 | 0,4 | 0,5 | 0,6 | 0,7 | 0,8 |
+|---|---|---|---|---|---|---|---|
+| Señal sobre ruido en los 4 kHz del audio | 11 dB | 7 dB | 5 dB | 3 dB | 1 dB | 0 dB | -1 dB |
+| Ahora | 40 | 40 | 39 | 39 | 31 | 14 | 1 |
+| Antes (el de WAVE-X+) | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Aguanta la emisora 40 Hz fuera de frecuencia y el reloj de audio un 1 % rápido o lento. **No hay grabaciones reales de 300 bd con las que medirlo**: es audio hecho a propósito, sin desvanecimiento ni trayectos múltiples.
+
 ## Lo que cuesta
 
 | | |
 |---|---|
-| Flash | 5,5 KB el motor entero, que sirve para 1200, 4800 y 9600 (la radio entera, 242,5 KB de 246) |
-| RAM | 4,8 KB (la radio entera, 40,6 KB de 48) |
+| Flash | 5,5 KB el motor entero, que sirve para 1200, 4800 y 9600; 1,0 KB el de 300 bd (la radio entera, 239,4 KB de 246) |
+| RAM | 5,5 KB el motor, con la memoria de FX.25 e IL2P; 0,9 KB el de 300 bd (la radio entera, 33,3 KB de 48) |
 | Procesador a 48 MHz, a 1200 | 40 % de media, 42 % en el peor bloque de 10 ms |
 | Procesador a 48 MHz, a 9600 | 45 % de media, 59 % en el peor bloque |
+| Procesador a 48 MHz, a 300 bd | 4 % |
 
 Contado en instrucciones, a 1,5 ciclos por instrucción; **no medido en la radio**. A 150 MHz, la tercera parte. A 4800 entra la mitad de muestras que a 9600. Antes de esta vuelta el de 1200 costaba 52 % y 57 %: el código de FX.25 buscaba su marca en cada bit, y ahora solo trabaja mientras entra algo.
 
-Son los decodificadores más caros de la radio. A 1200 lo que más pesa es el paso-banda de 81 puntos.
+Los de 1200 y 9600 son los decodificadores más caros de la radio. A 1200 lo que más pesa es el paso-banda de 81 puntos.
 
-**La flash se acaba**: quedan 3,5 KB (la cuenta suma los objetos enteros; el enlazador quitará lo que no se use, como la recepción de `fsk48.c`, que ya no hace falta).
+La radio ya no lleva `afsk.c` ni `fsk48.c` de WAVE-X+: recibe con estos dos y arma ella la línea de FSK para emitir. Con eso quedan 6,6 KB de flash libres (eran 3,5) y 14,7 KB de RAM (eran 7,4).
 
 ## Repetirlo
 
@@ -211,5 +224,5 @@ cd tools/tnc_bench
 - Probarlo en la radio: si la placa da el audio, a qué nivel y con qué filtros. A 9600 hace falta plano hasta unos 5 kHz.
 - FX.25 con los bits de todos los decisores y con los dudosos como borrados.
 - IL2P con la corrección al máximo al emitir: es de todo el ecosistema.
-- Abaratar el paso-banda de 1200 y el paso-bajo de 9600; quitar la recepción de `fsk48.c`.
-- Volver a copiar `core/wavexplus/` cuando WAVE-X+ tenga el arreglo de `ax25.c` (y traer aquí el APRS de 300 bd, que WAVE-X+ ha quitado).
+- Abaratar el paso-banda de 1200 y el paso-bajo de 9600.
+- 300 bd: grabaciones reales de onda corta, y más de un decisor.

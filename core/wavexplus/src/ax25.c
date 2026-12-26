@@ -238,7 +238,23 @@ static int sane(const uint8_t *f, int len)
 	for (int i = a + 2; i < len; i++) { uint8_t b = f[i]; if (!(b == '\r' || b == '\n' || (b >= 0x1C && b <= 0x7F))) return 0; }
 	return 1;
 }
-static int fix_bits(uint8_t *f, int fl, uint16_t fcs)
+// EA7JRS (2.1.23): where to look. Trying every bit of the frame (2 x 8 x len tries against a 16-bit CRC) put right a
+// frame in five with noise, and let a wrong one through for every hundred of those: a frame with more errors than this
+// can fix, whose CRC then matched by chance. With the demodulator's own doubt (ax25_rx_bitq) only the unsure bits are
+// tried: a tone wrong on the air is two data bits side by side (NRZI), so one unsure tone, or two of them. WA8LMF TNC
+// Test CD, tracks 1 and 2 with noise added (24 runs): 14 141 good frames and 24 wrong ones before; 15 166 and 1 now.
+// Without that doubt (a receiver that hands over bare bits) it goes on as it did
+static int weak_has(const ax25_hdlc_t *h, int j) { for (int i = 0; i < h->nweak; i++) if (h->weak_at[i] == j) return 1; return 0; }
+static void weak_add(ax25_hdlc_t *h, int q)		// the data bit about to be stored at nbits
+{
+	if (!h->nbits) h->nweak = 0;
+	if (h->nweak < AX25_WEAK) { h->weak_at[h->nweak] = h->nbits; h->weak_q[h->nweak++] = (uint8_t)q; return; }
+	int m = 0;
+	for (int i = 1; i < AX25_WEAK; i++) if (h->weak_q[i] > h->weak_q[m]) m = i;
+	if (q < h->weak_q[m]) { h->weak_at[m] = h->nbits; h->weak_q[m] = (uint8_t)q; }
+}
+static void flip2(uint8_t *f, int j) { f[j >> 3] ^= (uint8_t)(1 << (j & 7)); f[(j + 1) >> 3] ^= (uint8_t)(1 << ((j + 1) & 7)); }
+static int fix_bits(uint8_t *f, int fl, uint16_t fcs, const ax25_hdlc_t *h, int soft)
 {
 	uint16_t s = (uint16_t)(ax25_fcs(f, fl) ^ fcs);
 	if (!s) return 0;
@@ -246,16 +262,24 @@ static int fix_bits(uint8_t *f, int fl, uint16_t fcs)
 		if (s == (uint16_t)(1u << b) || (b < 15 && s == (uint16_t)(3u << b))) return sane(f, fl);
 	}
 	uint16_t e = 0x8408, prev = 0;			// the last data bit, then back one bit at a time
+	uint16_t cj[AX25_WEAK], cp[AX25_WEAK]; int nc = 0;	// (soft) the unsure tones: where, and what the CRC makes of each
 	for (int j = 8 * fl - 1; j >= 0; j--) {
 		int pair = j < 8 * fl - 1 && s == (uint16_t)(e ^ prev);
-		if (s == e || pair) {
+		if (soft ? pair && (weak_has(h, j) || weak_has(h, j + 1)) : s == e || pair) {
 			f[j >> 3] ^= (uint8_t)(1 << (j & 7));
 			if (pair) f[(j + 1) >> 3] ^= (uint8_t)(1 << ((j + 1) & 7));
 			if (sane(f, fl)) return 1;
 			f[j >> 3] ^= (uint8_t)(1 << (j & 7));
 			if (pair) f[(j + 1) >> 3] ^= (uint8_t)(1 << ((j + 1) & 7));
 		}
+		// a whole tone unsure: both of its data bits among the least sure
+		if (soft && j < 8 * fl - 1 && nc < AX25_WEAK && weak_has(h, j) && weak_has(h, j + 1)) { cj[nc] = (uint16_t)j; cp[nc++] = (uint16_t)(e ^ prev); }
 		prev = e; e = crc_step(e);
+	}
+	for (int a = 0; a < nc; a++) for (int b = a + 1; b < nc; b++) if (s == (uint16_t)(cp[a] ^ cp[b])) {	// two unsure tones wrong
+		flip2(f, cj[a]); flip2(f, cj[b]);
+		if (sane(f, fl)) return 1;
+		flip2(f, cj[a]); flip2(f, cj[b]);
 	}
 	return 0;
 }
@@ -268,6 +292,7 @@ static void hdlc_bit(ax25_rx_t *r, ax25_hdlc_t *h, int bit, int from_fx)
 			if ((h->nbits >> 3) >= AX25_MAX + 3) { h->synced = 0; h->nbits = 0; return; }
 			if (!(h->nbits & 7)) h->buf[h->nbits >> 3] = 0;
 			h->buf[h->nbits >> 3] |= (uint8_t)(1 << (h->nbits & 7));
+			if (r->soft && !from_fx) weak_add(h, r->dq);
 			h->nbits++;
 		}
 		return;
@@ -289,7 +314,7 @@ static void hdlc_bit(ax25_rx_t *r, ax25_hdlc_t *h, int bit, int from_fx)
 						r->frames[RXK_FX25]++; r->fixed++;	// only the Reed-Solomon code got this one
 						if (r->cb) r->cb(h->buf, fl, RXK_FX25, 1, r->ctx);
 					}
-				} else if (!from_fx && ax25_fix_bits && fix_bits(h->buf, fl, fcs)) {	// (EA7JRS: one or two bits put right)
+				} else if (!from_fx && ax25_fix_bits && !r->nofix && fix_bits(h->buf, fl, fcs, h, r->soft)) {	// (EA7JRS: one or two bits put right)
 					r->frames[RXK_AX25]++; r->fixed++;
 					if (r->cb) r->cb(h->buf, fl, RXK_AX25, 1, r->ctx);
 				}
@@ -299,6 +324,7 @@ static void hdlc_bit(ax25_rx_t *r, ax25_hdlc_t *h, int bit, int from_fx)
 	} else if (h->ones != 5 && h->synced) {			// (after five ones a stuffed zero: dropped)
 		if ((h->nbits >> 3) >= AX25_MAX + 3) { h->synced = 0; h->nbits = 0; h->ones = 0; return; }
 		if (!(h->nbits & 7)) h->buf[h->nbits >> 3] = 0;
+		if (r->soft && !from_fx) weak_add(h, r->dq);
 		h->nbits++;
 	}
 	h->ones = 0;
@@ -373,6 +399,12 @@ void ax25_rx_init(ax25_rx_t *r, ax25_fec_t *fec, ax25_rx_fn cb, void *ctx)
 }
 
 void ax25_rx_bit(ax25_rx_t *r, int tone) { ax25_rx_bit2(r, tone, tone); }
+void ax25_rx_bitq(ax25_rx_t *r, int tone, int q)	// (NRZI: a data bit is as sure as the less sure of its two tones)
+{
+	q = q < 0 ? 0 : q > 255 ? 255 : q;
+	r->soft = 1; r->dq = (uint8_t)(q < r->prevq ? q : r->prevq); r->prevq = (uint8_t)q;
+	ax25_rx_bit2(r, tone, tone);
+}
 // EA7JRS: G3RUH-style FSK: HDLC and FX.25 take the descrambled line level (NRZI inside), IL2P the bit as it came in
 // (it has its own scrambler; the trackers and Dire Wolf send it without NRZI or G3RUH's)
 void ax25_rx_bit2(ax25_rx_t *r, int level, int raw)

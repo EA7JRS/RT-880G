@@ -13,7 +13,7 @@ make -C core medir    # flash, RAM y carga (arm-none-eabi-gcc y unicorn)
 |---|---|
 | `wavexplus/` | Copias **sin cambios** de [WAVE-X+](https://github.com/EA7JRS/wavexplus). Commit y sumas en `ORIGEN.txt` |
 | `port/` | Lo mínimo que esas copias piden a la placa: hora, contador, memoria de trabajo y `string.h` |
-| `src/` | Lo propio de esta radio: el corrector de reloj, el VOR y el motor de APRS de señal débil (`afsk12`: AFSK 1200 y FSK 4800 y 9600) |
+| `src/` | Lo propio de esta radio: el corrector de reloj, el VOR, el motor de APRS de señal débil (`afsk12`: AFSK 1200 y FSK 4800 y 9600) y el APRS de 300 bd de onda corta (`afsk300`) |
 | `test/` | Pruebas propias |
 
 Las copias **no se editan aquí**: el cambio va a WAVE-X+ y se repite `core/sincronizar.sh`. La CI falla si alguien toca una.
@@ -28,10 +28,11 @@ Compilado con `-O2` para Cortex-M4. Se cuentan instrucciones con ruido fuerte de
 | SSB 300-2700 + AGC + blanker | 3,9 KB | 4,7 KB | 3,3 % | 3,3 % |
 | Notch adaptativo | 3,9 KB | 4,7 KB | 26,0 % | 26,0 % |
 | Notch + reductor espectral | 3,9 KB | 4,7 KB | 46,2 % | 58,0 % |
-| APRS 1200 (AFSK, FX.25, IL2P) | 8,5 KB | 3,4 KB | 21,6 % | 22,6 % |
-| APRS 1200 de señal débil (`afsk12`, a 12 000 muestras/s) | 5,5 KB | 4,8 KB | 40,2 % | 41,9 % |
+| APRS 1200 de WAVE-X+ (`afsk.c`, a 8 kHz, con FX.25 e IL2P; la radio no lo lleva) | 9,2 KB | 2,8 KB | 23,1 % | 24,2 % |
+| APRS 1200 de señal débil (`afsk12`, a 12 000 muestras/s) | 5,5 KB | 5,5 KB | 40,2 % | 41,9 % |
 | FSK 9600 de señal débil (`afsk12`, a 48 000 muestras/s; a 4800, la mitad de muestras) | el mismo | la misma | 44,6 % | 59,4 % |
-| FSK 4800 de WAVE-X+ (`fsk48.c`, solo RX; ya no se usa para recibir) | 7,2 KB | 1,4 KB | 16,2 % | 17,2 % |
+| APRS 300 bd de onda corta (`afsk300`) | 1,0 KB | 0,9 KB | 4,0 % | 4,0 % |
+| FSK 4800 de WAVE-X+ (`fsk48.c`, solo RX; la radio no lo lleva) | 7,9 KB | 1,5 KB | 16,2 % | 17,2 % |
 | DTMF, MDC, CW y 121,5 | 6,8 KB | 0,7 KB | 13,0 % | 13,2 % |
 | CTCSS y DCS | 3,2 KB | 0,5 KB | 2,5 % | 2,6 % |
 | SAME | 3,3 KB | 1,8 KB | 2,7 % | 2,8 % |
@@ -49,7 +50,7 @@ Compilado con `-O2` para Cortex-M4. Se cuentan instrucciones con ruido fuerte de
 
 De los 4,7 KB de los filtros, 4 son del reductor espectral. La memoria no se suma: solo funciona a la vez lo que pida el modo elegido. SSTV, SSDV y 406 MHz comparten 2 KB, y no pueden coincidir.
 
-**El APRS de señal débil es el decodificador más caro**, entre el 40 y el 60 % del procesador a 48 MHz. A 1200: un paso-banda de 81 puntos, cuatro paso-bajos de 25 y siete decisores, por cada muestra. A 9600: un paso-bajo de 15 puntos y tres decisores, a 48 000 muestras por segundo. Sus 5,5 KB y 4,8 KB son los suyos, para los tres módems; usa además `ax25.c`, `fx25.c` e `il2p.c`, que ya están. Qué gana a cambio: [docs/pruebas/APRS-SENAL-DEBIL.md](../docs/pruebas/APRS-SENAL-DEBIL.md).
+**El APRS de señal débil es el decodificador más caro**, entre el 40 y el 60 % del procesador a 48 MHz. A 1200: un paso-banda de 81 puntos, cuatro paso-bajos de 25 y siete decisores, por cada muestra. A 9600: un paso-bajo de 15 puntos y tres decisores, a 48 000 muestras por segundo. Sus 5,5 KB de flash y 5,5 KB de RAM son los suyos, para los tres módems (dentro va la memoria de FX.25 e IL2P); usa además `ax25.c`, `fx25.c` e `il2p.c`, que ya están. Qué gana a cambio: [docs/pruebas/APRS-SENAL-DEBIL.md](../docs/pruebas/APRS-SENAL-DEBIL.md).
 
 **El notch y el reductor son lo siguiente.** Buena parte se va en calcular el resto de una división por cada coeficiente. Es una mejora clara para hacer en WAVE-X+, y la aprovecharían las dos radios.
 
@@ -59,9 +60,10 @@ La DM-32 recibe el audio ya muestreado por su chip de radio; aquí muestrea el M
 
 | Decodificador | Sin corregir | Con `reloj_audio` |
 |---|---|---|
-| APRS 1200 (`afsk.c`, a 8 kHz) | -1,50 a +3,00 % | -3,00 a +3,00 % |
+| APRS 1200 (`afsk.c`, a 8 kHz) | -1,50 a +2,50 % | -3,00 a +3,00 % |
 | APRS 1200 de señal débil (`afsk12`) | -2,50 a +2,50 % | no la usa |
 | FSK 4800 y 9600 de señal débil (`afsk12`) | -1,50 a +1,50 % | no la usa |
+| APRS 300 bd (`afsk300`) | -1,00 a +1,00 % | sin probar |
 | SAME | -3,25 a +3,00 % | -3,00 a +3,00 % |
 | DSC / LSD | -1,00 a +0,25 % | -3,00 a +3,00 % |
 | POCSAG 1200 | -0,25 a +0,50 % | -3,00 a +3,00 % |
@@ -121,8 +123,20 @@ Cómo se manejan en WAVE-X+ y qué haremos aquí: [DECODIFICADORES](../docs/DECO
 
 `analog.c` incluye también funciones para transmitir. **No están conectadas a nada**, y el enlazador descarta lo que no se usa.
 
-La recepción de APRS a 300 bd (`afsk.c`) y la emisión en FSK 4800 y 9600 (`fsk48.c`) sí están ya conectadas a la lógica de la emisora; los FSK se reciben con `afsk12`: [el módem del modo APRS](../docs/MANEJO.md#el-módem-del-modo-aprs).
+**Lo que la radio ya no toma de las copias.** `afsk.c` (el APRS de 1200 a 8 kHz) y `fsk48.c` (FSK 4800) siguen copiados, con sus pruebas, pero la emisora no los lleva: el APRS de 1200 y los FSK se reciben con `afsk12`, y la línea de FSK para emitir se arma en `emisora/src/modem.c` (la prueba de la emisora comprueba que es, bit a bit, la de `fsk48.c`). Con eso y con la copia nueva, la radio entera baja 3,1 KB de flash y 7,3 KB de RAM.
+
+**El APRS de 300 bd es propio desde la copia de WAVE-X+ 2.1.23** (`src/afsk300.c`): WAVE-X+ lo retiró en su 2.1.22 y aquí hace falta para la onda corta. Sale de su `afsk.c`, con tres cambios que pedía el ruido de fondo: el corte entre los dos tonos a media altura entre el pico y el valle, un reloj de bit que corrige menos de cada vez, y el arreglo de bits solo en los dudosos. Con la prueba de `test/afsk300.c` (ruido también antes y después de la trama), de 40 tramas:
+
+| Ruido (valor eficaz, en veces la amplitud del tono) | 0,2 | 0,3 | 0,4 | 0,5 | 0,6 | 0,7 | 0,8 |
+|---|---|---|---|---|---|---|---|
+| Señal sobre ruido en los 4 kHz del audio | 11 dB | 7 dB | 5 dB | 3 dB | 1 dB | 0 dB | -1 dB |
+| `afsk300` | 40 | 40 | 39 | 39 | 31 | 14 | 1 |
+| El de WAVE-X+ (commit d38c600) | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Aguanta la emisora 40 Hz fuera de frecuencia (el de antes, ninguna de 10 a -40 Hz) y el reloj de audio un 1 % rápido o lento (el de antes, nada con el reloj un 0,5 % rápido). Solo con audio hecho a propósito: **no hay grabaciones reales de 300 bd con las que medirlo**.
+
+Todo ello está conectado a la lógica de la emisora: [el módem del modo APRS](../docs/MANEJO.md#el-módem-del-modo-aprs).
 
 ## Autoría
 
-GPL-3.0-or-later. Cada archivo conserva su cabecera. `sstv.c` parte de PicoSSTV (Jonathan P Dawson, MIT); `pocsag.c`, según su cabecera, de Portsdown 4 y HTMOD; `dsc.c` sigue el decodificador de SDRangel (Jon Beniston M7RCE, GPL-3.0-or-later); `ssdv.c` usa el formato y las tablas de Philip Heron (GPL-3.0-or-later) y `rs8.c` es de Phil Karn KA9Q (LGPL); `sgp4.c` sale del modelo publicado en Spacetrack Report No. 3.
+GPL-3.0-or-later. Cada archivo conserva su cabecera. `src/afsk300.c` parte de `afsk.c` de WAVE-X+, con los correladores de WaveX. `sstv.c` parte de PicoSSTV (Jonathan P Dawson, MIT); `pocsag.c`, según su cabecera, de Portsdown 4 y HTMOD; `dsc.c` sigue el decodificador de SDRangel (Jon Beniston M7RCE, GPL-3.0-or-later); `ssdv.c` usa el formato y las tablas de Philip Heron (GPL-3.0-or-later) y `rs8.c` es de Phil Karn KA9Q (LGPL); `sgp4.c` sale del modelo publicado en Spacetrack Report No. 3.
