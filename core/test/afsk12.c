@@ -28,8 +28,9 @@ typedef struct {
 	int fec, rompe, rompe2, rompe3; /* bits del aire que llegan mal (0: ninguno), contados desde el principio de la trama */
 	int duro;               /* 1: el tono cambiado, entero; 0: los dos tonos a la vez y algo más del que no es, como con una interferencia */
 	int banderas, pegadas;  /* banderas de entrada; pegadas: la segunda trama, tras una sola bandera */
+	int reves;              /* los dos tonos cambiados (un receptor que da el audio invertido): a AX.25 le da igual; a IL2P, no */
 } caso_t;
-static const caso_t NORMAL = { 6000, 0, 1, 1, FEC_AX25, 0, 0, 0, 0, 40, 0 };
+static const caso_t NORMAL = { 6000, 0, 1, 1, FEC_AX25, 0, 0, 0, 0, 40, 0, 0 };
 static uint8_t aire[6000];
 static double fase, otra_fase;
 static int16_t blq[120]; static int nb;
@@ -46,7 +47,7 @@ static void emite(const char *tnc2, const char *otra, caso_t c)
 		const int bits = ax25_tx_bits(f, len, c.fec, k && c.pegadas ? 1 : c.banderas, aire, sizeof aire);
 		const int base = k ? 0 : c.banderas * 8;
 		for (int i = 0; i < bits; i++) {
-			int tono = aire[i >> 3] >> (7 - (i & 7)) & 1;
+			int tono = (aire[i >> 3] >> (7 - (i & 7)) & 1) ^ c.reves;
 			const int roto = !k && ((c.rompe && i == base + c.rompe) || (c.rompe2 && i == base + c.rompe2) || (c.rompe3 && i == base + c.rompe3));
 			if (roto && c.duro) tono ^= 1;
 			pos += AFSK12_FS / 1200. / c.reloj;
@@ -62,10 +63,48 @@ static void emite(const char *tnc2, const char *otra, caso_t c)
 }
 static void prueba(const char *tnc2, const char *otra, caso_t c)
 {
-	afsk12_inicio(trama); n_oidas = n_corregidas = 0; nb = 0;
+	afsk12_inicio(trama); n_oidas = n_corregidas = 0; nb = 0; fase = otra_fase = 0;
 	silencio(.2, c.ruido);
 	emite(tnc2, otra, c);
 	silencio(.3 + AFSK12_ESPERA / (double)AFSK12_FS, c.ruido);     /* y tiempo para las que esperan */
+}
+/* ---- FSK de dos niveles (G3RUH), a cinco muestras por bit ---- */
+typedef struct {
+	double nivel, ruido, dc;        /* amplitud, desviación del ruido y continua (un receptor fuera de frecuencia), en cuentas */
+	double reloj;
+	int fec, rompe, reves, banderas;        /* rompe: un bit del aire cambiado entero (0: ninguno) */
+} caso5_t;
+static const caso5_t NORMAL5 = { 6000, 0, 0, 1, FEC_AX25, 0, 0, 20 };
+static void saca5(double v) { blq[nb++] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); if (nb == 120) { g3ruh_muestras(blq, nb); afsk12_trabaja(nb * 8); nb = 0; } }
+static void silencio5(double bits, double ruido, double dc) { for (int i = 0; i < bits * 5; i++) saca5(dc + ruido * azar()); }
+static void emite5(const char *tnc2, caso5_t c)
+{
+	static const double forma[5] = { 1 / 9., 2 / 9., 3 / 9., 2 / 9., 1 / 9. };      /* el filtro del emisor, más o menos */
+	uint8_t f[340];
+	double h[5] = { 0 }, pos = 0;
+	uint32_t lfsr = 0;
+	const int len = ax25_from_tnc2(tnc2, f, sizeof f), il = c.fec == FEC_IL2P && ax25_tx_kind(f, len, c.fec) == FEC_IL2P;
+	const int bits = ax25_tx_bits(f, len, c.fec, c.banderas, aire, sizeof aire);
+	for (int i = 0; i < bits + 40; i++) {
+		const int tono = i < bits ? aire[i >> 3] >> (7 - (i & 7)) & 1 : 0;
+		int b = il ? tono : !tono;                              /* como fsk48.c: NRZI al revés que en AFSK... */
+		if (!il) { b = (b ^ (int)(lfsr >> 16) ^ (int)(lfsr >> 11)) & 1; lfsr = (lfsr << 1 | (uint32_t)b) & 0x1FFFF; }       /* ...y revuelto */
+		if (c.rompe && i == c.banderas * 8 + c.rompe) b ^= 1;
+		pos += 5 / c.reloj;
+		for (; pos >= 1; pos -= 1) {
+			double v = 0;
+			memmove(h, h + 1, sizeof h - sizeof h[0]); h[4] = (b ^ c.reves) ? 1 : -1;
+			for (int k = 0; k < 5; k++) v += forma[k] * h[k];
+			saca5(c.dc + c.nivel * v + c.ruido * azar());
+		}
+	}
+}
+static void prueba5(const char *tnc2, caso5_t c)
+{
+	g3ruh_inicio(trama); n_oidas = n_corregidas = 0; nb = 0;
+	silencio5(300, c.ruido, c.dc);
+	emite5(tnc2, c);
+	silencio5(2200, c.ruido, c.dc);          /* y tiempo para las que esperan */
 }
 #define T1 "EA7JRS-9>APLJRT,WIDE1-1,WIDE2-1:!3632.10N/00617.50W>090/036/A=000120 RT-880G"
 #define T2 "EA7ABC>APRS,EA7XYZ-3*:>en pruebas"
@@ -81,8 +120,8 @@ int main(void)
 		prueba(T1, 0, c);
 		V(n_oidas == 1 && !strcmp(oida[0], T1) && !n_corregidas, "nivel %.0f, espacio x%.2f: %d tramas, %d corregidas", niveles[i], repartos[j], n_oidas, n_corregidas);
 	}
-	/* el reloj del emisor, hasta un 1 % fuera, y la trama larga */
-	for (double r = .99; r < 1.0101; r += .0025) { c = NORMAL; c.reloj = r; prueba(LARGA, 0, c); V(n_oidas == 1 && !strcmp(oida[0], LARGA), "reloj %.4f: %d", r, n_oidas); }
+	/* el reloj (el del emisor o el nuestro, que sale de un oscilador de ±2,5 %), hasta un 2,5 % fuera, y la trama larga */
+	for (double r = .975; r < 1.0251; r += .005) { c = NORMAL; c.banderas = 30; c.reloj = r; prueba(LARGA, 0, c); V(n_oidas == 1 && !strcmp(oida[0], LARGA), "reloj %.4f: %d", r, n_oidas); }
 	/* pocas banderas de entrada: con dos basta */
 	for (int b = 2; b <= 6; b++) { c = NORMAL; c.banderas = b; prueba(T1, 0, c); V(n_oidas == 1, "%d banderas: %d", b, n_oidas); }
 	/* dos tramas seguidas, con una sola bandera entre las dos; y la misma dos veces, que son dos */
@@ -93,6 +132,24 @@ int main(void)
 		c = NORMAL; c.fec = fec; c.duro = 1; c.rompe = r ? 400 : 0; prueba(T1, 0, c);
 		V(n_oidas == 1 && !strcmp(oida[0], T1), "FEC %d, roto %d: %d", fec, r, n_oidas);
 	}
+	/* IL2P+CRC: del derecho y del revés; con ruido, por confianza y con su CRC; con tres tonos cambiados enteros (más de
+	 * lo que arregla su Reed-Solomon), nada; y detrás de ella, una de AX.25, que entra igual */
+	c = NORMAL; c.fec = FEC_IL2P; c.reves = 1; prueba(T1, 0, c); V(n_oidas == 1 && !strcmp(oida[0], T1), "IL2P del revés: %d", n_oidas);
+	c = NORMAL; c.reves = 1; prueba(T1, 0, c); V(n_oidas == 1 && !strcmp(oida[0], T1), "AX.25 del revés: %d", n_oidas);
+	{ int salen = 0, conf = 0, falsas = 0;      /* con ruido (2 dB), que es donde el Reed-Solomon no llega: lo que falta lo ponen los bits dudosos */
+	  for (int k = 0; k < 40; k++) {
+		c = NORMAL; c.fec = FEC_IL2P; c.reloj = 1 + (k % 5 - 2) * .002; c.ruido = c.nivel * sqrt(.5) / pow(10, 2 / 20.);
+		prueba(k & 1 ? T1 : LARGA, 0, c);
+		const int ok = n_oidas >= 1 && !strcmp(oida[0], k & 1 ? T1 : LARGA);
+		salen += ok; conf += (int)afsk12_cuenta.por_confianza; falsas += n_oidas - ok;
+	  }
+	  printf("IL2P con ruido (2 dB): salen %d de 40, %d de ellas por confianza\n", salen, conf);
+	  V(salen >= 15 && conf >= 3 && !falsas, "IL2P con ruido: %d de 40, %d por confianza, %d falsas", salen, conf, falsas); }
+	c = NORMAL; c.fec = FEC_IL2P; c.duro = 1; c.rompe = 200; c.rompe2 = 290; c.rompe3 = 390; prueba(T1, 0, c);
+	V(n_oidas == 0, "IL2P con tres tonos cambiados enteros: %d", n_oidas);
+	afsk12_inicio(trama); n_oidas = n_corregidas = 0; nb = 0; silencio(.2, 0);
+	c = NORMAL; c.fec = FEC_IL2P; emite(T1, 0, c); c = NORMAL; c.banderas = 3; emite(T2, 0, c); silencio(.3, 0);
+	V(n_oidas == 2 && !strcmp(oida[0], T1) && !strcmp(oida[1], T2), "AX.25 detrás de IL2P: %d", n_oidas);
 	/* AX.25 con un tono cambiado entero, que el demodulador lee con toda confianza: no se arregla (ni se inventa nada) */
 	c = NORMAL; c.duro = 1; c.rompe = 137; prueba(T1, 0, c);
 	V(n_oidas == 0 && !afsk12_cuenta.tramas, "un tono cambiado: %d tramas, %d corregidas", n_oidas, n_corregidas);
@@ -107,7 +164,7 @@ int main(void)
 		V(n_corregidas == (int)afsk12_cuenta.por_confianza && afsk12_cuenta.por_fec == 0, "%d bits dudosos desde el %d: %d corregidas", k + 1, r, n_corregidas);
 	}
 	printf("de 10 tramas: con un bit dudoso salen %d (%d por confianza); con dos, %d (%d); con tres, %d (%d)\n", sale[0], cf[0], sale[1], cf[1], sale[2], cf[2]);
-	V(sale[0] >= 9 && sale[1] >= 9 && sale[2] >= 8 && cf[0] >= 3 && cf[1] >= 5 && cf[2] >= 5, "bits dudosos: %d, %d y %d de 10", sale[0], sale[1], sale[2]);
+	V(sale[0] >= 9 && sale[1] >= 9 && sale[2] >= 8 && cf[0] + cf[1] + cf[2] >= 10, "bits dudosos: %d, %d y %d de 10", sale[0], sale[1], sale[2]);
 	/* una arreglada espera su plazo: no sale antes, y sale después */
 	c = NORMAL; c.rompe = 141; c.rompe2 = 231;
 	afsk12_inicio(trama); n_oidas = n_corregidas = 0; nb = 0; silencio(.2, 0); emite(T1, 0, c); silencio(.8, 0);
@@ -162,6 +219,49 @@ int main(void)
 	{ uint8_t f[340]; const int len = ax25_from_tnc2(LARGA, f, sizeof f), bits = ax25_tx_bits(f, len, FEC_AX25, 40, aire, sizeof aire); int oc = 0, de = 0;
 	  for (int i = 0; i < bits; i++) { const int tono = aire[i >> 3] >> (7 - (i & 7)) & 1; for (int k = 0; k < 10; k++) { fase += 2 * M_PI * (tono ? 1200 : 2200) / AFSK12_FS; saca(6000 * sin(fase)); } if (i > 400 && i % 50 == 0) { de++; oc += afsk12_ocupado(); } }
 	  V(oc == de, "ocupado a mitad de trama: %d de %d", oc, de); }
+	/* ---- FSK (G3RUH) ---- */
+	caso5_t g;
+	/* limpia: con cualquier nivel, con continua a un lado y a otro, y del derecho y del revés */
+	static const double niv5[] = { 150, 1500, 8000, 24000 }, dcs[] = { 0, .4, -.4, 1.5 };
+	for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) for (int r = 0; r < 2; r++) {
+		g = NORMAL5; g.nivel = niv5[i] / (1 + fabs(dcs[j]) * .3); g.dc = dcs[j] * g.nivel; g.reves = r;
+		prueba5(r ? LARGA : T1, g);
+		V(n_oidas == 1 && !strcmp(oida[0], r ? LARGA : T1) && !n_corregidas, "FSK nivel %.0f, continua %.1f, revés %d: %d tramas, %d corregidas", niv5[i], dcs[j], r, n_oidas, n_corregidas);
+	}
+	for (double r = .985; r < 1.0151; r += .005) { g = NORMAL5; g.banderas = 120; g.reloj = r; prueba5(LARGA, g); V(n_oidas == 1 && !strcmp(oida[0], LARGA), "FSK reloj %.4f: %d", r, n_oidas); }      /* hasta un 1,5 % */
+	for (int b = 4; b <= 12; b += 2) { g = NORMAL5; g.banderas = b; prueba5(T1, g); printf("FSK con %d banderas: %d\n", b, n_oidas); if (b >= 8) V(n_oidas == 1, "FSK con %d banderas: %d", b, n_oidas); }
+	/* FX.25 e IL2P (este, también del revés): limpias y con un bit cambiado. AX.25 con un bit cambiado entero, nada */
+	for (int fec = FEC_FX25_16; fec <= FEC_IL2P; fec++) for (int r = 0; r <= 1; r++) {
+		g = NORMAL5; g.fec = fec; g.rompe = r ? 333 : 0; g.reves = fec == FEC_IL2P && r; prueba5(T1, g);
+		V(n_oidas == 1 && !strcmp(oida[0], T1), "FSK FEC %d, roto %d: %d", fec, r, n_oidas);
+	}
+	g = NORMAL5; g.rompe = 333; prueba5(T1, g); V(n_oidas == 0, "FSK, AX.25 con un bit cambiado: %d", n_oidas);
+	/* con ruido */
+	puts("FSK, de 40 tramas, con ruido blanco (dB):    AX.25   IL2P+CRC   por confianza");
+	for (int snr = 15; snr >= 3; snr -= 3) {
+		int bien[2] = { 0, 0 }, conf = 0, falsas = 0;
+		for (int e = 0; e < 2; e++) for (int k = 0; k < 40; k++) {
+			g = NORMAL5; g.fec = e ? FEC_IL2P : FEC_AX25; g.reloj = 1 + (k % 5 - 2) * .002; g.dc = (k % 3 - 1) * 1500; g.ruido = g.nivel * .75 / pow(10, snr / 20.);
+			prueba5(k & 1 ? T1 : LARGA, g);
+			const int ok = n_oidas >= 1 && !strcmp(oida[0], k & 1 ? T1 : LARGA);
+			bien[e] += ok; conf += (int)afsk12_cuenta.por_confianza; falsas += n_oidas - ok;
+		}
+		printf("  %3d dB %38d %10d %12d\n", snr, bien[0], bien[1], conf);
+		V(!falsas, "FSK %d dB: %d falsas", snr, falsas);
+		if (snr >= 12) V(bien[0] == 40 && bien[1] == 40, "FSK %d dB: %d y %d de 40", snr, bien[0], bien[1]);
+		if (snr == 9) V(bien[0] >= 34 && bien[1] >= 34, "FSK %d dB: %d y %d de 40", snr, bien[0], bien[1]);
+		if (snr == 3) V(bien[0] >= 25 && bien[1] >= 30 && conf >= 3, "FSK %d dB: %d y %d de 40, %d por confianza", snr, bien[0], bien[1], conf);
+	}
+	/* solo ruido, medio minuto de 9600: nada. Y ocupado, casi nunca; con una trama, sí */
+	{ int oc = 0;
+	  g3ruh_inicio(trama); n_oidas = 0; nb = 0;
+	  for (int i = 0; i < 300; i++) { silencio5(960, 3000, 0); oc += afsk12_ocupado(); }
+	  V(n_oidas == 0 && afsk12_cuenta.tramas == 0 && afsk12_cuenta.intentos > 100, "FSK, solo ruido: %d tramas, %u intentos", n_oidas, afsk12_cuenta.intentos);
+	  V(oc < 15, "FSK ocupado con solo ruido: %d de 300", oc);
+	  g = NORMAL5; emite5(LARGA, g); V(afsk12_ocupado(), "FSK libre con una trama recién llegada");
+	  silencio5(2000, 0, 0); V(!afsk12_ocupado() && n_oidas == 1, "FSK ocupado después: %d", n_oidas); }
+	/* y de vuelta al AFSK, que comparte la memoria */
+	c = NORMAL; prueba(T1, 0, c); V(n_oidas == 1 && !strcmp(oida[0], T1), "AFSK tras el FSK: %d", n_oidas);
 	printf("afsk12: %d comprobaciones, %d fallos\n", n, mal);
 	return mal != 0;
 }

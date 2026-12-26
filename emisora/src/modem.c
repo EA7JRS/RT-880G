@@ -85,7 +85,6 @@ static void guarda(const uint8_t *f, int len, int corregida)
 }
 static void de_afsk(const uint8_t *f, int len, int kind, int fixed) { (void)kind; guarda(f, len, fixed); }
 static void de_afsk12(const uint8_t *f, int len, int corregida) { guarda(f, len, corregida); }
-static void de_fsk(const uint8_t *f, int len, int kind, int fixed, void *ctx) { (void)kind; (void)ctx; guarda(f, len, fixed); }
 
 void modem_reinicia(void) { puesto = DEC_NADA; pon = saca = 0; memset(&modem_cuenta, 0, sizeof modem_cuenta); }
 void modem_audio(dec_t dec, const int16_t *x, int n)
@@ -95,11 +94,11 @@ void modem_audio(dec_t dec, const int16_t *x, int n)
 		puesto = (uint8_t)dec;
 		afsk_init(de_afsk);
 		if (dec == DEC_APRS12) afsk12_inicio(de_afsk12);
-		else if (dec != DEC_APRS300) fsk48_rx_start(afsk_fec(), de_fsk, 0);    /* 4800 y 9600: el mismo, a cinco muestras por bit */
+		else if (dec != DEC_APRS300) g3ruh_inicio(de_afsk12);          /* 4800 y 9600: el mismo, a cinco muestras por bit */
 	}
 	if (dec == DEC_APRS12) { afsk12_muestras(x, n); afsk12_trabaja(n * 33); }
 	else if (dec == DEC_APRS300) afsk_samples300(x, n);
-	else fsk48_samples(x, n);
+	else { g3ruh_muestras(x, n); afsk12_trabaja(dec == DEC_APRS96 ? n * 3 : n * 6); }
 }
 int modem_saca(uint8_t *f, int max)
 {
@@ -109,4 +108,4 @@ int modem_saca(uint8_t *f, int max)
 	saca++;
 	return n <= max ? n : 0;
 }
-int modem_ocupado(void) { return puesto == DEC_APRS12 ? afsk12_ocupado() : puesto == DEC_APRS300 ? afsk_busy() : puesto == DEC_APRS48 || puesto == DEC_APRS96 ? fsk48_busy() : 0; }
+int modem_ocupado(void) { return puesto == DEC_APRS300 ? afsk_busy() : puesto != DEC_NADA ? afsk12_ocupado() : 0; }

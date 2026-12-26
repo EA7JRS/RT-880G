@@ -13,7 +13,7 @@ make -C core medir    # flash, RAM y carga (arm-none-eabi-gcc y unicorn)
 |---|---|
 | `wavexplus/` | Copias **sin cambios** de [WAVE-X+](https://github.com/EA7JRS/wavexplus). Commit y sumas en `ORIGEN.txt` |
 | `port/` | Lo mínimo que esas copias piden a la placa: hora, contador, memoria de trabajo y `string.h` |
-| `src/` | Lo propio de esta radio: el corrector de reloj, el VOR y el AFSK 1200 de señal débil (`afsk12`) |
+| `src/` | Lo propio de esta radio: el corrector de reloj, el VOR y el motor de APRS de señal débil (`afsk12`: AFSK 1200 y FSK 4800 y 9600) |
 | `test/` | Pruebas propias |
 
 Las copias **no se editan aquí**: el cambio va a WAVE-X+ y se repite `core/sincronizar.sh`. La CI falla si alguien toca una.
@@ -29,8 +29,9 @@ Compilado con `-O2` para Cortex-M4. Se cuentan instrucciones con ruido fuerte de
 | Notch adaptativo | 3,9 KB | 4,7 KB | 26,0 % | 26,0 % |
 | Notch + reductor espectral | 3,9 KB | 4,7 KB | 46,2 % | 58,0 % |
 | APRS 1200 (AFSK, FX.25, IL2P) | 8,5 KB | 3,4 KB | 21,6 % | 22,6 % |
-| APRS 1200 de señal débil (`afsk12`, a 12 000 muestras/s) | 3,8 KB | 4,4 KB | 51,8 % | 56,8 % |
-| FSK 4800 (solo RX; a 9600, el doble de procesador) | 7,2 KB | 1,4 KB | 16,2 % | 17,2 % |
+| APRS 1200 de señal débil (`afsk12`, a 12 000 muestras/s) | 5,5 KB | 4,8 KB | 40,2 % | 41,9 % |
+| FSK 9600 de señal débil (`afsk12`, a 48 000 muestras/s; a 4800, la mitad de muestras) | el mismo | la misma | 44,6 % | 59,4 % |
+| FSK 4800 de WAVE-X+ (`fsk48.c`, solo RX; ya no se usa para recibir) | 7,2 KB | 1,4 KB | 16,2 % | 17,2 % |
 | DTMF, MDC, CW y 121,5 | 6,8 KB | 0,7 KB | 13,0 % | 13,2 % |
 | CTCSS y DCS | 3,2 KB | 0,5 KB | 2,5 % | 2,6 % |
 | SAME | 3,3 KB | 1,8 KB | 2,7 % | 2,8 % |
@@ -48,7 +49,7 @@ Compilado con `-O2` para Cortex-M4. Se cuentan instrucciones con ruido fuerte de
 
 De los 4,7 KB de los filtros, 4 son del reductor espectral. La memoria no se suma: solo funciona a la vez lo que pida el modo elegido. SSTV, SSDV y 406 MHz comparten 2 KB, y no pueden coincidir.
 
-**El APRS de señal débil es el decodificador más caro**, la mitad del procesador a 48 MHz: un paso-banda de 81 puntos, cuatro paso-bajos de 25 y siete decisores, por cada muestra. Sus 3,8 KB y 4,4 KB son los suyos; usa además `ax25.c`, `fx25.c` e `il2p.c`, que ya están. Qué gana a cambio: [docs/pruebas/APRS-SENAL-DEBIL.md](../docs/pruebas/APRS-SENAL-DEBIL.md).
+**El APRS de señal débil es el decodificador más caro**, entre el 40 y el 60 % del procesador a 48 MHz. A 1200: un paso-banda de 81 puntos, cuatro paso-bajos de 25 y siete decisores, por cada muestra. A 9600: un paso-bajo de 15 puntos y tres decisores, a 48 000 muestras por segundo. Sus 5,5 KB y 4,8 KB son los suyos, para los tres módems; usa además `ax25.c`, `fx25.c` e `il2p.c`, que ya están. Qué gana a cambio: [docs/pruebas/APRS-SENAL-DEBIL.md](../docs/pruebas/APRS-SENAL-DEBIL.md).
 
 **El notch y el reductor son lo siguiente.** Buena parte se va en calcular el resto de una división por cada coeficiente. Es una mejora clara para hacer en WAVE-X+, y la aprovecharían las dos radios.
 
@@ -58,12 +59,14 @@ La DM-32 recibe el audio ya muestreado por su chip de radio; aquí muestrea el M
 
 | Decodificador | Sin corregir | Con `reloj_audio` |
 |---|---|---|
-| APRS 1200 | -1,50 a +3,00 % | -3,00 a +3,00 % |
+| APRS 1200 (`afsk.c`, a 8 kHz) | -1,50 a +3,00 % | -3,00 a +3,00 % |
+| APRS 1200 de señal débil (`afsk12`) | -2,50 a +2,50 % | no la usa |
+| FSK 4800 y 9600 de señal débil (`afsk12`) | -1,50 a +1,50 % | no la usa |
 | SAME | -3,25 a +3,00 % | -3,00 a +3,00 % |
 | DSC / LSD | -1,00 a +0,25 % | -3,00 a +3,00 % |
 | POCSAG 1200 | -0,25 a +0,50 % | -3,00 a +3,00 % |
 | Radiobaliza 406 | -2,00 a +2,00 % | -3,00 a +3,00 % |
-| FSK 4800 | -1,00 a +1,00 % | -3,00 a +3,00 % |
+| FSK 4800 (`fsk48.c`) | -1,00 a +1,00 % | -3,00 a +3,00 % |
 | Tono CTCSS | -0,50 a +0,50 % | -3,00 a +3,00 % |
 | CW 20 ppm | -4,00 a +4,00 % | -3,00 a +3,00 % |
 | DTMF | -1,25 a +1,25 % | -3,00 a +3,00 % |
@@ -71,6 +74,8 @@ La DM-32 recibe el audio ya muestreado por su chip de radio; aquí muestrea el M
 Los de «sin corregir» que no llegan a 2,5 % fallarían en una parte de las radios, o según la temperatura. La prueba busca hasta 4 % sin corregir y hasta 3 % corregido, con un fallo de 200 ppm al medir el reloj.
 
 `ecual` son los graves y agudos del altavoz (dos estantes de primer orden, 0,4 KB): [qué filtro lleva cada modo](../docs/SONIDO.md).
+
+El motor de señal débil sigue él mismo el paso del emisor (su reloj de bit corrige la fase y el paso), y no pasa por `reloj_audio`: recibe a 12 000, 24 000 o 48 000 muestras por segundo.
 
 `reloj_audio` devuelve el audio a 8000 muestras por segundo con interpolación cúbica. Hay que decirle cuánto se desvía el reloj; el plan es medirlo contra la hora del GPS durante un minuto y guardarlo con la temperatura. **Esa medida está por hacer.** SSTV no entra en la tabla: la prueba original pasa con ±0,4 %, así que también necesitará la corrección.
 
@@ -114,9 +119,9 @@ Cómo se manejan en WAVE-X+ y qué haremos aquí: [DECODIFICADORES](../docs/DECO
 | Emisión de SSTV y SSDV | Es transmisión: después de la puerta P3 |
 | AIS por radio | Necesita 9600 baudios y un canal ancho y plano; en WAVE-X+ solo se lee por cable |
 
-`analog.c` y `fsk48.c` incluyen también funciones para transmitir. **No están conectadas a nada**, y el enlazador descarta lo que no se usa.
+`analog.c` incluye también funciones para transmitir. **No están conectadas a nada**, y el enlazador descarta lo que no se usa.
 
-La recepción de APRS a 300 bd (`afsk.c`) y de FSK 4800 (`fsk48.c`) sí está ya conectada a la lógica de la emisora: [el módem del modo APRS](../docs/MANEJO.md#el-módem-del-modo-aprs).
+La recepción de APRS a 300 bd (`afsk.c`) y la emisión en FSK 4800 y 9600 (`fsk48.c`) sí están ya conectadas a la lógica de la emisora; los FSK se reciben con `afsk12`: [el módem del modo APRS](../docs/MANEJO.md#el-módem-del-modo-aprs).
 
 ## Autoría
 

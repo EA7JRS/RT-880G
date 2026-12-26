@@ -7,8 +7,9 @@
  * decisores a la vez (uno con cada tono medido contra su propio pico y valle, y seis con el espacio pesado de 0,5 a 4
  * veces, para el audio con los tonos descompensados), cada uno con su reloj de bit. Cada decisor guarda la trama en
  * crudo y lo poco fiable que fue cada bit: si el CRC no cuadra, prueba a cambiar los menos fiables (uno o dos de los doce
- * peores, o tres de los ocho peores) y solo da por buena la que, además de cuadrar, tiene pinta de trama APRS. FX.25 e
- * IL2P, por el primer decisor, con ax25.c.
+ * peores, o tres de los ocho peores) y solo da por buena la que, además de cuadrar, tiene pinta de trama APRS. El reloj
+ * de bit sigue la fase y el paso del emisor (aguanta un reloj de audio un 2,5 % rápido o lento). IL2P, en los siete
+ * decisores y con los bits dudosos (solo vale con su CRC); FX.25 y las tramas largas, por el primer decisor, con ax25.c.
  *
  * Medido con el WA8LMF TNC Test CD: docs/pruebas/APRS-SENAL-DEBIL.md. */
 #pragma once
@@ -28,4 +29,10 @@ void afsk12_muestras(const int16_t *x, int n);    /* audio a 12 000 muestras por
  * si quedan pruebas por hacer. Una trama arreglada así no sale en el acto: espera 1,3 s de audio (AFSK12_ESPERA muestras),
  * por si era un pedazo de otra que acaba llegando limpia */
 int afsk12_trabaja(int bits);
+/* Lo mismo para el FSK de dos niveles (G3RUH: el de 9600 y el de 4800), con lo que sale del discriminador a cinco
+ * muestras por bit (48 000 y 24 000 por segundo). Un reloj y tres decisores, que cortan a distintas alturas; el reloj
+ * aguanta un 1,5 %. Uno u otro: comparten
+ * la memoria, la cuenta, afsk12_trabaja() y afsk12_ocupado() */
+void g3ruh_inicio(afsk12_fn cb);
+void g3ruh_muestras(const int16_t *x, int n);
 int afsk12_ocupado(void);               /* está entrando una trama: desde sus banderas hasta un octavo de segundo después */

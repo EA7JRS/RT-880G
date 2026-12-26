@@ -4,6 +4,7 @@
 #include <string.h>
 #include <strings.h>
 #include <stdlib.h>
+#include "afsk12.h"
 #include "aprs.h"
 #include "cwkeyer.h"
 #include "ax25.h"
@@ -1072,7 +1073,7 @@ static int vuelve(dec_t dec, const int16_t *x, int nx, uint8_t g[AX25_MAX])     
 {
 	modem_reinicia();
 	for (int i = 0; i < nx; i += 480) modem_audio(dec, x + i, nx - i < 480 ? nx - i : 480);
-	if (dec == DEC_APRS12) { static const int16_t nada[120]; for (int i = 0; i < 160; i++) modem_audio(dec, nada, 120); }       /* las arregladas esperan 1,3 s */
+	{ static const int16_t nada[120]; for (int i = 0; i < (dec == DEC_APRS12 ? 160 : 80); i++) modem_audio(dec, nada, 120); }   /* las arregladas esperan lo que dura la trama más larga */
 	const int n1 = modem_saca(g, AX25_MAX);
 	uint8_t otra[AX25_MAX];
 	return modem_saca(otra, AX25_MAX) ? -1 : n1;
@@ -1179,7 +1180,7 @@ static void modems(void)
 		char t1[400], t2[400];
 		const int vino = vuelve(de, x, nx, g);
 		V(vino > 0 && ax25_to_tnc2(f, k, t1, sizeof t1) && ax25_to_tnc2(g, vino, t2, sizeof t2) && !strcmp(t1, t2) && !modem_cuenta.corregidas);       /* por su texto: IL2P rehace la cabecera */
-		V(fsk48_stats.ax25 == (fec == FEC_AX25) && fsk48_stats.il2p == (fec == FEC_IL2P) && fsk48_stats.fx25 == (fec >= FEC_FX25_16 && fec <= FEC_FX25_64));
+		V(afsk12_cuenta.tramas == 1 && afsk12_cuenta.limpias == 1);
 		/* el bit 224 tras las banderas (60 o 120 de ellas): dentro de la trama en las cinco; el centro del periodo j es la muestra 5j + 7 */
 		const int donde = ((v ? 960 : 480) + 224) * 5 + 5;
 		for (int i = 0; i < 5; i++) x[donde + i] = (int16_t)-x[donde + i];

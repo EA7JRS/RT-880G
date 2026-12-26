@@ -103,24 +103,24 @@ El modo APRS del VFO (`*` en Operación) escucha con un módem u otro según la 
 
 - En onda corta se sintoniza la frecuencia de dial en USB: 10,1476 MHz en 30 m (la de todo el mundo), 7,0476 en 40 m y 14,0996 en 20 m (Europa; es la misma que 14,103 en LSB).
 - **AFSK 1200 con señal débil.** El procesador escucha el mismo audio que el chip con siete decisores a la vez y, cuando una trama no cuadra, prueba a cambiar sus bits menos fiables. Con el [TNC Test CD de WA8LMF](pruebas/APRS-SENAL-DEBIL.md) saca más tramas que Dire Wolf en su mejor ajuste, limpio y con ruido, y con ruido fuerte hasta cuatro veces lo que un decisor solo, que es lo que da un chip. Depende de que la placa pueda llevar ese audio al procesador: **está por medir en la radio**.
-- **Los dos FSK reciben y emiten** con el mismo código, a cinco muestras por bit: 24 000 por segundo a 4800 y 48 000 a 9600. El de 300 bd solo recibe.
+- **Los dos FSK reciben y emiten**, a cinco muestras por bit: 24 000 por segundo a 4800 y 48 000 a 9600. Los recibe el mismo motor de señal débil del AFSK 1200, con tres decisores y arreglo de los bits dudosos. El de 300 bd solo recibe.
 - **Corrección de errores** (*APRS > FEC*): AX.25 a secas (de fábrica), FX.25 con 16, 32 o 64 bytes de control, o IL2P+CRC. Son los mismos cinco, con los mismos nombres y el mismo orden, que en el DM-32 y en los trackers. Vale para AFSK 1200 y para los dos FSK. **Se reciben todos siempre**, sin elegir; el ajuste solo dice cómo se emite. Una trama que no cabe con corrección sale como AX.25: caben hasta 234, 218 y 186 bytes en FX.25 (16, 32 y 64) y hasta 269 en IL2P.
-- **Para que te oigan con señal débil**, FX.25 con 64 bytes es lo que más aguanta: en la [prueba](pruebas/APRS-SENAL-DEBIL.md) llegan 199 tramas de 200 donde en AX.25 a secas llegan 34. Lo lee también quien no conoce FX.25, y cuesta el doble de tiempo en el aire. De fábrica sigue AX.25.
+- **Para que te oigan con señal débil**, FX.25 con 64 bytes es lo que más aguanta: en la [prueba](pruebas/APRS-SENAL-DEBIL.md) llegan 198 tramas de 200 donde en AX.25 a secas llegan 35. Lo lee también quien no conoce FX.25, y cuesta el doble de tiempo en el aire. IL2P+CRC queda como FX.25 con 16 bytes y ocupa menos tiempo, pero solo lo lee quien tiene IL2P. De fábrica sigue AX.25.
 - Con IL2P, una trama que ha hecho falta corregir solo se da por buena si trae su CRC y cuadra: es la regla de los trackers desde la 5.5.10.
 - **Contra Dire Wolf, a 9600** (`tools/tnc_bench/fsk_bench`). Lo que la radio daría al modulador, Dire Wolf lo lee en los cinco formatos. Al revés, de 100 tramas de Dire Wolf con ruido creciente (`gen_packets -B 9600 -n 100`):
 
-  | Formato | La radio | Dire Wolf |
-  |---|---|---|
-  | AX.25 | 54 | 66 |
-  | FX.25, 16 bytes | 63 | 67 |
-  | FX.25, 32 bytes | 67 | 70 |
-  | FX.25, 64 bytes | 70 | 74 |
-  | IL2P (el de Dire Wolf, sin CRC) | 58 | 77 |
+  | Formato | La radio | Dire Wolf | Dire Wolf en su mejor ajuste (`-P + -F 1`) |
+  |---|---|---|---|
+  | AX.25 | 74 | 66 | 69 |
+  | FX.25, 16 bytes | 69 | 67 | 71 |
+  | FX.25, 32 bytes | 74 | 70 | 71 |
+  | FX.25, 64 bytes | 78 | 74 | 75 |
+  | IL2P (el de Dire Wolf, sin CRC) | 64 | 77 | 78 |
 
-  El decodificador es más sencillo que el suyo y se puede mejorar, en WAVE-X+. En IL2P la diferencia es mayor porque el de Dire Wolf no lleva CRC y la radio no da por buena una trama corregida sin él.
+  Con el decodificador anterior (`fsk48.c`, de WAVE-X+) eran 54, 63, 67, 70 y 58. Con las tramas que emite la radio y ruido, la diferencia es mayor: 172 de 200 donde Dire Wolf lee 118 y el anterior, 34 ([tablas](pruebas/APRS-SENAL-DEBIL.md#fsk-de-9600-y-4800)). En IL2P sin CRC queda por debajo porque la radio no da por buena una trama corregida sin él.
 - **Una baliza solo sale donde el plan de la región pone datos** que salen solos (144,800 MHz en la Región 1, 144,390 en la 2…) y la radio emite limpio. En un canal de voz, BCN dice `NO DATA HERE`; en 70 cm, `TX UNTESTED` hasta medir los armónicos. Es lo mismo que hace el DM-32.
 - En el [simulador](../emisora/README.md) hay un velero en 10,1476 MHz y dos trackers en 432,500 MHz, a 4800 o a 9600 según el ajuste; el audio pasa de verdad por el decodificador.
-- **Sin probar en la radio**, y de ella depende: que el audio del discriminador llegue al procesador **plano hasta unos 5 kHz** (si el BK4819 lo recorta como la voz, no hay 9600), y que haya un camino al modulador que no pase por el filtro, el preénfasis y el limitador del micrófono ([ficha 10](drivers/10-audio-dsp.md)). A 9600 el decodificador gasta el doble de procesador que a 4800: un tercio del total.
+- **Sin probar en la radio**, y de ella depende: que el audio del discriminador llegue al procesador **plano hasta unos 5 kHz** (si el BK4819 lo recorta como la voz, no hay 9600), y que haya un camino al modulador que no pase por el filtro, el preénfasis y el limitador del micrófono ([ficha 10](drivers/10-audio-dsp.md)). A 9600 el decodificador gasta el 45 % del procesador a 48 MHz (59 % en el peor momento), contado y no medido.
 
 | | | | | |
 |---|---|---|---|---|
