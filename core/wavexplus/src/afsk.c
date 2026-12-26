@@ -39,23 +39,12 @@ static const uint8_t by_tone[5] = { 0, 1, 3, 0, 2 };	// EA7JRS: 1 the tones each
 static slicer_t sl[AFSK_SLICERS];
 static ax25_fec_t fec0;			// FX.25 and IL2P on the first slicer; the other plain AX.25 (RAM)
 
-// ---- 300 baud HF APRS (1600 Hz mark / 1800 Hz space, 200 Hz shift, 8 kHz audio; 26.67 samples/bit) ----
-#define STEP_M300 858993459u		// 1600 / 8000 x 2^32
-#define STEP_S300 966367642u		// 1800 / 8000 x 2^32
-#define BIT_S300  161061274u		// 300 / 8000 x 2^32
-#define WIN300    27
-static int32_t m3i[WIN300], m3q[WIN300], s3i[WIN300], s3q[WIN300];
-static int32_t sm3i, sm3q, ss3i, ss3q, lp3, hi3, lo3, m3pk, s3pk;
-static uint32_t pm3, ps3;
-static int widx3;
-static slicer_t sl300;
-
 // EA7JRS: the audio brought to one level before the correlators. They work in integers, and quiet audio costs frames: on
 // the WA8LMF TNC Test CD at 8 kHz, track 2 (de-emphasised, -22 dBFS RMS) at a quarter of its level gave 568 frames of
 // 940, at a sixteenth 7; track 1 (-12 dBFS) held to a sixteenth and gave 623 of 980 at 1/64. It follows the peak: up at
 // once, so nothing clips, down in an eighth of a second (with half a second the weak frame after a strong one was lost),
 // never more than 64 times. Now, from 4 times the level down to 1/64: 980 to 982 on track 1, 938 to 943 on track 2
-// (tracks 1-4 as they are: 980, 939, 100, 99). Not on the 300 baud receiver: not measured there
+// (tracks 1-4 as they are: 980, 939, 100, 99).
 #define LV_TOP 20000
 #define LV_MAX 64
 static int32_t lv_pk;
@@ -116,9 +105,6 @@ void afsk_init(afsk_frame_fn cb)
 	hsmi = hsmq = hssi = hssq = hlp = hhi = hlo = 0; hx[0] = hx[1] = hy[0] = hy[1] = 0; hmpk = hspk = hlp2 = hhi2 = hlo2 = 0;
 	memset(seen, 0, sizeof seen);
 	for (int i = 0; i < AFSK_SLICERS; i++) { memset(&sl[i], 0, sizeof sl[i]); ax25_rx_init(&sl[i].rx, i ? 0 : &fec0, got, 0); }
-	memset(m3i, 0, sizeof m3i); memset(m3q, 0, sizeof m3q); memset(s3i, 0, sizeof s3i); memset(s3q, 0, sizeof s3q);
-	sm3i = sm3q = ss3i = ss3q = lp3 = hi3 = lo3 = m3pk = s3pk = 0; pm3 = ps3 = 0; widx3 = 0;
-	memset(&sl300, 0, sizeof sl300); ax25_rx_init(&sl300.rx, 0, got, 0);
 }
 
 void afsk_samples(const int16_t *x, int n)
@@ -176,43 +162,25 @@ void afsk_samples(const int16_t *x, int n)
 		}
 		for (int j = 0; j < AFSK_SLICERS; j++) {
 			slicer_t *z = &sl[j];
-			int sym = by_tone[j] == 3 ? hlp2 > (hhi2 + hlo2) / 2 : by_tone[j] == 2 ? hlp > (hhi + hlo) / 2
-				: by_tone[j] ? lp2 > mid2 : lp > mid + q * off[j];	// 1 = mark
+			// what it reads, the level it cuts at and the gap between mark and space there
+			int32_t val, cut, gap;
+			if (by_tone[j] == 3) { val = hlp2; cut = (hhi2 + hlo2) / 2; gap = hhi2 - hlo2; }
+			else if (by_tone[j] == 2) { val = hlp; cut = (hhi + hlo) / 2; gap = hhi - hlo; }
+			else if (by_tone[j]) { val = lp2; cut = mid2; gap = hi2 - lo2; }
+			else { val = lp; cut = mid + q * off[j]; gap = hi - lo; }
+			int sym = val > cut;	// 1 = mark
 			// the bit clock: a turn per bit, read as it wraps; a transition should come half a turn later, and
 			// each one pulls the clock a quarter of the way there
 			uint32_t before = z->clk;
 			z->clk += 644245094u;
 			if (sym != z->last) { int32_t e = (int32_t)(z->clk - 0x80000000u); z->clk -= (uint32_t)(e / 4); z->last = sym; }
-			if (z->clk < before) { ax25_rx_bit(&z->rx, sym); if (!j) pk_bit(sym, &z->rx.h); }
+			if (z->clk < before) {
+				// EA7JRS (2.1.23): how far from the cut, against half the gap: the bit fixer only tries the unsure bits
+				int32_t d = val > cut ? val - cut : cut - val, sure = gap > 1 ? d * 510 / gap : 0;
+				ax25_rx_bitq(&z->rx, sym, sure > 255 ? 255 : (int)sure);
+				if (!j) pk_bit(sym, &z->rx.h);
+			}
 		}
-	}
-}
-
-void afsk_samples300(const int16_t *x, int n)
-{
-	for (int k = 0; k < n; k++, now++) {
-		int32_t v = x[k] >> 4;
-		sm3i -= m3i[widx3]; sm3q -= m3q[widx3]; ss3i -= s3i[widx3]; ss3q -= s3q[widx3];
-		m3i[widx3] = v * SIN(pm3) >> 14; m3q[widx3] = v * COS(pm3) >> 14;
-		s3i[widx3] = v * SIN(ps3) >> 14; s3q[widx3] = v * COS(ps3) >> 14;
-		sm3i += m3i[widx3]; sm3q += m3q[widx3]; ss3i += s3i[widx3]; ss3q += s3q[widx3];
-		widx3 = (widx3 + 1) % WIN300;
-		pm3 += STEP_M300; ps3 += STEP_S300;
-		int32_t am = sm3i < 0 ? -sm3i : sm3i, bm = sm3q < 0 ? -sm3q : sm3q;
-		int32_t as = ss3i < 0 ? -ss3i : ss3i, bs = ss3q < 0 ? -ss3q : ss3q;
-		int32_t m = am > bm ? am + bm / 2 : bm + am / 2;
-		int32_t s = as > bs ? as + bs / 2 : bs + as / 2;
-		if (m > m3pk) m3pk += (m - m3pk) >> 3; else m3pk -= m3pk >> 10;
-		if (s > s3pk) s3pk += (s - s3pk) >> 3; else s3pk -= s3pk >> 10;
-		int32_t mn = m3pk > 32 ? (m << 12) / m3pk : 0, sn = s3pk > 32 ? (s << 12) / s3pk : 0;
-		lp3 += (mn - sn - lp3) >> 2;
-		int32_t mid = (hi3 + lo3) / 2;
-		if (lp3 > mid) hi3 += (lp3 - hi3) >> 6; else lo3 += (lp3 - lo3) >> 6;
-		int sym = lp3 > mid;
-		uint32_t before = sl300.clk;
-		sl300.clk += BIT_S300;
-		if (sym != sl300.last) { int32_t e = (int32_t)(sl300.clk - 0x80000000u); sl300.clk -= (uint32_t)(e / 4); sl300.last = sym; }
-		if (sl300.clk < before) { ax25_rx_bit(&sl300.rx, sym); pk_bit(sym, &sl300.rx.h); }
 	}
 }
 

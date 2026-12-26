@@ -65,6 +65,7 @@ static uint8_t flag_sh, flag_run, flag_gap; static uint32_t now_s, busy_until;
 void fsk48_rx_start(ax25_fec_t *fec, ax25_rx_fn cb, void *ctx)
 {
 	ax25_rx_init(&rx, fec, cb, ctx);
+	rx.nofix = 1;	// EA7JRS (2.1.23): one bit wrong on the air is six after the descrambler and NRZI: the fixer (one bit, or two side by side) never put a frame right here, and now and then let a wrong one through
 	dc = 0; clk = 0; acc = 0; prev_v = 0; dlfsr = 0; flag_sh = 0; flag_run = 0; flag_gap = 99; now_s = 0; busy_until = 0;
 	memset(&fsk48_stats, 0, sizeof fsk48_stats);
 }

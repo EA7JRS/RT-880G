@@ -31,6 +31,7 @@ uint32_t modem_ancho_hz(modem_t m);     /* lo que ocupa en el aire; 0: el del ca
 #define MODEM_TX_PICO 16384
 int modem_tx_pon(modem_t m, const uint8_t *f, int len, int fec);       /* 0: ese módem no emite así, o la trama no cabe */
 int modem_tx_muestras(int16_t *x, int max);     /* cuántas ha puesto; 0: se acabó */
+int modem_tx_bits(const uint8_t **bits);        /* la línea de la trama puesta, un bit por símbolo, el primero arriba (para las pruebas) */
 uint32_t modem_tx_hz(modem_t m);                /* 24 000 o 48 000; 0 si no emite así */
 uint32_t modem_tx_desvio(modem_t m);            /* Hz */
 

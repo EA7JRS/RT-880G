@@ -2,7 +2,6 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "afsk12.h"
 #include <string.h>
-#include "afsk.h"
 #include "ax25.h"
 #include "il2p.h"
 #include "afsk12_tab.h"
@@ -72,6 +71,7 @@ static struct {                         /* una trama que no cuadró: sus bits, l
 	uint8_t il, inv, hfix, hdr[IL2P_HDR];   /* il: es el cuerpo de una trama IL2P, con esta cabecera */
 	uint32_t en, listo;
 } cola[ESPERAN];
+static ax25_fec_t fec_mem;
 static ax25_rx_t fec_rx;                /* FX.25 e IL2P (y las tramas largas), con el primer decisor */
 static uint8_t tr[AX25_MAX + 2];
 static struct { uint16_t fcs, len; uint32_t en, margen; } vista[6];
@@ -355,7 +355,7 @@ static void arranca(afsk12_fn cb, int fsk)
 	memset(ent, 0, sizeof ent); memset(mez, 0, sizeof mez); memset(dec, 0, sizeof dec); memset(vista, 0, sizeof vista); memset(cola, 0, sizeof cola); memset(hecha, 0, sizeof hecha);
 	memset(&afsk12_cuenta, 0, sizeof afsk12_cuenta);
 	ie = im = io = 0; pico[0] = pico[1] = valle[0] = valle[1] = 0; amp[0] = amp[1] = 0; nivel_au = TOPE / GANA_MAX; ahora = 0; visto_en = 0x80000000u; ult16 = 0; dentro = unos0 = 0;
-	ax25_rx_init(&fec_rx, afsk_fec(), de_ax25, 0);
+	ax25_rx_init(&fec_rx, &fec_mem, de_ax25, 0);
 }
 void afsk12_inicio(afsk12_fn cb) { arranca(cb, 0); }
 void g3ruh_inicio(afsk12_fn cb) { arranca(cb, 1); }

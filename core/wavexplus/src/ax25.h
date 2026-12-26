@@ -35,7 +35,9 @@ typedef void (*ax25_sink_fn)(int tone, void *ctx);
 int ax25_tx_stream(const uint8_t *frame, int len, int fec, int lead, ax25_sink_fn sink, void *ctx);
 
 typedef void (*ax25_rx_fn)(const uint8_t *frame, int len, int kind, int fixed, void *ctx);	// frame without FCS
-typedef struct { uint8_t ones, synced; uint16_t nbits; uint8_t buf[AX25_MAX + 4]; } ax25_hdlc_t;
+// EA7JRS (2.1.23): the frame's least sure bits, as the demodulator saw them (ax25_rx_bitq): the bit fixer only tries those
+#define AX25_WEAK 24
+typedef struct { uint8_t ones, synced; uint16_t nbits; uint8_t buf[AX25_MAX + 4]; uint16_t weak_at[AX25_WEAK]; uint8_t weak_q[AX25_WEAK], nweak; } ax25_hdlc_t;
 typedef struct {			// the FX.25 and IL2P receivers (a decoder can do without: plain AX.25 only)
 	uint64_t tag;
 	uint8_t fx_on, fx_tag, fx_hdlc_seen;
@@ -48,6 +50,8 @@ typedef struct {			// the FX.25 and IL2P receivers (a decoder can do without: pl
 } ax25_fec_t;
 typedef struct {
 	uint8_t prev;			// NRZI: the last tone
+	uint8_t soft, prevq, dq;	// EA7JRS: the bits come with a quality (ax25_rx_bitq); the last tone's, this data bit's
+	uint8_t nofix;			// EA7JRS: no bit fixing on this receiver (G3RUH FSK: one bit wrong on the air is six here)
 	ax25_hdlc_t h;			// HDLC on the NRZI-decoded bits
 	ax25_fec_t *fec;		// 0: AX.25 only
 	uint32_t frames[3], fixed;	// frames by kind; frames that needed the Reed-Solomon code
@@ -55,5 +59,6 @@ typedef struct {
 } ax25_rx_t;
 void ax25_rx_init(ax25_rx_t *r, ax25_fec_t *fec, ax25_rx_fn cb, void *ctx);
 void ax25_rx_bit(ax25_rx_t *r, int tone);		// one received tone bit (1 = mark)
+void ax25_rx_bitq(ax25_rx_t *r, int tone, int q);	// EA7JRS: the same with how sure the demodulator is of it (0 not at all .. 255)
 void ax25_rx_bit2(ax25_rx_t *r, int level, int raw);	// EA7JRS: FSK: the descrambled level for HDLC / FX.25, the raw bit for IL2P
 int ax25_tx_kind(const uint8_t *f, int len, int fec);	// EA7JRS: the FEC_* a frame really goes out in (too long: AX.25)

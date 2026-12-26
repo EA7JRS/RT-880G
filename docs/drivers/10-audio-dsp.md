@@ -46,7 +46,7 @@ Además hay que saber si llega audio **plano**, sin el filtro de graves ni el de
 | `mando_sintonia().dec` | Audio que hay que dar a `modem_audio()` |
 |---|---|
 | `DEC_APRS12` | el del discriminador del BK4819 a **12 000 muestras por segundo**, sin filtro de graves (los tonos son de 1200 y 2200 Hz: hace falta de 900 a 2500 Hz). Mejor plano; con desénfasis también vale. Es el APRS de 1200 con señal débil (`core/src/afsk12.c`), a la vez que el CMX868 |
-| `DEC_APRS300` | el del receptor de onda corta en USB, a 8000 muestras por segundo. Filtro de 2,2 kHz o más ancho: los tonos son de 1600 y 1800 Hz |
+| `DEC_APRS300` | el del receptor de onda corta en USB, a 8000 muestras por segundo. Filtro de 2,2 kHz o más ancho: los tonos son de 1600 y 1800 Hz. Decodificador propio (`core/src/afsk300.c`), 4 % del procesador; aguanta el reloj del conversor un 1 % fuera |
 | `DEC_APRS48` | el del discriminador del BK4819 **sin** filtro de graves, de agudos ni desénfasis, a 24 000 muestras por segundo. Lo lee el mismo motor de señal débil (`g3ruh_muestras()` en `core/src/afsk12.c`) |
 | `DEC_APRS96` | el mismo, a 48 000 muestras por segundo y **plano hasta unos 5 kHz**, con el filtro de canal de 25 kHz |
 
@@ -54,7 +54,7 @@ Las tramas se recogen en el bucle principal (`modem_saca`); `modem_audio()` pued
 
 **`DEC_APRS12` y `DEC_APRS96` son los decodificadores más caros de la radio.** A 48 MHz, contando 1,5 ciclos por instrucción: el de 1200, 40 % de media y 42 % en el peor bloque de 10 ms; el de 9600, 45 % y 59 %; a 150 MHz, la tercera parte. Dentro de `modem_audio()` van también las pruebas de bits dudosos de las tramas que no cuadraron, a trozos: como mucho lo que cuesta leer 33 bits por muestra que entra a 1200, 6 a 4800 y 3 a 9600. Si la placa no puede dar ese audio o ese tiempo, no llama a `modem_audio()`: el APRS de 1200 se queda con el CMX868, como hasta ahora, y los FSK no se reciben. Una trama que el procesador ha tenido que arreglar sale después de acabar: 1,3 s a 1200, 0,32 s a 4800 y 0,16 s a 9600 (espera por si era un pedazo de otra que llega entera). La misma trama leída por los dos caminos entra una sola vez (`mando_oida()` para el chip; plazo `MODEM_DOBLE_MS`).
 
-**El reloj del conversor.** El motor sigue el paso del emisor: a 1200 aguanta que las muestras lleguen hasta un 2,5 % rápidas o lentas, y en FSK un 1,5 %. No hace falta corregir el reloj para estos tres (`reloj_audio` es para 8000 muestras por segundo y no vale aquí). Si el oscilador interno se va más de un 1,5 %, para el FSK habrá que medir el desvío (contra el GPS) y ajustar el paso del conversor.
+**El reloj del conversor.** El motor sigue el paso del emisor: a 1200 aguanta que las muestras lleguen hasta un 2,5 % rápidas o lentas, y en FSK un 1,5 %. No hace falta corregir el reloj para estos tres (el de 300 bd aguanta un 1 %: si el oscilador se va más, por `reloj_audio`) (`reloj_audio` es para 8000 muestras por segundo y no vale aquí). Si el oscilador interno se va más de un 1,5 %, para el FSK habrá que medir el desvío (contra el GPS) y ajustar el paso del conversor.
 
 **Y para emitir en FSK** (4800 y 9600): cuando `mando_tic()` da una trama y el módem de esa frecuencia es `MD_FSK4800` o `MD_FSK9600`, la placa:
 

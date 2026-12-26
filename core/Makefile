@@ -10,7 +10,7 @@ CC := gcc
 HF := -O2 -Wall -Wextra -Wno-unused-parameter -I$(S) -Iport/src
 AX := $(S)/ax25.c $(S)/fx25.c $(S)/il2p.c
 
-test: copias originales vor reloj ecual afsk12
+test: copias originales vor reloj ecual afsk12 afsk300
 ecual: | $(O)
 	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wno-sign-conversion -o $(O)/ecual test/ecual.c src/ecual.c -lm && ./$(O)/ecual
 copias:
@@ -53,7 +53,12 @@ afsk12: | $(O)
 	python3 ../tools/afsk12_tablas.py | cmp - src/afsk12_tab.h
 	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wno-sign-conversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -Isrc -I$(S) -c src/afsk12.c -o $(O)/afsk12.o
 	$(CC) -O2 -Wall -Wextra -Werror -Wshadow -fsanitize=address,undefined -Isrc -I$(S) -c test/afsk12.c -o $(O)/afsk12_t.o
-	$(CC) -O2 -w -fsanitize=address,undefined -I$(S) -o $(O)/afsk12 $(O)/afsk12_t.o $(O)/afsk12.o $(AX) $(S)/afsk.c -lm && ./$(O)/afsk12
+	$(CC) -O2 -w -fsanitize=address,undefined -I$(S) -o $(O)/afsk12 $(O)/afsk12_t.o $(O)/afsk12.o $(AX) -lm && ./$(O)/afsk12
+
+# El APRS de 300 bd de onda corta: WAVE-X+ lo retiró en su 2.1.22 y aquí sigue
+afsk300: | $(O)
+	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wno-sign-conversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -Isrc -I$(S) -c src/afsk300.c -o $(O)/afsk300.o
+	$(CC) -O2 -Wall -Wextra -Werror -Wshadow -fsanitize=address,undefined -Isrc -I$(S) -o $(O)/afsk300 test/afsk300.c $(O)/afsk300.o $(AX) -lm && ./$(O)/afsk300
 
 RJ = $(CC) -O2 -w -I$(S) -Iport/src -DCASO=$(1) -o $(O)/reloj$(1) test/reloj.c src/reloj_audio.c $(2) -lm && ./$(O)/reloj$(1)
 reloj: | $(O)
@@ -75,4 +80,4 @@ $(O):
 	mkdir -p $(O)
 clean:
 	rm -rf $(O)
-.PHONY: afsk12 ecual test vor copias originales reloj medir clean
+.PHONY: afsk12 afsk300 ecual test vor copias originales reloj medir clean

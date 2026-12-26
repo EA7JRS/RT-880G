@@ -756,7 +756,7 @@ static void satelites(void)
 	static uint8_t b[16 + 176 * 11];
 	memset(F, 0xFF, sizeof F); satelites_inicio(&fl); V(nsats == 0);
 	mete(b, 0, "ISS", iss1, iss2); int k = mete(b, 1, "SO-50", so1, so2);
-	V(satelites_guarda(&fl, b, k) && nsats == 2 && !strcmp(satdefs[1].name, "SO-50") && satdefs[0].down == 145800000);
+	V(satelites_guarda(&fl, b, k) && nsats == 2 && !strcmp(satdefs[1].name, "SO-50") && satdefs[0].down == 437800000);      /* sin frecuencias en la lista: las del repetidor de la ISS, por su número de catálogo (WAVE-X+ 2.1.22) */
 	satelites_inicio(&fl); V(nsats == 2);
 	/* un paso sobre Cádiz: sale, sube y se pone, y el Doppler cambia de signo */
 	const double jd = sats[0].epoch_jd;
@@ -1177,6 +1177,16 @@ static void modems(void)
 		int n1;
 		V(modem_tx_pon(md, f, k, fec));
 		nx = 0; while ((n1 = modem_tx_muestras(x + nx, 480)) > 0) nx += n1;
+		{       /* la línea es, bit a bit, la de fsk48.c de WAVE-X+ (la de los trackers), que la radio ya no lleva */
+			const uint8_t *lb; const int nl = modem_tx_bits(&lb);
+			uint8_t c[36]; int j = 0, igual = 1, r;
+			V(fsk48_tx_build(f, k, fec, v ? 200 : 100));
+			while ((r = fsk48_chunk(c)) != 0) {
+				for (int q = 0; q < 144; q++, j++) if (j < nl) igual &= ((c[q >> 2] >> (6 - 2 * (q & 3)) & 3) == 1) == (lb[j >> 3] >> (7 - (j & 7)) & 1);
+				if (r == 2) break;
+			}
+			V(igual && nl > 600 && j >= nl && j - nl < 144 && nx == (nl + 3) * 5);
+		}
 		char t1[400], t2[400];
 		const int vino = vuelve(de, x, nx, g);
 		V(vino > 0 && ax25_to_tnc2(f, k, t1, sizeof t1) && ax25_to_tnc2(g, vino, t2, sizeof t2) && !strcmp(t1, t2) && !modem_cuenta.corregidas);       /* por su texto: IL2P rehace la cabecera */
