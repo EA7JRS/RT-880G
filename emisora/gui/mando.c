@@ -291,6 +291,23 @@ static void alerta_aprs(mando_t *m)     /* la que acaba de entrar */
 		alerta_pon(&m->al, &a);
 	}
 }
+
+/* EA7JRS: timbre de favoritos (CALL RINGER del FT5DE): aviso NV_AVISO al oír una estación anclada (EST_FAV) que no sea
+ * emergencia; alerta_pon ya no repite la misma en 10 min. Se activa en Settings > APRS > Favourite ringer. */
+static void alerta_fav(mando_t *m)
+{
+	const est_t *e = &m->aprs.est;
+	for (int i = 0; i < e->n; i++) if ((e->e[i].fl & EST_FAV) && !(e->e[i].fl & EST_EMERG) && e->e[i].oida_s == m->aprs.s) {
+		alerta_t a;
+		memset(&a, 0, sizeof a);
+		a.tipo = AL_FAV; a.nivel = NV_AVISO;
+		copia(a.clave, e->e[i].call, sizeof a.clave); copia(a.titulo, "FAVOURITE HEARD", sizeof a.titulo);
+		copia(a.que, e->e[i].call, sizeof a.que); copia(a.quien, e->e[i].texto, sizeof a.quien);
+		a.hay_pos = e->e[i].lat != APRS_NOPOS; if (a.hay_pos) { a.lat = e->e[i].lat; a.lon = e->e[i].lon; }
+		a.s = m->aprs.s; a.veces = e->e[i].veces;
+		alerta_pon(&m->al, &a);
+	}
+}
 static void ver_alerta(mando_t *m)
 {
 	const alerta_t a = m->al.a[0];
@@ -931,6 +948,7 @@ static int oida(mando_t *m, const uint8_t *f, int len, int de)
 	m->oidas[0].fcs = fcs; m->oidas[0].len = (uint16_t)len; m->oidas[0].ms = m->reloj_ms; m->oidas[0].de = (uint8_t)de;
 	const int r = aprs_oida(&m->aprs, f, len);
 	if (r == APRS_EMERGENCIA) alerta_aprs(m);
+	if (m->aprs.bcn.cfg.fav_ring) alerta_fav(m);
 	return r;
 }
 int mando_oida(mando_t *m, const uint8_t *f, int len) { return oida(m, f, len, 1); }

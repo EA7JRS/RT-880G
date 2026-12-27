@@ -27,6 +27,7 @@ typedef struct {
 	uint16_t turno_s;       /* TURNO: segundo dentro del intervalo; TURNO_AUTO, el que da el indicativo */
 	uint8_t perfil;         /* SMART: SB_* */
 	uint8_t sbc[7];         /* SB_CUSTOM: velocidad baja/alta, ritmo lento/rápido, ángulo, pendiente, tiempo (como el FT5DE) */
+	uint8_t fav_ring;       /* timbre de favoritos (CALL RINGER del FT5DE): avisa al oír una estación anclada (EST_FAV) */
 	uint8_t formato;        /* FMT_* de aprs_fmt.h */
 	uint8_t hora;           /* 1: con marca de hora (Mic-E no la admite) */
 	uint8_t dao, amb, altitud;
