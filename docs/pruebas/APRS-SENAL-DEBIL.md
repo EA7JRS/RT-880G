@@ -4,6 +4,8 @@ Medido el 2026-12-26 en el PC con el **TNC Test CD 2.0 de WA8LMF** y ruido blanc
 
 El reto era **igualar o superar a Dire Wolf**, que es la referencia de los decodificadores de APRS, también con señal débil. El demodulador nuevo de la radio (`core/src/afsk12.c`) lo iguala o lo supera en todas las casillas de 1200: en las dos pistas largas saca más, limpias y con ruido. El mismo motor lee ahora el **FSK de 4800 y 9600** (G3RUH) y el **IL2P**, y también ahí saca más que Dire Wolf en su mejor ajuste ([más abajo](#fsk-de-9600-y-4800)).
 
+Comparado con la DM-32 (WAVE-X+): [APRS-RT880G-DM32.md](APRS-RT880G-DM32.md).
+
 **Nada de esto está probado en una radio.** Es el mismo código que llevará, con el audio de un disco. Falta saber si la placa puede dar al procesador el audio del discriminador ([ficha 10](../drivers/10-audio-dsp.md)); si no puede, el APRS de 1200 sigue por el CMX868, como hasta ahora.
 
 ## Recepción
