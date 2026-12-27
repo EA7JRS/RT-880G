@@ -10,7 +10,7 @@ CC := gcc
 HF := -O2 -Wall -Wextra -Wno-unused-parameter -I$(S) -Iport/src
 AX := $(S)/ax25.c $(S)/fx25.c $(S)/il2p.c
 
-test: copias originales vor reloj ecual afsk12 afsk300
+test: copias originales vor reloj ecual afsk12 afsk300 dschf
 ecual: | $(O)
 	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wno-sign-conversion -o $(O)/ecual test/ecual.c src/ecual.c -lm && ./$(O)/ecual
 copias:
@@ -80,4 +80,9 @@ $(O):
 	mkdir -p $(O)
 clean:
 	rm -rf $(O)
-.PHONY: afsk12 afsk300 ecual test vor copias originales reloj medir clean
+# DSC de onda media y corta (propio): DSCHF_GRAB=carpeta con grabaciones *.raw a 8 kHz para leerlas además
+dschf: | $(O)
+	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wno-sign-conversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -Isrc -I$(S) -Iport/src -c src/dschf.c -o $(O)/dschf.o
+	$(CC) -O2 -Wall -Wextra -Wno-unused-parameter -fsanitize=address,undefined -Isrc -I$(S) -Iport/src -o $(O)/dschf test/dschf.c $(O)/dschf.o $(S)/dsc.c -lm && ./$(O)/dschf
+
+.PHONY: dschf afsk12 afsk300 ecual test vor copias originales reloj medir clean

@@ -74,6 +74,7 @@ typedef struct {
 	const same_oida_t *same; uint8_t n_same;
 	char elegida[16];       /* DSC y 406: cuál, por su nombre; si entra otra, la elección no se mueve */
 	uint16_t oir_canal;     /* DSC: escuchando en este canal en vez del 70 */
+	uint8_t dsc_banda;      /* DSC: 0 el canal 70; 1 a DSCHF_N, dschf_hz[dsc_banda - 1] en USB */
 	uint8_t pag;            /* satélite: página */
 	uint8_t pregunta;       /* el aviso espera OK o BACK */
 } vista_t;

@@ -240,6 +240,7 @@ int main(int argc, char **argv)
 	const char *f[] = { "EA7ZZA-9", "EA7ZZC-13" }, *n[] = { "ficha_movil", "ficha_meteo" };
 	for (int i = 0; i < 2; i++) { m.v.cual = P_FICHA; strcpy(m.v.con, f[i]); m.v.boton = (uint8_t)i; foto(n[i]); }
 	gps_tick(120000); m.v.cual = P_RELOJ; foto("reloj_sin_gps");
+	m.v.cual = P_DSC; m.v.oir_canal = 0; m.v.dsc_banda = 1; foto("dsc_onda_corta"); m.v.dsc_banda = 0;   /* DSC en 2187,5 kHz */
 	return 0;
 }
 

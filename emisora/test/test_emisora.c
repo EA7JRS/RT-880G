@@ -908,6 +908,10 @@ static void socorro(void)
 	pulsa("O"); EN(P_DSC1); V(!M.al.n); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 156525000 && mando_sintonia(&M).dec == DEC_DSC && mando_sintonia(&M).mudo);
 	/* escuchar el 16 desde la ficha; BACK vuelve al 70, y a los 5 minutos de silencio también */
 	pulsa("#O"); EN(P_DSC); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 156800000 && !mando_sintonia(&M).mudo); pulsa("B"); EN(P_DSC); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 156525000);
+	/* 0: onda media y corta, en USB 1,7 kHz por debajo (el centro de los tonos en 1700 Hz), y vuelta al canal 70 */
+	pulsa("0"); mando_tic(&M, 100, 0, 0); V(M.v.dsc_banda == 1 && mando_sintonia(&M).hz == 2185800u && mando_sintonia(&M).modo == M_USB && mando_sintonia(&M).dec == DEC_DSCHF);
+	pulsa("00000"); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 16802800u && mando_sintonia(&M).dec == DEC_DSCHF);
+	pulsa("0"); mando_tic(&M, 100, 0, 0); V(!M.v.dsc_banda && mando_sintonia(&M).hz == 156525000 && mando_sintonia(&M).dec == DEC_DSC);
 	pulsa("O"); EN(P_DSC1); pulsa("#O"); for (int k = 0; k < 299; k++) mando_tic(&M, 1000, 0, 0); V(M.v.oir_canal == 16); mando_senal(&M, -80, 1); mando_tic(&M, 1000, 0, 0); mando_senal(&M, -120, 0); for (int k = 0; k < 301; k++) mando_tic(&M, 1000, 0, 0); V(!M.v.oir_canal);
 	/* ir a él, y que el MOB mande más */
 	pulsa("OO"); EN(P_BRUJULA); V(!strcmp(M.v.destino.nombre, "224123456")); pulsa("B"); EN(P_DSC1); pulsa("BB"); EN(P_ESCRIBIR); V(!strcmp(M.ed.t, antes)); pulsa("!B");
