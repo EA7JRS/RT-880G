@@ -1,0 +1,102 @@
+# Plan de medida de RF: RT-880G y DM-32
+
+Cómo medir la **sensibilidad de RF** de las dos radios con un generador, siguiendo los métodos de ETSI y en las mismas condiciones para las dos. La [comparativa de APRS](APRS-RT880G-DM32.md) mide solo los decodificadores con el audio ya demodulado; esto mide la cadena entera, desde la antena. **Nada de esto se ha hecho todavía.**
+
+Se sigue el método de las normas, sin buscar ningún certificado: el objetivo es poder comparar las dos radios entre sí y con lo que piden las normas.
+
+## Normas
+
+Se descargan gratis de `etsi.org/deliver/etsi_en/`, pero ETSI no permite reproducirlas: **no van al repositorio**. Aquí se citan su número, su versión y el apartado.
+
+| Norma | Versión | Para qué |
+|---|---|---|
+| EN 300 086 (emisoras del servicio móvil terrestre con conector de RF, voz analógica) | V2.1.2 (2016-08) | sensibilidad de FM, selectividad, bloqueo, intermodulación |
+| EN 301 025 (emisoras marinas de VHF con DSC de clase D) | V2.1.1 (2015-12) | la sensibilidad del receptor DSC del canal 70 y su señal de prueba |
+| TR 100 028 | — | la incertidumbre de las medidas (la cita la EN 300 086; sin leer) |
+
+## Unidades
+
+Las normas dan los niveles en **dBµV de f.e.m.** (la tensión del generador en circuito abierto). Con 50 Ω en los dos lados, a la radio le llega la mitad de esa tensión:
+
+| f.e.m. | En la entrada de la radio | Potencia |
+|---|---|---|
+| 0 dBµV | −6 dBµV | −113 dBm |
+| +6 dBµV (2 µV) | 0 dBµV (1 µV) | −107 dBm |
+| +12 dBµV | +6 dBµV | −101 dBm |
+
+Muchos generadores muestran la tensión en la carga (`pd`), no la f.e.m.: hay que mirar cuál, porque son 6 dB de diferencia.
+
+## Material
+
+- Un generador de RF con FM, salida de 50 Ω y **entrada de modulación externa** (para meter el audio de APRS y de DSC). Atenuadores por pasos si el generador no baja de −120 dBm con precisión.
+- Medidor de SINAD con filtro psofométrico (UIT-T O.41), o el PC con la tarjeta de sonido y un programa que lo calcule.
+- Un cable con conector SMA para cada radio, y un atenuador de **30 dB y 5 W en serie** que proteja el generador si alguien pulsa la PTT.
+- Alimentación a la tensión nominal de la batería. Sala entre +15 y +35 °C, que es lo que la EN 300 086 llama condiciones normales (5.3.1).
+- Con niveles tan bajos, la señal se cuela por la carcasa: el generador lejos, cables apantallados, y comprobar que con la salida apagada la radio no recibe nada.
+
+**Seguridad.** La RT-880G con el diagnóstico 0.0.1 no puede transmitir. La DM-32 sí: bloquear la PTT o el canal antes de conectarla, y mantener siempre el atenuador de protección.
+
+## 1 · Sensibilidad de FM (EN 300 086, 8.1)
+
+- **Señal:** tono de 1 kHz con el 60 % de la desviación máxima: ±1,5 kHz en canales de 12,5 kHz y ±3,0 kHz en canales de 25 kHz (6.1 y tabla 3).
+- **Medida:** volumen al menos al 50 % de la potencia nominal. Empezar en +6 dBµV de f.e.m. y bajar hasta que el SINAD (SND/ND) sea de **20 dB**.
+- **Límite de la norma:** +6,0 dBµV de f.e.m. como mucho, en condiciones normales (8.1.3).
+- **Además:** anotar el nivel a 12 dB de SINAD, que es el que dan los fabricantes de equipos de radioaficionado. No es de la norma, pero permite compararlo con las hojas de características.
+- **Frecuencias:** 144,800 MHz (APRS), 145,500, 433,500 y 438,000 MHz. En las dos radios, en canal de 12,5 kHz y de 25 kHz.
+- **RT-880G (diagnóstico):** `python3 tools/rt880_diag.py orden PUERTO F144800000 A1`, y el SINAD medido en la salida de audio.
+
+## 2 · Sensibilidad de APRS
+
+Adaptada del método de DSC de la EN 301 025 (10.1): una señal de datos conocida, y se cuentan los errores.
+
+- **Señal:** el generador modulado en FM, ±3 kHz, con el audio de 200 tramas AFSK 1200 (`tools/tnc_bench/afsk_bench tx tramas.txt 0 aprs.wav`, las mismas tramas que en la comparativa). Si el generador tiene preénfasis, también con preénfasis.
+- **Medida:** el nivel de f.e.m. con el que se leen el **50 %** y el **90 %** de las tramas, bajando de 2 en 2 dB y luego de 1 en 1.
+- **DM-32:** las tramas que muestra WAVE-X+ en su lista de APRS.
+- **RT-880G:** hasta que la emisora esté unida a la placa, se graba el audio de la radio en el PC y se decodifica con `afsk_bench rx`. Así se mide su RF y el decodificador de la radio, pero no el camino por el CMX868.
+- **FSK 4800:** lo mismo, con el audio de `fsk_bench txl 4800` a ±1,2 kHz. Solo si el generador tiene modulación externa plana hasta unos 3 kHz.
+
+## 3 · Receptor DSC del canal 70 (EN 301 025, cláusula 10)
+
+- **Señal de prueba (6.9):** canal 70 (156,525 MHz), modulación de fase con índice 2, subportadora de 1700 Hz con ±400 Hz de desplazamiento (1300 y 2100 Hz), 1200 baudios. Es una serie de llamadas iguales con un número conocido de símbolos de información.
+- **Límite (10.1):** a **0 dBµV de f.e.m.**, y también a ±1,5 kHz de la frecuencia nominal, la tasa de error de bit tiene que ser **igual o menor que 10⁻²**.
+- **Con varias señales**, con el BER igual o menor que 10⁻² en todas:
+
+| Prueba | Señal útil | Señal molesta |
+|---|---|---|
+| Canal adyacente (10.3) | +3 dBµV | 73 dBµV a 25 kHz |
+| Bloqueo (10.4) | +3 dBµV | 93 dBµV a entre ±1 y ±10 MHz |
+| Intermodulación (10.5) | +3 dBµV | dos de 68 dBµV, a 50 y 100 kHz |
+| Margen dinámico (10.6) | alternando 100 y 0 dBµV | — |
+
+- **Adaptación:** los decodificadores de las dos radios dan llamadas, no bits. Se cuenta qué parte de los símbolos llega bien (6.10 explica cómo dividir la llamada en símbolos), o, más sencillo, qué parte de las llamadas llega entera.
+- **Falta:** una herramienta que genere la señal de prueba en un `.wav` para la entrada de modulación del generador. El codificador de la app Android (`Dsc.kt`) se podría pasar a C.
+
+## 4 · Selectividad y bloqueo de FM (EN 300 086, 8.4 a 8.7)
+
+Necesitan dos o tres generadores. La señal útil va siempre a +6 dBµV de f.e.m.
+
+| Prueba | Límite |
+|---|---|
+| Canal adyacente (8.4) | 60 dB (12,5 kHz) y 70 dB (20 y 25 kHz) |
+| Respuestas espurias (8.5) | 70 dB |
+| Intermodulación (8.6) | 65 dB en equipos portátiles; señales molestas a +25 y +50 kHz, y a +50 y +100 kHz |
+| Bloqueo (8.7) | 84 dB, a ±1, ±2, ±5 y ±10 MHz |
+
+Es lo que más depende del receptor de cada radio. Es interesante sobre todo en la RT-880G, que lleva dos BK4819 y puede recibir en dos bandas.
+
+## Incertidumbre
+
+La EN 301 025 da **±3 dB** para la sensibilidad a 20 dB de SINAD (tabla 2). La EN 300 086 da ±4 dB para las medidas con dos señales y ±3 dB para las de tres (tabla 12). Para comparar dos radios, la diferencia que cuenta es la que se mide con el mismo generador, el mismo cable y la misma tarde: así se quita la mayor parte de esa incertidumbre. Aun así, por debajo de 1 dB no hay que sacar conclusiones.
+
+## Hoja de resultados
+
+| Prueba | Frecuencia | Canal | RT-880G | DM-32 | Límite |
+|---|---|---|---|---|---|
+| FM, 20 dB SINAD | 144,800 MHz | 12,5 kHz | | | +6 dBµV f.e.m. |
+| FM, 12 dB SINAD | 144,800 MHz | 12,5 kHz | | | — |
+| APRS 1200, 50 % de tramas | 144,800 MHz | 12,5 kHz | | | — |
+| APRS 1200, 90 % de tramas | 144,800 MHz | 12,5 kHz | | | — |
+| FSK 4800, 50 % de tramas | 433,500 MHz | 25 kHz | | | — |
+| DSC, BER ≤ 10⁻² | 156,525 MHz | 25 kHz | | | 0 dBµV f.e.m. |
+
+Anotar también el generador y cómo se calibró, los cables, los atenuadores, la tensión de alimentación, la temperatura, y si el nivel es de f.e.m. o de `pd`.
