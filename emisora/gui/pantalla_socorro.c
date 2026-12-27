@@ -6,6 +6,7 @@
 #include "geo.h"
 #include "gps.h"
 #include "piezas.h"
+#include "dschf.h"
 
 /* ---- lo común ---- */
 static color_t color_nivel(const tema_t *t, int n) { return n >= NV_SOCORRO ? t->rojo : n == NV_URGENCIA ? t->ambar : t->cian; }
@@ -160,7 +161,9 @@ void dsc_pant(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
 	uint8_t ix[NDSC];
 	const int n = lista_dsc(ix), sel = donde_dsc(v, ix, n), a = primera(sel, n, 5);
-	cabecera(l, t, "DSC", n, "156.525  CH 70", v->oir_canal ? t->apagado : t->cian);
+	char hf[20] = "";
+	if (v->dsc_banda) { txt_t b = { "", 0 }; const uint32_t f = dschf_hz[(v->dsc_banda - 1) % DSCHF_N]; num(&b, (int32_t)(f / 1000), 1); if (f % 1000) { mas(&b, "."); num(&b, (int32_t)(f % 1000 / 100), 1); } mas(&b, " kHz"); memcpy(hf, b.t, sizeof hf - 1); }
+	cabecera(l, t, "DSC", n, v->dsc_banda ? hf : "156.525  CH 70", v->oir_canal ? t->apagado : t->cian);
 	if (!n) { texto_c(l, &letra18, 120, 120, "NO CALLS YET", t->apagado); texto_c(l, &letra15, 120, 148, "Distress and calling, digital", t->tenue); }
 	for (int i = a; i < n && i < a + 5; i++) {
 		const dsc_heard_t *h = &dsc_list[ix[i]];
@@ -182,7 +185,8 @@ void dsc_pant(lienzo_t *l, const vista_t *v, const tema_t *t)
 	barra(l, t, n, 5, a);
 	txt_t p = { "", 0 }, o = { "", 0 };
 	if (v->oir_canal) { mas(&p, "LISTENING ON CH "); num(&p, v->oir_canal % 1000, 2); mas(&o, "BACK: CHANNEL 70"); }
-	else { mas(&p, "LISTENING ON CHANNEL 70"); mas(&o, v->aj->canal_auto ? "* AUTO CHANNEL ON" : "* AUTO CHANNEL OFF"); mas(&o, "  \xB7  "); num(&o, (int32_t)dsc_calls, 1); mas(&o, " READ, "); num(&o, (int32_t)dsc_bad, 1); mas(&o, " BAD"); }
+	else if (v->dsc_banda) { mas(&p, "LISTENING ON "); mas(&p, hf); mas(&p, " USB"); mas(&o, "0 BAND  \xB7  "); num(&o, (int32_t)dschf_stats.llamadas, 1); mas(&o, " READ"); if (dschf_stats.al_reves) { mas(&o, ", "); num(&o, (int32_t)dschf_stats.al_reves, 1); mas(&o, " SWAPPED"); } }
+	else { mas(&p, "LISTENING ON CHANNEL 70"); mas(&o, "0 BAND  "); mas(&o, v->aj->canal_auto ? "* AUTO CHANNEL ON" : "* AUTO CHANNEL OFF"); mas(&o, "  \xB7  "); num(&o, (int32_t)dsc_calls, 1); mas(&o, " READ, "); num(&o, (int32_t)dsc_bad, 1); mas(&o, " BAD"); }
 	pie_escucha(l, t, p.t, v->oir_canal ? t->verde : t->cian, o.t);
 }
 void dsc_ficha(lienzo_t *l, const vista_t *v, const tema_t *t)

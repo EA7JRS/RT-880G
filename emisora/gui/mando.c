@@ -9,6 +9,7 @@
 #include "rds.h"
 #include "ax25.h"
 #include "modem.h"
+#include "dschf.h"
 #include "sonido.h"
 #include "region.h"
 
@@ -245,7 +246,7 @@ static void alerta_dsc(mando_t *m, const dsc_heard_t *h)
 	a.hay_pos = c->has_pos; a.lat = c->lat_e5; a.lon = c->lon_e5; a.canal = (uint16_t)dsc_canal(c); a.s = m->aprs.s; a.veces = h->count;
 	alerta_pon(&m->al, &a);
 	/* como una marina: va al canal que dice, si se ha pedido y se está con el DSC */
-	if (m->aj.canal_auto && a.canal && (mio || c->fmt == DSC_FMT_DISTRESS) && (m->v.cual == P_DSC || m->v.cual == P_DSC1) && !m->v.oir_canal) escuchar_canal(m, a.canal);
+	if (m->aj.canal_auto && a.canal && (mio || c->fmt == DSC_FMT_DISTRESS) && (m->v.cual == P_DSC || m->v.cual == P_DSC1) && !m->v.oir_canal && !m->v.dsc_banda) escuchar_canal(m, a.canal);
 }
 static void alerta_406(mando_t *m, const b406_beacon_t *b)
 {
@@ -380,7 +381,11 @@ static void sintoniza(mando_t *m, uint32_t ms)
 	default: break;
 	}
 	switch (v->cual) {
-	case P_DSC: case P_DSC1: if (v->oir_canal) s = (sintonia_t){ dsc_ch_hz(v->oir_canal), M_FM, DEC_NADA, 0, 0, 0 }; else s = gu_sint[GU_DSC]; break;
+	case P_DSC: case P_DSC1:
+		if (v->oir_canal) s = (sintonia_t){ dsc_ch_hz(v->oir_canal), M_FM, DEC_NADA, 0, 0, 0 };
+		else if (v->dsc_banda) s = (sintonia_t){ dschf_dial(dschf_hz[(v->dsc_banda - 1) % DSCHF_N]), M_USB, DEC_DSCHF, 1, 0, 0 };     /* onda media y corta: el centro de los tonos en 1700 Hz */
+		else s = gu_sint[GU_DSC];
+		break;
 	case P_EPIRB: case P_EPIRB1: s = gu_sint[GU_406]; break;
 	case P_BUSCAR: if (m->bus.en406) s = gu_sint[GU_406]; else s = (sintonia_t){ 121500000u, M_AM, DEC_121, 0, 0, 0 }; break;
 	case P_SAME: s = (sintonia_t){ noaa_hz[m->esc.same_canal], M_FM, DEC_SAME, 0, 0, 0 }; break;
@@ -390,7 +395,7 @@ static void sintoniza(mando_t *m, uint32_t ms)
 	case P_FM: s.busca = m->fm.busca; break;
 	default: solo = 0; break;
 	}
-	switch (m->sint.dec) { case DEC_APRS12: case DEC_APRS300: case DEC_APRS48: case DEC_APRS96: leyendo = modem_ocupado(); break; case DEC_DSC: leyendo = dsc_busy(); break; case DEC_406: leyendo = b406_busy(); break; case DEC_SAME: leyendo = same_busy(); break; default: break; }
+	switch (m->sint.dec) { case DEC_APRS12: case DEC_APRS300: case DEC_APRS48: case DEC_APRS96: leyendo = modem_ocupado(); break; case DEC_DSC: leyendo = dsc_busy(); break; case DEC_DSCHF: leyendo = dschf_ocupado(); break; case DEC_406: leyendo = b406_busy(); break; case DEC_SAME: leyendo = same_busy(); break; default: break; }
 	m->sint = escucha_tic(&m->esc, &s, solo, m->aj.guardia, ms, v->abierto, leyendo, v->dbm);
 }
 void mando_senal(mando_t *m, int dbm, int abierto) { if (!m->esc.mira) m->v.dbm = dbm; m->v.abierto = abierto != 0; }
@@ -762,6 +767,7 @@ void mando_tecla(mando_t *m, pulsa_t p)
 			if (k == T_OK && n) { dsc_nombre(ix[i], v->elegida); ir(m, P_DSC1); }
 			else if (k == T_AST) { m->aj.canal_auto ^= 1; cambiado(m); }
 			else if (k == T_ALM) { mando_funcion(m, FN_WATCH); }
+			else if (k == T_0) { v->dsc_banda = (uint8_t)((v->dsc_banda + 1) % (DSCHF_N + 1)); v->oir_canal = 0; }    /* canal 70, 2187,5 ... 16 804,5 kHz */
 		} else if (lado) mueve(&v->boton, 3, lado);
 		else if (k == T_OK && n) {
 			const dsc_call_t *c = &dsc_list[ix[i]].c;

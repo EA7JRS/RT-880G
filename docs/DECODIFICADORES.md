@@ -9,7 +9,7 @@ Leído en el código de [WAVE-X+](https://github.com/EA7JRS/wavexplus), commit `
 | **SAME** | el canal NOAA más fuerte de los siete, elegido cada media hora | cada 5 s, 0,4 s; si empieza una cabecera, hasta 20 s | ventana del color del nivel, aviso cada 3 s y se queda oyendo el canal. También salta con el tono de 1050 Hz |
 | **EPIRB 406** | 406,031 MHz; con P1 y P2, 406,025 / ,028 / ,037 / ,040 | con su pantalla abierta, o como guardia en VFO B en modo marino | lista por baliza, ficha y GO TO. Ventana solo si es una alerta real, no con autoprueba |
 | **121,5 MHz** | AM, con `*` desde la pantalla de EPIRB | a mano | barra de señal con pico, atenuador, pitido según la señal y detector del tono barrido |
-| **DSC / LSD** | canal 70, 156,525 MHz | con su pantalla abierta, o como guardia en VFO B | lista y ficha. Ventana con socorro, urgencia o llamada a tu MMSI (dos). `#` escucha el canal propuesto; con canal automático va solo y vuelve al 70 tras 5 min sin señal |
+| **DSC / LSD** | canal 70, 156,525 MHz; con `0`, onda media y corta: 2187,5, 4207,5, 6312, 8414,5, 12 577 y 16 804,5 kHz | con su pantalla abierta, o como guardia en VFO B (solo el 70) | lista y ficha. Ventana con socorro, urgencia o llamada a tu MMSI (dos). `#` escucha el canal propuesto; con canal automático va solo y vuelve al 70 tras 5 min sin señal. En onda media y corta, en USB 1,7 kHz por debajo y con las dos polaridades a la vez ([abajo](#dsc-de-onda-media-y-corta)) |
 | **VOR** | 108–117,975 MHz, AM | en modo aéreo | solo la identificación en Morse; la 2.1.14 **no la lee por debajo de 10 palabras por minuto** ([medida](../core/README.md#identificación)); un VOR va a unas 7. No da el radial |
 | **Satélites** | bajada y subida del satélite | al elegirlo | próximos pasos con cuenta atrás, cielo, puntería y Doppler de los dos enlaces; corrige cada 400 Hz y admite ajuste fino |
 | **SSDV** | 434,000 MHz, 4800 o 2400 Bd | con su pantalla abierta | dibuja cada paquete al llegar y guarda la última imagen |
@@ -32,7 +32,7 @@ La RT-880G tiene la misma limitación: solo un receptor de VHF y UHF. El SI4732 
 |---|---|---|
 | Alerta | sola | encima de todo, también con el teclado bloqueado. OK la abre, `#` escucha su canal, BACK la cierra; otra tecla solo calla el sonido |
 | WATCH | F, 4.ª página, `*` | enciende CH 16, DSC, 406 y SAME, y dice qué parte del tiempo los escucha |
-| DSC | F, 4.ª página, 9 | llamadas, ficha, ir a, escuchar el canal; `*` canal automático |
+| DSC | F, 4.ª página, 9 | llamadas, ficha, ir a, escuchar el canal; `*` canal automático; `0` canal 70 u onda media y corta |
 | EPIRB | F, 4.ª página, 8 | balizas, ficha, ir a, buscar por señal |
 | SEARCH | `#` en EPIRB | 121,5 o 406 MHz: nivel, último minuto y dónde se oyó más fuerte |
 | SAME | F, 4.ª página, 7 | cuatro últimas alertas; `#` pone el condado |
@@ -61,5 +61,11 @@ La RT-880G tiene la misma limitación: solo un receptor de VHF y UHF. El SI4732 
 - La sintonía real: `mando_sintonia()` dice frecuencia, modo y decodificador; el firmware tiene que obedecerla. Los tiempos de la guardia son los de WAVE-X+ y hay que medirlos aquí.
 - El aviso de un paso de satélite y el tono de 1050 Hz de NOAA.
 - Cargar los satélites desde el ordenador.
+
+## DSC de onda media y corta
+
+`core/src/dschf.c`, propio. ITU-R M.493: 100 baudios y 170 Hz entre los dos tonos, en BLU. El SI4732 escucha en USB 1,7 kHz por debajo de la frecuencia (el centro de los tonos cae en 1700 Hz del audio). La norma pone el estado B (el 0) en el tono alto; el decodificador escucha además con los tonos al revés, para una emisora o una grabación en LSB: la llamada solo cuadra con la buena, y si llegan las dos se da una vez. Las llamadas van a la misma lista y la misma ventana que las del canal 70. El canal automático no salta a VHF mientras se escucha onda corta.
+
+Comprobado con llamadas hechas a propósito (con ruido, al revés, con el emisor a ±100 ppm) y con tres grabaciones reales de sigidwiki (llamadas individuales de seguridad: una prueba de un barco de Malta, el acuse de una prueba de una costera danesa, que estaba grabado al revés, y un barco de Belice que propone pasar a voz en 12 360 kHz). Las grabaciones no van al repositorio; `DSCHF_GRAB=carpeta make -C core dschf` las lee si se tienen. Cuesta 2,6 KB de flash y 3,1 KB de RAM. Como el resto, depende de que el audio llegue al procesador (prueba de PA5). **Necesita el parche de SSB del SI4732**, que no va con el firmware y carga el usuario desde el PC ([ficha 04](drivers/04-si4732.md)): sin él, la USB sale como «parche no instalado» y en onda corta no se oye nada que decodificar.
 
 Todo es solo recepción: no se responde a ninguna llamada DSC. **Ninguna de estas funciones sustituye a un equipo de socorro.**
