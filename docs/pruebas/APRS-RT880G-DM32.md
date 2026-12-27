@@ -2,7 +2,7 @@
 
 Medido el 2026-12-26 en el PC. Compara los **decodificadores** de las dos radios con el mismo audio y el mismo ruido: el de esta radio (`main`, 0.0.1) y el de la Baofeng DM-32UV con WAVE-X+ 2.1.29 (`afsk.c` y `fsk48.c`, iguales que las copias de `core/wavexplus`; no han cambiado en recepción desde la 2.1.24). Dire Wolf (`atest`, commit de `master` del 2026-12-26) va como referencia.
 
-**No mide la sensibilidad de RF** (cuántos µV hacen falta en la antena): eso depende de cada receptor y solo se puede medir con las radios y un generador. Lo de aquí es cuánto ruido aguanta cada uno con el audio ya demodulado. **Nada está probado en una radio.**
+**No mide la sensibilidad de RF** (cuántos µV hacen falta en la antena): eso depende de cada receptor y solo se puede medir con las radios y un generador. Cómo hacerlo: [PLAN-RF.md](PLAN-RF.md) (PR 31). Lo de aquí es cuánto ruido aguanta cada uno con el audio ya demodulado. **Nada está probado en una radio.**
 
 ## Qué se compara
 
