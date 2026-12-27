@@ -10,13 +10,30 @@
 #define MINIMO_MS 10000u        /* nunca dos balizas automáticas más seguidas que esto */
 
 /* Las mismas tablas que WAVE-X+ (aprs.c, sbp): km/h, segundos y grados */
-static const struct { uint16_t lento_s; uint8_t lento; uint16_t rapido_s; uint8_t rapido, min_s, giro; uint16_t pend; } sb[N_SB] = {
+typedef struct { uint16_t lento_s; uint8_t lento; uint16_t rapido_s; uint8_t rapido, min_s, giro; uint16_t pend; } sb_t;
+static const sb_t sb[SB_CUSTOM] = {
 	{ 1800, 5, 90, 100, 15, 30, 240 },
 	{ 1800, 2, 180, 10, 30, 30, 60 },
 	{ 1800, 4, 120, 30, 20, 25, 100 },
 	{ 1800, 10, 90, 100, 15, 25, 240 },
 	{ 1800, 2, 300, 25, 30, 20, 60 },
 };
+/* SmartBeaconing Custom: los 7 parámetros editables del FT5DE / WAVE-X+ (velocidad baja/alta km/h, ritmo lento min,
+ * ritmo rápido s, ángulo de giro °, pendiente °·mph, tiempo de giro s), con los mismos límites y valores por defecto */
+const uint8_t baliza_sbc_def[7] = { 5, 70, 30, 120, 28, 26, 30 };
+const uint8_t baliza_sbc_min[7] = { 2, 6, 1, 10, 5, 1, 5 };
+const uint8_t baliza_sbc_max[7] = { 30, 90, 100, 180, 90, 255, 180 };
+/* la fila del perfil: fija para los presets, construida desde cfg.sbc para SB_CUSTOM (misma conversión que WAVE-X+) */
+static sb_t sb_de(const bcn_cfg_t *c)
+{
+	const unsigned i = c->perfil < N_SB ? c->perfil : SB_NORMAL;
+	if (i < SB_CUSTOM) return sb[i];
+	const uint8_t *x = c->sbc; sb_t s;
+	s.lento = x[0]; s.rapido = x[1] > x[0] ? x[1] : (uint8_t)(x[0] + 1);
+	s.lento_s = (uint16_t)(x[2] * 60); s.rapido_s = x[3];
+	s.min_s = x[6]; s.giro = x[4]; s.pend = (uint16_t)(x[5] * 10);
+	return s;
+}
 
 /* ---- la hora ---- */
 /* El oscilador interno se va hasta un 2,5 %: 25 ms por segundo sin GPS. Con GPS la hora se corrige cada segundo. */
@@ -63,16 +80,16 @@ static void sortear(baliza_t *b)
 }
 static uint32_t cada_smart(const baliza_t *b)   /* segundos; 0: por el giro, ya */
 {
-	const unsigned i = b->cfg.perfil < N_SB ? b->cfg.perfil : SB_NORMAL;
+	const sb_t f = sb_de(&b->cfg);
 	const uint32_t v = b->cfg.a_mano ? 0 : gps.speed_kmh10 / 10u;
-	uint32_t s = v <= sb[i].lento ? sb[i].lento_s : v >= sb[i].rapido ? sb[i].rapido_s : (uint32_t)sb[i].rapido_s * sb[i].rapido / v;
-	if (s > sb[i].lento_s) s = sb[i].lento_s;
-	if (v > sb[i].lento && b->primera && b->desde_ms >= sb[i].min_s * 1000u) {
+	uint32_t s = v <= f.lento ? f.lento_s : v >= f.rapido ? f.rapido_s : (uint32_t)f.rapido_s * f.rapido / v;
+	if (s > f.lento_s) s = f.lento_s;
+	if (v > f.lento && b->primera && b->desde_ms >= f.min_s * 1000u) {
 		int g = (int)gps.course10 - (int)b->rumbo10;
 		if (g < 0) g = -g;
 		if (g > 1800) g = 3600 - g;
 		/* la pendiente es en grados por mph; en décimas de grado y décimas de km/h, para no redondear la velocidad de a pie */
-		if (g >= sb[i].giro * 10 + (int)(sb[i].pend * 161u / gps.speed_kmh10)) return 0;
+		if (g >= f.giro * 10 + (int)(f.pend * 161u / gps.speed_kmh10)) return 0;
 	}
 	return s;
 }

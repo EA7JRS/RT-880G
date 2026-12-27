@@ -45,6 +45,7 @@ typedef enum {
 	AJ_MODEM,
 	AJ_CW_MANIP, AJ_CW_WPM, AJ_CW_PALAS, AJ_CW_PESO, AJ_CW_ACS, AJ_CW_PAUSA, AJ_CW_LOCAL, AJ_CW_PRACT,     /* en el orden de cw_cfg_t */
 	AJ_REGION, AJ_FEC,
+	AJ_SBC_LOW, AJ_SBC_HIGH, AJ_SBC_SLOW, AJ_SBC_FAST, AJ_SBC_TURN, AJ_SBC_SLOPE, AJ_SBC_TIME,  /* SmartBeaconing Custom: bcn.sbc[0..6] */
 } aj_id_t;
 typedef struct {
 	const char *nombre, *ayuda;
