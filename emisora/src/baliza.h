@@ -12,7 +12,10 @@
 #include <stdint.h>
 
 enum { BCN_OFF, BCN_FIJA, BCN_SMART, BCN_TURNO, N_BCN };
-enum { SB_NORMAL, SB_PIE, SB_BICI, SB_COCHE, SB_BARCO, N_SB };
+enum { SB_NORMAL, SB_PIE, SB_BICI, SB_COCHE, SB_BARCO, SB_CUSTOM, N_SB };
+/* SmartBeaconing Custom (perfil SB_CUSTOM): los mismos 7 parámetros que el FT5DE / WAVE-X+:
+ * velocidad baja km/h, alta km/h, ritmo lento min, ritmo rápido s, ángulo de giro °, pendiente, tiempo de giro s */
+extern const uint8_t baliza_sbc_def[7], baliza_sbc_min[7], baliza_sbc_max[7];
 enum { TURNO_AUTO = 0xFFFF };
 
 typedef struct {
@@ -23,6 +26,7 @@ typedef struct {
 	uint16_t cada_s;        /* FIJA y TURNO: 60 a 3600 */
 	uint16_t turno_s;       /* TURNO: segundo dentro del intervalo; TURNO_AUTO, el que da el indicativo */
 	uint8_t perfil;         /* SMART: SB_* */
+	uint8_t sbc[7];         /* SB_CUSTOM: velocidad baja/alta, ritmo lento/rápido, ángulo, pendiente, tiempo (como el FT5DE) */
 	uint8_t formato;        /* FMT_* de aprs_fmt.h */
 	uint8_t hora;           /* 1: con marca de hora (Mic-E no la admite) */
 	uint8_t dao, amb, altitud;

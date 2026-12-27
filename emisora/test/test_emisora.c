@@ -1395,7 +1395,7 @@ static void telegrafia(void)
 	  V(vfo_poner(&M.vfo, 28030000u) && vfo_modo_poner(&M.vfo, M_CW)); c = vfo_ahora(&M.vfo); c->paso = 100; vfo_girar(&M.vfo, 3); V(c->hz == 28030300u); vfo_girar(&M.vfo, -5); V(c->hz == 28029800u);
 	  /* guardados: los de la versión anterior no valen (cambia el tamaño); los nuevos, sí */
 	  ajustes_t g = M.aj; ajustes_sella(&g); V(ajustes_buenos(&g)); g.version = 5; ajustes_sella(&g); V(!ajustes_buenos(&g));
-	  V(sizeof(ajustes_t) == 224); }
+	  V(sizeof(ajustes_t) == 232); }
 	mando_inicio(&M, 0, mem, 1, 3);
 }
 /* Ganancia (dB) del filtro de CW de adsp.c para un tono de f Hz a 8 kHz, ya asentado */

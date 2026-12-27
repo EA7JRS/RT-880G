@@ -7,7 +7,7 @@
 #include "sonido.h"
 
 #define MARCA 0x52383830u       /* "R880" */
-#define VERSION 7       /* 7: CW filter y CW pitch con las listas de WAVE-X+ 2.1.25 */
+#define VERSION 8       /* 8: SmartBeaconing Custom (bcn.sbc[7]). 7: CW filter y CW pitch con las listas de WAVE-X+ 2.1.25 */
 
 const char *const aj_grupo[N_GRUPOS] = { "AM", "APRS", "AUDIO", "CW", "DISPLAY", "EQUALIZER", "FM", "KEYS", "RADIO", "SSB", "SYSTEM", "WATCH" };
 const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "Beacon, callsign, format", "AGC, blanker, noise, notch", "Keyer, speed, filter, pitch", "Theme, compass, clock",
@@ -16,7 +16,7 @@ static const char *const si_no[] = { "Off", "On" };
 static const char *const modos[] = { "Off", "Fixed", "Smart", "Slot" };
 static const char *const modems[] = { "AFSK 1200", "FSK 4800", "FSK 9600", "Off" };      /* MODEM_* */
 static const char *const formatos[] = { "Plain", "Compressed", "Mic-E" };
-static const char *const perfiles[] = { "Standard", "Walking", "Cycling", "Driving", "Sailing" };
+static const char *const perfiles[] = { "Standard", "Walking", "Cycling", "Driving", "Sailing", "Custom" };
 static const char *const rutas[] = { "Direct", "WIDE1-1", "WIDE2-1", "WIDE1-1,WIDE2-1" };
 static const uint8_t cada[] = { 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60 };
 static const struct { const char *n; char t, c; } simb[] = { { "By SSID", 0, 0 }, { "Aircraft", '/', '\'' }, { "Balloon", '/', 'O' }, { "Bicycle", '/', 'b' }, { "Car", '/', '>' },
@@ -59,6 +59,13 @@ const ajuste_t ajuste[] = {
 	{ "Format", "Mic-E is the shortest", GR_APRS, AJ_LISTA, AJ_FORMATO, 0, N(formatos) },
 	{ "Modem", "FSK 9600: UHF only. HF is 300 bd", GR_APRS, AJ_LISTA, AJ_MODEM, 0, N(modems) },
 	{ "My symbol", "What others see on the map", GR_APRS, AJ_LISTA, AJ_SIMBOLO, 0, N(simb) },
+	{ "SB fast rate", "Custom: beacon every (s) when fast", GR_APRS, AJ_NUMERO, AJ_SBC_FAST, 10, 180 },
+	{ "SB high speed", "Custom: above it, fast rate (km/h)", GR_APRS, AJ_NUMERO, AJ_SBC_HIGH, 6, 90 },
+	{ "SB low speed", "Custom: below it, slow rate (km/h)", GR_APRS, AJ_NUMERO, AJ_SBC_LOW, 2, 30 },
+	{ "SB slow rate", "Custom: beacon every (min) when slow", GR_APRS, AJ_NUMERO, AJ_SBC_SLOW, 1, 100 },
+	{ "SB turn angle", "Custom: smallest turn that beacons (deg)", GR_APRS, AJ_NUMERO, AJ_SBC_TURN, 5, 90 },
+	{ "SB turn slope", "Custom: turn sensitivity vs speed", GR_APRS, AJ_NUMERO, AJ_SBC_SLOPE, 1, 255 },
+	{ "SB turn time", "Custom: shortest gap after a turn (s)", GR_APRS, AJ_NUMERO, AJ_SBC_TIME, 5, 180 },
 	{ "Slot", "Second of the interval, UTC", GR_APRS, AJ_NUMERO, AJ_TURNO, -1, 359 },
 	{ "SmartBeaconing", "Profile for the Smart mode", GR_APRS, AJ_LISTA, AJ_PERFIL, 0, N(perfiles) },
 	{ "SSID", "7 handheld, 9 car, 8 boat", GR_APRS, AJ_NUMERO, AJ_SSID, 0, 15 },
@@ -128,6 +135,7 @@ void ajustes_fabrica(ajustes_t *a)
 	a->marca = MARCA; a->version = VERSION; a->largo = (uint16_t)sizeof *a;
 	a->bcn.ssid = 7; a->bcn.modo = BCN_OFF; a->bcn.cada_s = 600; a->bcn.turno_s = TURNO_AUTO; a->bcn.hora = 1; a->bcn.altitud = 1;
 	strcpy(a->bcn.ruta, "WIDE1-1,WIDE2-1"); strcpy(a->bcn.comentario, "RT-880G");
+	memcpy(a->bcn.sbc, baliza_sbc_def, 7);          /* SmartBeaconing Custom: valores de serie del FT5DE */
 	static const uint8_t p[4] = { FN_BCN, FN_MSG, FN_SLIST, FN_MAP };
 	memcpy(a->programa, p, 4);
 	a->lateral[0][0] = FN_AB; a->lateral[0][1] = FN_BAND; a->lateral[1][0] = FN_MODE; a->lateral[1][1] = FN_THEME;
@@ -165,6 +173,13 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	case AJ_RUTA: while (i < N(rutas) && strcmp(b->ruta, i ? rutas[i] : "")) i++; return i;
 	case AJ_TURNO: return b->turno_s == TURNO_AUTO ? -1 : b->turno_s / 10;
 	case AJ_PERFIL: return b->perfil;
+	case AJ_SBC_LOW: return b->sbc[0];
+	case AJ_SBC_HIGH: return b->sbc[1];
+	case AJ_SBC_SLOW: return b->sbc[2];
+	case AJ_SBC_FAST: return b->sbc[3];
+	case AJ_SBC_TURN: return b->sbc[4];
+	case AJ_SBC_SLOPE: return b->sbc[5];
+	case AJ_SBC_TIME: return b->sbc[6];
 	case AJ_SSID: return b->ssid;
 	case AJ_SIMBOLO: while (i < N(simb) && (simb[i].t != b->sim_t || simb[i].c != b->sim_c)) i++; return i;
 	case AJ_HORA: return b->hora;
@@ -205,6 +220,13 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	case AJ_RUTA: strcpy(b->ruta, v ? rutas[v] : ""); break;
 	case AJ_TURNO: b->turno_s = v < 0 ? TURNO_AUTO : (uint16_t)(v * 10); break;
 	case AJ_PERFIL: b->perfil = (uint8_t)v; break;
+	case AJ_SBC_LOW: b->sbc[0] = (uint8_t)v; break;
+	case AJ_SBC_HIGH: b->sbc[1] = (uint8_t)v; break;
+	case AJ_SBC_SLOW: b->sbc[2] = (uint8_t)v; break;
+	case AJ_SBC_FAST: b->sbc[3] = (uint8_t)v; break;
+	case AJ_SBC_TURN: b->sbc[4] = (uint8_t)v; break;
+	case AJ_SBC_SLOPE: b->sbc[5] = (uint8_t)v; break;
+	case AJ_SBC_TIME: b->sbc[6] = (uint8_t)v; break;
 	case AJ_SSID: b->ssid = (uint8_t)v; break;
 	case AJ_SIMBOLO: b->sim_t = simb[v].t; b->sim_c = simb[v].c; break;
 	case AJ_HORA: b->hora = (uint8_t)v; break;
@@ -284,7 +306,12 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_CADA: cifra(o, max, cada[v], " min", 0); break;
 	case AJ_RUTA: pon(o, max, rutas[v]); break;
 	case AJ_TURNO: if (v < 0) pon(o, max, "Auto"); else cifra(o, max, v * 10, " s", 0); break;
-	case AJ_PERFIL: pon(o, max, perfiles[v % 5]); break;
+	case AJ_PERFIL: pon(o, max, perfiles[v % N(perfiles)]); break;
+	case AJ_SBC_LOW: case AJ_SBC_HIGH: cifra(o, max, v, " km/h", 0); break;
+	case AJ_SBC_SLOW: cifra(o, max, v, " min", 0); break;
+	case AJ_SBC_FAST: case AJ_SBC_TIME: cifra(o, max, v, " s", 0); break;
+	case AJ_SBC_TURN: cifra(o, max, v, " deg", 0); break;
+	case AJ_SBC_SLOPE: cifra(o, max, v, "", 0); break;
 	case AJ_SIMBOLO: pon(o, max, simb[v].n); break;
 	case AJ_ANCHO: pon(o, max, anchos[v & 1]); break;
 	case AJ_DESPL: pon(o, max, despl[v].n); break;
