@@ -48,6 +48,7 @@ typedef enum {
 	AJ_REGION, AJ_FEC,
 	AJ_SBC_LOW, AJ_SBC_HIGH, AJ_SBC_SLOW, AJ_SBC_FAST, AJ_SBC_TURN, AJ_SBC_SLOPE, AJ_SBC_TIME,  /* SmartBeaconing Custom: bcn.sbc[0..6] */
 	AJ_FM_TRAF,
+	AJ_FAVRING,     /* timbre de favoritos (bcn.fav_ring) */
 } aj_id_t;
 typedef struct {
 	const char *nombre, *ayuda;

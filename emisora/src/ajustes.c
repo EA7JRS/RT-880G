@@ -7,7 +7,7 @@
 #include "sonido.h"
 
 #define MARCA 0x52383830u       /* "R880" */
-#define VERSION 9       /* 9: FM traffic (fm_trafico). 8: SmartBeaconing Custom (bcn.sbc[7]). 7: CW filter y CW pitch con las listas de WAVE-X+ 2.1.25 */
+#define VERSION 10      /* 10: timbre de favoritos (bcn.fav_ring). 9: FM traffic (fm_trafico). 8: SmartBeaconing Custom (bcn.sbc[7]) */
 
 const char *const aj_grupo[N_GRUPOS] = { "AM", "APRS", "AUDIO", "CW", "DISPLAY", "EQUALIZER", "FM", "KEYS", "RADIO", "SSB", "SYSTEM", "WATCH" };
 const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "Beacon, callsign, format", "AGC, blanker, noise, notch", "Keyer, speed, filter, pitch", "Theme, compass, clock",
@@ -56,6 +56,7 @@ const ajuste_t ajuste[] = {
 	{ "Callsign", "Nothing is sent without it", GR_APRS, AJ_TEXTO, AJ_INDICATIVO, 0, 6 },
 	{ "DAO precision", "DAO: position to about 2 m", GR_APRS, AJ_LISTA, AJ_DAO, 0, 1 },
 	{ "Digi path", "Digipeaters asked to repeat it", GR_APRS, AJ_LISTA, AJ_RUTA, 0, N(rutas) },
+	{ "Favourite ringer", "Alert when a pinned station is heard", GR_APRS, AJ_LISTA, AJ_FAVRING, 0, 1 },
 	{ "FEC", "Error correction sent. All are received", GR_APRS, AJ_LISTA, AJ_FEC, 0, N(fecs) },
 	{ "Format", "Mic-E is the shortest", GR_APRS, AJ_LISTA, AJ_FORMATO, 0, N(formatos) },
 	{ "Modem", "FSK 9600: UHF only. HF is 300 bd", GR_APRS, AJ_LISTA, AJ_MODEM, 0, N(modems) },
@@ -168,6 +169,7 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	int i = 0;
 	switch (id) {
 	case AJ_ALTITUD: return b->altitud;
+	case AJ_FAVRING: return b->fav_ring;
 	case AJ_AMBIG: return b->amb;
 	case AJ_BCN_MODO: return b->modo;
 	case AJ_DAO: return b->dao;
@@ -216,6 +218,7 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	if (!j || v < j->min || v > j->max) return;
 	switch (id) {
 	case AJ_ALTITUD: b->altitud = (uint8_t)v; break;
+	case AJ_FAVRING: b->fav_ring = (uint8_t)v; break;
 	case AJ_AMBIG: b->amb = (uint8_t)v; break;
 	case AJ_BCN_MODO: b->modo = (uint8_t)v; break;
 	case AJ_DAO: b->dao = (uint8_t)v; break;
@@ -306,7 +309,7 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_GRAVES: case AJ_AGUDOS: if (v) cifra(o, max, v * 3, " dB", 1); else pon(o, max, "Flat"); break;
 	case AJ_AGC: case AJ_BLANKER: case AJ_NOTCH:
 	case AJ_CW_ACS: case AJ_CW_PRACT:
-	case AJ_ALTITUD: case AJ_DAO: case AJ_HORA: case AJ_AUTOCANAL: case AJ_G16: case AJ_GDSC: case AJ_G406: case AJ_GSAME: pon(o, max, si_no[v & 1]); break;
+	case AJ_ALTITUD: case AJ_FAVRING: case AJ_DAO: case AJ_HORA: case AJ_AUTOCANAL: case AJ_G16: case AJ_GDSC: case AJ_G406: case AJ_GSAME: pon(o, max, si_no[v & 1]); break;
 	case AJ_BCN_MODO: pon(o, max, modos[v & 3]); break;
 	case AJ_FORMATO: pon(o, max, formatos[v % 3]); break;
 	case AJ_CADA: cifra(o, max, cada[v], " min", 0); break;

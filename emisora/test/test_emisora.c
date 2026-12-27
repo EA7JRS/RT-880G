@@ -939,6 +939,15 @@ static void socorro(void)
 	/* emergencia APRS */
 	{ uint8_t f[256]; const int k = ax25_from_tnc2("EA1ZZ-9>APRS:!3640.00N/00608.00W!EMERGENCY ayuda", f, sizeof f); (void)mando_oida(&M, f, k); }
 	V(M.al.n == 1 && M.al.a[0].tipo == AL_APRS && !strcmp(M.al.a[0].clave, "EA1ZZ-9")); M.al.vista_ms = 800; pulsa("O"); EN(P_FICHA); V(!strcmp(M.v.con, "EA1ZZ-9"));
+	/* timbre de favoritos (CALL RINGER): con fav_ring, al oír una estación anclada salta una alerta NV_AVISO AL_FAV */
+	{ M.al.n = 0; M.aprs.bcn.cfg.fav_ring = 1;
+	  uint8_t f[256]; int k = ax25_from_tnc2("EA1FAV-9>APRS:!3640.00N/00608.00W>", f, sizeof f); mando_oida(&M, f, k);
+	  const int fx = est_busca(&M.aprs.est, "EA1FAV-9"); V(fx >= 0);
+	  V(!M.al.n);                                                          /* aún no es favorita: no suena */
+	  M.aprs.est.e[fx].fl |= EST_FAV;
+	  k = ax25_from_tnc2("EA1FAV-9>APRS:!3640.10N/00608.00W>", f, sizeof f); mando_oida(&M, f, k);
+	  V(M.al.n == 1 && M.al.a[0].tipo == AL_FAV && M.al.a[0].nivel == NV_AVISO && !strcmp(M.al.a[0].clave, "EA1FAV-9"));
+	  M.aprs.bcn.cfg.fav_ring = 0; M.al.n = 0; }
 	/* SAME */
 	{ static int16_t o[40000]; static const char *h = "ZCZC-WXR-TOR-036047+0030-3591405-KOKX/NWS-"; for (int v = 0; v < 3; v++) { memset(o, 0, sizeof o); const int k = same_modulate(h, 9000, o, 30000); same_samples(o, k + 8000); } for (int k = 0; k < 12; k++) { memset(o, 0, 16000); same_samples(o, 8000); mando_tic(&M, 1000, 0, 0); }
 	  V(M.v.n_same == 1 && M.al.n && M.al.a[0].tipo == AL_SAME && M.al.a[0].nivel == 3 && M.same[0].mia); M.al.vista_ms = 800; pulsa("O"); EN(P_SAME); }
