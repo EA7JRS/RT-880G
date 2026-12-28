@@ -144,17 +144,39 @@ def private_file(path):
 
 
 RECONEXIONES = 5
+TRAMO = 512         # bloques por sesión (casi un minuto): la de fábrica deja de contestar en sesiones largas
 
 
-def one_pass(make_port, path, label, gap, show):
+def one_pass(make_port, path, label, gap, show, sigue=False):
     part = path.with_name(path.name + ".incompleta")
+    n0 = 0
+    if sigue and part.exists():                     # lo ya leído vale: cada bloque se comprobó, y las dos copias se comparan al final
+        n0 = min(part.stat().st_size // BLOCK, BLOCKS)
+        if show and n0: print(f"{label}: sigo desde el bloque {n0} ({100 * n0 // BLOCKS} %)")
     radio = Radio(make_port(), gap)
     t0 = time.monotonic()
     vueltas = 0
+
+    def reabre(cierra):
+        try:
+            if cierra and radio.opened: radio.send(CLOSE); time.sleep(radio.gap)
+        except OSError: pass
+        try: radio.port.close()
+        except Exception: pass
+        radio.opened = False
+        time.sleep(1 if cierra else 2)
+        radio.port = make_port()
+        radio.open()
+
     try:
         radio.open()                                # antes que el archivo: si no contesta, no queda nada
-        with private_file(part) as f:
-            for n in range(BLOCKS):
+        if n0:
+            f = open(part, "r+b"); f.truncate(n0 * BLOCK); f.seek(n0 * BLOCK)
+        else:
+            f = private_file(part)
+        with f:
+            for n in range(n0, BLOCKS):
+                if n > n0 and (n - n0) % TRAMO == 0: reabre(True)    # sesiones cortas
                 while True:
                     try:
                         f.write(radio.block(n)); break
@@ -162,14 +184,10 @@ def one_pass(make_port, path, label, gap, show):
                         vueltas += 1
                         if vueltas > RECONEXIONES: raise CopyError(f"se ha cortado {vueltas} veces; la última: {e}")
                         if show: print(f"\n{label}: {'la radio no contesta' if isinstance(e, Muda) else 'el puerto se ha caído'} en el bloque {n} ({e}); lo vuelvo a abrir ({vueltas} de {RECONEXIONES})")
-                        try: radio.port.close()
-                        except Exception: pass
-                        radio.opened = False
-                        time.sleep(2)
-                        radio.port = make_port(); radio.retries += 1
-                        radio.open()
+                        radio.retries += 1
+                        reabre(False)
                 if show and (n % 32 == 31):
-                    left = (time.monotonic() - t0) / (n + 1) * (BLOCKS - n - 1)
+                    left = (time.monotonic() - t0) / (n + 1 - n0) * (BLOCKS - n - 1)
                     print(f"\r{label}: {100 * (n + 1) // BLOCKS:3d} %, quedan {left / 60:4.1f} min ", end="", flush=True)
             f.flush()
             os.fsync(f.fileno())
@@ -246,16 +264,21 @@ def examine(folder, report=None):
     return ok, lines
 
 
-def copy(make_port, folder, gap=0.02, show=True, wait=1.0):
+def copy(make_port, folder, gap=0.02, show=True, wait=1.0, sigue=False):
     folder = Path(folder)
     try:
         folder.mkdir(mode=0o700, parents=True)
     except FileExistsError:
-        if not folder.is_dir() or any(folder.iterdir()):
-            raise CopyError(f"{folder} no está vacía; usa una carpeta nueva para no pisar otra copia")
+        if not folder.is_dir(): raise CopyError(f"{folder} no es una carpeta")
+        hay = {p.name for p in folder.iterdir()}
+        if hay and not sigue:
+            raise CopyError(f"{folder} no está vacía; usa una carpeta nueva, o --sigue para acabar una copia cortada")
+        if hay - {"copia-1.bin", "copia-1.bin.incompleta", "copia-2.bin.incompleta"}:
+            raise CopyError(f"{folder}: con --sigue solo se acaba una copia a medias, y esta no lo es ({', '.join(sorted(hay))})")
     retries = []
-    for i in (1, 2):                                # dos sesiones separadas, cerrando el puerto entre ellas
-        retries.append(one_pass(make_port, folder / f"copia-{i}.bin", f"lectura {i} de 2", gap, show))
+    for i in (1, 2):                                # dos lecturas separadas, cerrando el puerto entre ellas
+        if (folder / f"copia-{i}.bin").exists(): retries.append(0); continue
+        retries.append(one_pass(make_port, folder / f"copia-{i}.bin", f"lectura {i} de 2", gap, show, sigue))
         time.sleep(wait)
     data = {n: (folder / n).read_bytes() for n in ("copia-1.bin", "copia-2.bin")}
     manifest = {"formato": 1, "fecha_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -328,7 +351,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="c", required=True)
     sub.add_parser("puertos")
-    a = sub.add_parser("leer"); a.add_argument("puerto"); a.add_argument("carpeta")
+    a = sub.add_parser("leer"); a.add_argument("puerto"); a.add_argument("carpeta"); a.add_argument("--sigue", action="store_true")
     a = sub.add_parser("comprobar"); a.add_argument("carpeta"); a.add_argument("--informe")
     a = sub.add_parser("imagen"); a.add_argument("archivo")
     a = sub.add_parser("radtel"); a.add_argument("exe", metavar="zip_o_exe"); a.add_argument("salida")
@@ -342,7 +365,12 @@ def main():
             ok = bool(found)
         elif o.c == "leer":
             print("Radio encendida normal, SIN PTT, y sin tocarla hasta el final (unos 15 minutos).")
-            ok = verdict(copy(lambda: serial_port(o.puerto), o.carpeta))
+            try: ok = verdict(copy(lambda: serial_port(o.puerto), o.carpeta, sigue=o.sigue))
+            except CopyError as e:
+                if any(Path(o.carpeta).glob("*.incompleta")):
+                    raise CopyError(f"{e}\n\nLo leído se queda. Apaga la radio, quita la batería 10 s, enciéndela normal y sigue donde se quedó:\n"
+                                    f"  py tools\\rt880_copia.py leer {o.puerto} {o.carpeta} --sigue")
+                raise
             if ok: print("Contiene tus canales y ajustes: guárdala en dos sitios distintos y no la publiques.")
         elif o.c == "comprobar":
             ok = verdict(examine(o.carpeta, Path(o.informe).read_text(encoding="ascii", errors="replace") if o.informe else None))

@@ -40,7 +40,8 @@ class Tests(unittest.TestCase):
         self.t = tempfile.TemporaryDirectory(); self.dir = Path(self.t.name) / "copia"
         self.real = c.Radio.receive                    # sin esperas reales: si no hay datos, no los habrá
         c.Radio.receive = lambda s, n, limit: s.port.read(n)
-    def tearDown(self): c.Radio.receive = self.real; self.t.cleanup()
+        self.tramo, c.TRAMO = c.TRAMO, 10 ** 9           # una radio de prueba por lectura; test_sigue prueba las sesiones cortas
+    def tearDown(self): c.Radio.receive = self.real; c.TRAMO = self.tramo; self.t.cleanup()
     def copy(self, *radios):
         it = iter(radios); return c.copy(lambda: next(it), self.dir, gap=0, show=False, wait=0)
 
@@ -99,6 +100,33 @@ class Tests(unittest.TestCase):
             self.dir = Path(self.t.name) / "otra2"
             with self.assertRaises(c.CopyError) as e: self.copy(Fake(bad={7: ("suma", 9)}))   # basura no es «muda»: no reabre
             self.assertNotIsInstance(e.exception, c.Muda)
+        finally: c.time.sleep = dormir
+
+    def test_sigue(self):
+        """Se corta y la radio ya no contesta: con --sigue se acaba la copia desde donde quedó, sin repetir lo leído."""
+        class Calla(Fake):
+            def __init__(self, at, **k): super().__init__(**k); self.at = at; self.sent = 0
+            def write(self, p):
+                if p != c.OPEN and p != c.CLOSE:
+                    self.sent += 1
+                    if self.sent >= self.at: return len(p)
+                return super().write(p)
+        c.time.sleep, dormir = (lambda s: None), c.time.sleep
+        try:
+            c.TRAMO = 512; r = Calla(1485 - 1024)                                               # cuenta desde su sesión
+            it = iter([Fake(), Fake(), r] + [r] * 6)
+            with self.assertRaises(c.CopyError): c.copy(lambda: next(it), self.dir, gap=0, show=False, wait=0)   # se calla y no vuelve
+            self.assertEqual((self.dir / "copia-1.bin.incompleta").stat().st_size, 1484 * 1024)
+            with self.assertRaises(c.CopyError): self.copy(Fake())                                              # sin --sigue no la toca
+            log = []; f = Fake(log=log)
+            ok, lines = c.copy(lambda: f, self.dir, gap=0, show=False, wait=0, sigue=True); self.assertTrue(ok, lines)
+            leidos = [p for p in log if p[0] == 0x52]
+            self.assertEqual(leidos[0], c.read_order(1484)); self.assertEqual(len(leidos), 4096 - 1484 + 4096)     # sigue, y luego la 2.ª entera
+            self.assertEqual(sum(p == c.OPEN for p in log), 1 + (4096 - 1484 - 1) // c.TRAMO + 1 + 4095 // c.TRAMO)  # sesiones cortas
+            self.assertEqual((self.dir / "copia-1.bin").read_bytes(), GOOD)
+            (self.dir / "x.txt").write_text("x"); d = self.dir
+            self.dir = Path(self.t.name) / "otra"; self.dir.mkdir(); (self.dir / "x.txt").write_text("x")
+            with self.assertRaises(c.CopyError): c.copy(lambda: Fake(), self.dir, gap=0, show=False, wait=0, sigue=True)   # no es una copia
         finally: c.time.sleep = dormir
 
     def test_zona(self):

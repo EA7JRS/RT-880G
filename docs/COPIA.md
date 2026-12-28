@@ -36,7 +36,15 @@ En Windows el cable CH340 se suelta a veces a mitad de la lectura («WriteFile f
 - En el *Administrador de dispositivos*, en cada *Concentrador raíz USB* > *Propiedades* > *Administración de energía*, quita «Permitir que el equipo apague este dispositivo para ahorrar energía».
 - En *Opciones de energía* > *Configuración avanzada*, desactiva la *suspensión selectiva de USB*.
 
-Una copia que se cortó deja un `.incompleta`: no sirve. Repite en una carpeta nueva.
+Para que no se canse, la lee en sesiones de 512 bloques (casi un minuto), cerrando y abriendo entre ellas.
+
+Si aun así se queda callada y no vuelve, lo leído se guarda en el `.incompleta`. Apágala, quita la batería 10 s, enciéndela normal y sigue en la **misma** carpeta:
+
+```
+py tools\rt880_copia.py leer COM3 mi-radio --sigue
+```
+
+Sigue desde el último bloque bueno. Las dos lecturas se siguen comparando enteras al final.
 
 ## Las copias que hay en internet no sirven en lugar de la tuya
 
