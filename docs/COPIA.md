@@ -28,6 +28,16 @@ Solo sirve si termina en **`COPIA VÁLIDA`**. Guarda la carpeta completa en dos 
 | `la CALIBRACIÓN difiere` | Cable o contacto malo. Repetir; no seguir adelante |
 | `no empieza por 9A` | La radio no guarda la calibración donde esperamos. **Parar** y abrir una *issue*, sin adjuntar la copia |
 
+### Si se cae el puerto
+
+En Windows el cable CH340 se suelta a veces a mitad de la lectura («WriteFile failed … Acceso denegado»). La herramienta vuelve a abrir el puerto y sigue en el mismo bloque, hasta 5 veces por lectura. Si pasa a menudo:
+
+- Enchufa el cable directo al ordenador, sin hub ni alargador.
+- En el *Administrador de dispositivos*, en cada *Concentrador raíz USB* > *Propiedades* > *Administración de energía*, quita «Permitir que el equipo apague este dispositivo para ahorrar energía».
+- En *Opciones de energía* > *Configuración avanzada*, desactiva la *suspensión selectiva de USB*.
+
+Una copia que se cortó deja un `.incompleta`: no sirve. Repite en una carpeta nueva.
+
 ## Las copias que hay en internet no sirven en lugar de la tuya
 
 nicsure publica [imágenes de fábrica de la flash externa](https://www.patreon.com/nicsure/posts/rt-880-g-uv98-rt-141763099) de sus propias radios, una de ellas RT-880G (`stock_flashbackup_G.880spi`). Son de **otro equipo**: si incluyen la calibración, cargarlas cambiaría la tuya por la de otra radio, con potencia, frecuencia y squelch descuadrados. Solo como último recurso, si se pierde la propia, y sin confiar después en la potencia ni en la frecuencia.
