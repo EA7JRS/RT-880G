@@ -64,51 +64,56 @@ class Radio {
 const vorFecha = f => f ? String(f % 100).padStart(2, "0") + "-" + String(Math.floor(f / 100) % 100).padStart(2, "0") + "-" + Math.floor(f / 10000) : "";
 const vorDe = dat => ({ vor: u16(dat, 6), fecha: u32(dat, 8), crc: u32(dat, 12) });
 
-// ---- satélites ----
+// ---- satélites: los que se trabajan con una portátil, con su frecuencia, tono y nota ----
+// La misma lista que SatCore del instalador de WAVE-X+ (tools/flasher-template.html): se cambia allí primero
 const MAX_SATS = 10;
-const PRIMERO = ["ISS", "SO-50", "RS-44", "AO-123", "PO-101", "SO-124", "SO-125", "AO-91", "FO-29", "IO-117", "AO-27", "AO-73", "TO-108", "JO-97", "AO-7", "MO-122"];
-function corto(n) {
-  if (/\bISS\b/.test(n)) return "ISS";
-  let m = n.match(/\(([A-Z]{1,3}-?\d[A-Z0-9]*)\)/); if (m) return m[1];
-  m = n.match(/^([A-Z]{1,3}-\d+[A-Z]?)\b/); return m ? m[1] : n;
-}
+const SAT_LISTA = [
+  { nombre: "ISS", norad: 25544, alias: ["ISS"], tipo: "fm", down: 437800000, up: 145990000, tono: 670, nota: "FM rptr", si: 1, info: "repetidor de banda cruzada; apagado en paseos espaciales y atraques" },
+  { nombre: "SO-50", norad: 27607, alias: ["SO-50", "SAUDISAT 1C"], tipo: "fm", down: 436795000, up: 145850000, tono: 670, nota: "74.4 arms", si: 1, info: "2 s de 74,4 Hz arman 10 minutos" },
+  { nombre: "AO-91", norad: 43017, alias: ["AO-91", "RADFXSAT", "FOX-1B"], tipo: "fm", down: 145960000, up: 435250000, tono: 670, nota: "Sunlit", si: 1, info: "solo al sol, no en eclipse" },
+  { nombre: "AO-123", norad: 61781, alias: ["AO-123", "ASRTU-1"], tipo: "fm", down: 435400000, up: 145850000, tono: 670, nota: "FM rptr", si: 1, info: "" },
+  { nombre: "SO-131", norad: 101101, alias: ["SO-131", "UNNE-1B", "HADES-E2"], tipo: "fm", down: 436888000, up: 145925000, tono: 0, nota: "No Wed", si: 0, info: "AMSAT-EA; voz FM todos los días menos el miércoles. Aún sin órbita publicada: hace falta un archivo TLE que la tenga" },
+  { nombre: "ISS APRS", norad: 25544, alias: ["ISS"], tipo: "aprs", down: 145825000, up: 145825000, tono: 0, nota: "APRS ARISS", si: 1, info: "digipetidor RS0ISS, AFSK 1200, ruta ARISS" },
+  { nombre: "SONATE-2", norad: 59112, alias: ["SONATE-2"], tipo: "aprs", down: 145825000, up: 145825000, tono: 0, nota: "APRS", si: 0, info: "digipetidor DP0SNX, AFSK 1200, cuando está encendido" },
+  { nombre: "NO-44", norad: 26931, alias: ["NO-44", "PCSAT"], tipo: "aprs", down: 145827000, up: 145827000, tono: 0, nota: "APRS W3ADO", si: 0, info: "PCSAT-1, AFSK 1200, solo al sol" },
+  { nombre: "CAS-3H", norad: 40908, alias: ["CAS-3H", "LILACSAT-2"], tipo: "fm", down: 437200000, up: 144350000, tono: 0, nota: "No sched", si: 0, info: "LilacSat-2; sin horario fijo, baliza cuando está apagado" },
+  { nombre: "RS95S", norad: 67291, alias: ["RS95S", "QMR-KWT-2"], tipo: "fm", down: 436950000, up: 145920000, tono: 670, nota: "Testing", si: 0, info: "encendido en pruebas" },
+  { nombre: "PO-101", norad: 43678, alias: ["PO-101", "DIWATA-2"], tipo: "fm", down: 145900000, up: 437500000, tono: 1413, nota: "Scheduled", si: 0, info: "Diwata-2; por horario, y fallando" },
+  { nombre: "IO-86", norad: 40931, alias: ["IO-86", "LAPAN-A2"], tipo: "fm", down: 435880000, up: 145880000, tono: 885, nota: "Equatorial", si: 0, info: "LAPAN-A2; solo a menos de 30° del ecuador" },
+];
 function lineaBuena(l, c) {
   if (!l || l.length < 69 || l[0] !== c || l[1] !== " ") return false;
   let s = 0; for (let i = 0; i < 68; i++) { const x = l[i]; if (x >= "0" && x <= "9") s += +x; else if (x === "-") s++; }
   return l[68] === String(s % 10);
 }
-const seOye = hz => hz >= 136e6 && hz <= 174e6 || hz >= 400e6 && hz <= 480e6;
-// De los transmisores del satélite, el que más sirve en una portátil: repetidor FM, transpondedor, digipeater, y si no, lo que se oiga
-function mejorTx(lineas) {
-  let m = null;
-  for (const l of lineas) {
-    const f = l.split("|"); if (f.length < 9) continue;
-    const up = (+f[1] + +f[2]) / 2, down = (+f[3] + +f[4]) / 2, modo = f[5]; if (!seOye(down)) continue;
-    const p = up && modo === "FM" ? 5 : up && /USB|LSB|SSB/.test(modo) ? 4 : up && modo === "AFSK" ? 3 : modo === "FM" ? 2 : /CW|SSTV|AFSK/.test(modo) ? 1 : 0;
-    if (!m || p > m.p) m = { p, up: Math.round(up), down: Math.round(down), modo, tono: +f[9] || 0 };
-  }
-  return m;
+function catnum(l1) {     // columnas 3-7, también Alpha-5 para los de más de 99999 (A1101 = 101101)
+  const f = l1.slice(2, 7).trim(); if (!f) return 0;
+  if (/^[A-Z]/.test(f)) { const a = "ABCDEFGHJKLMNPQRSTUVWXYZ".indexOf(f[0]); return a < 0 ? 0 : (a + 10) * 10000 + (parseInt(f.slice(1), 10) || 0); }
+  return parseInt(f, 10) || 0;
 }
-// El sats_all.txt de APRS LoRa+ (S| y T|) o un TLE normal de tres líneas. Fuera los que llevan una suma mal
-function leeSats(texto) {
-  const l = texto.split(/\r?\n/).map(s => s.trimEnd()), r = [], propio = l.some(x => x.startsWith("S|"));
-  for (let i = 0; i + 2 < l.length; i++) {
-    const l1 = l[i + 1], l2 = l[i + 2];
-    if (!lineaBuena(l1, "1") || !lineaBuena(l2, "2") || l1.slice(2, 7) !== l2.slice(2, 7)) continue;
-    let nombre = l[i].replace(/^0 /, "").trim(), tx = null, aficion = true;
-    if (propio) {
-      if (!l[i].startsWith("S|")) continue;
-      const f = l[i].split("|"); nombre = f[2].trim(); aficion = /a/.test(f[4] || "");
-      const t = []; for (let k = i + 3; k < l.length && l[k].startsWith("T|"); k++) t.push(l[k]);
-      tx = mejorTx(t); if (!tx) continue;
-    }
-    if (!nombre || !aficion) continue;
-    nombre = corto(nombre); if (r.some(x => x.nombre === nombre)) continue;
-    r.push({ nombre, l1: l1.slice(0, 69), l2: l2.slice(0, 69), tx });
-    i += 2;
+// Órbitas de un texto: el sats_all.txt de APRS LoRa+ (S|norad|nombre|... y las dos líneas), el nasabare.txt de AMSAT
+// o cualquier TLE de tres líneas. Fuera las que llevan una suma mal
+function orbitas(texto) {
+  const l = texto.split(/\r?\n/).map(x => x.trimEnd()), r = [];
+  for (let i = 0; i + 1 < l.length; i++) {
+    if (!lineaBuena(l[i], "1") || !lineaBuena(l[i + 1], "2") || l[i].slice(2, 7) !== l[i + 1].slice(2, 7)) continue;
+    let n = i > 0 ? l[i - 1].trim() : "";
+    if (/^[12] /.test(n) || n.startsWith("T|")) n = "";
+    if (n.startsWith("S|")) n = (n.split("|")[2] || "").trim();
+    r.push({ nombre: n.replace(/^0 /, "").toUpperCase(), norad: catnum(l[i]), l1: l[i].slice(0, 69), l2: l[i + 1].slice(0, 69) }); i++;
   }
-  const orden = s => { const k = PRIMERO.indexOf(s.nombre); return k >= 0 ? k : 100 - (s.tx ? s.tx.p : 0); };
-  return r.sort((a, b) => orden(a) - orden(b));
+  return r;
+}
+const palabra = (a, n) => new RegExp("(^|[^A-Z0-9])" + a.replace(/[-.]/g, "[-. ]?") + "($|[^A-Z0-9])").test(n);
+const orbitaDe = (s, orb) => orb.find(o => o.norad === s.norad) || orb.find(o => o.nombre && s.alias.some(a => palabra(a.toUpperCase(), o.nombre))) || null;
+// Los marcados (por nombre) con su órbita, para listaSats; los que no la tienen, aparte
+function elige(nombres, orb) {
+  const sats = [], faltan = [];
+  for (const s of SAT_LISTA.filter(x => nombres.includes(x.nombre)).slice(0, MAX_SATS)) {
+    const o = orbitaDe(s, orb); if (!o) { faltan.push(s.nombre); continue; }
+    sats.push({ nombre: s.nombre, l1: o.l1, l2: o.l2, tx: { down: s.down, up: s.up, tono: s.tono, modo: s.nota } });
+  }
+  return { sats, faltan };
 }
 // La lista «WXTL» de sats.c: nombre 0-15, línea 1 16-85, línea 2 86-155, bajada 156, subida 160, tono 164 (décimas), nota 166-175
 function listaSats(sats) {
@@ -208,4 +213,4 @@ function vorArma(csv, aip, fecha) {
   return r;
 }
 //EXPORTA
-export { Radio, Practica, leeSats, listaSats, vorDe, vorFecha, vorArma, espera, MAX_SATS };
+export { Radio, Practica, SAT_LISTA, orbitas, orbitaDe, elige, listaSats, catnum, vorDe, vorFecha, vorArma, espera, MAX_SATS };
