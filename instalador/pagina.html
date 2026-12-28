@@ -42,7 +42,7 @@ footer{margin-top:28px;color:var(--suave);font-size:14px}a{color:var(--cian)}
 <p class="practica" id="aviso" hidden>Práctica: es una radio simulada en esta página. No se escribe en la tuya.</p>
 <div class="fila"><button class="uno" id="conecta">Conectar la radio</button><button id="practica">Practicar sin radio</button><button id="suelta" hidden>Desconectar</button></div>
 <p class="estado" id="st" role="status"></p>
-<dl id="datos" hidden><dt>Firmware</dt><dd id="dFw"></dd><dt>Memoria de ajustes</dt><dd id="dAj"></dd><dt>VOR</dt><dd id="dVor"></dd><dt>Satélites</dt><dd id="dSat"></dd></dl></section>
+<dl id="datos" hidden><dt>Firmware</dt><dd id="dFw"></dd><dt>Memoria de ajustes</dt><dd id="dAj"></dd><dt>VOR</dt><dd id="dVor"></dd><dt>Símbolos APRS</dt><dd id="dSim"></dd><dt>Satélites</dt><dd id="dSat"></dd></dl></section>
 
 <section aria-labelledby="t2"><h2 id="t2">VOR del mundo</h2>
 <p><span id="vn"></span> emisoras<span id="vde"></span>. Dan nombre, distancia y radial según el GPS al VOR que sintonizas. Si a la radio le faltan o son otras, se cargan solas al conectar.</p>
@@ -68,7 +68,7 @@ footer{margin-top:28px;color:var(--suave);font-size:14px}a{color:var(--cian)}
 "use strict";
 /*@NUCLEO@*/
 const de64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const WASM = de64("@WASM@"), AIP = @AIP@;
+const WASM = de64("@WASM@"), AIP = @AIP@, SIMB = de64("@SIMB@"), DS = simbDe(SIMB);
 let VOR = de64("@VOR@"), DV = vorDe(VOR);
 const SATS = "https://raw.githubusercontent.com/EA7JRS/APRS-LoRa-Plus/satdata/sats_all.txt";
 const AMSAT = "https://raw.githubusercontent.com/EA7JRS/wavexplus/webdb/nasabare.txt";      // copia diaria de WAVE-X+: amsat.org no deja leer desde otra web
@@ -105,7 +105,7 @@ function pinta(q) {
   cuenta(); if (!q) return;
   $("dFw").textContent = q.nombre;
   const bien = q.ajustes === 0; $("dAj").textContent = bien ? "bien" : q.ajustes === 5 ? "ocupada por otros datos: la radio no puede guardar" : "la radio no puede guardar (" + q.ajustes + ")"; $("dAj").className = bien ? "" : "ambar";
-  $("dVor").textContent = q.vor ? miles(q.vor) + ", del " + vorFecha(q.fecha) + (q.crc === DV.crc ? "" : " (los de esta página son otros)") : "sin cargar"; $("dSat").textContent = q.sats || "sin cargar";
+  $("dVor").textContent = q.vor ? miles(q.vor) + ", del " + vorFecha(q.fecha) + (q.crc === DV.crc ? "" : " (los de esta página son otros)") : "sin cargar"; $("dSat").textContent = q.sats || "sin cargar"; $("dSim").textContent = q.simb ? q.simb + (q.simbCrc === DS.crc ? "" : " (los de esta página son otros)") : "sin cargar";
 }
 async function con(f, i) {
   if (ocupado) return; ocupado = true; pinta(ultima);
@@ -127,6 +127,15 @@ async function empieza(k) {
   if (q.datos === 5) di("stV", "En esta radio ese sitio de la memoria está ocupado. No se toca: el VOR funciona, pero sin nombre.", "mal");
   else if (q.vor === DV.vor && q.crc === DV.crc) di("stV", "La radio ya los tiene.", "bien");
   else { try { await cargaVor(); } catch (e) { reg("error: " + e.message); di("stV", "No se han cargado: " + e.message + ".", "mal"); } }
+  // Los símbolos APRS van en la flash externa, no en el firmware: si faltan o son otros, se cargan solos
+  const r = await radio.quien();
+  if (r.datos !== 5 && (r.simb !== DS.simb || r.simbCrc !== DS.crc)) {
+    try {
+      di("st", "Cargando los símbolos APRS…", "va"); $("pb").hidden = false; $("pb").value = 0;
+      const t = await radio.cargaSimb(SIMB, x => { $("pb").value = x; }); pinta(t); reg("símbolos APRS cargados: " + t.simb); di("st", "Conectada. Símbolos APRS cargados.", "bien");
+    } catch (e) { reg("símbolos: " + e.message); di("st", "Conectada, pero sin los símbolos APRS: " + e.message + ". Vuelve a conectar para repetirlo.", "mal"); }
+    finally { $("pb").hidden = true; }
+  }
 }
 $("conecta").onclick = () => con(async () => {
   let p; try { p = await navigator.serial.requestPort(); } catch (e) { if (e.name === "NotFoundError") { di("st", "No has elegido ningún puerto."); return; } throw e.name === "SecurityError" ? new Error("aquí el navegador no deja usar el puerto: guarda la página y ábrela desde tu ordenador") : e; }

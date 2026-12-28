@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // El instalador contra el código de la radio: node prueba.mjs radio.wasm vor.dat
 import { readFileSync } from "node:fs";
-import { Radio, Practica, SAT_LISTA, orbitas, elige, listaSats, catnum, vorDe, vorArma } from "./nucleo.js";
-const wasm = readFileSync(process.argv[2]), dat = new Uint8Array(readFileSync(process.argv[3]));
+import { Radio, Practica, simbDe, SAT_LISTA, orbitas, elige, listaSats, catnum, vorDe, vorArma } from "./nucleo.js";
+const wasm = readFileSync(process.argv[2]), dat = new Uint8Array(readFileSync(process.argv[3])), simb = new Uint8Array(readFileSync(process.argv[4]));
 let n = 0, mal = 0; const V = (c, t) => { n++; if (!c) { mal++; console.log("FALLO", t); } };
 const falla = async (f, re, t) => { try { await f(); V(false, t); } catch (e) { V(re.test(e.message), t + ": " + e.message); } };
 let az = 7; const azar = () => (az = (az * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
@@ -38,6 +38,16 @@ for (let i = 0; i < 12; i++) { // se va la corriente a mitad
   const nadie = { q: [], async escribe() {} }, rn = new Radio(nadie), o = rn.orden.bind(rn); rn.orden = c => o(c, [], 10, 2); await falla(() => rn.quien(), /no contesta/, "nadie");
   const eco = { q: [], async escribe(b) { this.q.push(...b); } }, re = new Radio(eco), oe = re.orden.bind(re); re.orden = c => oe(c, [], 10, 1); await falla(() => re.quien(), /no contesta/, "solo eco");
 }
+{ // símbolos APRS: junto a los VOR, sin pisarlos; y tras un corte, se repite
+  const p = await Practica.nueva(wasm), r = new Radio(p), S = simbDe(simb); await r.cargaVor(dat);
+  let q = await r.quien(); V(q.simb === 0, "sin símbolos al empezar");
+  let a = 0; q = await r.cargaSimb(simb, x => { a = x; }); V(a === 1 && q.simb === 74 && q.simbCrc === S.crc && q.vor === D.vor, "símbolos cargados " + JSON.stringify(q));
+  V(p.x.enciende_(1) === D.vor && p.x.simbolos() === 74 && p.x.limpia(), "siguen tras apagar, y los VOR también");
+  const o = r.orden.bind(r); r.orden = (c, d, ms, v) => o(c, d, 15, 1);
+  p.x.corta(1 + Math.floor(azar() * 20000)); let entera = true; try { await r.cargaSimb(simb); } catch { entera = false; }
+  p.x.enciende_(1); V(p.x.simbolos() === 0 || p.x.simbolos() === 74, "corte: todos o ninguno"); if (entera) V(p.x.simbolos() === 74, "entera"); V(p.x.limpia(), "fuera de la zona");
+  q = await r.cargaSimb(simb); V(q.simb === 74 && p.x.limpia(), "se repite después del corte");
+}
 { // satélites: la lista de WAVE-X+ con su frecuencia, y las órbitas de la base de APRS LoRa+, de AMSAT o de un TLE
   const suma = l => { let s = 0; for (const x of l) s += x >= "0" && x <= "9" ? +x : x === "-" ? 1 : 0; return l + s % 10; };
   const tle = k => [suma(`1 ${k}U 98067A   26358.73547471  .00006471  00000+0  12131-3 0  999`), suma(`2 ${k}  51.6325  76.9731 0006649 163.5751 196.5455 15.4998221260129`)];
@@ -54,5 +64,5 @@ for (let i = 0; i < 12; i++) { // se va la corriente a mitad
   V(orbitas("<html>").length === 0, "basura"); V(elige(SAT_LISTA.map(x => x.nombre), orbitas(["SO-131 HADES", ...tle("A1101")].join("\n"))).sats.map(x => x.nombre).join() === "SO-131", "SO-131 por su número Alpha-5");
   let e = 0; try { listaSats(new Array(11).fill(sats[0])); } catch { e = 1; } V(e, "once");
 }
-if (process.argv[4]) { const o = orbitas(readFileSync(process.argv[4], "utf8")), e = elige(SAT_LISTA.map(x => x.nombre), o); console.log(o.length, "órbitas; con órbita:", e.sats.map(x => x.nombre).join(", "), "· sin ella:", e.faltan.join(", ")); }
+if (process.argv[5]) { const o = orbitas(readFileSync(process.argv[5], "utf8")), e = elige(SAT_LISTA.map(x => x.nombre), o); console.log(o.length, "órbitas; con órbita:", e.sats.map(x => x.nombre).join(", "), "· sin ella:", e.faltan.join(", ")); }
 console.log("instalador:", n, "comprobaciones,", mal, "fallos"); process.exit(mal ? 1 : 0);

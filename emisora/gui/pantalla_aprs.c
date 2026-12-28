@@ -5,7 +5,7 @@
 #include "geo.h"
 #include "gps.h"
 #include "piezas.h"
-#include "simbolos.h"
+#include "simb.h"
 
 const char *const textos_rapidos[] = { "QRV", "QRT", "On my way", "Call me", "73", "OK", "Thanks", "QSY?" };     /* los de WAVE-X+ */
 const int n_rapidos = sizeof textos_rapidos / sizeof textos_rapidos[0];
@@ -18,17 +18,16 @@ static color_t rojizo(color_t c)        /* de noche, la luz del color, en rojo *
 }
 void simbolo(lienzo_t *l, const tema_t *t, int x, int y, char tab, char cod)
 {
-	const uint8_t k = tab != '/';
-	int i = 0;
-	while (i < n_simbolos && (simbolo_clave[i][0] != k || simbolo_clave[i][1] != (uint8_t)cod)) i++;
+	simbolo_t sb;                   /* de la flash externa, cada vez: la pantalla se dibuja por franjas y no hay sitio para tenerlos */
+	const int i = simb_busca(tab != '/', (uint8_t)cod);
 	const int sobre = tab != '/' && tab != '\\' && tab > 32;
-	if (i == n_simbolos) {          /* no está dibujado: su código en un cuadro */
+	if (i < 0 || !simb_lee(i, &sb)) {       /* no está dibujado, o no se han cargado: su código en un cuadro */
 		const char s[3] = { cod > 32 ? tab : '?', cod > 32 ? cod : 0, 0 };
 		caja(l, x + 1, y + 2, 22, 20, 4, t->tecla, t->tborde);
 		texto_c(l, &letra12, x + 12, y + 5, s, t->tenue);
 		return;
 	}
-	const simbolo_t *s = &simbolos[i];
+	const simbolo_t *s = &sb;
 	for (int j = 0; j < SIM_LADO; j++) {
 		const int yy = y + j - l->y0;
 		if (yy < 0 || yy >= FRANJA) continue;

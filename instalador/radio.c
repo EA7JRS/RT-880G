@@ -4,6 +4,7 @@
 #include "../emisora/sim/chip.h"
 #include "enlace.h"
 #include "faros.h"
+#include "simb.h"
 #include "satelites.h"
 #define WEB(n) __attribute__((export_name(#n)))
 static uint8_t sale[4096];
@@ -16,7 +17,7 @@ WEB(enciende_) int enciende_(int puede)
 	enciende();
 	pila = puede;
 	const nor_estado_t e = nor_inicio(&bus, puede);
-	satelites_inicio(&nor);
+	satelites_inicio(&nor); simb_inicio(&nor);
 	enlace_inicio(&placa, e);
 	return faros_inicio(&nor);
 }
@@ -39,6 +40,7 @@ WEB(viva) int viva(void) { return c.vida != 0; }
 WEB(salida) uint8_t *salida(void) { return sale; }
 WEB(coge) int coge(void) { const int n = nsale; nsale = 0; return n; }
 WEB(sat) const char *sat(int i) { return i < nsats ? satdefs[i].name : 0; }
+WEB(simbolos) int simbolos(void) { return simb_cuantos(); }
 WEB(baja) uint32_t baja(int i) { return i < nsats ? satdefs[i].down : 0; }
 /* fuera de nuestras dos zonas no ha cambiado nada, y el chip no ha visto órdenes raras */
 WEB(limpia) int limpia(void) { for (uint32_t i = 0; i < GU_BASE; i++) if (fabrica(i) && C[i] != (uint8_t)(i * 31 + (i >> 9))) return 0; return !c.mal && !c.prohibidas && !c.encima; }
