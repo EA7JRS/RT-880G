@@ -40,9 +40,16 @@ direwolf: $(O)/test
 	{ sed -n '/^static float heading_change/,/^}/p' $(DW)/src/beacon.c; awk '/^static time_t sb_calculate_next_time/{n++} n==2{print} n==2&&/^}/{exit}' $(DW)/src/beacon.c; } > $(O)/dw.inc
 	$(CC) -std=gnu11 $(SAN) $(INC) -I$(O) -w test/contra_direwolf.c src/baliza.c src/trama.c $(OBJ_NUCLEO) -lm -o $(O)/dw
 	./$(O)/dw
+# Lo que ocupa de verdad: enlazada con --gc-sections, con las funciones de sim/web.c como raíces, menos el simulador,
+# más los drivers del diagnóstico (diag/). Falla si no cabe en los 251 904 bytes. LTO=1: con -flto (el simulador, sin)
+M4 := -std=gnu11 -mcpu=cortex-m4 -mthumb -Os -ffunction-sections -fdata-sections -ffreestanding -fno-builtin -isystem ../core/port/libre $(INC) -I$(O) -w -Werror=implicit-function-declaration
 tamano: | $(O)
-	for f in $(NUESTRO) $(NUCLEO) $(LIBRE); do arm-none-eabi-gcc -std=gnu11 -mcpu=cortex-m4 -mthumb -Os -ffreestanding -fno-builtin -isystem ../core/port/libre $(INC) -w -Werror=implicit-function-declaration -c $$f -o $(O)/m4_$$(basename $$f .c).o || exit 1; done
-	arm-none-eabi-size -t $(O)/m4_*.o
+	mkdir -p $(O)/m4 && python3 sim/a_h.py datos/vor.dat vor_dat $(O)/vor_dat.h
+	for f in $(NUESTRO) $(NUCLEO); do arm-none-eabi-gcc $(M4) $(if $(LTO),-flto) -c $$f -o $(O)/m4/$$(basename $$f .c).o || exit 1; done
+	for f in $(LIBRE) sim/web.c $(W)/fsk48.c; do arm-none-eabi-gcc $(M4) -c $$f -o $(O)/m4/$$(basename $$f .c).o || exit 1; done
+	arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os $(if $(LTO),-flto) -ffreestanding -fno-builtin -nostdlib -nostartfiles -Wl,--gc-sections -Wl,-e,inicio $$(python3 ../tools/tamano.py --raices sim/web.c) -Wl,-Map,$(O)/m4/emisora.map $(O)/m4/*.o -lgcc -o $(O)/m4/emisora.elf 2>&1 | grep -v lto-wrapper || true
+	$(MAKE) -s -C ../diag build/diag.elf >/dev/null
+	python3 ../tools/tamano.py $(O)/m4/emisora.elf $(O)/m4/web.o $(O)/m4/fsk48.o ../diag/build/diag.elf
 $(O):
 	mkdir -p $@
 clean:
