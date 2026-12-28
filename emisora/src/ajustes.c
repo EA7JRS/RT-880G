@@ -7,7 +7,7 @@
 #include "sonido.h"
 
 #define MARCA 0x52383830u       /* "R880" */
-#define VERSION 9       /* 9: timbre de favoritos (bcn.fav_ring). 8: SmartBeaconing Custom (bcn.sbc[7]) */
+#define VERSION 10      /* 10: timbre por proximidad (bcn.rng_km). 9: timbre de favoritos (bcn.fav_ring) */
 
 const char *const aj_grupo[N_GRUPOS] = { "AM", "APRS", "AUDIO", "CW", "DISPLAY", "EQUALIZER", "FM", "KEYS", "RADIO", "SSB", "SYSTEM", "WATCH" };
 const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "Beacon, callsign, format", "AGC, blanker, noise, notch", "Keyer, speed, filter, pitch", "Theme, compass, clock",
@@ -60,6 +60,7 @@ const ajuste_t ajuste[] = {
 	{ "Format", "Mic-E is the shortest", GR_APRS, AJ_LISTA, AJ_FORMATO, 0, N(formatos) },
 	{ "Modem", "FSK 9600: UHF only. HF is 300 bd", GR_APRS, AJ_LISTA, AJ_MODEM, 0, N(modems) },
 	{ "My symbol", "What others see on the map", GR_APRS, AJ_LISTA, AJ_SIMBOLO, 0, N(simb) },
+	{ "Range ringer", "Alert when a station comes within (km); 0 off", GR_APRS, AJ_NUMERO, AJ_RNG, 0, 100 },
 	{ "SB fast rate", "Custom: beacon every (s) when fast", GR_APRS, AJ_NUMERO, AJ_SBC_FAST, 10, 180 },
 	{ "SB high speed", "Custom: above it, fast rate (km/h)", GR_APRS, AJ_NUMERO, AJ_SBC_HIGH, 6, 90 },
 	{ "SB low speed", "Custom: below it, slow rate (km/h)", GR_APRS, AJ_NUMERO, AJ_SBC_LOW, 2, 30 },
@@ -167,6 +168,7 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	switch (id) {
 	case AJ_ALTITUD: return b->altitud;
 	case AJ_FAVRING: return b->fav_ring;
+	case AJ_RNG: return b->rng_km;
 	case AJ_AMBIG: return b->amb;
 	case AJ_BCN_MODO: return b->modo;
 	case AJ_DAO: return b->dao;
@@ -215,6 +217,7 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	switch (id) {
 	case AJ_ALTITUD: b->altitud = (uint8_t)v; break;
 	case AJ_FAVRING: b->fav_ring = (uint8_t)v; break;
+	case AJ_RNG: b->rng_km = (uint8_t)v; break;
 	case AJ_AMBIG: b->amb = (uint8_t)v; break;
 	case AJ_BCN_MODO: b->modo = (uint8_t)v; break;
 	case AJ_DAO: b->dao = (uint8_t)v; break;
@@ -325,6 +328,7 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_HUSO: cifra(o, max, v, " h", 1); break;
 	case AJ_VOR: { char u[8] = { '.', (char)('0' + (v < 0 ? -v : v) % 10), '\xB0', 0 }; if (v < 0 && v > -10) { o[0] = '-'; cifra(o + 1, max - 1, 0, u, 0); } else cifra(o, max, v / 10, u, 1); break; }
 	case AJ_INDICATIVO: case AJ_COMENTARIO: case AJ_MMSI1: case AJ_MMSI2: case AJ_CONDADO: { const char *s = aj_texto((ajustes_t *)(uintptr_t)a, j->id, &m); pon(o, max, s[0] ? s : "Not set"); break; }
+	case AJ_RNG: if (!v) pon(o, max, "Off"); else cifra(o, max, v, " km", 0); break;
 	case AJ_AMBIG: case AJ_SSID: cifra(o, max, v, "", 0); break;
 	default: if (j->id >= AJ_ALARMA && j->id <= AJ_P4) pon(o, max, fn_nombre[v < N_FN ? v : 0]); break;
 	}

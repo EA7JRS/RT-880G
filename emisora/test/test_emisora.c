@@ -948,6 +948,18 @@ static void socorro(void)
 	  k = ax25_from_tnc2("EA1FAV-9>APRS:!3640.10N/00608.00W>", f, sizeof f); mando_oida(&M, f, k);
 	  V(M.al.n == 1 && M.al.a[0].tipo == AL_FAV && M.al.a[0].nivel == NV_AVISO && !strcmp(M.al.a[0].clave, "EA1FAV-9"));
 	  M.aprs.bcn.cfg.fav_ring = 0; M.al.n = 0; }
+	/* timbre por proximidad (RNG RINGER): con rng_km y fix propio, una estación dentro del rango avisa; fuera, no */
+	{ M.al.n = 0; M.aprs.bcn.cfg.rng_km = 20;
+	  gps.had_fix = 1; gps.lat_e5 = 3666667; gps.lon_e5 = -613333;         /* nuestra posición: 36 40.00 N, 006 08.00 W */
+	  uint8_t f[256]; int k;
+	  mando_tic(&M, 3000, 0, 0);                                          /* separa en el tiempo de las oídas anteriores */
+	  k = ax25_from_tnc2("EA1FAR-9>APRS:!3740.00N/00608.00W>", f, sizeof f); mando_oida(&M, f, k);   /* ~111 km: lejos */
+	  V(!M.al.n);
+	  mando_tic(&M, 3000, 0, 0);
+	  k = ax25_from_tnc2("EA1NR-9>APRS:!3641.00N/00608.00W>", f, sizeof f); mando_oida(&M, f, k);  /* ~1,9 km: cerca */
+	  V(M.al.n == 1 && M.al.a[0].tipo == AL_RNG && M.al.a[0].nivel == NV_AVISO && !strcmp(M.al.a[0].clave, "EA1NR-9"));
+	  const int ri = est_busca(&M.aprs.est, "EA1NR-9"); V(ri >= 0 && (M.aprs.est.e[ri].fl & EST_RNG));  /* marcada, no repite */
+	  M.aprs.bcn.cfg.rng_km = 0; M.al.n = 0; gps.had_fix = 0; }
 	/* SAME */
 	{ static int16_t o[40000]; static const char *h = "ZCZC-WXR-TOR-036047+0030-3591405-KOKX/NWS-"; for (int v = 0; v < 3; v++) { memset(o, 0, sizeof o); const int k = same_modulate(h, 9000, o, 30000); same_samples(o, k + 8000); } for (int k = 0; k < 12; k++) { memset(o, 0, 16000); same_samples(o, 8000); mando_tic(&M, 1000, 0, 0); }
 	  V(M.v.n_same == 1 && M.al.n && M.al.a[0].tipo == AL_SAME && M.al.a[0].nivel == 3 && M.same[0].mia); M.al.vista_ms = 800; pulsa("O"); EN(P_SAME); }

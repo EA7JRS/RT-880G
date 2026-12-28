@@ -6,7 +6,7 @@
 #include "aprs_fmt.h"
 
 #define N_EST 24
-enum { EST_OBJ = 1, EST_MSG = 2, EST_CALC = 4, EST_EMERG = 8, EST_FAV = 16, EST_IS = 32 };
+enum { EST_OBJ = 1, EST_MSG = 2, EST_CALC = 4, EST_EMERG = 8, EST_FAV = 16, EST_IS = 32, EST_RNG = 64 };
 /* OBJ objeto o ítem · MSG admite mensajes · CALC rumbo y velocidad calculados de dos posiciones · FAV no se borra sola ·
  * IS la trajo un iGate desde internet: no se ha oído por radio */
 typedef struct {
