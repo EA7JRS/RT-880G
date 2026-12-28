@@ -139,8 +139,9 @@ class Tests(unittest.TestCase):
             self.assertFalse(c.examine(self.dir)[0])
 
     def test_abrir(self):
-        self.assertTrue(self.copy(Fake(connect=(0, None, 6)), Fake())[0])
-        for i, bad in enumerate((None, 0, 0xFF)):
+        self.dir = Path(self.t.name) / "a"; self.assertTrue(self.copy(Fake(connect=(0, None, 6)), Fake())[0])
+        self.dir = Path(self.t.name) / "ff"; self.assertTrue(self.copy(Fake(connect=(0xFF, 0xFF, 6)), Fake())[0])     # FF sueltos: reintenta
+        for i, bad in enumerate((None, 0, 0xFF, 0x15)):
             self.dir = Path(self.t.name) / f"x{i}"; r = Fake(connect=(bad,))
             with self.assertRaises(c.CopyError): self.copy(r)
             self.assertTrue(r.closed); self.assertNotIn(c.CLOSE, r.log)
