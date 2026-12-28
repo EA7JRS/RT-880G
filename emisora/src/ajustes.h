@@ -52,6 +52,7 @@ typedef enum {
 	AJ_RNG,         /* timbre por proximidad (bcn.rng_km) */
 	AJ_VOICEALERT,  /* Voice Alert (bcn.voice_alert) */
 	AJ_VA_R3,       /* Voice Alert: subtono propio de Región 3 (bcn.va_r3_tono10) */
+	AJ_POPUP,       /* tarjeta emergente de RX (bcn.popup) */
 } aj_id_t;
 typedef struct {
 	const char *nombre, *ayuda;

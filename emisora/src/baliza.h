@@ -31,6 +31,7 @@ typedef struct {
 	uint8_t rng_km;         /* timbre por proximidad (RNG RINGER del FT5DE): km; 0 apagado. Avisa al entrar una estación en rango */
 	uint8_t voice_alert;    /* Voice Alert (FT5DE): 1, la baliza sale con el CTCSS de la región y se avisa de las estaciones oídas con ese tono (alcance simplex de voz) */
 	uint16_t va_r3_tono10;  /* Voice Alert en Región 3: CTCSS a elegir (0.1 Hz); 0, se usa 136,5 Hz. En R1 y R2 el tono es fijo */
+	uint8_t popup;          /* tarjeta emergente de RX (estilo Yaesu): 0 Off, 1 3 s, 2 5 s, 3 10 s, 4 Hold. Estación nueva y mensaje, coloreadas por clase */
 	uint8_t formato;        /* FMT_* de aprs_fmt.h */
 	uint8_t hora;           /* 1: con marca de hora (Mic-E no la admite) */
 	uint8_t dao, amb, altitud;

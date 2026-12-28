@@ -62,6 +62,12 @@ typedef struct {
 	char busca[10];
 	uint8_t bloqueo;
 	char aviso[28];         /* "" ninguno */
+	/* clases de la tarjeta emergente de RX (pop.cls) */
+#define POP_POS 0
+#define POP_OBJ 1
+#define POP_WX  2
+#define POP_MSG 3
+	struct { char head[18], l1[12], l2[40]; uint8_t cls; uint16_t ms; } pop;        /* EA7JRS: tarjeta emergente de RX coloreada por clase (POP_*); estación nueva o mensaje; ms 0: ninguna */
 	const rastro_t *rastro;
 	uint8_t alcance;        /* mapa: índice en alcance_m */
 	uint32_t mob_s;         /* mapa y brújula: desde cuándo, si es de esta vez */

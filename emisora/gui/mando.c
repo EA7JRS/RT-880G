@@ -358,6 +358,46 @@ static void alerta_va(mando_t *m, uint16_t tono10)
 		if (con_va) e->e[i].fl |= EST_VA; else e->e[i].fl &= (uint8_t)~EST_VA;
 	}
 }
+/* EA7JRS: tarjeta emergente de RX al estilo del pop-up APRS de los Yaesu. Salta al oír una estación por primera vez
+ * (coloreada por clase: posición, objeto / ítem, meteorología) y al llegar un mensaje (clase mensaje). La emergencia
+ * ya tiene su ventana de alerta roja. Duración y apagado como en los Yaesu (Settings > APRS > Pop-up card). */
+static void pop_rx(mando_t *m, int r)
+{
+	static const uint16_t dur_s[] = { 0, 3, 5, 10, 60 };
+	const uint16_t ms = (uint16_t)(dur_s[m->aprs.bcn.cfg.popup % 5] * 1000u);
+	if (!ms) return;
+	if (r == APRS_MENSAJE && m->aprs.msj.n) {
+		const mensaje_t *g = &m->aprs.msj.m[m->aprs.msj.n - 1];
+		const int grupo = g->estado == MSJ_DE_GRUPO;
+		copia(m->v.pop.head, grupo ? "APRS BULLETIN" : "APRS MESSAGE", sizeof m->v.pop.head);
+		copia(m->v.pop.l1, grupo && g->autor[0] ? g->autor : g->con, sizeof m->v.pop.l1);
+		copia(m->v.pop.l2, g->texto, sizeof m->v.pop.l2);
+		m->v.pop.cls = POP_MSG; m->v.pop.ms = ms;
+		return;
+	}
+	if (r == APRS_EMERGENCIA || !m->aprs.nueva[0]) return;          /* la emergencia, por su alerta; si no hay estación nueva, nada */
+	const est_t *e = &m->aprs.est;
+	int i = 0; while (i < e->n && strcmp(e->e[i].call, m->aprs.nueva)) i++;
+	if (i >= e->n) return;
+	const estacion_t *s = &e->e[i];
+	m->v.pop.cls = est_wx(s) ? POP_WX : s->fl & EST_OBJ ? POP_OBJ : POP_POS;
+	copia(m->v.pop.head, est_wx(s) ? "WEATHER STATION" : s->fl & EST_OBJ ? "APRS OBJECT" : "NEW STATION", sizeof m->v.pop.head);
+	copia(m->v.pop.l1, s->call, sizeof m->v.pop.l1);
+	if (s->lat != APRS_NOPOS && gps.had_fix) {
+		static const char *const rosa8[8] = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+		uint32_t km = (geo_metres_e5(gps.lat_e5, gps.lon_e5, s->lat, s->lon) + 500) / 1000;
+		if (km > 9999) km = 9999;
+		const int b = geo_bearing_e5(gps.lat_e5, gps.lon_e5, s->lat, s->lon);
+		char t[40]; int n = 0;
+		char d[6]; int nd = 0; do { d[nd++] = (char)('0' + km % 10); km /= 10; } while (km);
+		while (nd) t[n++] = d[--nd];
+		t[n++] = ' '; t[n++] = 'k'; t[n++] = 'm'; t[n++] = ' ';
+		for (const char *c = rosa8[((b + 22) / 45) & 7]; *c; c++) t[n++] = *c;
+		t[n] = 0;
+		copia(m->v.pop.l2, t, sizeof m->v.pop.l2);
+	} else copia(m->v.pop.l2, s->texto, sizeof m->v.pop.l2);
+	m->v.pop.ms = ms;
+}
 static void ver_alerta(mando_t *m)
 {
 	const alerta_t a = m->al.a[0];
@@ -818,6 +858,7 @@ void mando_tecla(mando_t *m, pulsa_t p)
 	if (m->al.n) { t_alerta(m, k, g, dir); return; }                /* también con el teclado bloqueado */
 	if (v->pregunta) { if (g == G_CORTA && (k == T_OK || k == T_ATRAS)) responde(m, k == T_OK); return; }
 	if (m->aviso_ms) { v->aviso[0] = 0; m->aviso_ms = 0; }
+	if (v->pop.ms) { v->pop.ms = 0; return; }       /* una tecla descarta la tarjeta emergente (como el pop-up de los Yaesu) */
 	const int escribiendo = v->cual == P_ESCRIBIR;
 	if (k == T_AST && g == G_LARGA && !escribiendo) {
 		v->bloqueo ^= 1; aviso(m, v->bloqueo ? "LOCKED: HOLD *" : "UNLOCKED");
@@ -1048,6 +1089,7 @@ static int oida(mando_t *m, const uint8_t *f, int len, int de, uint16_t tono10)
 	if (m->aprs.bcn.cfg.fav_ring) alerta_fav(m);
 	if (m->aprs.bcn.cfg.rng_km) alerta_cerca(m);
 	if (m->aprs.bcn.cfg.voice_alert) alerta_va(m, tono10);
+	if (m->aprs.bcn.cfg.popup) pop_rx(m, r);        /* tarjeta emergente de RX, coloreada por clase (la emergencia ya tiene su alerta) */
 	return r;
 }
 int mando_oida(mando_t *m, const uint8_t *f, int len) { return oida(m, f, len, 1, 0); }
@@ -1055,6 +1097,7 @@ int mando_oida_tono(mando_t *m, const uint8_t *f, int len, uint16_t tono10) { re
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 {
 	if (m->aviso_ms) { if (m->aviso_ms <= ms) { m->aviso_ms = 0; m->v.aviso[0] = 0; } else m->aviso_ms = (uint16_t)(m->aviso_ms - ms); }
+	if (m->v.pop.ms && m->v.pop.ms != 60000) m->v.pop.ms = m->v.pop.ms <= ms ? 0 : (uint16_t)(m->v.pop.ms - ms);   /* Hold (60000): no caduca solo */
 	m->reloj_ms += ms;
 	editor_tic(&m->ed, ms);
 	altura_tic(&m->alt, ms);
