@@ -4,7 +4,7 @@ Código: [`emisora/src/guarda.c`](../emisora/src/guarda.c) y [`emisora/gui/memor
 
 ## Dónde
 
-Solo en los últimos 192 KB: 128 para lo que se guarda (`0x3E0000`–`0x3FFFFF`) y 64 para [los VOR del mundo](#los-vor-del-mundo) (`0x3D0000`–`0x3DFFFF`). El código no escribe ni borra fuera de ahí, así que la calibración de fábrica queda intacta. El último sector (`0x3FF000`) lleva una marca que dice que la zona es nuestra.
+En dos zonas: los últimos 128 KB para lo que se guarda (`0x3E0000`–`0x3FFFFF`) y 64 KB para [los VOR del mundo](#los-vor-del-mundo) (`0x0E0000`–`0x0EFFFF`, que la fábrica deja vacía; en `0x3D0000` tiene sus voces). El código no escribe ni borra fuera de ahí, así que la calibración de fábrica queda intacta. El último sector (`0x3FF000`) lleva una marca que dice que la zona es nuestra.
 
 La primera vez, el driver mira esos 128 KB enteros. Si encuentra un solo bit que no es suyo, no escribe nada y avisa: NOT SAVING: FLASH IN USE. Para saberlo antes de cargar el firmware, `rt880_copia.py` dice si esa zona está vacía ([guía](COPIA.md)).
 

@@ -9,8 +9,9 @@
 #define GU_BASE 0x3E0000u       /* nuestra zona: los últimos 128 KB. Fuera de ella no se escribe nunca */
 #define GU_FIN  0x400000u
 #define GU_SECTOR 4096u
-#define GU_DATOS 0x3D0000u      /* otros 64 KB para datos que se cargan desde el ordenador (faros.h) */
-#define GU_DATOS_FIN GU_BASE
+#define GU_DATOS 0x0E0000u      /* otros 64 KB para datos que se cargan desde el ordenador (faros.h). En una radio real la
+                                 * fábrica tiene sus voces hasta 0x3DCFFF y no escribe aquí (docs/drivers/07-flash-w25q32.md) */
+#define GU_DATOS_FIN (GU_DATOS + 0x10000u)
 
 typedef struct {                /* el driver de la flash; todas devuelven 1 si ha ido bien */
 	int (*lee)(uint32_t dir, void *b, uint32_t n);

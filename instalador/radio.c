@@ -20,13 +20,15 @@ WEB(enciende_) int enciende_(int puede)
 	enlace_inicio(&placa, e);
 	return faros_inicio(&nor);
 }
+/* lo de fábrica: todo menos nuestras dos zonas */
+static int fabrica(uint32_t i) { return i < GU_DATOS || (i >= GU_DATOS_FIN && i < GU_BASE); }
 /* ocupada: hay algo de fábrica donde irían los VOR */
 WEB(nueva) int nueva(int ocupada_)
 {
 	memset(&c, 0, sizeof c);
 	c.id = 0x856016; c.t_pag = 2500; c.t_bor = 30000; c.vida = -1;
 	memset(C, 0xFF, sizeof C);
-	for (uint32_t i = 0; i < GU_DATOS; i++) C[i] = (uint8_t)(i * 31 + (i >> 9));
+	for (uint32_t i = 0; i < GU_BASE; i++) if (fabrica(i)) C[i] = (uint8_t)(i * 31 + (i >> 9));
 	if (ocupada_) C[GU_DATOS + 5000] = 0x11;
 	return enciende_(1);
 }
@@ -39,4 +41,4 @@ WEB(coge) int coge(void) { const int n = nsale; nsale = 0; return n; }
 WEB(sat) const char *sat(int i) { return i < nsats ? satdefs[i].name : 0; }
 WEB(baja) uint32_t baja(int i) { return i < nsats ? satdefs[i].down : 0; }
 /* fuera de nuestras dos zonas no ha cambiado nada, y el chip no ha visto órdenes raras */
-WEB(limpia) int limpia(void) { for (uint32_t i = 0; i < GU_DATOS; i++) if (C[i] != (uint8_t)(i * 31 + (i >> 9))) return 0; return !c.mal && !c.prohibidas && !c.encima; }
+WEB(limpia) int limpia(void) { for (uint32_t i = 0; i < GU_BASE; i++) if (fabrica(i) && C[i] != (uint8_t)(i * 31 + (i >> 9))) return 0; return !c.mal && !c.prohibidas && !c.encima; }

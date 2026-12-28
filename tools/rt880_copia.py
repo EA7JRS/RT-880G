@@ -18,7 +18,8 @@ BLOCK, BLOCKS = 1024, 4096
 SIZE = BLOCK * BLOCKS
 CAL = 4096
 ZONE = 0x3E0000         # ajustes y mensajes
-DATA = 0x3D0000         # VOR del mundo, hasta ZONE
+DATA = 0x0E0000         # VOR del mundo (64 KB): en una radio real 0x3D0000 lleva voces de fábrica
+DATA_END = DATA + 0x10000
 OPEN = bytes.fromhex("345205109b")
 CLOSE = bytes.fromhex("345205ee79")
 ACK = 0x06
@@ -210,7 +211,7 @@ def examine(folder, report=None):
         lines.append(f"sha256 = {sha(a)}")
         crc = f"{zlib.crc32(a[:CAL]):08X}"
         lines.append(f"calibracion_crc32 = {crc}")
-        lines += [our_zone(a, DATA, ZONE), our_zone(a)]
+        lines += [our_zone(a, DATA, DATA_END), our_zone(a)]
         if report is not None:
             found = re.search(r"^calibracion_crc32=([0-9A-F]{8})\s*$", report, re.M)
             same = bool(found) and found[1] == crc
