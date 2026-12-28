@@ -6,6 +6,7 @@
 #include <string.h>
 #include "nor.h"
 #include "faros.h"
+#include "simb.h"
 #include "enlace.h"
 #include "satelites.h"
 static int n, mal;
@@ -70,6 +71,31 @@ static int trama(char o, const uint8_t *p, int k, int rompe)     /* 1: contestó
 	return sale[0] == 0xAB && sale[1] == 0xCD && sale[2] == (o | 0x80) && (sale[3] | sale[4] << 8) == nsale - 6 && q == sale[nsale - 1];
 }
 static int pon_vor(int si, int p) { static uint8_t b[1027]; const uint32_t d = 4096u * si + 1024u * p; memset(b, 0xFF, sizeof b); b[0] = (uint8_t)si; b[1] = 0; b[2] = (uint8_t)p; if (d < ndat) memcpy(b + 3, dat + d, ndat - d < 1024 ? ndat - d : 1024); return trama('v', b, 1027, 0) ? sale[5] : -1; }
+static uint8_t sim[16 * 4096];
+static uint32_t nsim;
+static int pon_sim(int si, int p) { static uint8_t b[1027]; b[0] = (uint8_t)si; b[1] = 0; b[2] = (uint8_t)p; memcpy(b + 3, sim + 4096u * si + 1024u * p, 1024); return trama('s', b, 1027, 0) ? sale[5] : -1; }
+/* los símbolos APRS: por el cable, junto a los VOR sin pisarlos, y uno roto no vale */
+static void simbolos(void)
+{
+	const enlace_placa_t pl = { "RT-880G prueba", envia, con_bateria };
+	FILE *f = fopen("datos/simbolos.dat", "rb"); V(f != 0); if (!f) return;
+	memset(sim, 0xFF, sizeof sim); nsim = (uint32_t)fread(sim, 1, sizeof sim, f); fclose(f);
+	const int k = (int)((nsim + 4095) / 4096);
+	V(simb_inicio(&nor) == 0 && simb_busca(0, '>') < 0 && faros_inicio(&nor) == 3656);
+	enlace_inicio(&pl, NOR_BIEN);
+	int bien = 1; for (int i = 1; i <= k; i++) for (int p = 0; p < 4; p++) { bien &= pon_sim(i % k, p) == ENL_BIEN; if (i == 2 && p == 1) V(strstr(enlace_nota(), "SYMBOLS") != 0); }
+	V(bien && simb_cuantos() == 74 && faros_inicio(&nor) == 3656 && fuera());
+	V(trama('I', 0, 0, 0) && (sale[5 + 30] | sale[5 + 31] << 8) == 74); { uint32_t cr; memcpy(&cr, sale + 5 + 44, 4); V(!memcmp(&cr, sim + 12, 4) && cr == simb_crc()); }
+	simbolo_t q; const int i = simb_busca(0, '>');
+	V(i >= 0 && simb_lee(i, &q) && simb_busca(1, '>') >= 0 && simb_busca(0, 'z') < 0 && !simb_lee(74, &q) && !simb_lee(-1, &q));
+	{ const uint8_t *r = sim + 20 + 2 * 74 + 336u * (uint32_t)i; V(q.c[3] == (r[6] | r[7] << 8) && !memcmp(q.a, r + 32, 16) && !memcmp(q.px, r + 48, sizeof q.px)); }
+	enciende(); V(nor_inicio(&bus, 1) == NOR_BIEN && simb_inicio(&nor) == 74);
+	C[GU_SIMB + 9000] ^= 8; V(!simb_inicio(&nor) && simb_busca(0, '>') < 0); C[GU_SIMB + 9000] ^= 8; V(simb_inicio(&nor) == 74);
+	sim[5000] ^= 1; V(pon_sim(0, 0) == ENL_BIEN && !simb_cuantos()); bien = 1; for (int s2 = 1; s2 <= k; s2++) for (int p = 0; p < 4; p++) bien &= pon_sim(s2 % k, p) == ENL_BIEN || (s2 == k && p == 3);
+	V(!simb_cuantos() && faros_inicio(&nor) == 3656); sim[5000] ^= 1;
+	for (int s2 = 1; s2 <= k; s2++) for (int p = 0; p < 4; p++) (void)pon_sim(s2 % k, p);
+	V(simb_cuantos() == 74 && fuera() && !c.prohibidas && !c.encima);
+}
 static void cable(void)
 {
 	const enlace_placa_t pl = { "RT-880G prueba", envia, con_bateria }, pb = { "RT-880G prueba", envia, sin_bateria };
@@ -86,6 +112,7 @@ static void cable(void)
 	enlace_tic(400); V(trama('I', 0, 0, 0)); V(fuera() && faros_inicio(&nor) == 3656);
 	enlace_byte(0xAB); enlace_byte(0xCD); enlace_byte('v'); enlace_byte(3); enlace_byte(4); enlace_byte(1); enlace_tic(100); enlace_tic(400); V(trama('I', 0, 0, 0));
 	enlace_byte(0xAB); V(trama('I', 0, 0, 0));
+	simbolos(); enlace_inicio(&pl, NOR_BIEN);
 	/* satélites: una lista de verdad, otra con una cifra cambiada */
 	static uint8_t l[16 + 176]; memset(l, 0, sizeof l); memcpy(l, "WXTL", 4); l[4] = 1; l[8] = 176; memcpy(l + 16, "ISS", 3);
 	memcpy(l + 32, "1 25544U 98067A   08264.51782528 -.00002182  00000-0 -11606-4 0  2927", 69); memcpy(l + 102, "2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.72125391563537", 69);

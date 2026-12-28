@@ -38,7 +38,7 @@ nicsure publica [imágenes de fábrica de la flash externa](https://www.patreon.
 python3 tools/rt880_copia.py comprobar mi-radio
 ```
 
-También dice si están vacías las dos zonas donde guardará el firmware nuevo: `0x0E0000`–`0x0EFFFF` para los VOR y `0x3E0000`–`0x3FFFFF` para los ajustes y mensajes. Con una copia ya hecha basta repetir esta orden; no hace falta volver a leer la radio.
+También dice si están vacías las dos zonas donde guardará el firmware nuevo: `0x0E0000`–`0x0FFFFF` para los VOR y los símbolos APRS y `0x3E0000`–`0x3FFFFF` para los ajustes y mensajes. Con una copia ya hecha basta repetir esta orden; no hace falta volver a leer la radio.
 
 Con `--informe informe.txt` compara además la calibración con la que lea el [diagnóstico](DIAGNOSTICO.md).
 

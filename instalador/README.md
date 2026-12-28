@@ -12,13 +12,14 @@ make -C instalador test   # el cable contra el código de la radio
 | | |
 |---|---|
 | VOR del mundo | van dentro de la página. Al conectar, compara la suma con la de la radio y, si faltan o son otros, los carga solos. «Traer de OurAirports» o «Abrir navaids.csv» los rehace con la lista del día, igual byte a byte que `tools/navaids/vor_flash.py` (España, del AIP de ENAIRE) |
+| Símbolos APRS | van dentro de la página y se cargan solos al conectar si faltan o son otros (orden `s`, como los VOR). En la radio van en la flash externa, no en el firmware |
 | Satélites | la lista de WAVE-X+ (`SAT_LISTA`, se cambia allí primero): los que se trabajan con una portátil, con bajada, subida, tono y nota; hasta diez. Órbitas de la base de APRS LoRa+ (CelesTrak), de la copia diaria de AMSAT (`nasabare.txt`, rama `webdb` de WAVE-X+) para lo que falte, o de un archivo TLE |
 | Firmware | todavía no hay ninguno |
 | Practicar sin radio | lo mismo, contra la radio simulada |
 
 ## Cable
 
-115200 8N1. Las tramas son las del instalador de WAVE-X+: `AB CD`, orden, largo, datos y suma. Están descritas en [`enlace.h`](../emisora/src/enlace.h). Solo hay tres órdenes: quién es (`I`), VOR (`v`) y satélites (`u`). Ninguna emite, ni lee o cambia ajustes, mensajes o calibración.
+115200 8N1. Las tramas son las del instalador de WAVE-X+: `AB CD`, orden, largo, datos y suma. Están descritas en [`enlace.h`](../emisora/src/enlace.h). Solo hay cuatro órdenes: quién es (`I`), VOR (`v`), símbolos (`s`) y satélites (`u`). Ninguna emite, ni lee o cambia ajustes, mensajes o calibración.
 
 - Lo que llega mal no se contesta y la página lo repite, hasta tres veces y más despacio.
 - Los VOR van por sectores y la cabecera la última: si se corta, la radio los da por no cargados y se repite.

@@ -3,6 +3,7 @@
 #include "enlace.h"
 #include <string.h>
 #include "faros.h"
+#include "simb.h"
 #include "satelites.h"
 
 #define TOPE (16 + 176 * MAXSATS)       /* lo más largo que llega: los satélites */
@@ -31,13 +32,15 @@ static void trama(uint8_t orden, const uint8_t *p, int k)
 		for (int i = 0; i < 23 && pl->version[i]; i++) b[i] = (uint8_t)pl->version[i];
 		const int v = faros_cuantos();
 		b[24] = 1; b[25] = (uint8_t)aj; b[26] = (uint8_t)nor_datos(0); b[27] = (uint8_t)nsats; b[28] = (uint8_t)v; b[29] = (uint8_t)(v >> 8);
-		pon32(b + 32, faros_fecha()); pon32(b + 36, faros_crc()); pon32(b + 40, nor_id());
+		const int sb = simb_cuantos(); b[30] = (uint8_t)sb; b[31] = (uint8_t)(sb >> 8);
+		pon32(b + 32, faros_fecha()); pon32(b + 36, faros_crc()); pon32(b + 40, nor_id()); pon32(b + 44, simb_crc());
 		responde(orden, b, (int)sizeof b);
-	} else if (orden == 'v' && k == 3 + 1024) {
+	} else if ((orden == 'v' || orden == 's') && k == 3 + 1024) {
 		if (!pl->bateria()) { uno(orden, ENL_BATERIA); return; }
 		const nor_estado_t e = nor_datos(1);
-		que = "LOADING VOR"; sin_cargar = 0;
-		uno(orden, e == NOR_AJENA ? ENL_AJENA : e == NOR_BIEN && faros_parte(&nor, p[0] | p[1] << 8, p[2], p + 3) ? ENL_BIEN : ENL_MAL);
+		const int sec = p[0] | p[1] << 8;
+		que = orden == 'v' ? "LOADING VOR" : "LOADING SYMBOLS"; sin_cargar = 0;
+		uno(orden, e == NOR_AJENA ? ENL_AJENA : e == NOR_BIEN && (orden == 'v' ? faros_parte(&nor, sec, p[2], p + 3) : simb_parte(&nor, sec, p[2], p + 3)) ? ENL_BIEN : ENL_MAL);
 	} else if (orden == 'u' && k > 0) {
 		if (!pl->bateria()) { uno(orden, ENL_BATERIA); return; }
 		que = "LOADING SATELLITES"; sin_cargar = 0;
@@ -49,7 +52,7 @@ void enlace_byte(uint8_t c)
 	quieto = 0;
 	if (!n && c != 0xAB) return;
 	if (n == 1 && c != 0xCD) { n = c == 0xAB; return; }
-	if (n == 2 && c != 'I' && c != 'v' && c != 'u') { n = c == 0xAB; return; }      /* nuestra propia respuesta, si el cable la devuelve */
+	if (n == 2 && c != 'I' && c != 'v' && c != 's' && c != 'u') { n = c == 0xAB; return; }      /* nuestra propia respuesta, si el cable la devuelve */
 	tr[n++] = c;
 	if (n < 6) { if (n == 5 && (tr[3] | tr[4] << 8) > TOPE) n = 0; return; }
 	const int k = tr[3] | tr[4] << 8;

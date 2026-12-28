@@ -40,19 +40,27 @@ class Radio {
     let nombre = ""; for (let i = 0; i < 24 && b[i]; i++) nombre += String.fromCharCode(b[i]);
     if (!nombre.startsWith("RT-880G")) throw new Error("esta radio no es una RT-880G con nuestro firmware: contesta «" + nombre + "»");
     if (b.length < 48 || b[24] !== 1) throw new Error("el firmware de la radio y esta página son de versiones distintas");
-    return { nombre, ajustes: b[25], datos: b[26], sats: b[27], vor: u16(b, 28), fecha: u32(b, 32), crc: u32(b, 36), flash: u32(b, 40) };
+    return { nombre, ajustes: b[25], datos: b[26], sats: b[27], vor: u16(b, 28), simb: u16(b, 30), fecha: u32(b, 32), crc: u32(b, 36), flash: u32(b, 40), simbCrc: u32(b, 44) };
   }
   // El archivo, por sectores; el de la cabecera, al final. Si se corta, la radio lo da por no cargado
-  async cargaVor(dat, avance = () => {}) {
+  async #porSectores(orden, dat, avance) {
     const k = Math.ceil(dat.length / 4096);
     for (let i = 1; i <= k; i++) for (let p = 0; p < 4; p++) {
       const s = i % k, d = new Uint8Array(1027).fill(255); d.set([s, 0, p]); d.set(dat.subarray(4096 * s + 1024 * p, 4096 * s + 1024 * p + 1024), 3);
-      const r = await this.orden("v", d, 4000);
+      const r = await this.orden(orden, d, 4000);
       if (r[0] !== 1) throw new Error(MOTIVO[r[0]] || MOTIVO[0]);
       avance(((i - 1) * 4 + p + 1) / (4 * k));
     }
-    const q = await this.quien();
+    return this.quien();
+  }
+  async cargaVor(dat, avance = () => {}) {
+    const q = await this.#porSectores("v", dat, avance);
     if (q.crc !== u32(dat, 12) || q.vor !== u16(dat, 6)) throw new Error("lo que ha quedado en la radio no es lo enviado: vuelve a cargarlo");
+    return q;
+  }
+  async cargaSimb(dat, avance = () => {}) {        // los símbolos APRS (emisora/src/simb.h): orden 's', igual que los VOR
+    const q = await this.#porSectores("s", dat, avance);
+    if (q.simbCrc !== u32(dat, 12) || q.simb !== u16(dat, 6)) throw new Error("los símbolos que han quedado en la radio no son los enviados: vuelve a cargarlos");
     return q;
   }
   async cargaSats(lista) {
@@ -63,6 +71,7 @@ class Radio {
 }
 const vorFecha = f => f ? String(f % 100).padStart(2, "0") + "-" + String(Math.floor(f / 100) % 100).padStart(2, "0") + "-" + Math.floor(f / 10000) : "";
 const vorDe = dat => ({ vor: u16(dat, 6), fecha: u32(dat, 8), crc: u32(dat, 12) });
+const simbDe = dat => ({ simb: u16(dat, 6), crc: u32(dat, 12) });
 
 // ---- satélites: los que se trabajan con una portátil, con su frecuencia, tono y nota ----
 // La misma lista que SatCore del instalador de WAVE-X+ (tools/flasher-template.html): se cambia allí primero
@@ -213,4 +222,4 @@ function vorArma(csv, aip, fecha) {
   return r;
 }
 //EXPORTA
-export { Radio, Practica, SAT_LISTA, orbitas, orbitaDe, elige, listaSats, catnum, vorDe, vorFecha, vorArma, espera, MAX_SATS };
+export { Radio, Practica, simbDe, SAT_LISTA, orbitas, orbitaDe, elige, listaSats, catnum, vorDe, vorFecha, vorArma, espera, MAX_SATS };
