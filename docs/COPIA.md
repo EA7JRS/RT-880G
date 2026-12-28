@@ -30,7 +30,7 @@ Solo sirve si termina en **`COPIA VÁLIDA`**. Guarda la carpeta completa en dos 
 
 ### Si se cae el puerto
 
-En Windows el cable CH340 se suelta a veces a mitad de la lectura («WriteFile failed … Acceso denegado»). La herramienta vuelve a abrir el puerto y sigue en el mismo bloque, hasta 5 veces por lectura. Si pasa a menudo:
+En Windows el cable CH340 se suelta a veces a mitad de la lectura («WriteFile failed … Acceso denegado»), o la radio deja de contestar («0 bytes de 1028»). La herramienta vuelve a abrir el puerto y la sesión y sigue en el mismo bloque, hasta 5 veces por lectura. Si pasa a menudo:
 
 - Enchufa el cable directo al ordenador, sin hub ni alargador.
 - En el *Administrador de dispositivos*, en cada *Concentrador raíz USB* > *Propiedades* > *Administración de energía*, quita «Permitir que el equipo apague este dispositivo para ahorrar energía».

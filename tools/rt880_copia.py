@@ -49,6 +49,10 @@ def allowed(packet):
     return len(packet) == 4 and packet[0] == 0x52 and packet[1] * 256 + packet[2] < BLOCKS and sum(packet[:3]) & 0xFF == packet[3]
 
 
+class Muda(CopyError):
+    """La radio deja de contestar del todo (0 bytes): se vuelve a abrir el puerto y la sesión, como si se hubiera caído."""
+
+
 class Radio:
     """`port` necesita read(n), write(b), close() y timeout, como pyserial."""
 
@@ -89,19 +93,20 @@ class Radio:
                         "y revisa cable y puerto")
 
     def block(self, n):
-        why = ""
+        why, mudo = "", True
         for attempt in range(3):
             if attempt:
                 self.retries += 1
                 self.drain()
             self.send(read_order(n))
             f = self.receive(BLOCK + 4, 3)
+            mudo &= not f
             if len(f) != BLOCK + 4: why = f"{len(f)} bytes de {BLOCK + 4}"
             elif f[:3] != read_order(n)[:3]: why = f"cabecera {f[:3].hex()}"
             elif sum(f[:-1]) & 0xFF != f[-1]: why = "suma incorrecta"
             elif self.receive(1, self.gap): why = "bytes de más"
             else: return f[3:-1]
-        raise CopyError(f"bloque {n}: {why}, tres intentos")
+        raise (Muda if mudo else CopyError)(f"bloque {n}: {why}, tres intentos")
 
     def finish(self):
         try:
@@ -150,10 +155,10 @@ def one_pass(make_port, path, label, gap, show):
                 while True:
                     try:
                         f.write(radio.block(n)); break
-                    except OSError as e:            # Windows suelta el puerto a ratos («WriteFile failed», «Acceso denegado»)
+                    except (OSError, Muda) as e:    # Windows suelta el puerto a ratos («WriteFile failed», «Acceso denegado»), o calla
                         vueltas += 1
-                        if vueltas > RECONEXIONES: raise CopyError(f"el puerto se ha caído {vueltas} veces: {e}")
-                        if show: print(f"\n{label}: el puerto se ha caído en el bloque {n} ({e}); lo vuelvo a abrir ({vueltas} de {RECONEXIONES})")
+                        if vueltas > RECONEXIONES: raise CopyError(f"se ha cortado {vueltas} veces; la última: {e}")
+                        if show: print(f"\n{label}: {'la radio no contesta' if isinstance(e, Muda) else 'el puerto se ha caído'} en el bloque {n} ({e}); lo vuelvo a abrir ({vueltas} de {RECONEXIONES})")
                         try: radio.port.close()
                         except Exception: pass
                         radio.opened = False

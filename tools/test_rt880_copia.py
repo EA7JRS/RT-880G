@@ -79,6 +79,26 @@ class Tests(unittest.TestCase):
             with self.assertRaises(c.CopyError): self.copy(*[Cae(5) for _ in range(8)])     # siempre cae: se rinde
         finally: c.time.sleep = dormir
 
+    def test_radio_muda(self):
+        """La radio calla a mitad (0 bytes, sin error del puerto): se reabre la sesión y sigue."""
+        class Calla(Fake):
+            def __init__(self, at, **k): super().__init__(**k); self.at = at; self.sent = 0
+            def write(self, p):
+                if p != c.OPEN and p != c.CLOSE:
+                    self.sent += 1
+                    if self.sent >= self.at: return len(p)          # ya no contesta
+                return super().write(p)
+        c.time.sleep, dormir = (lambda s: None), c.time.sleep
+        try:
+            ok, lines = self.copy(Calla(1236), Fake(), Fake()); self.assertTrue(ok, lines)
+            self.assertEqual((self.dir / "copia-1.bin").read_bytes(), GOOD)
+            self.dir = Path(self.t.name) / "otra"
+            with self.assertRaises(c.CopyError): self.copy(*[Calla(3) for _ in range(8)])
+            self.dir = Path(self.t.name) / "otra2"
+            with self.assertRaises(c.CopyError) as e: self.copy(Fake(bad={7: ("suma", 9)}))   # basura no es «muda»: no reabre
+            self.assertNotIsInstance(e.exception, c.Muda)
+        finally: c.time.sleep = dormir
+
     def test_zona(self):
         self.assertIn("CON DATOS en 32 de 32", c.our_zone(GOOD))
         d = bytearray(b"\xff" * c.SIZE); d[c.DATA_END - 1] = 0; self.assertIn("VACÍA", c.our_zone(d))
@@ -111,7 +131,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(json.loads((self.dir / "manifiesto.json").read_text())["reintentos"], [7, 0])
 
     def test_fallo_definitivo(self):
-        for i, kind in enumerate(("suma", "corta", "nada", "sobra", "otra")):
+        for i, kind in enumerate(("suma", "corta", "sobra", "otra")):      # «nada» (la radio calla) se reabre: test_radio_muda
             self.dir = Path(self.t.name) / str(i); r = Fake(bad={3: (kind, 3)})
             with self.assertRaises(c.CopyError): self.copy(r)
             self.assertEqual(r.log[-1], c.CLOSE); self.assertTrue(r.closed)
