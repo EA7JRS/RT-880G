@@ -48,7 +48,17 @@ Con `--informe informe.txt` compara además la calibración con la que lea el [d
 python3 tools/rt880_copia.py imagen archivo.bin
 ```
 
-Dice si es una de las imágenes 1.12 a 1.16 conocidas. Las versiones 1.14 a 1.16 están en [RT880-WebSerial-Firmware-Flasher](https://github.com/nicsure/RT880-WebSerial-Firmware-Flasher). No se incluyen aquí porque son de Radtel.
+Dice si es una de las imágenes 1.12 a 1.16 conocidas. No se incluyen aquí porque son de Radtel. Se sacan de dos sitios:
+
+- **El actualizador oficial de Radtel** (`RT-880 Upgrade V1_16_250915.exe`, en su web). Lleva el firmware dentro como texto Intel HEX; esta orden lo saca sin ejecutar el programa y lo deja listo para cargar:
+
+```
+python3 tools/rt880_copia.py radtel "RT-880 Upgrade V1_16_250915.exe" RT-880-V1.16.bin
+```
+
+- [RT880-WebSerial-Firmware-Flasher](https://github.com/nicsure/RT880-WebSerial-Firmware-Flasher), de nicsure, versiones 1.14 a 1.16.
+
+Las dos dan la misma imagen: la 1.16 de Radtel son 182 160 bytes desde `0x08002800`, rellenos con ceros hasta los 246 bloques (`eaef215c…16bfc`, comprobado el 2026-12-28).
 
 ## Lo que NO contiene
 
