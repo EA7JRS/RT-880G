@@ -204,6 +204,18 @@ static void avisar(lienzo_t *l, const vista_t *v, const tema_t *t)
 	texto_c(l, &letra18, 120, y + 6, v->aviso, t->ambar);
 	if (v->pregunta) { texto_c(l, &letra15, 70, y + 33, "OK  YES", t->texto); texto_c(l, &letra15, 170, y + 33, "BACK  NO", t->texto); }
 }
+/* EA7JRS: tarjeta emergente de RX, coloreada por clase (estación nueva / mensaje); sobre cualquier pantalla, estilo Yaesu */
+static void pop_card(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	if (!v->pop.ms) return;
+	const color_t azul = RGB(0x0A84FF), blanco = RGB(0xFFFFFF);
+	const color_t c = v->pop.cls == POP_WX ? t->cian : v->pop.cls == POP_OBJ ? t->ambar : v->pop.cls == POP_MSG ? azul : t->verde;
+	const int x = 6, y = 120, w = 228, h = 78;
+	caja(l, x, y, w, h, 10, c, c);
+	texto(l, &letra12, x + 10, y + 7, v->pop.head, blanco);
+	texto(l, &letra18, x + 10, y + 24, v->pop.l1, blanco);
+	texto_corta(l, &letra15, x + 10, y + 49, w - 20, v->pop.l2, blanco);
+}
 void baliza_linea(lienzo_t *l, const vista_t *v, const tema_t *t, int y)
 {
 	const bcn_espera_t e = baliza_espera((&v->aprs->bcn), v->tx_abierta);
@@ -509,5 +521,6 @@ void pantalla(lienzo_t *l, const void *vista)
 	}
 	teclas(l, v, t);
 	avisar(l, v, t);
+	pop_card(l, v, t);
 	alerta_ventana(l, v, t);
 }

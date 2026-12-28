@@ -11,6 +11,8 @@
 #include "mar.h"
 #include "aire.h"
 #include "vor_dat.h"
+#include "simb_dat.h"
+#include "simb.h"
 
 #define WEB(n) __attribute__((export_name(#n)))
 static mando_t m;
@@ -36,8 +38,13 @@ static void enviar(int x, int y, int w, int h, const color_t *p, int salto, void
 static uint8_t nor[GU_FIN - GU_BASE];
 static int guardado;
 static memoria_estado_t me;
-/* los VOR van dentro de la página, donde estarían en la radio */
-static int n_lee(uint32_t d, void *b, uint32_t n) { if (d < GU_BASE) { const uint32_t k = d - GU_DATOS - GU_SECTOR; if (k + n > sizeof vor_dat) return 0; memcpy(b, vor_dat + k, n); return 1; } memcpy(b, nor + d - GU_BASE, n); return 1; }
+/* los VOR y los símbolos van dentro de la página, donde estarían en la radio */
+static int n_lee(uint32_t d, void *b, uint32_t n)
+{
+	if (d >= GU_SIMB && d < GU_BASE) { const uint32_t k = d - GU_SIMB; if (k + n > sizeof simb_dat) return 0; memcpy(b, simb_dat + k, n); return 1; }
+	if (d < GU_BASE) { const uint32_t k = d - GU_DATOS - GU_SECTOR; if (k + n > sizeof vor_dat) return 0; memcpy(b, vor_dat + k, n); return 1; }
+	memcpy(b, nor + d - GU_BASE, n); return 1;
+}
 static int n_escribe(uint32_t d, const void *b, uint32_t n) { for (uint32_t i = 0; i < n; i++) nor[d - GU_BASE + i] &= ((const uint8_t *)b)[i]; return 1; }
 static int n_borra(uint32_t d) { memset(nor + d - GU_BASE, 0xFF, GU_SECTOR); return 1; }
 static const flash_t nf = { n_lee, n_escribe, n_borra };
@@ -47,7 +54,7 @@ WEB(inicio) int inicio(uint32_t semilla)        /* 1 si había ajustes guardados
 {
 	memoria_arranca(&me, &m, &nf, mem, 3, semilla);
 	teclas_inicio(&t); r.valida = 0; m.v.bateria = 82; m.v.dbm = -118;
-	satelites_inicio(&nf); faros_inicio(&nf);
+	satelites_inicio(&nf); faros_inicio(&nf); simb_inicio(&nf);
 	if (!nsats) { static uint8_t b[16 + 176 * 8]; satelites_guarda(&nf, b, demo_satelites(b)); }
 	dsc_start(); ndsc = nb406 = 0;
 	ajustes_t a;

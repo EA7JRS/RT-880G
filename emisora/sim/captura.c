@@ -4,8 +4,10 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include "cwkeyer.h"
 #include "demo.h"
+#include "simb.h"
 
 static color_t pant[ALTO][ANCHO];
 static void enviar(int x, int y, int w, int h, const color_t *p, int salto, void *c)
@@ -143,12 +145,23 @@ static void telegrafia(void)
 	bandas_region(1);
 	m = antes; m.aviso_ms = 0; m.v.aviso[0] = 0; cw_config(&m.aj.cw);
 }
+/* Los símbolos APRS, por donde los carga la radio (simb_parte), como si llegaran del instalador */
+static void simbolos_carga(void)
+{
+	static const flash_t nf = { n_lee, n_pon, n_borra };
+	static uint8_t b[16 * 4096];
+	FILE *q = fopen("datos/simbolos.dat", "rb"); const uint32_t n = q ? (uint32_t)fread(b, 1, sizeof b, q) : 0; if (q) fclose(q);
+	memset(b + n, 0xFF, sizeof b - n);
+	const int k = (int)((n + 4095) / 4096); int bien = 1;
+	for (int i = 1; i <= k; i++) for (int p = 0; p < 4; p++) bien &= simb_parte(&nf, i % k, p, b + 4096 * (i % k) + 1024 * p);
+	if (!bien || simb_inicio(&nf) < 70) { fprintf(stderr, "sin símbolos APRS\n"); exit(1); }
+}
 static void socorro(void)
 {
 	static uint8_t tle[16 + 176 * 8];
 	static const flash_t nf = { n_lee, n_pon, n_borra };
 	const mando_t antes = m;
-	memset(nor_, 0xFF, sizeof nor_);
+	memset(nor_, 0xFF, sizeof nor_); simbolos_carga();
 	teclea("!B"); m.v.dbm = -118; strcpy(m.aj.mmsi[0], "224000099"); m.aj.programa[3] = FN_WATCH; ajustes_sella(&m.aj);
 	teclea("Oddd9"); corre(2); foto("dsc_vacia"); teclea("!B");
 	demo_406(1); corre(40); demo_dsc_cual(2); corre(30); demo_dsc_cual(1); corre(1); m.al.vista_ms = 900; foto("alerta_llamada"); teclea("B"); corre(20);
@@ -184,6 +197,7 @@ int main(int argc, char **argv)
 {
 	dir = argc > 1 ? argv[1] : ".";
 	static uint8_t tx[256];
+	memset(nor_, 0xFF, sizeof nor_); simbolos_carga();
 	mando_inicio(&m, 0, mem_demo, 3, 7);
 	m.v.dbm = -79; m.v.abierto = 1; m.v.bateria = 82;
 	m.aj.huso = 1;

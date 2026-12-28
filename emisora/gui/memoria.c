@@ -3,7 +3,7 @@
 #include "memoria.h"
 #include <string.h>
 
-_Static_assert(sizeof(ajustes_t) <= 256 - GU_CABECERA, "los ajustes caben en su hueco");
+_Static_assert(sizeof(ajustes_t) <= 512 - GU_CABECERA, "los ajustes caben en su hueco");
 _Static_assert(sizeof(vfo_guardado_t) <= 2048 - GU_CABECERA, "los VFO caben en su hueco");
 _Static_assert(sizeof(msj_t) <= 4096 - GU_CABECERA, "los mensajes caben en su hueco");
 

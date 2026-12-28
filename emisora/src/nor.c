@@ -34,7 +34,7 @@ static int lee(uint32_t d, void *v, uint32_t n)
 }
 static int nuestra(uint32_t d, uint32_t n) { return n && ((d >= GU_BASE && d < GU_FIN && n <= GU_FIN - d) || (d >= GU_DATOS && d < GU_DATOS_FIN && n <= GU_DATOS_FIN - d)); }
 /* la zona está abierta, y no es su marca */
-static int vale(uint32_t d) { return d >= GU_BASE ? abierta && d < DIR_MARCA : datos && d >= GU_DATOS + GU_SECTOR; }
+static int vale(uint32_t d) { return d >= GU_BASE ? abierta && d < DIR_MARCA : datos && d >= GU_DATOS + GU_SECTOR && d < GU_DATOS_FIN; }
 static int permiso(void)
 {
 	if (!libre(1000)) return 0;

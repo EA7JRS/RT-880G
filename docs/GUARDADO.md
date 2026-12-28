@@ -4,7 +4,7 @@ Código: [`emisora/src/guarda.c`](../emisora/src/guarda.c) y [`emisora/gui/memor
 
 ## Dónde
 
-Solo en los últimos 192 KB: 128 para lo que se guarda (`0x3E0000`–`0x3FFFFF`) y 64 para [los VOR del mundo](#los-vor-del-mundo) (`0x3D0000`–`0x3DFFFF`). El código no escribe ni borra fuera de ahí, así que la calibración de fábrica queda intacta. El último sector (`0x3FF000`) lleva una marca que dice que la zona es nuestra.
+En dos zonas: los últimos 128 KB para lo que se guarda (`0x3E0000`–`0x3FFFFF`) y 128 KB para lo que carga el instalador (`0x0E0000`–`0x0FFFFF`, que la fábrica deja vacía; en `0x3D0000` tiene sus voces): [los VOR del mundo](#los-vor-del-mundo) hasta `0x0EFFFF` y los símbolos APRS desde `0x0F0000`. El código no escribe ni borra fuera de ahí, así que la calibración de fábrica queda intacta. El último sector (`0x3FF000`) lleva una marca que dice que la zona es nuestra.
 
 La primera vez, el driver mira esos 128 KB enteros. Si encuentra un solo bit que no es suyo, no escribe nada y avisa: NOT SAVING: FLASH IN USE. Para saberlo antes de cargar el firmware, `rt880_copia.py` dice si esa zona está vacía ([guía](COPIA.md)).
 
@@ -25,6 +25,10 @@ La primera vez, el driver mira esos 128 KB enteros. Si encuentra un solo bit que
 - Lo que se lee se comprueba otra vez: una frecuencia, un modo o un mensaje imposibles no se cargan.
 
 La lista de satélites usa el formato del instalador de WAVE-X+. Solo entra si cuadran la suma de control de cada línea y el número de satélite.
+
+## Los símbolos APRS
+
+Los dibujos de los símbolos de las estaciones (74, de 24 × 24 puntos, sin logotipos de marcas) van en la flash externa, desde `0x0F0000`, y no en el firmware: son 25 KB menos en la flash del AT32. Los hace `tools/gen_simbolos.py` (`emisora/datos/simbolos.dat`, formato en `emisora/src/simb.h`) y el instalador los carga solo al conectar, como los VOR. Sin ellos la radio funciona igual y pone el código del símbolo en un cuadro.
 
 ## Los VOR del mundo
 

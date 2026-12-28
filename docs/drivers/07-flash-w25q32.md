@@ -5,9 +5,13 @@ SPI2 (AF5): PB12 CS, PB13 SCK, PB14 DO, PB15 DI. Identificador leído por fagci:
 | Zona | Contenido | Trato |
 |---|---|---|
 | `0x000000` | **Calibración de fábrica** (4 KB). La herramienta de F3 usa también `0x1000` | nunca escribir |
-| siguiente | Canales, ajustes y voces de fábrica | no tocar sin copia |
-| `0x3D0000`–`0x3DFFFF` | sin saber qué hay en fábrica | candidata para los VOR del mundo: solo si está vacía |
-| `0x3E0000`–`0x3FFFFF` | fagci guarda aquí su estado | zona candidata para la nuestra |
+| `0x001000`–`0x03FFFF` | Ajustes y canales de fábrica. Al cambiar canales y ajustes desde el teclado y apagar, la 1.16 solo reescribió `0x2000` | no tocar sin copia |
+| `0x040000`–`0x0FFFFF` | Vacía, salvo 1 sector en `0x08xxxx` y 2 en `0x0Dxxxx` (este con algo de audio). La fábrica no escribe aquí al usarla | **`0x0E0000`–`0x0EFFFF`: los VOR del mundo; `0x0F0000`–`0x0FFFFF`: los símbolos APRS**, solo si está vacía |
+| `0x100000`–`0x33FFFF` | Llena: gráficos o fuentes, por lo que parece (pocas muestras `0x80`) | no tocar |
+| `0x340000`–`0x3DCFFF` | **Voces de fábrica**: audio de 8 bits sin signo, centrado en `0x80` | no tocar |
+| `0x3E0000`–`0x3FFFFF` | Vacía en fábrica (fagci guarda aquí su estado) | **nuestra zona**: ajustes y mensajes |
+
+El mapa sale de la copia de una RT-880G con el firmware 1.16 (EA7JRS, 2026-12-28): tres copias dobles, con la radio usada entre la segunda y la tercera, comparadas sector a sector. Antes se pensaba poner los VOR en `0x3D0000`, pero ahí está la cola de las voces.
 
 ## Copia de seguridad, obligatoria antes del primer cambio
 

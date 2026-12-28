@@ -7,6 +7,7 @@
   rt880_copia.py leer PUERTO CARPETA             dos lecturas completas y comparación (unos 15 min)
   rt880_copia.py comprobar CARPETA [--informe informe.txt]
   rt880_copia.py imagen archivo.bin              ¿es una imagen de fábrica conocida?
+  rt880_copia.py radtel actualizador.exe salida.bin   la imagen de fábrica del actualizador oficial de Radtel
 
 Solo sabe LEER: el puerto rechaza cualquier trama que no sea abrir, leer un bloque o cerrar.
 Protocolo de lectura del programa de fábrica: docs/drivers/07-flash-w25q32.md"""
@@ -18,7 +19,8 @@ BLOCK, BLOCKS = 1024, 4096
 SIZE = BLOCK * BLOCKS
 CAL = 4096
 ZONE = 0x3E0000         # ajustes y mensajes
-DATA = 0x3D0000         # VOR del mundo, hasta ZONE
+DATA = 0x0E0000         # VOR del mundo (64 KB): en una radio real 0x3D0000 lleva voces de fábrica
+DATA_END = DATA + 0x20000      # VOR (64 KB) y símbolos APRS (64 KB)
 OPEN = bytes.fromhex("345205109b")
 CLOSE = bytes.fromhex("345205ee79")
 ACK = 0x06
@@ -210,7 +212,7 @@ def examine(folder, report=None):
         lines.append(f"sha256 = {sha(a)}")
         crc = f"{zlib.crc32(a[:CAL]):08X}"
         lines.append(f"calibracion_crc32 = {crc}")
-        lines += [our_zone(a, DATA, ZONE), our_zone(a)]
+        lines += [our_zone(a, DATA, DATA_END), our_zone(a)]
         if report is not None:
             found = re.search(r"^calibracion_crc32=([0-9A-F]{8})\s*$", report, re.M)
             same = bool(found) and found[1] == crc
@@ -239,6 +241,36 @@ def copy(make_port, folder, gap=0.02, show=True, wait=1.0):
     return examine(folder)
 
 
+APP, APP_SIZE = 0x08002800, 251904      # la aplicación: 246 bloques de 1 KB tras el cargador de Radtel
+
+
+def radtel(exe, out):
+    """El actualizador oficial de Radtel (RT-880 Upgrade Vx.exe, .NET) lleva el firmware como texto Intel HEX entre
+    sus cadenas (UTF-16). Se saca sin ejecutarlo y se rellena con ceros hasta los 246 bloques, como la carga el
+    actualizador: así da la misma imagen que las de nicsure. Solo lee el .exe."""
+    d = Path(exe).read_bytes()
+    k = d.find(":02000004".encode("utf-16-le"))
+    if k < 0: raise CopyError(f"{exe}: no lleva firmware en Intel HEX (¿es el actualizador de Radtel?)")
+    t = []
+    while k + 1 < len(d) and chr(d[k] | d[k + 1] << 8) in ":0123456789ABCDEFabcdef": t.append(chr(d[k])); k += 2
+    mem, base, end = {}, 0, False
+    for r in "".join(t).split(":")[1:]:
+        try: b = bytes.fromhex(r)
+        except ValueError: raise CopyError("Intel HEX mal formado")
+        if len(b) < 5 or len(b) != b[0] + 5 or sum(b) & 255: raise CopyError("Intel HEX con una suma o un largo que no cuadra")
+        ad, ty, dat = b[1] << 8 | b[2], b[3], b[4:-1]
+        if ty == 4: base = (dat[0] << 8 | dat[1]) << 16
+        elif ty == 0: mem.update((base + ad + j, x) for j, x in enumerate(dat))
+        elif ty == 1: end = True; break
+    if not end or not mem: raise CopyError("Intel HEX sin final o vacío")
+    lo, hi = min(mem), max(mem) + 1
+    if lo != APP or hi - lo > APP_SIZE: raise CopyError(f"la imagen va de 0x{lo:08X} a 0x{hi:08X}: no es la aplicación de la RT-880")
+    img = bytes(mem.get(a, 0) for a in range(lo, hi)) + bytes(APP_SIZE - (hi - lo))
+    Path(out).write_bytes(img)
+    print(f"{out}: {hi - lo} bytes de firmware, rellenos con ceros hasta {APP_SIZE}")
+    return image(out)
+
+
 def image(path):
     d = Path(path).read_bytes()
     h = sha(d)
@@ -265,6 +297,7 @@ def main():
     a = sub.add_parser("leer"); a.add_argument("puerto"); a.add_argument("carpeta")
     a = sub.add_parser("comprobar"); a.add_argument("carpeta"); a.add_argument("--informe")
     a = sub.add_parser("imagen"); a.add_argument("archivo")
+    a = sub.add_parser("radtel"); a.add_argument("exe"); a.add_argument("salida")
     o = p.parse_args()
     try:
         if o.c == "puertos":
@@ -279,6 +312,8 @@ def main():
             if ok: print("Contiene tus canales y ajustes: guárdala en dos sitios distintos y no la publiques.")
         elif o.c == "comprobar":
             ok = verdict(examine(o.carpeta, Path(o.informe).read_text(encoding="ascii", errors="replace") if o.informe else None))
+        elif o.c == "radtel":
+            ok = radtel(o.exe, o.salida)
         else:
             ok = image(o.archivo)
     except KeyboardInterrupt:

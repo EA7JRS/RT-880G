@@ -3,6 +3,7 @@
 #include "faros.h"
 #include <string.h>
 #include "geo.h"
+#include "carga.h"
 
 #define DIR (GU_DATOS + GU_SECTOR)
 #define CAB 20u
@@ -11,7 +12,6 @@
 static const flash_t *fl;
 static uint16_t cuantos;
 static uint32_t fecha, suma;
-static struct { uint8_t cab[CAB], sector, p; uint32_t crc; } ca;        /* sector: el de la última parte buena, más 1 */
 
 static uint32_t u32(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
 static uint16_t u16(const uint8_t *p) { return (uint16_t)(p[0] | p[1] << 8); }
@@ -23,7 +23,7 @@ int faros_inicio(const flash_t *f)
 	if (!f->lee(DIR, b, CAB) || !cabecera(b)) return 0;
 	const uint16_t n = u16(b + 6);
 	const uint32_t cr = u32(b + 12), fe = u32(b + 8), largo = IND + POR * n;
-	if (largo > GU_DATOS_FIN - DIR - CAB) return 0;
+	if (largo > GU_VOR_FIN - DIR - CAB) return 0;
 	uint32_t s = 0, d = DIR + CAB;
 	for (uint32_t q = largo; q;) { const uint32_t k = q < sizeof b ? q : (uint32_t)sizeof b; if (!f->lee(d, b, k)) return 0; s = guarda_crc(s, b, k); d += k; q -= k; }
 	if (s != cr) return 0;
@@ -72,21 +72,6 @@ int faro_radial(const faro_t *q, int32_t la, int32_t lo, double anno)
 	const double g = geo_bearing(q->lat / 1e5, q->lon / 1e5, la / 1e5, lo / 1e5) - d;
 	return (int)(g * 10 + 7200.5) % 3600;
 }
-int faros_parte(const flash_t *f, int sector, int p, const uint8_t *b)
-{
-	const uint32_t d = DIR + GU_SECTOR * (uint32_t)sector + 1024u * (uint32_t)p;
-	if (sector < 0 || d >= GU_DATOS_FIN || p < 0 || p > 3) return 0;
-	const uint32_t cr = guarda_crc(0, b, 1024);
-	if (ca.sector == sector + 1 && ca.p == p && ca.crc == cr) return 1;     /* otra vez la misma: se perdió nuestra respuesta */
-	const int sigue = p ? ca.sector == sector + 1 && ca.p == p - 1 : sector || cabecera(b);
-	ca.sector = 0; cuantos = 0;
-	if (!sigue || (!p && !f->borra(d))) return 0;
-	for (uint32_t i = 0; i < 1024; i += 256) {
-		const uint32_t q = !sector && !p && !i ? CAB : 0;       /* la cabecera, lo último de todo */
-		if (q) memcpy(ca.cab, b, CAB);
-		if (!f->escribe(d + i + q, b + i + q, 256u - q)) return 0;
-	}
-	if (!sector && p == 3 && (!f->escribe(DIR, ca.cab, CAB) || !faros_inicio(f))) return 0;
-	ca.sector = (uint8_t)(sector + 1); ca.p = (uint8_t)p; ca.crc = cr;
-	return 1;
-}
+static void olvida(void) { cuantos = 0; }
+static carga_t ca = { DIR, GU_VOR_FIN, cabecera, faros_inicio, olvida, { 0 }, 0, 0, 0 };
+int faros_parte(const flash_t *f, int sector, int p, const uint8_t *b) { return carga_parte(f, &ca, sector, p, b); }

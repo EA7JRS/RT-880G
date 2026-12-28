@@ -17,6 +17,7 @@ typedef struct {
 	int16_t que;                    /* lo último entregado para transmitir */
 	uint32_t tramas;                /* oídas */
 	char repetida_por[10]; uint32_t repetida_s;     /* quién repitió la última nuestra */
+	char nueva[10];                 /* EA7JRS: estación (o objeto) oída por primera vez en la última trama; "" ninguna (para la tarjeta emergente) */
 } aprs_t;
 
 enum { APRS_NADA, APRS_ESTACION, APRS_MENSAJE, APRS_EMERGENCIA };

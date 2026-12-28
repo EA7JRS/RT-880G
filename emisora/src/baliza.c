@@ -5,6 +5,7 @@
 #include "aprs_fmt.h"
 #include "gps.h"
 #include "trama.h"
+#include "bandas.h"
 
 #define NUNCA 0x0FFFFFFFu
 #define MINIMO_MS 10000u        /* nunca dos balizas automáticas más seguidas que esto */
@@ -209,4 +210,18 @@ int baliza_trama(const baliza_t *b, uint8_t *out, int max)
 		n += 7;
 	}
 	return trama_arma(c->indicativo, c->ssid, c->ruta, destino, info, n, out, max);
+}
+
+uint16_t baliza_va_ctcss10(const bcn_cfg_t *c)
+{
+	switch (bandas_region_ahora()) {
+	case 2: return BALIZA_VA_R2_TONO10;
+	case 3: return c->va_r3_tono10 ? c->va_r3_tono10 : BALIZA_VA_R1_TONO10;
+	default: return BALIZA_VA_R1_TONO10;
+	}
+}
+
+uint16_t baliza_va_tono10(const baliza_t *b)
+{
+	return b->cfg.voice_alert ? baliza_va_ctcss10(&b->cfg) : 0;
 }
