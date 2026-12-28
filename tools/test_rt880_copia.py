@@ -70,6 +70,21 @@ class Tests(unittest.TestCase):
         lines = self.copy(Fake(), Fake())[1]
         for z in ("zona 0x3D0000-0x3DFFFF", "zona 0x3E0000-0x3FFFFF"): self.assertTrue(any(z in x for x in lines))
 
+    def test_radtel(self):
+        """El .exe de Radtel: Intel HEX en UTF-16 entre sus cadenas. Se prueba con uno de mentira (el de verdad no se
+        sube: es de Radtel); con el 1.16 real da la imagen de nicsure, eaef215c…16bfc."""
+        fw = random.Random(16).randbytes(3000)
+        def rec(ty, ad, dat): b = bytes([len(dat), ad >> 8, ad & 255, ty]) + dat; return ":" + (b + bytes([-sum(b) & 255])).hex().upper()
+        hx = rec(4, 0, b"\x08\x00") + "".join(rec(0, 0x2800 + i, fw[i:i + 16]) for i in range(0, len(fw), 16)) + rec(1, 0, b"")
+        exe = self.dir.parent / "u.exe"; out = self.dir.parent / "u.bin"
+        exe.write_bytes(b"MZ\0\0" + "basura".encode("utf-16-le") + hx.encode("utf-16-le") + b"\0\0\x01")
+        self.assertFalse(c.radtel(exe, out))                             # no es una de fábrica, pero se saca bien
+        img = out.read_bytes(); self.assertEqual(len(img), c.APP_SIZE); self.assertEqual(img[:3000], fw); self.assertEqual(set(img[3000:]), {0})
+        exe.write_bytes(hx.replace("2800", "2C00", 1).encode("utf-16-le"))
+        with self.assertRaises(c.CopyError): c.radtel(exe, out)          # la suma ya no cuadra
+        exe.write_bytes(b"MZ nada")
+        with self.assertRaises(c.CopyError): c.radtel(exe, out)
+
     def test_reintentos(self):
         bad = {0: ("suma", 2), 7: ("corta", 1), 99: ("nada", 2), 500: ("sobra", 1), 4095: ("otra", 1)}
         ok, lines = self.copy(Fake(bad=bad), Fake()); self.assertTrue(ok, lines)
