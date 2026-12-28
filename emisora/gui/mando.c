@@ -292,6 +292,31 @@ static void alerta_aprs(mando_t *m)     /* la que acaba de entrar */
 	}
 }
 
+/* EA7JRS: timbre por proximidad (RNG RINGER del FT5DE): aviso NV_AVISO al entrar en rango una estación con posición (no
+ * emergencia), una sola vez (flag EST_RNG; se limpia al salir de rango, así que al reentrar vuelve a sonar). Necesita fix
+ * del GPS propio. Settings > APRS > Range ringer (km; 0 apagado). */
+static void alerta_cerca(mando_t *m)
+{
+	if (!gps.had_fix) return;
+	est_t *e = &m->aprs.est;
+	const uint32_t km = m->aprs.bcn.cfg.rng_km;
+	for (int i = 0; i < e->n; i++) {
+		if (e->e[i].oida_s != m->aprs.s || e->e[i].lat == APRS_NOPOS || (e->e[i].fl & EST_EMERG)) continue;
+		const int cerca = geo_metres_e5(gps.lat_e5, gps.lon_e5, e->e[i].lat, e->e[i].lon) <= km * 1000u;
+		if (cerca && !(e->e[i].fl & EST_RNG)) {
+			alerta_t a;
+			memset(&a, 0, sizeof a);
+			a.tipo = AL_RNG; a.nivel = NV_AVISO;
+			copia(a.clave, e->e[i].call, sizeof a.clave); copia(a.titulo, "STATION IN RANGE", sizeof a.titulo);
+			copia(a.que, e->e[i].call, sizeof a.que); copia(a.quien, e->e[i].texto, sizeof a.quien);
+			a.hay_pos = 1; a.lat = e->e[i].lat; a.lon = e->e[i].lon;
+			a.s = m->aprs.s; a.veces = e->e[i].veces;
+			alerta_pon(&m->al, &a);
+		}
+		if (cerca) e->e[i].fl |= EST_RNG; else e->e[i].fl &= (uint8_t)~EST_RNG;
+	}
+}
+
 /* EA7JRS: timbre de favoritos (CALL RINGER del FT5DE): aviso NV_AVISO al oír una estación anclada (EST_FAV) que no sea
  * emergencia; alerta_pon ya no repite la misma en 10 min. Se activa en Settings > APRS > Favourite ringer. */
 static void alerta_fav(mando_t *m)
@@ -994,6 +1019,7 @@ static int oida(mando_t *m, const uint8_t *f, int len, int de)
 	const int r = aprs_oida(&m->aprs, f, len);
 	if (r == APRS_EMERGENCIA) alerta_aprs(m);
 	if (m->aprs.bcn.cfg.fav_ring) alerta_fav(m);
+	if (m->aprs.bcn.cfg.rng_km) alerta_cerca(m);
 	return r;
 }
 int mando_oida(mando_t *m, const uint8_t *f, int len) { return oida(m, f, len, 1); }
