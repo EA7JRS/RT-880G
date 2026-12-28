@@ -50,7 +50,7 @@ def allowed(packet):
 
 
 class Muda(CopyError):
-    """La radio deja de contestar del todo (0 bytes): se vuelve a abrir el puerto y la sesión, como si se hubiera caído."""
+    """La radio deja de contestar, del todo o a medias: se vuelve a abrir el puerto y la sesión, como si se hubiera caído."""
 
 
 class Radio:
@@ -103,7 +103,7 @@ class Radio:
                 self.drain()
             self.send(read_order(n))
             f = self.receive(BLOCK + 4, 3)
-            mudo &= not f
+            mudo &= len(f) < BLOCK + 4           # nada o a medias: la línea se corta (no es una respuesta mala)
             if len(f) != BLOCK + 4: why = f"{len(f)} bytes de {BLOCK + 4}"
             elif f[:3] != read_order(n)[:3]: why = f"cabecera {f[:3].hex()}"
             elif sum(f[:-1]) & 0xFF != f[-1]: why = "suma incorrecta"

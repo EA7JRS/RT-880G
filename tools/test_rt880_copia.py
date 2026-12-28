@@ -91,6 +91,8 @@ class Tests(unittest.TestCase):
         c.time.sleep, dormir = (lambda s: None), c.time.sleep
         try:
             ok, lines = self.copy(Calla(1236), Fake(), Fake()); self.assertTrue(ok, lines)
+            self.dir = Path(self.t.name) / "medias"
+            ok, lines = self.copy(Fake(bad={1376: ("corta", 3)}), Fake(), Fake()); self.assertTrue(ok, lines)    # a medias: también reabre
             self.assertEqual((self.dir / "copia-1.bin").read_bytes(), GOOD)
             self.dir = Path(self.t.name) / "otra"
             with self.assertRaises(c.CopyError): self.copy(*[Calla(3) for _ in range(8)])
@@ -131,7 +133,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(json.loads((self.dir / "manifiesto.json").read_text())["reintentos"], [7, 0])
 
     def test_fallo_definitivo(self):
-        for i, kind in enumerate(("suma", "corta", "sobra", "otra")):      # «nada» (la radio calla) se reabre: test_radio_muda
+        for i, kind in enumerate(("suma", "sobra", "otra")):      # «nada» y «corta» (la línea se corta) reabren: test_radio_muda
             self.dir = Path(self.t.name) / str(i); r = Fake(bad={3: (kind, 3)})
             with self.assertRaises(c.CopyError): self.copy(r)
             self.assertEqual(r.log[-1], c.CLOSE); self.assertTrue(r.closed)
