@@ -50,10 +50,10 @@ python3 tools/rt880_copia.py imagen archivo.bin
 
 Dice si es una de las imágenes 1.12 a 1.16 conocidas. No se incluyen aquí porque son de Radtel. Se sacan de dos sitios:
 
-- **El actualizador oficial de Radtel** (`RT-880 Upgrade V1_16_250915.exe`, en su web). Lleva el firmware dentro como texto Intel HEX; esta orden lo saca sin ejecutar el programa y lo deja listo para cargar:
+- **El actualizador oficial de Radtel** (el `.zip` de su web, o el `.exe` de dentro). Lleva el firmware dentro como texto Intel HEX; esta orden lo saca sin ejecutar el programa y lo deja listo para cargar. Mejor el `.zip` tal cual: en Windows el antivirus suele bloquear el `.exe` descomprimido:
 
 ```
-python3 tools/rt880_copia.py radtel "RT-880 Upgrade V1_16_250915.exe" RT-880-V1.16.bin
+python3 tools/rt880_copia.py radtel RT-880_Upgrade_V1_16_250915.zip RT-880-V1.16.bin
 ```
 
 - [RT880-WebSerial-Firmware-Flasher](https://github.com/nicsure/RT880-WebSerial-Firmware-Flasher), de nicsure, versiones 1.14 a 1.16.

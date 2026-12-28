@@ -7,7 +7,7 @@
   rt880_copia.py leer PUERTO CARPETA             dos lecturas completas y comparación (unos 15 min)
   rt880_copia.py comprobar CARPETA [--informe informe.txt]
   rt880_copia.py imagen archivo.bin              ¿es una imagen de fábrica conocida?
-  rt880_copia.py radtel actualizador.exe salida.bin   la imagen de fábrica del actualizador oficial de Radtel
+  rt880_copia.py radtel actualizador.zip salida.bin   la imagen de fábrica del actualizador oficial de Radtel (.zip o .exe)
 
 Solo sabe LEER: el puerto rechaza cualquier trama que no sea abrir, leer un bloque o cerrar.
 Protocolo de lectura del programa de fábrica: docs/drivers/07-flash-w25q32.md"""
@@ -248,7 +248,17 @@ def radtel(exe, out):
     """El actualizador oficial de Radtel (RT-880 Upgrade Vx.exe, .NET) lleva el firmware como texto Intel HEX entre
     sus cadenas (UTF-16). Se saca sin ejecutarlo y se rellena con ceros hasta los 246 bloques, como la carga el
     actualizador: así da la misma imagen que las de nicsure. Solo lee el .exe."""
-    d = Path(exe).read_bytes()
+    try: d = Path(exe).read_bytes()
+    except OSError as e:
+        if getattr(e, "errno", 0) == 22 or getattr(e, "winerror", 0) == 225:    # Windows: el antivirus no deja abrirlo
+            raise CopyError(f"{exe}: Windows no deja leerlo (suele ser el antivirus, que lo ha bloqueado). Pasa el .zip de Radtel tal cual, sin descomprimir")
+        raise
+    if d[:2] == b"PK":      # el .zip que da Radtel: el .exe se lee de dentro, sin sacarlo al disco
+        import io, zipfile
+        with zipfile.ZipFile(io.BytesIO(d)) as z:
+            n = [x for x in z.namelist() if x.lower().endswith(".exe")]
+            if len(n) != 1: raise CopyError(f"{exe}: el .zip no lleva un solo .exe ({len(n)})")
+            d = z.read(n[0]); print(f"{exe}: {n[0]}")
     k = d.find(":02000004".encode("utf-16-le"))
     if k < 0: raise CopyError(f"{exe}: no lleva firmware en Intel HEX (¿es el actualizador de Radtel?)")
     t = []
@@ -297,7 +307,7 @@ def main():
     a = sub.add_parser("leer"); a.add_argument("puerto"); a.add_argument("carpeta")
     a = sub.add_parser("comprobar"); a.add_argument("carpeta"); a.add_argument("--informe")
     a = sub.add_parser("imagen"); a.add_argument("archivo")
-    a = sub.add_parser("radtel"); a.add_argument("exe"); a.add_argument("salida")
+    a = sub.add_parser("radtel"); a.add_argument("exe", metavar="zip_o_exe"); a.add_argument("salida")
     o = p.parse_args()
     try:
         if o.c == "puertos":
