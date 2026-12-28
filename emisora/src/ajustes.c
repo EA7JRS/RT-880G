@@ -7,12 +7,13 @@
 #include "sonido.h"
 
 #define MARCA 0x52383830u       /* "R880" */
-#define VERSION 12      /* 12: Voice Alert (bcn.voice_alert, va_r3_tono10). 11: RNG ringer (rng_km). 10: CALL ringer (fav_ring) */
+#define VERSION 13      /* 13: tarjeta emergente RX (bcn.popup). 12: Voice Alert (voice_alert, va_r3_tono10). 11: RNG ringer */
 
 const char *const aj_grupo[N_GRUPOS] = { "AM", "APRS", "AUDIO", "CW", "DISPLAY", "EQUALIZER", "FM", "KEYS", "RADIO", "SSB", "SYSTEM", "WATCH" };
 const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "Beacon, callsign, format", "AGC, blanker, noise, notch", "Keyer, speed, filter, pitch", "Theme, compass, clock",
 	"Bass and treble", "Tone, shift, width, traffic", "Side, alarm and soft keys", "Region, squelch, step", "Filter", "About, factory settings", "DSC, 406, CH 16, SAME, MMSI" };
 static const char *const si_no[] = { "Off", "On" };
+static const char *const popups[] = { "Off", "3 s", "5 s", "10 s", "Hold" };    /* tarjeta emergente de RX, como el pop-up APRS de los Yaesu */
 static const char *const modos[] = { "Off", "Fixed", "Smart", "Slot" };
 static const char *const modems[] = { "AFSK 1200", "FSK 4800", "FSK 9600", "Off" };      /* MODEM_* */
 static const char *const formatos[] = { "Plain", "Compressed", "Mic-E" };
@@ -61,6 +62,7 @@ const ajuste_t ajuste[] = {
 	{ "Format", "Mic-E is the shortest", GR_APRS, AJ_LISTA, AJ_FORMATO, 0, N(formatos) },
 	{ "Modem", "FSK 9600: UHF only. HF is 300 bd", GR_APRS, AJ_LISTA, AJ_MODEM, 0, N(modems) },
 	{ "My symbol", "What others see on the map", GR_APRS, AJ_LISTA, AJ_SIMBOLO, 0, N(simb) },
+	{ "Pop-up card", "RX card over any screen, by class", GR_APRS, AJ_LISTA, AJ_POPUP, 0, N(popups) },
 	{ "Range ringer", "Alert when a station comes within (km); 0 off", GR_APRS, AJ_NUMERO, AJ_RNG, 0, 100 },
 	{ "SB fast rate", "Custom: beacon every (s) when fast", GR_APRS, AJ_NUMERO, AJ_SBC_FAST, 10, 180 },
 	{ "SB high speed", "Custom: above it, fast rate (km/h)", GR_APRS, AJ_NUMERO, AJ_SBC_HIGH, 6, 90 },
@@ -174,6 +176,7 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	case AJ_ALTITUD: return b->altitud;
 	case AJ_FAVRING: return b->fav_ring;
 	case AJ_VOICEALERT: return b->voice_alert;
+	case AJ_POPUP: return b->popup;
 	case AJ_VA_R3: { const uint16_t t = b->va_r3_tono10 ? b->va_r3_tono10 : 1365; i = 1; while (i < N(tonos) && tonos[i] < t) i++; return i; }
 	case AJ_RNG: return b->rng_km;
 	case AJ_AMBIG: return b->amb;
@@ -226,6 +229,7 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	case AJ_ALTITUD: b->altitud = (uint8_t)v; break;
 	case AJ_FAVRING: b->fav_ring = (uint8_t)v; break;
 	case AJ_VOICEALERT: b->voice_alert = (uint8_t)v; break;
+	case AJ_POPUP: b->popup = (uint8_t)v; break;
 	case AJ_VA_R3: b->va_r3_tono10 = tonos[v]; break;
 	case AJ_RNG: b->rng_km = (uint8_t)v; break;
 	case AJ_AMBIG: b->amb = (uint8_t)v; break;
@@ -341,6 +345,7 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_VOR: { char u[8] = { '.', (char)('0' + (v < 0 ? -v : v) % 10), '\xB0', 0 }; if (v < 0 && v > -10) { o[0] = '-'; cifra(o + 1, max - 1, 0, u, 0); } else cifra(o, max, v / 10, u, 1); break; }
 	case AJ_INDICATIVO: case AJ_COMENTARIO: case AJ_MMSI1: case AJ_MMSI2: case AJ_CONDADO: { const char *s = aj_texto((ajustes_t *)(uintptr_t)a, j->id, &m); pon(o, max, s[0] ? s : "Not set"); break; }
 	case AJ_RNG: if (!v) pon(o, max, "Off"); else cifra(o, max, v, " km", 0); break;
+	case AJ_POPUP: pon(o, max, popups[v % N(popups)]); break;
 	case AJ_VA_R3: { char u[8] = { '.', (char)('0' + tonos[v] % 10), ' ', 'H', 'z', 0 }; cifra(o, max, tonos[v] / 10, u, 0); } break;
 	case AJ_AMBIG: case AJ_SSID: cifra(o, max, v, "", 0); break;
 	default: if (j->id >= AJ_ALARMA && j->id <= AJ_P4) pon(o, max, fn_nombre[v < N_FN ? v : 0]); break;
