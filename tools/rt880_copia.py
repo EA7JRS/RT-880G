@@ -79,17 +79,20 @@ class Radio:
                 raise CopyError("la radio no deja de enviar datos; ¿hay otro programa usando el puerto?")
 
     def open(self):
-        self.drain()
-        for _ in range(3):
+        oido = b""
+        for _ in range(5):
+            self.drain()
             self.send(OPEN)
             r = self.receive(1, 0.5)
             if r and r[0] == ACK:
                 self.opened = True
                 return
-            if r and r[0] != 0:
-                raise CopyError(f"respuesta inesperada al abrir: {r.hex()}")
-            time.sleep(10 * self.gap)
-        raise CopyError("la radio no contesta. Enciéndela normal, SIN pulsar la PTT, con el firmware de fábrica, "
+            oido += r                                # un 00 o un FF suelto (ruido al enchufar o al encender): otra vez
+            time.sleep(10 * self.gap + 0.2)
+        if oido.strip(b"\0\xff"):
+            raise CopyError(f"respuesta inesperada al abrir: {oido.hex()}")
+        raise CopyError("la radio no contesta" + (f" (solo ruido: {oido.hex()})" if oido else "") +
+                        ". Apágala, quita la batería 10 s, enciéndela normal, SIN pulsar la PTT, con el firmware de fábrica, "
                         "y revisa cable y puerto")
 
     def block(self, n):
