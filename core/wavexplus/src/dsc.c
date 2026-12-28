@@ -289,12 +289,31 @@ static void sy_done(void)	// the hard copy when it gives a valid call or the sof
 static const int16_t sintab[64] = { 0,1606,3196,4756,6270,7723,9102,10393,11585,12664,13622,14449,15136,15678,16068,16304,16383,16304,16068,15678,15136,14449,13622,12664,11585,10393,9102,7723,6270,4756,3196,1606,0,-1606,-3196,-4756,-6270,-7723,-9102,-10393,-11585,-12664,-13622,-14449,-15136,-15678,-16068,-16304,-16383,-16304,-16068,-15678,-15136,-14449,-13622,-12664,-11585,-10393,-9102,-7723,-6270,-4756,-3196,-1606 };
 #define SIN(p) sintab[((p) >> 26) & 63]
 #define COS(p) sintab[(((p) >> 26) + 16) & 63]
-#define NW 7				// samples a bit (8000 / 1200 = 6.67)
-#define SPB 1707			// samples a bit, x 256
-#define W1 697932185u			// 1300 Hz a sample, of 2^32
-#define W0 1127428915u			// 2100 Hz
+// EA7JRS: two FSK profiles share this demodulator and the whole DSC assembler (phasing, 10-bit words, ECC) — only the
+// two tones and the bit length differ. VHF (ITU-R M.493): 1300 / 2100 Hz, 1200 baud, for channel 70. MF / HF: 1615 /
+// 1785 Hz (170 Hz shift), 100 baud, for 2187.5 kHz and the HF DSC frequencies on an SSB receiver (SI4732 in the RT-880G).
+#define NWMAX 80			// samples a bit at the slowest rate (8000 / 100 = 80)
+#define NW_VHF 7			// 8000 / 1200 = 6.67
+#define SPB_VHF 1707			// samples a bit, x 256 (6.67 x 256)
+#define W1_VHF 697932185u		// 1300 Hz a sample, of 2^32
+#define W0_VHF 1127428915u		// 2100 Hz
+#define NW_HF 80			// 8000 / 100
+#define SPB_HF 20480			// 80 x 256
+#define W1_HF 958314578u		// 1785 Hz (mark)
+#define W0_HF 867046523u		// 1615 Hz (space)
+static int m_nw = NW_VHF; static int32_t m_spb = SPB_VHF;
+static uint32_t m_w1 = W1_VHF, m_w0 = W0_VHF;
+// EA7JRS: automatic frequency control for MF / HF (the SSB receiver's tuning puts the pair anywhere ±150 Hz of 1700 Hz).
+// A mixer at 1700 Hz, a boxcar and a cross-product discriminator measure the mean offset of the pair; the tones follow.
+#define WC_HF 912680550u		// 1700 Hz a sample, of 2^32
+static int afc_hf;			// 1 in MF / HF mode
+static uint32_t afc_lo;
+static int32_t afc_bi[16], afc_bq[16], afc_isum, afc_qsum, afc_pi, afc_pq; static int afc_bp;
+static int64_t afc_cross, afc_pow; static int32_t afc_cnt, afc_off;	// afc_off: current centre offset in Hz
+static uint32_t tone_w(int hz) { return (uint32_t)(((int64_t)hz << 32) / 8000); }
+static void afc_reset(void) { afc_lo = 0; afc_isum = afc_qsum = afc_pi = afc_pq = afc_bp = 0; afc_cross = afc_pow = afc_cnt = afc_off = 0; memset(afc_bi, 0, sizeof afc_bi); memset(afc_bq, 0, sizeof afc_bq); }
 static struct {
-	int32_t re1[NW], im1[NW], re0[NW], im0[NW], sr1, si1, sr0, si0, env1, env0, cc;
+	int32_t re1[NWMAX], im1[NWMAX], re0[NWMAX], im0[NWMAX], sr1, si1, sr0, si0, env1, env0, cc;
 	uint32_t ph1, ph0, bits, count;
 	uint8_t pos, data, got_sop, bit_count, ph_err;
 	int16_t soft[10];
@@ -302,13 +321,22 @@ static struct {
 int dsc_busy(void) { return d.got_sop != 0; }
 void dsc_start(void)
 {
-	memset(&d, 0, sizeof d); d.cc = -SPB / 2;
+	memset(&d, 0, sizeof d); d.cc = -m_spb / 2;
 	static const uint8_t seq[13] = { 125, 111, 125, 110, 125, 109, 125, 108, 125, 107, 125, 106, 105 };
 	for (int k = 0; k < 10; k++) {
 		uint32_t w = 0;
 		for (int j = 0; j < 3; j++) w = (w << 10) | (uint32_t)dsc_codeword(seq[k + j]);
 		ph_pat[k] = w; ph_off[k] = (uint8_t)(9 - k);
 	}
+}
+// EA7JRS: pick the FSK profile. hf != 0 = MF / HF DSC (1615 / 1785 Hz, 100 baud); 0 = VHF channel 70 (1300 / 2100,
+// 1200 baud). Resets the demodulator, so call it when the band changes, before feeding samples.
+void dsc_mode(int hf)
+{
+	if (hf) { m_nw = NW_HF; m_spb = SPB_HF; m_w1 = W1_HF; m_w0 = W0_HF; afc_hf = 1; }
+	else { m_nw = NW_VHF; m_spb = SPB_VHF; m_w1 = W1_VHF; m_w0 = W0_VHF; afc_hf = 0; }
+	afc_reset();
+	dsc_start();
 }
 static int pop32(uint32_t v) { int n = 0; while (v) { n += v & 1; v >>= 1; } return n; }
 static void bit(int16_t s)
@@ -339,12 +367,30 @@ void dsc_samples(const int16_t *x, int n)
 	if (!ph_pat[0]) dsc_start();
 	for (int i = 0; i < n; i++) {
 		int32_t v = x[i];
+		if (afc_hf) {						// EA7JRS: measure the centre offset and pull the tones to it
+			int32_t ci = v * COS(afc_lo) >> 6, cq = -v * SIN(afc_lo) >> 6; afc_lo += WC_HF;
+			afc_isum += ci - afc_bi[afc_bp]; afc_qsum += cq - afc_bq[afc_bp];
+			afc_bi[afc_bp] = ci; afc_bq[afc_bp] = cq; if (++afc_bp == 16) afc_bp = 0;
+			int32_t I = afc_isum >> 4, Q = afc_qsum >> 4;
+			afc_cross += (int64_t)Q * afc_pi - (int64_t)I * afc_pq;	// imag(z[n]·conj(z[n-1])) ∝ frequency
+			afc_pow += (int64_t)I * I + (int64_t)Q * Q;
+			afc_pi = I; afc_pq = Q;
+			if (++afc_cnt >= 4000) {			// half a second
+				if (afc_pow > 40000) {
+					int32_t off = (int32_t)(afc_cross * 1273 / afc_pow);	// 8000 / 2π ≈ 1273
+					if (off > 150) off = 150; else if (off < -150) off = -150;
+					afc_off += d.got_sop ? (off - afc_off > 3 ? 3 : off - afc_off < -3 ? -3 : off - afc_off) : (off - afc_off);	// slow while decoding
+					m_w1 = tone_w(1785 + afc_off); m_w0 = tone_w(1615 + afc_off);
+				}
+				afc_cross = afc_pow = afc_cnt = 0;
+			}
+		}
 		int32_t a1 = v * COS(d.ph1) >> 6, b1 = -v * SIN(d.ph1) >> 6, a0 = v * COS(d.ph0) >> 6, b0 = -v * SIN(d.ph0) >> 6;
-		d.ph1 += W1; d.ph0 += W0;
+		d.ph1 += m_w1; d.ph0 += m_w0;
 		d.sr1 += a1 - d.re1[d.pos]; d.si1 += b1 - d.im1[d.pos]; d.sr0 += a0 - d.re0[d.pos]; d.si0 += b0 - d.im0[d.pos];
 		d.re1[d.pos] = a1; d.im1[d.pos] = b1; d.re0[d.pos] = a0; d.im0[d.pos] = b0;
-		if (++d.pos == NW) d.pos = 0;
-		if (d.count < NW) { d.count++; continue; }
+		if (++d.pos == m_nw) d.pos = 0;
+		if (d.count < (uint32_t)m_nw) { d.count++; continue; }
 		int32_t l1 = mag(d.sr1, d.si1), l0 = mag(d.sr0, d.si0);
 		d.env1 += l1 > d.env1 ? (l1 - d.env1) * 5 / 8 : (l1 - d.env1) / 128;
 		d.env0 += l0 > d.env0 ? (l0 - d.env0) * 5 / 8 : (l0 - d.env0) / 128;
@@ -355,6 +401,6 @@ void dsc_samples(const int16_t *x, int n)
 		d.data = dd > 0;
 		if (d.data != prev) d.cc -= d.cc * (d.got_sop ? 13 : 51) / 256;
 		d.cc += 256;
-		if (d.cc >= SPB / 2 - 256) { bit((int16_t)sv); d.cc -= SPB; }
+		if (d.cc >= m_spb / 2 - 256) { bit((int16_t)sv); d.cc -= m_spb; }
 	}
 }

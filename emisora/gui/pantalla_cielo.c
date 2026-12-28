@@ -5,6 +5,7 @@
 #include "geo.h"
 #include "gps.h"
 #include "piezas.h"
+#include "ibp.h"
 #include "vor.h"
 #include "vorid.h"
 
@@ -148,6 +149,45 @@ void satelite(lienzo_t *l, const vista_t *v, const tema_t *t)
 	texto_d(l, &letra12, 231, 250, ya ? "SETS IN" : "RISES IN", t->tenue); texto_d(l, &mono13, 231, 265, hay ? c.t : "---", ya ? t->verde : t->ambar);
 }
 
+/* La esfera de la tarjeta del VOR y de la IBP: el norte en rojo, marcas cada 30 grados */
+static void esfera(lienzo_t *l, const tema_t *t, int cx, int cy, int R)
+{
+	aro(l, cx, cy, R, 10, t->tborde);
+	for (int a = 0; a < 360; a += 30) { int x0, y0, x1, y1; polar(cx, cy, R, a, &x0, &y0); polar(cx, cy, R - (a % 90 ? 24 : 40), a, &x1, &y1); linea(l, x0, y0, x1, y1, 10, a ? t->tenue : t->rojo); }
+}
+/* ---- Balizas IBP (NCDXF / IARU): en Operación, sintonizada una de sus cinco frecuencias. Con la hora del GPS, cuál de las
+ * 18 suena ahora (ibp.c, el mismo horario que WAVE-X+ y la app), su locator, a cuánto está y hacia dónde apuntar, como la
+ * tarjeta del VOR ---- */
+void baliza_ibp(lienzo_t *l, const vista_t *v, const tema_t *t, int y)
+{
+	const int k = ibp_band(v->vfo->l[v->vfo->activo].c.hz), hora = gps.tod_ok;
+	const uint32_t sod = (uint32_t)gps.hour * 3600u + (uint32_t)gps.minute * 60u + gps.second;
+	const int b = hora ? ibp_on_air(k, sod) : -1;
+	int32_t la, lo, bl = 0, bo = 0;
+	const int donde = b >= 0 && aqui(v, &la, &lo) && ibp_pos(b, &bl, &bo);
+	const int cx = 40 * 8, cy = (y + 37) * 8, R = 31 * 8;
+	caja(l, 3, y, 234, 74, 6, t->panel, b >= 0 ? t->verde : t->borde);
+	esfera(l, t, cx, cy, R);
+	const int rumbo = donde ? geo_bearing_e5(la, lo, bl, bo) : 0;
+	if (donde) { int px, py; polar(cx, cy, R - 16, rumbo, &px, &py); linea(l, cx, cy, px, py, 22, t->verde); aro(l, px, py, 28, 28, t->verde); }
+	aro(l, cx, cy, 22, 22, t->cian);
+	txt_t c = { "IBP ", 4 }; mas(&c, ibp_band_name[k]); mas(&c, " NCDXF");
+	texto(l, &letra12, 82, y + 3, c.t, t->tenue);
+	texto(l, &mono18, 82, y + 16, b >= 0 ? ibp_beacons[b].call : "---", b >= 0 ? t->verde : t->apagado);
+	texto_corta(l, &letra12, 82, y + 37, 78, b >= 0 ? ibp_beacons[b].grid : "NO GPS TIME", b >= 0 ? t->texto : t->ambar);
+	if (b >= 0) {                   /* cuánto le queda y quién viene */
+		txt_t r = { "", 0 }; num(&r, (int32_t)(10u - sod % 10u), 1); mas(&r, " s");
+		texto_d(l, &letra12, 230, y + 3, "LEFT", t->tenue);
+		texto_d(l, &mono18, 230, y + 16, r.t, t->texto);
+		txt_t n = { "NEXT ", 5 }; mas(&n, ibp_beacons[ibp_on_air(k, sod + 10u)].call);
+		texto_d(l, &letra12, 230, y + 37, n.t, t->tenue);
+	}
+	if (donde) {
+		txt_t d = { "", 0 }; lejos(&d, geo_metres_e5(la, lo, bl, bo)); mas(&d, " "); num(&d, rumbo, 1); mas(&d, "\xB0 "); mas(&d, rosa(rumbo));
+		texto(l, &letra12, 82, y + 56, d.t, t->texto);
+	}
+}
+
 /* ---- VOR: en Operación, con el VFO entre 108 y 117,975 MHz ---- */
 void radiofaro(lienzo_t *l, const vista_t *v, const tema_t *t, int y)
 {
@@ -156,8 +196,7 @@ void radiofaro(lienzo_t *l, const vista_t *v, const tema_t *t, int y)
 	const uint16_t bueno = prueba ? t->ambar : t->verde;
 	const int cx = 40 * 8, cy = (y + 37) * 8, R = 31 * 8;
 	caja(l, 3, y, 234, 74, 6, t->panel, segura || bien ? bueno : t->borde);
-	aro(l, cx, cy, R, 10, t->tborde);
-	for (int a = 0; a < 360; a += 30) { int x0, y0, x1, y1; polar(cx, cy, R, a, &x0, &y0); polar(cx, cy, R - (a % 90 ? 24 : 40), a, &x1, &y1); linea(l, x0, y0, x1, y1, 10, a ? t->tenue : t->rojo); }
+	esfera(l, t, cx, cy, R);
 	if (bien) { int px, py; polar(cx, cy, R - 16, (vor.radial10 + 5) / 10, &px, &py); linea(l, cx, cy, px, py, 22, bueno); aro(l, px, py, 28, 28, bueno); }
 	aro(l, cx, cy, 22, 22, t->cian);
 	/* la identificación solo vale leída igual dos veces */
