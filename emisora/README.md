@@ -41,7 +41,7 @@ C sin nada de la placa. Se prueba y se dibuja en el PC. **Sin probar en la radio
 | `gui/pantalla_scope.c` | SCOPE |
 | `gui/pantalla_fm.c` | Radio comercial: su pantalla y el panel de Operación, con el RDS |
 
-`make test` prueba, `make capturas` dibuja (en `docs/img`), `make tamano` mide para el Cortex-M4 y `make web` hace una radio que se maneja en el navegador.
+`make test` prueba, `make capturas` dibuja (en `docs/img`), `make tamano` mide lo que ocupa de verdad en el Cortex-M4 (enlazada, sin lo que el enlazador quita, más los drivers del diagnóstico; falla si no cabe en los 251 904 bytes; `LTO=1` con -flto) y `make web` hace una radio que se maneja en el navegador.
 
 Enviar menos a la pantalla es menos ruido en recepción. Pantalla entera: 153 600 bytes. Un segundo de reloj: 1280. Un cambio de señal: 5120. Nada cambia: 0.
 
