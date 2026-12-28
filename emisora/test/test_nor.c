@@ -23,17 +23,17 @@ static int intacta(void) { return !memcmp(C, antes, GU_BASE); }
 
 /* La zona de datos, con los VOR del mundo de verdad */
 static uint8_t dat[61440]; static uint32_t ndat;
-static void limpia_datos(void) { nuevo(); memset(C + GU_DATOS, 0xFF, GU_BASE - GU_DATOS); memcpy(antes, C, sizeof C); }
+static void limpia_datos(void) { nuevo(); memset(C + GU_DATOS, 0xFF, GU_DATOS_FIN - GU_DATOS); memcpy(antes, C, sizeof C); }
 static int parte(int sector, int p) { static uint8_t b[1024]; const uint32_t d = 4096u * sector + 1024u * p; memset(b, 0xFF, sizeof b); if (d < ndat) memcpy(b, dat + d, ndat - d < 1024 ? ndat - d : 1024); return faros_parte(&nor, sector, p, b); }
 static int carga(void) { const int k = (int)((ndat + 4095) / 4096); for (int i = 1; i <= k; i++) for (int p = 0; p < 4; p++) if (!parte(i % k, p)) return 0; return 1; }
-static int fuera(void) { return !memcmp(C, antes, GU_DATOS) && !memcmp(C + GU_BASE, antes + GU_BASE, GU_FIN - GU_SECTOR - GU_BASE); }
+static int fuera(void) { return !memcmp(C, antes, GU_DATOS) && !memcmp(C + GU_DATOS_FIN, antes + GU_DATOS_FIN, GU_BASE - GU_DATOS_FIN) && !memcmp(C + GU_BASE, antes + GU_BASE, GU_FIN - GU_SECTOR - GU_BASE); }
 static void datos(void)
 {
 	faro_t q;
 	FILE *f = fopen("datos/vor.dat", "rb"); V(f != 0); if (!f) return; ndat = (uint32_t)fread(dat, 1, sizeof dat, f); fclose(f);
 	/* ocupada por otro: no se toca, y lo demás se sigue guardando */
-	nuevo(); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_AJENA && !carga() && fuera() && !memcmp(C + GU_DATOS, antes + GU_DATOS, GU_BASE - GU_DATOS)); V(guarda_pon(&nor, &gu_ajustes, dat, 200));
-	limpia_datos(); C[GU_BASE - 1] = 0xFE; memcpy(antes, C, sizeof C); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_AJENA);
+	nuevo(); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_AJENA && !carga() && fuera() && !memcmp(C + GU_DATOS, antes + GU_DATOS, GU_DATOS_FIN - GU_DATOS)); V(guarda_pon(&nor, &gu_ajustes, dat, 200));
+	limpia_datos(); C[GU_DATOS_FIN - 1] = 0xFE; memcpy(antes, C, sizeof C); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_datos(1) == NOR_AJENA);
 	limpia_datos(); V(nor_inicio(&bus, 1) == NOR_BIEN && !faros_inicio(&nor) && !faros_busca(113000000, "JRZ", 0, 0, 0, &q)); V(!carga()); V(nor_datos(0) == NOR_NO_ESCRIBE); V(nor_datos(1) == NOR_BIEN);
 	V(carga() && faros_inicio(&nor) == 3656 && faros_fecha() == 20261225 && fuera() && !c.prohibidas && !c.encima); V(!nor.borra(GU_DATOS) && !nor.escribe(GU_DATOS + 300, dat, 4) && !nor.borra(GU_DATOS - 4096));
 	V(faros_busca(113000000, "JRZ", 1, 3650000, -629000, &q) && !strcmp(q.nombre, "JEREZ") && q.decl10 == 0 && abs(q.lat - 3681520) < 10 && abs(q.lon + 602654) < 10); { const int r = faro_radial(&q, 3650000, -629000, 2026.98); V(r > 2100 && r < 2200); }
@@ -91,7 +91,7 @@ static void cable(void)
 	memcpy(l + 32, "1 25544U 98067A   08264.51782528 -.00002182  00000-0 -11606-4 0  2927", 69); memcpy(l + 102, "2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.72125391563537", 69);
 	V(trama('u', l, sizeof l, 0) && sale[5] == ENL_BIEN && nsats == 1); V(trama('I', 0, 0, 0) && sale[5 + 27] == 1); l[60]++; V(trama('u', l, sizeof l, 0) && sale[5] == ENL_MAL && nsats == 1);
 	/* la zona de los VOR ocupada por otro: se dice, y no se toca */
-	nuevo(); nor_inicio(&bus, 1); faros_inicio(&nor); satelites_inicio(&nor); enlace_inicio(&pl, NOR_BIEN); V(pon_vor(1, 0) == ENL_AJENA); V(trama('I', 0, 0, 0) && sale[5 + 26] == NOR_AJENA); V(!memcmp(C + GU_DATOS, antes + GU_DATOS, GU_BASE - GU_DATOS));
+	nuevo(); nor_inicio(&bus, 1); faros_inicio(&nor); satelites_inicio(&nor); enlace_inicio(&pl, NOR_BIEN); V(pon_vor(1, 0) == ENL_AJENA); V(trama('I', 0, 0, 0) && sale[5 + 26] == NOR_AJENA); V(!memcmp(C + GU_DATOS, antes + GU_DATOS, GU_DATOS_FIN - GU_DATOS));
 	V(!c.mal && !c.prohibidas && !c.encima);
 }
 
