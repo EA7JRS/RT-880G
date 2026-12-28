@@ -7,11 +7,11 @@
 #include "sonido.h"
 
 #define MARCA 0x52383830u       /* "R880" */
-#define VERSION 8       /* 8: SmartBeaconing Custom (bcn.sbc[7]). 7: CW filter y CW pitch con las listas de WAVE-X+ 2.1.25 */
+#define VERSION 9       /* 9: FM traffic (fm_trafico). 8: SmartBeaconing Custom (bcn.sbc[7]). 7: CW filter y CW pitch con las listas de WAVE-X+ 2.1.25 */
 
 const char *const aj_grupo[N_GRUPOS] = { "AM", "APRS", "AUDIO", "CW", "DISPLAY", "EQUALIZER", "FM", "KEYS", "RADIO", "SSB", "SYSTEM", "WATCH" };
 const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "Beacon, callsign, format", "AGC, blanker, noise, notch", "Keyer, speed, filter, pitch", "Theme, compass, clock",
-	"Bass and treble", "Tone, shift, width", "Side, alarm and soft keys", "Region, squelch, step", "Filter", "About, factory settings", "DSC, 406, CH 16, SAME, MMSI" };
+	"Bass and treble", "Tone, shift, width, traffic", "Side, alarm and soft keys", "Region, squelch, step", "Filter", "About, factory settings", "DSC, 406, CH 16, SAME, MMSI" };
 static const char *const si_no[] = { "Off", "On" };
 static const char *const modos[] = { "Off", "Fixed", "Smart", "Slot" };
 static const char *const modems[] = { "AFSK 1200", "FSK 4800", "FSK 9600", "Off" };      /* MODEM_* */
@@ -34,6 +34,7 @@ static const char *const pesos[] = { "2.5", "2.8", "3.0", "3.2", "3.5", "4.0", "
 static const char *const pausas[] = { "0.5 s", "0.8 s", "1.0 s", "1.5 s", "2.0 s" };           /* cw_pausa_ms */
 static const char *const niveles[] = { "Off", "Low", "Mid", "High" };
 static const char *const fecs[] = { "AX.25", "FX.25 16", "FX.25 32", "FX.25 64", "IL2P+CRC" };      /* FEC_*: los nombres de WAVE-X+ y el orden del tracker */
+static const char *const traficos[] = { "Off", "Alert", "Switch" };       /* los de «FM traffic» de WAVE-X+ */
 static const char *const regiones[] = { "Auto", "1", "2", "3" };
 static const char *const ssb[] = { "0.5 kHz", "1 kHz", "1.2 kHz", "2.2 kHz", "3 kHz", "4 kHz" };
 static const struct { const char *n; int32_t hz; } despl[] = { { "Simplex", 0 }, { "-0.1 MHz", -100000 }, { "-0.6 MHz", -600000 }, { "+0.6 MHz", 600000 }, { "-1.6 MHz", -1600000 }, { "+1.6 MHz", 1600000 },
@@ -90,6 +91,7 @@ const ajuste_t ajuste[] = {
 	{ "Time zone", "Hours from UTC", GR_PANTALLA, AJ_NUMERO, AJ_HUSO, -12, 14 },
 	{ "Bass", "Below 250 Hz, in steps of 3 dB", GR_ECUAL, AJ_NUMERO, AJ_GRAVES, -4, 4 },
 	{ "Treble", "Above 2 kHz, in steps of 3 dB", GR_ECUAL, AJ_NUMERO, AJ_AGUDOS, -4, 4 },
+	{ "FM traffic", "Broadcast RDS traffic news: note or go to it", GR_FM, AJ_LISTA, AJ_FM_TRAF, 0, N(traficos) },
 	{ "RPT shift", "Transmit shift for repeaters", GR_FM, AJ_LISTA, AJ_DESPL, 0, N(despl) },
 	{ "Tone", "CTCSS sent and received", GR_FM, AJ_LISTA, AJ_TONO, 0, N(tonos) },
 	{ "Width", "Wide 25 kHz, narrow 12.5 kHz", GR_FM, AJ_LISTA, AJ_ANCHO, 0, 1 },
@@ -141,6 +143,7 @@ void ajustes_fabrica(ajustes_t *a)
 	a->lateral[0][0] = FN_AB; a->lateral[0][1] = FN_BAND; a->lateral[1][0] = FN_MODE; a->lateral[1][1] = FN_THEME;
 	a->alarma[0] = FN_NADA; a->alarma[1] = FN_MOB;
 	a->cw.wpm = 20; a->cw.peso = 2; a->cw.pausa = 1; a->cw.local = 2;      /* vertical, 20 ppm, 3,0, 0,8 s, tono medio */
+	a->fm_trafico = 1;              /* Alert, como WAVE-X+ */
 	a->son.am_oc = 2; a->son.cw_ancho = 3; a->son.cw_tono = 8; a->son.ssb = 4; a->son.sql = 4;       /* 2 kHz, 250 Hz, 700 Hz, 3 kHz */
 	ajustes_sella(a);
 }
@@ -194,6 +197,7 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	case AJ_MODEM: return a->modem;
 	case AJ_REGION: return a->region;
 	case AJ_FEC: return a->fec;
+	case AJ_FM_TRAF: return a->fm_trafico;
 	case AJ_VOR: return a->vor_aj;
 	case AJ_GRAVES: return a->son.graves;
 	case AJ_AGUDOS: return a->son.agudos;
@@ -241,6 +245,7 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	case AJ_MODEM: a->modem = (uint8_t)v; break;
 	case AJ_REGION: a->region = (uint8_t)v; break;
 	case AJ_FEC: a->fec = (uint8_t)v; break;
+	case AJ_FM_TRAF: a->fm_trafico = (uint8_t)v; break;
 	case AJ_VOR: a->vor_aj = (int16_t)v; break;
 	case AJ_GRAVES: a->son.graves = (int8_t)v; break;
 	case AJ_AGUDOS: a->son.agudos = (int8_t)v; break;
@@ -289,6 +294,7 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_SSB: pon(o, max, ssb[v % (N(ssb) + 1)]); break;
 	case AJ_SQL: if (v) cifra(o, max, v, "", 0); else pon(o, max, "Open"); break;
 	case AJ_FEC: pon(o, max, fecs[v >= 0 && v <= N(fecs) ? v : 0]); break;
+	case AJ_FM_TRAF: pon(o, max, traficos[v >= 0 && v <= N(traficos) ? v : 0]); break;
 	case AJ_CW_MANIP: pon(o, max, manips[v % 3]); break;
 	case AJ_CW_PALAS: pon(o, max, palas[v & 1]); break;
 	case AJ_CW_PESO: pon(o, max, pesos[v % (N(pesos) + 1)]); break;

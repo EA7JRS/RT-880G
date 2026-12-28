@@ -29,6 +29,7 @@ typedef struct {
 	cw_cfg_t cw;                    /* el manipulador (cw.h) */
 	uint8_t region;                 /* 0: la de la posición; 1 a 3: la región de la IARU puesta a mano */
 	uint8_t fec;                    /* FEC_* (ax25.h): cómo salen las tramas APRS; se reciben todas */
+	uint8_t fm_trafico;             /* radio comercial, avisos de tráfico del RDS (TA / EON): 0 nada, 1 avisa, 2 cambia de emisora */
 	uint32_t suma;
 } ajustes_t;
 
@@ -46,6 +47,7 @@ typedef enum {
 	AJ_CW_MANIP, AJ_CW_WPM, AJ_CW_PALAS, AJ_CW_PESO, AJ_CW_ACS, AJ_CW_PAUSA, AJ_CW_LOCAL, AJ_CW_PRACT,     /* en el orden de cw_cfg_t */
 	AJ_REGION, AJ_FEC,
 	AJ_SBC_LOW, AJ_SBC_HIGH, AJ_SBC_SLOW, AJ_SBC_FAST, AJ_SBC_TURN, AJ_SBC_SLOPE, AJ_SBC_TIME,  /* SmartBeaconing Custom: bcn.sbc[0..6] */
+	AJ_FM_TRAF,
 } aj_id_t;
 typedef struct {
 	const char *nombre, *ayuda;

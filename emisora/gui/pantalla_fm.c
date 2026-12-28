@@ -53,7 +53,7 @@ void radio_fm(lienzo_t *l, const vista_t *v, const tema_t *t)
 	for (int i = 0; i < n; i++) if (g[i] == d) cual = i;
 	texto(l, &letra18, 6, 20, "FM RADIO", t->texto);
 	{ txt_t q = { "", 0 }; color_t k = t->tenue;
-	  if (f->busca) { mas(&q, "SEEKING"); k = t->ambar; } else if (cual >= 0) { mas(&q, "SAVED "); num(&q, (cual + 1) % 10, 1); k = t->verde; } else mas(&q, "87.5-108");
+	  if (f->busca) { mas(&q, "SEEKING"); k = t->ambar; } else if (f->salto) { mas(&q, "EON TRAFFIC"); k = t->ambar; } else if (cual >= 0) { mas(&q, "SAVED "); num(&q, (cual + 1) % 10, 1); k = t->verde; } else mas(&q, "87.5-108");
 	  texto_d(l, &mono13, 234, 25, q.t, k); }
 
 	if (f->lista) {         /* las guardadas, en dos columnas de cinco */
