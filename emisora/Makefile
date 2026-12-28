@@ -44,7 +44,7 @@ direwolf: $(O)/test
 # más los drivers del diagnóstico (diag/). Falla si no cabe en los 251 904 bytes. LTO=1: con -flto (el simulador, sin)
 M4 := -std=gnu11 -mcpu=cortex-m4 -mthumb -Os -ffunction-sections -fdata-sections -ffreestanding -fno-builtin -isystem ../core/port/libre $(INC) -I$(O) -w -Werror=implicit-function-declaration
 tamano: | $(O)
-	mkdir -p $(O)/m4 && python3 sim/a_h.py datos/vor.dat vor_dat $(O)/vor_dat.h
+	mkdir -p $(O)/m4 && python3 sim/a_h.py datos/vor.dat vor_dat $(O)/vor_dat.h && python3 sim/a_h.py datos/simbolos.dat simb_dat $(O)/simb_dat.h
 	for f in $(NUESTRO) $(NUCLEO); do arm-none-eabi-gcc $(M4) $(if $(LTO),-flto) -c $$f -o $(O)/m4/$$(basename $$f .c).o || exit 1; done
 	for f in $(LIBRE) sim/web.c $(W)/fsk48.c; do arm-none-eabi-gcc $(M4) -c $$f -o $(O)/m4/$$(basename $$f .c).o || exit 1; done
 	arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os $(if $(LTO),-flto) -ffreestanding -fno-builtin -nostdlib -nostartfiles -Wl,--gc-sections -Wl,-e,inicio $$(python3 ../tools/tamano.py --raices sim/web.c) -Wl,-Map,$(O)/m4/emisora.map $(O)/m4/*.o -lgcc -o $(O)/m4/emisora.elf 2>&1 | grep -v lto-wrapper || true
