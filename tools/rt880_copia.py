@@ -135,15 +135,31 @@ def private_file(path):
     return os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600), "wb")
 
 
+RECONEXIONES = 5
+
+
 def one_pass(make_port, path, label, gap, show):
     part = path.with_name(path.name + ".incompleta")
     radio = Radio(make_port(), gap)
     t0 = time.monotonic()
+    vueltas = 0
     try:
         radio.open()                                # antes que el archivo: si no contesta, no queda nada
         with private_file(part) as f:
             for n in range(BLOCKS):
-                f.write(radio.block(n))
+                while True:
+                    try:
+                        f.write(radio.block(n)); break
+                    except OSError as e:            # Windows suelta el puerto a ratos («WriteFile failed», «Acceso denegado»)
+                        vueltas += 1
+                        if vueltas > RECONEXIONES: raise CopyError(f"el puerto se ha caído {vueltas} veces: {e}")
+                        if show: print(f"\n{label}: el puerto se ha caído en el bloque {n} ({e}); lo vuelvo a abrir ({vueltas} de {RECONEXIONES})")
+                        try: radio.port.close()
+                        except Exception: pass
+                        radio.opened = False
+                        time.sleep(2)
+                        radio.port = make_port(); radio.retries += 1
+                        radio.open()
                 if show and (n % 32 == 31):
                     left = (time.monotonic() - t0) / (n + 1) * (BLOCKS - n - 1)
                     print(f"\r{label}: {100 * (n + 1) // BLOCKS:3d} %, quedan {left / 60:4.1f} min ", end="", flush=True)

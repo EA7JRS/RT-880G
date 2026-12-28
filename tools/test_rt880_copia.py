@@ -62,6 +62,23 @@ class Tests(unittest.TestCase):
         ok, lines = c.examine(self.dir); self.assertFalse(ok); self.assertIn("DAÑADA", lines[0])
         (self.dir / "manifiesto.json").write_text("[]"); self.assertFalse(c.examine(self.dir)[0])
 
+    def test_puerto_caido(self):
+        """Windows suelta el puerto a mitad («WriteFile failed … Acceso denegado»): se vuelve a abrir y sigue en el mismo bloque."""
+        class Cae(Fake):
+            def __init__(self, at, **k): super().__init__(**k); self.at = at; self.sent = 0
+            def write(self, p):
+                if p != c.OPEN and p != c.CLOSE:
+                    self.sent += 1
+                    if self.sent == self.at: raise OSError(13, "Acceso denegado")
+                return super().write(p)
+        c.time.sleep, dormir = (lambda s: None), c.time.sleep
+        try:
+            ok, lines = self.copy(Cae(700), Fake(), Cae(1900), Fake())
+            self.assertTrue(ok, lines); self.assertEqual((self.dir / "copia-2.bin").read_bytes(), GOOD)
+            self.dir = Path(self.t.name) / "otra"
+            with self.assertRaises(c.CopyError): self.copy(*[Cae(5) for _ in range(8)])     # siempre cae: se rinde
+        finally: c.time.sleep = dormir
+
     def test_zona(self):
         self.assertIn("CON DATOS en 32 de 32", c.our_zone(GOOD))
         d = bytearray(b"\xff" * c.SIZE); d[c.DATA_END - 1] = 0; self.assertIn("VACÍA", c.our_zone(d))
