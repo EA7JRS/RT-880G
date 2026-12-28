@@ -9,6 +9,7 @@
 #include "rds.h"
 #include "ax25.h"
 #include "modem.h"
+#include "tonefind.h"
 #include "dschf.h"
 #include "sonido.h"
 #include "region.h"
@@ -291,6 +292,112 @@ static void alerta_aprs(mando_t *m)     /* la que acaba de entrar */
 		alerta_pon(&m->al, &a);
 	}
 }
+
+/* EA7JRS: timbre por proximidad (RNG RINGER del FT5DE): aviso NV_AVISO al entrar en rango una estación con posición (no
+ * emergencia), una sola vez (flag EST_RNG; se limpia al salir de rango, así que al reentrar vuelve a sonar). Necesita fix
+ * del GPS propio. Settings > APRS > Range ringer (km; 0 apagado). */
+static void alerta_cerca(mando_t *m)
+{
+	if (!gps.had_fix) return;
+	est_t *e = &m->aprs.est;
+	const uint32_t km = m->aprs.bcn.cfg.rng_km;
+	for (int i = 0; i < e->n; i++) {
+		if (e->e[i].oida_s != m->aprs.s || e->e[i].lat == APRS_NOPOS || (e->e[i].fl & EST_EMERG)) continue;
+		const int cerca = geo_metres_e5(gps.lat_e5, gps.lon_e5, e->e[i].lat, e->e[i].lon) <= km * 1000u;
+		if (cerca && !(e->e[i].fl & EST_RNG)) {
+			alerta_t a;
+			memset(&a, 0, sizeof a);
+			a.tipo = AL_RNG; a.nivel = NV_AVISO;
+			copia(a.clave, e->e[i].call, sizeof a.clave); copia(a.titulo, "STATION IN RANGE", sizeof a.titulo);
+			copia(a.que, e->e[i].call, sizeof a.que); copia(a.quien, e->e[i].texto, sizeof a.quien);
+			a.hay_pos = 1; a.lat = e->e[i].lat; a.lon = e->e[i].lon;
+			a.s = m->aprs.s; a.veces = e->e[i].veces;
+			alerta_pon(&m->al, &a);
+		}
+		if (cerca) e->e[i].fl |= EST_RNG; else e->e[i].fl &= (uint8_t)~EST_RNG;
+	}
+}
+
+/* EA7JRS: timbre de favoritos (CALL RINGER del FT5DE): aviso NV_AVISO al oír una estación anclada (EST_FAV) que no sea
+ * emergencia; alerta_pon ya no repite la misma en 10 min. Se activa en Settings > APRS > Favourite ringer. */
+static void alerta_fav(mando_t *m)
+{
+	const est_t *e = &m->aprs.est;
+	for (int i = 0; i < e->n; i++) if ((e->e[i].fl & EST_FAV) && !(e->e[i].fl & EST_EMERG) && e->e[i].oida_s == m->aprs.s) {
+		alerta_t a;
+		memset(&a, 0, sizeof a);
+		a.tipo = AL_FAV; a.nivel = NV_AVISO;
+		copia(a.clave, e->e[i].call, sizeof a.clave); copia(a.titulo, "FAVOURITE HEARD", sizeof a.titulo);
+		copia(a.que, e->e[i].call, sizeof a.que); copia(a.quien, e->e[i].texto, sizeof a.quien);
+		a.hay_pos = e->e[i].lat != APRS_NOPOS; if (a.hay_pos) { a.lat = e->e[i].lat; a.lon = e->e[i].lon; }
+		a.s = m->aprs.s; a.veces = e->e[i].veces;
+		alerta_pon(&m->al, &a);
+	}
+}
+/* EA7JRS: Voice Alert (FT5DE). Con Voice Alert encendido, la baliza propia sale con CTCSS 100,0 Hz y la placa pasa a cada
+ * recepción el CTCSS medido (tonefind). Una estación oída con el tono de la región (±2 Hz) está en alcance simplex de voz:
+ * aviso NV_AVISO y marca EST_VA (badge); alerta_pon ya no repite la misma en 10 min. El tono se pierde al oírla sin él.
+ * Se activa en Settings > APRS > Voice Alert. */
+static void alerta_va(mando_t *m, uint16_t tono10)
+{
+	const uint16_t va = baliza_va_ctcss10(&m->aprs.bcn.cfg);
+	const int con_va = tono10 >= va - 20u && tono10 <= va + 20u;
+	est_t *e = &m->aprs.est;
+	for (int i = 0; i < e->n; i++) {
+		if (e->e[i].oida_s != m->aprs.s || (e->e[i].fl & EST_EMERG)) continue;
+		if (con_va && !(e->e[i].fl & EST_VA)) {
+			alerta_t a;
+			memset(&a, 0, sizeof a);
+			a.tipo = AL_VA; a.nivel = NV_AVISO;
+			copia(a.clave, e->e[i].call, sizeof a.clave); copia(a.titulo, "VOICE ALERT", sizeof a.titulo);
+			copia(a.que, e->e[i].call, sizeof a.que); copia(a.quien, e->e[i].texto, sizeof a.quien);
+			a.hay_pos = e->e[i].lat != APRS_NOPOS; if (a.hay_pos) { a.lat = e->e[i].lat; a.lon = e->e[i].lon; }
+			a.s = m->aprs.s; a.veces = e->e[i].veces;
+			alerta_pon(&m->al, &a);
+		}
+		if (con_va) e->e[i].fl |= EST_VA; else e->e[i].fl &= (uint8_t)~EST_VA;
+	}
+}
+/* EA7JRS: tarjeta emergente de RX al estilo del pop-up APRS de los Yaesu. Salta al oír una estación por primera vez
+ * (coloreada por clase: posición, objeto / ítem, meteorología) y al llegar un mensaje (clase mensaje). La emergencia
+ * ya tiene su ventana de alerta roja. Duración y apagado como en los Yaesu (Settings > APRS > Pop-up card). */
+static void pop_rx(mando_t *m, int r)
+{
+	static const uint16_t dur_s[] = { 0, 3, 5, 10, 60 };
+	const uint16_t ms = (uint16_t)(dur_s[m->aprs.bcn.cfg.popup % 5] * 1000u);
+	if (!ms) return;
+	if (r == APRS_MENSAJE && m->aprs.msj.n) {
+		const mensaje_t *g = &m->aprs.msj.m[m->aprs.msj.n - 1];
+		const int grupo = g->estado == MSJ_DE_GRUPO;
+		copia(m->v.pop.head, grupo ? "APRS BULLETIN" : "APRS MESSAGE", sizeof m->v.pop.head);
+		copia(m->v.pop.l1, grupo && g->autor[0] ? g->autor : g->con, sizeof m->v.pop.l1);
+		copia(m->v.pop.l2, g->texto, sizeof m->v.pop.l2);
+		m->v.pop.cls = POP_MSG; m->v.pop.ms = ms;
+		return;
+	}
+	if (r == APRS_EMERGENCIA || !m->aprs.nueva[0]) return;          /* la emergencia, por su alerta; si no hay estación nueva, nada */
+	const est_t *e = &m->aprs.est;
+	int i = 0; while (i < e->n && strcmp(e->e[i].call, m->aprs.nueva)) i++;
+	if (i >= e->n) return;
+	const estacion_t *s = &e->e[i];
+	m->v.pop.cls = est_wx(s) ? POP_WX : s->fl & EST_OBJ ? POP_OBJ : POP_POS;
+	copia(m->v.pop.head, est_wx(s) ? "WEATHER STATION" : s->fl & EST_OBJ ? "APRS OBJECT" : "NEW STATION", sizeof m->v.pop.head);
+	copia(m->v.pop.l1, s->call, sizeof m->v.pop.l1);
+	if (s->lat != APRS_NOPOS && gps.had_fix) {
+		static const char *const rosa8[8] = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+		uint32_t km = (geo_metres_e5(gps.lat_e5, gps.lon_e5, s->lat, s->lon) + 500) / 1000;
+		if (km > 9999) km = 9999;
+		const int b = geo_bearing_e5(gps.lat_e5, gps.lon_e5, s->lat, s->lon);
+		char t[40]; int n = 0;
+		char d[6]; int nd = 0; do { d[nd++] = (char)('0' + km % 10); km /= 10; } while (km);
+		while (nd) t[n++] = d[--nd];
+		t[n++] = ' '; t[n++] = 'k'; t[n++] = 'm'; t[n++] = ' ';
+		for (const char *c = rosa8[((b + 22) / 45) & 7]; *c; c++) t[n++] = *c;
+		t[n] = 0;
+		copia(m->v.pop.l2, t, sizeof m->v.pop.l2);
+	} else copia(m->v.pop.l2, s->texto, sizeof m->v.pop.l2);
+	m->v.pop.ms = ms;
+}
 static void ver_alerta(mando_t *m)
 {
 	const alerta_t a = m->al.a[0];
@@ -376,13 +483,15 @@ static void trafico_fm(mando_t *m, uint32_t fm, uint32_t ms)
 		m->ta_casa = fm; m->ta_alli = 87500000u + f * 100000u; m->ta_ms = 0; m->ta_visto = 0; m->fm.salto = 1;
 	}
 }
-static int oida(mando_t *m, const uint8_t *f, int len, int de);
+static int oida(mando_t *m, const uint8_t *f, int len, int de, uint16_t tono10);
+
 static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los decodificadores */
 {
 	int k;
 	same_msg_t q;
 	if (m->s != m->aprs.s) { m->s = m->aprs.s; dsc_tick_s(m->s); b406_tick_s(m->s); }
-	{ uint8_t f[AX25_MAX]; int n; while ((n = modem_saca(f, sizeof f)) > 0) (void)oida(m, f, n, 2); }  /* lo que ha leído el módem del procesador */
+	{ uint8_t f[AX25_MAX]; int n; const uint16_t vat = tonefind.kind == 1 && tonefind.share >= 10 ? tonefind.value : 0;
+	  while ((n = modem_saca(f, sizeof f)) > 0) (void)oida(m, f, n, 2, vat); }  /* lo que ha leído el módem del procesador; vat: CTCSS medido (Voice Alert) */
 	if ((k = dsc_new()) >= 0 && k < ndsc) alerta_dsc(m, &dsc_list[k]);
 	if ((k = b406_new()) >= 0 && k < nb406) alerta_406(m, &b406_list[k]);
 	if (same_poll(&q)) alerta_same(m, &q);
@@ -749,6 +858,7 @@ void mando_tecla(mando_t *m, pulsa_t p)
 	if (m->al.n) { t_alerta(m, k, g, dir); return; }                /* también con el teclado bloqueado */
 	if (v->pregunta) { if (g == G_CORTA && (k == T_OK || k == T_ATRAS)) responde(m, k == T_OK); return; }
 	if (m->aviso_ms) { v->aviso[0] = 0; m->aviso_ms = 0; }
+	if (v->pop.ms) { v->pop.ms = 0; return; }       /* una tecla descarta la tarjeta emergente (como el pop-up de los Yaesu) */
 	const int escribiendo = v->cual == P_ESCRIBIR;
 	if (k == T_AST && g == G_LARGA && !escribiendo) {
 		v->bloqueo ^= 1; aviso(m, v->bloqueo ? "LOCKED: HOLD *" : "UNLOCKED");
@@ -967,7 +1077,7 @@ cw_estado_t mando_manipula(mando_t *m, uint32_t ms, int lat1, int lat2)
 	return e;
 }
 /* de: 1 el CMX868, 2 el procesador. La misma trama por los dos caminos es una; por el mismo camino dos veces, son dos */
-static int oida(mando_t *m, const uint8_t *f, int len, int de)
+static int oida(mando_t *m, const uint8_t *f, int len, int de, uint16_t tono10)
 {
 	const uint16_t fcs = ax25_fcs(f, len);
 	const int n = (int)(sizeof m->oidas / sizeof m->oidas[0]);
@@ -976,12 +1086,18 @@ static int oida(mando_t *m, const uint8_t *f, int len, int de)
 	m->oidas[0].fcs = fcs; m->oidas[0].len = (uint16_t)len; m->oidas[0].ms = m->reloj_ms; m->oidas[0].de = (uint8_t)de;
 	const int r = aprs_oida(&m->aprs, f, len);
 	if (r == APRS_EMERGENCIA) alerta_aprs(m);
+	if (m->aprs.bcn.cfg.fav_ring) alerta_fav(m);
+	if (m->aprs.bcn.cfg.rng_km) alerta_cerca(m);
+	if (m->aprs.bcn.cfg.voice_alert) alerta_va(m, tono10);
+	if (m->aprs.bcn.cfg.popup) pop_rx(m, r);        /* tarjeta emergente de RX, coloreada por clase (la emergencia ya tiene su alerta) */
 	return r;
 }
-int mando_oida(mando_t *m, const uint8_t *f, int len) { return oida(m, f, len, 1); }
+int mando_oida(mando_t *m, const uint8_t *f, int len) { return oida(m, f, len, 1, 0); }
+int mando_oida_tono(mando_t *m, const uint8_t *f, int len, uint16_t tono10) { return oida(m, f, len, 1, tono10); }  /* Voice Alert: tono10 = CTCSS medido de la recepción, 0 si no se sabe */
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 {
 	if (m->aviso_ms) { if (m->aviso_ms <= ms) { m->aviso_ms = 0; m->v.aviso[0] = 0; } else m->aviso_ms = (uint16_t)(m->aviso_ms - ms); }
+	if (m->v.pop.ms && m->v.pop.ms != 60000) m->v.pop.ms = m->v.pop.ms <= ms ? 0 : (uint16_t)(m->v.pop.ms - ms);   /* Hold (60000): no caduca solo */
 	m->reloj_ms += ms;
 	editor_tic(&m->ed, ms);
 	altura_tic(&m->alt, ms);

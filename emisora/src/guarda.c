@@ -7,7 +7,7 @@
 typedef struct { uint32_t marca, orden; uint16_t largo; uint8_t tipo, version; uint32_t crc, crc_cab; } cab_t;
 _Static_assert(sizeof(cab_t) == GU_CABECERA, "cabecera");
 
-const anillo_t gu_ajustes = { GU_BASE, 8, 1, 1, 256 };                  /* 128 guardados por vuelta */
+const anillo_t gu_ajustes = { GU_BASE, 8, 1, 1, 512 };                  /* 64 guardados por vuelta (registro de 512 B; el anillo sigue en sus 8 sectores) */
 const anillo_t gu_vfo = { GU_BASE + 0x8000u, 4, 2, 1, 2048 };           /* 8 */
 const anillo_t gu_mensajes = { GU_BASE + 0xC000u, 8, 3, 1, 4096 };      /* 8 */
 

@@ -48,6 +48,11 @@ typedef enum {
 	AJ_REGION, AJ_FEC,
 	AJ_SBC_LOW, AJ_SBC_HIGH, AJ_SBC_SLOW, AJ_SBC_FAST, AJ_SBC_TURN, AJ_SBC_SLOPE, AJ_SBC_TIME,  /* SmartBeaconing Custom: bcn.sbc[0..6] */
 	AJ_FM_TRAF,
+	AJ_FAVRING,     /* timbre de favoritos (bcn.fav_ring) */
+	AJ_RNG,         /* timbre por proximidad (bcn.rng_km) */
+	AJ_VOICEALERT,  /* Voice Alert (bcn.voice_alert) */
+	AJ_VA_R3,       /* Voice Alert: subtono propio de Región 3 (bcn.va_r3_tono10) */
+	AJ_POPUP,       /* tarjeta emergente de RX (bcn.popup) */
 } aj_id_t;
 typedef struct {
 	const char *nombre, *ayuda;
