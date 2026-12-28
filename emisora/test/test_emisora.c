@@ -960,6 +960,23 @@ static void socorro(void)
 	  V(M.al.n == 1 && M.al.a[0].tipo == AL_RNG && M.al.a[0].nivel == NV_AVISO && !strcmp(M.al.a[0].clave, "EA1NR-9"));
 	  const int ri = est_busca(&M.aprs.est, "EA1NR-9"); V(ri >= 0 && (M.aprs.est.e[ri].fl & EST_RNG));  /* marcada, no repite */
 	  M.aprs.bcn.cfg.rng_km = 0; M.al.n = 0; gps.had_fix = 0; }
+	/* Voice Alert: el subtono es por región (R1/Europa 136,5 Hz; R2/América 100,0 Hz). Con voice_alert, una estación oída con ese tono avisa (AL_VA)
+	 * y queda marcada EST_VA; con el tono de otra región o sin tono, no; y pierde la marca al oírla sin él */
+	bandas_region(2); V(baliza_va_ctcss10(&M.aprs.bcn.cfg) == 1000); bandas_region(1); V(baliza_va_ctcss10(&M.aprs.bcn.cfg) == 1365);   /* R1: 136,5 Hz */
+	M.aprs.bcn.cfg.va_r3_tono10 = 0; bandas_region(3); V(baliza_va_ctcss10(&M.aprs.bcn.cfg) == 1365);   /* R3 sin elegir: 136,5 por defecto */
+	M.aprs.bcn.cfg.va_r3_tono10 = 885; V(baliza_va_ctcss10(&M.aprs.bcn.cfg) == 885);                    /* R3 con tono propio (88,5 Hz) */
+	M.aprs.bcn.cfg.va_r3_tono10 = 0; bandas_region(1);
+	{ V(baliza_va_tono10(&M.aprs.bcn) == 0); M.aprs.bcn.cfg.voice_alert = 1; V(baliza_va_tono10(&M.aprs.bcn) == 1365);
+	  M.al.n = 0; uint8_t f[256]; int k;
+	  mando_tic(&M, 3000, 0, 0);
+	  k = ax25_from_tnc2("EA1NT-7>APRS:!3641.00N/00608.00W>", f, sizeof f); mando_oida_tono(&M, f, k, 1000);   /* 100,0 Hz: tono de otra región, no avisa en R1 */
+	  V(!M.al.n);
+	  mando_tic(&M, 3000, 0, 0);
+	  k = ax25_from_tnc2("EA1VA-7>APRS:!3641.00N/00608.00W>", f, sizeof f); mando_oida_tono(&M, f, k, 1365);   /* 136,5 Hz: en alcance simplex */
+	  V(M.al.n == 1 && M.al.a[0].tipo == AL_VA && M.al.a[0].nivel == NV_AVISO && !strcmp(M.al.a[0].clave, "EA1VA-7"));
+	  int vi = est_busca(&M.aprs.est, "EA1VA-7"); V(vi >= 0 && (M.aprs.est.e[vi].fl & EST_VA));
+	  int ni = est_busca(&M.aprs.est, "EA1NT-7"); V(ni >= 0 && !(M.aprs.est.e[ni].fl & EST_VA));
+	  M.aprs.bcn.cfg.voice_alert = 0; M.al.n = 0; }
 	/* SAME */
 	{ static int16_t o[40000]; static const char *h = "ZCZC-WXR-TOR-036047+0030-3591405-KOKX/NWS-"; for (int v = 0; v < 3; v++) { memset(o, 0, sizeof o); const int k = same_modulate(h, 9000, o, 30000); same_samples(o, k + 8000); } for (int k = 0; k < 12; k++) { memset(o, 0, 16000); same_samples(o, 8000); mando_tic(&M, 1000, 0, 0); }
 	  V(M.v.n_same == 1 && M.al.n && M.al.a[0].tipo == AL_SAME && M.al.a[0].nivel == 3 && M.same[0].mia); M.al.vista_ms = 800; pulsa("O"); EN(P_SAME); }
@@ -1453,7 +1470,7 @@ static void telegrafia(void)
 	  V(vfo_poner(&M.vfo, 28030000u) && vfo_modo_poner(&M.vfo, M_CW)); c = vfo_ahora(&M.vfo); c->paso = 100; vfo_girar(&M.vfo, 3); V(c->hz == 28030300u); vfo_girar(&M.vfo, -5); V(c->hz == 28029800u);
 	  /* guardados: los de la versión anterior no valen (cambia el tamaño); los nuevos, sí */
 	  ajustes_t g = M.aj; ajustes_sella(&g); V(ajustes_buenos(&g)); g.version = 5; ajustes_sella(&g); V(!ajustes_buenos(&g));
-	  V(sizeof(ajustes_t) == 236); }
+	  V(sizeof(ajustes_t) == 240); }
 	mando_inicio(&M, 0, mem, 1, 3);
 }
 /* Ganancia (dB) del filtro de CW de adsp.c para un tono de f Hz a 8 kHz, ya asentado */

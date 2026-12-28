@@ -71,5 +71,6 @@ int mando_tic(mando_t *m, uint32_t ms, uint8_t *trama, int max);        /* como 
 /* Una trama AX.25 (sin FCS) que ha leído el CMX868. Las del procesador las recoge mando_tic() de modem.h; si los dos
  * leen la misma, entra una vez. Devuelve lo que aprs_oida(); 0 también si era la del otro */
 int mando_oida(mando_t *m, const uint8_t *f, int len);
+int mando_oida_tono(mando_t *m, const uint8_t *f, int len, uint16_t tono10);     /* Voice Alert: CTCSS medido de la recepción (0.1 Hz; 0 desconocido) */
 void mando_aviso(mando_t *m, const char *s);
 void mando_funcion(mando_t *m, int fn);

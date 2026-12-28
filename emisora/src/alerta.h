@@ -3,7 +3,7 @@
 /* La cola de alertas: socorro DSC, baliza 406, tono de 121,5, emergencia APRS y SAME. Una por causa; la más grave, delante. */
 #pragma once
 #include <stdint.h>
-enum { AL_DSC, AL_406, AL_121, AL_APRS, AL_SAME, AL_FAV, AL_RNG };
+enum { AL_DSC, AL_406, AL_121, AL_APRS, AL_SAME, AL_FAV, AL_RNG, AL_VA };
 enum { NV_AVISO = 1, NV_URGENCIA, NV_SOCORRO };         /* cian, ámbar, rojo */
 #define N_ALERTAS 4
 #define ALERTA_CALLA_S 600u                     /* cerrada, la misma no vuelve en 10 minutos, salvo que empeore */

@@ -29,6 +29,8 @@ typedef struct {
 	uint8_t sbc[7];         /* SB_CUSTOM: velocidad baja/alta, ritmo lento/rápido, ángulo, pendiente, tiempo (como el FT5DE) */
 	uint8_t fav_ring;       /* timbre de favoritos (CALL RINGER del FT5DE): avisa al oír una estación anclada (EST_FAV) */
 	uint8_t rng_km;         /* timbre por proximidad (RNG RINGER del FT5DE): km; 0 apagado. Avisa al entrar una estación en rango */
+	uint8_t voice_alert;    /* Voice Alert (FT5DE): 1, la baliza sale con el CTCSS de la región y se avisa de las estaciones oídas con ese tono (alcance simplex de voz) */
+	uint16_t va_r3_tono10;  /* Voice Alert en Región 3: CTCSS a elegir (0.1 Hz); 0, se usa 136,5 Hz. En R1 y R2 el tono es fijo */
 	uint8_t formato;        /* FMT_* de aprs_fmt.h */
 	uint8_t hora;           /* 1: con marca de hora (Mic-E no la admite) */
 	uint8_t dao, amb, altitud;
@@ -63,6 +65,12 @@ bcn_espera_t baliza_espera(const baliza_t *b, int tx_abierta);
 const char *baliza_motivo(bcn_espera_t e);
 uint32_t baliza_falta_s(const baliza_t *b);     /* segundos para la próxima, si nada la retiene */
 int baliza_trama(const baliza_t *b, uint8_t *out, int max);     /* AX.25 sin FCS; 0 si no hay qué enviar */
+
+/* Voice Alert: subtono por región IARU (convención APRS). Europa/R1 (y R3) 136,5 Hz; América/R2 100,0 Hz. Frecuencia 144,800 en R1. */
+#define BALIZA_VA_R1_TONO10 1365u               /* Región 1 y 3: CTCSS 136,5 Hz */
+#define BALIZA_VA_R2_TONO10 1000u               /* Región 2: CTCSS 100,0 Hz */
+uint16_t baliza_va_ctcss10(const bcn_cfg_t *c); /* el CTCSS de Voice Alert de la región puesta (bandas_region): R1/R3 136,5, R2 100,0; R3 con tono propio si va_r3_tono10 != 0 */
+uint16_t baliza_va_tono10(const baliza_t *b);   /* ese CTCSS si Voice Alert está activo, para que la placa lo ponga al transmitir; 0, el del canal */
 
 uint32_t baliza_error_ms(void);                 /* lo que puede haberse ido el reloj desde la última hora del GPS */
 int baliza_hora_vale(void);                     /* 1: la hora sirve para marcar tramas y para los turnos */

@@ -9,6 +9,7 @@
 #include "rds.h"
 #include "ax25.h"
 #include "modem.h"
+#include "tonefind.h"
 #include "dschf.h"
 #include "sonido.h"
 #include "region.h"
@@ -333,6 +334,30 @@ static void alerta_fav(mando_t *m)
 		alerta_pon(&m->al, &a);
 	}
 }
+/* EA7JRS: Voice Alert (FT5DE). Con Voice Alert encendido, la baliza propia sale con CTCSS 100,0 Hz y la placa pasa a cada
+ * recepción el CTCSS medido (tonefind). Una estación oída con el tono de la región (±2 Hz) está en alcance simplex de voz:
+ * aviso NV_AVISO y marca EST_VA (badge); alerta_pon ya no repite la misma en 10 min. El tono se pierde al oírla sin él.
+ * Se activa en Settings > APRS > Voice Alert. */
+static void alerta_va(mando_t *m, uint16_t tono10)
+{
+	const uint16_t va = baliza_va_ctcss10(&m->aprs.bcn.cfg);
+	const int con_va = tono10 >= va - 20u && tono10 <= va + 20u;
+	est_t *e = &m->aprs.est;
+	for (int i = 0; i < e->n; i++) {
+		if (e->e[i].oida_s != m->aprs.s || (e->e[i].fl & EST_EMERG)) continue;
+		if (con_va && !(e->e[i].fl & EST_VA)) {
+			alerta_t a;
+			memset(&a, 0, sizeof a);
+			a.tipo = AL_VA; a.nivel = NV_AVISO;
+			copia(a.clave, e->e[i].call, sizeof a.clave); copia(a.titulo, "VOICE ALERT", sizeof a.titulo);
+			copia(a.que, e->e[i].call, sizeof a.que); copia(a.quien, e->e[i].texto, sizeof a.quien);
+			a.hay_pos = e->e[i].lat != APRS_NOPOS; if (a.hay_pos) { a.lat = e->e[i].lat; a.lon = e->e[i].lon; }
+			a.s = m->aprs.s; a.veces = e->e[i].veces;
+			alerta_pon(&m->al, &a);
+		}
+		if (con_va) e->e[i].fl |= EST_VA; else e->e[i].fl &= (uint8_t)~EST_VA;
+	}
+}
 static void ver_alerta(mando_t *m)
 {
 	const alerta_t a = m->al.a[0];
@@ -418,13 +443,15 @@ static void trafico_fm(mando_t *m, uint32_t fm, uint32_t ms)
 		m->ta_casa = fm; m->ta_alli = 87500000u + f * 100000u; m->ta_ms = 0; m->ta_visto = 0; m->fm.salto = 1;
 	}
 }
-static int oida(mando_t *m, const uint8_t *f, int len, int de);
+static int oida(mando_t *m, const uint8_t *f, int len, int de, uint16_t tono10);
+
 static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los decodificadores */
 {
 	int k;
 	same_msg_t q;
 	if (m->s != m->aprs.s) { m->s = m->aprs.s; dsc_tick_s(m->s); b406_tick_s(m->s); }
-	{ uint8_t f[AX25_MAX]; int n; while ((n = modem_saca(f, sizeof f)) > 0) (void)oida(m, f, n, 2); }  /* lo que ha leído el módem del procesador */
+	{ uint8_t f[AX25_MAX]; int n; const uint16_t vat = tonefind.kind == 1 && tonefind.share >= 10 ? tonefind.value : 0;
+	  while ((n = modem_saca(f, sizeof f)) > 0) (void)oida(m, f, n, 2, vat); }  /* lo que ha leído el módem del procesador; vat: CTCSS medido (Voice Alert) */
 	if ((k = dsc_new()) >= 0 && k < ndsc) alerta_dsc(m, &dsc_list[k]);
 	if ((k = b406_new()) >= 0 && k < nb406) alerta_406(m, &b406_list[k]);
 	if (same_poll(&q)) alerta_same(m, &q);
@@ -1009,7 +1036,7 @@ cw_estado_t mando_manipula(mando_t *m, uint32_t ms, int lat1, int lat2)
 	return e;
 }
 /* de: 1 el CMX868, 2 el procesador. La misma trama por los dos caminos es una; por el mismo camino dos veces, son dos */
-static int oida(mando_t *m, const uint8_t *f, int len, int de)
+static int oida(mando_t *m, const uint8_t *f, int len, int de, uint16_t tono10)
 {
 	const uint16_t fcs = ax25_fcs(f, len);
 	const int n = (int)(sizeof m->oidas / sizeof m->oidas[0]);
@@ -1020,9 +1047,11 @@ static int oida(mando_t *m, const uint8_t *f, int len, int de)
 	if (r == APRS_EMERGENCIA) alerta_aprs(m);
 	if (m->aprs.bcn.cfg.fav_ring) alerta_fav(m);
 	if (m->aprs.bcn.cfg.rng_km) alerta_cerca(m);
+	if (m->aprs.bcn.cfg.voice_alert) alerta_va(m, tono10);
 	return r;
 }
-int mando_oida(mando_t *m, const uint8_t *f, int len) { return oida(m, f, len, 1); }
+int mando_oida(mando_t *m, const uint8_t *f, int len) { return oida(m, f, len, 1, 0); }
+int mando_oida_tono(mando_t *m, const uint8_t *f, int len, uint16_t tono10) { return oida(m, f, len, 1, tono10); }  /* Voice Alert: tono10 = CTCSS medido de la recepción, 0 si no se sabe */
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 {
 	if (m->aviso_ms) { if (m->aviso_ms <= ms) { m->aviso_ms = 0; m->v.aviso[0] = 0; } else m->aviso_ms = (uint16_t)(m->aviso_ms - ms); }
