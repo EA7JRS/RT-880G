@@ -32,6 +32,7 @@ originales: | $(O)
 	$(CC) $(HF) -o $(O)/dsc $(T)/dsc_test.c $(S)/dsc.c -lm && ./$(O)/dsc
 	$(CC) $(HF) -o $(O)/b406 $(T)/b406_test.c $(S)/b406.c $(S)/dsc.c -lm && ./$(O)/b406 -c
 	$(CC) $(HF) -o $(O)/rds $(T)/rds_test.c $(S)/rds.c && ./$(O)/rds
+	$(CC) $(HF) -o $(O)/ibp $(T)/ibp_test.c $(S)/ibp.c && ./$(O)/ibp
 	$(CC) $(HF) -o $(O)/pocsag $(T)/pocsag_test.c $(S)/pocsag.c $(S)/mini.c && ./$(O)/pocsag
 	python3 -I $(T)/flex_gen.py $(O)/flex_casos
 	$(CC) $(HF) -Dpager_add=pocsag_pager_add -c -o $(O)/flex_pocsag.o $(S)/pocsag.c

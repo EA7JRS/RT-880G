@@ -32,6 +32,7 @@ extern int ndsc;
 extern uint32_t dsc_calls, dsc_bad;	// calls read, and of them the ones that failed their checks
 
 void dsc_start(void);
+void dsc_mode(int hf);	// EA7JRS: 0 = VHF ch70 (1300/2100, 1200 bd); 1 = MF/HF DSC (1615/1785, 100 bd). Resets; call on band change
 void dsc_samples(const int16_t *x, int n);
 void dsc_tick_s(uint32_t s);		// seconds, for the ages and repeats
 int dsc_new(void);			// the index of a call new since the last ask (a repeat in 10 min is not new), or -1

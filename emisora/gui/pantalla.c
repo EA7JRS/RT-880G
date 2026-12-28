@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "pantalla.h"
+#include "ibp.h"
 #include "piezas.h"
 #include <string.h>
 #include "ax25.h"
@@ -231,6 +232,7 @@ static void operacion(lienzo_t *l, const vista_t *v, const tema_t *t)
 	smetro(l, v, t, 9, y + 6);
 	y += 37;
 	if (nav_de(&v->vfo->l[v->vfo->activo].c)) { radiofaro(l, v, t, y); return; }
+	if (ibp_band(v->vfo->l[v->vfo->activo].c.hz) >= 0) { baliza_ibp(l, v, t, y); return; }    /* una frecuencia de las balizas IBP */
 	if (v->vfo->l[v->vfo->activo].c.modo == M_WFM) { emisora_fm(l, v, t, y); return; }        /* radio comercial: lo que dice su RDS */      /* ahí solo hay AM, y es solo escucha */
 	static const uint8_t fila[6] = { M_FM, M_AM, M_LSB, M_USB, M_CW, M_APRS };
 	const canal_t *c = &v->vfo->l[v->vfo->activo].c;

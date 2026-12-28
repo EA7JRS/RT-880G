@@ -41,6 +41,7 @@ La RT-880G tiene la misma limitación: solo un receptor de VHF y UHF. El SI4732 
 | APRS a 300 bd | solo, en modo APRS por debajo de 28 MHz | estaciones y mensajes de onda corta, a la misma lista. [Solo recibe](MANEJO.md#el-módem-del-modo-aprs) |
 | APRS FSK 4800 y 9600 | modo APRS con *APRS > Modem* en FSK 4800 o FSK 9600 | los trackers APRS LoRa+ en UHF (y, a 9600, cualquier G3RUH), a la misma lista. Con el motor de [señal débil](pruebas/APRS-SENAL-DEBIL.md#fsk-de-9600-y-4800) |
 | VOR | sola, al sintonizar de 108 a 117,975 MHz | indicativo y radial en Operación. Con [los datos en la flash](GUARDADO.md#los-vor-del-mundo), también nombre, distancia y radial según el GPS. En las frecuencias de ILS, solo el indicativo |
+| Baliza IBP | sola, al sintonizar 14.100, 18.110, 21.150, 24.930 o 28.200 MHz | qué baliza NCDXF / IARU suena según la hora del GPS: indicativo, locator, distancia y rumbo, segundos que le quedan y la siguiente ([abajo](#balizas-ibp)) |
 | FM RADIO | F, 2.ª página, `*` | radio comercial con RDS: [MANEJO](MANEJO.md#radio-comercial) |
 | SCOPE | F, 4.ª página, `#` | la banda alrededor del VFO, con cascada y marca. No decodifica nada: [MANEJO](MANEJO.md#scope) |
 
@@ -69,3 +70,11 @@ La RT-880G tiene la misma limitación: solo un receptor de VHF y UHF. El SI4732 
 Comprobado con llamadas hechas a propósito (con ruido, al revés, con el emisor a ±100 ppm) y con tres grabaciones reales de sigidwiki (llamadas individuales de seguridad: una prueba de un barco de Malta, el acuse de una prueba de una costera danesa, que estaba grabado al revés, y un barco de Belice que propone pasar a voz en 12 360 kHz). Las grabaciones no van al repositorio; `DSCHF_GRAB=carpeta make -C core dschf` las lee si se tienen. Cuesta 2,6 KB de flash y 3,1 KB de RAM. Como el resto, depende de que el audio llegue al procesador (prueba de PA5). **Necesita el parche de SSB del SI4732**, que no va con el firmware y carga el usuario desde el PC ([ficha 04](drivers/04-si4732.md)): sin él, la USB sale como «parche no instalado» y en onda corta no se oye nada que decodificar.
 
 Todo es solo recepción: no se responde a ninguna llamada DSC. **Ninguna de estas funciones sustituye a un equipo de socorro.**
+
+## Balizas IBP
+
+`core/wavexplus/src/ibp.c`, copia de WAVE-X+: la tabla de las 18 balizas del International Beacon Project (NCDXF / IARU) y su horario, el mismo que la app APRS LoRa+. Cada baliza emite 10 s por banda (su indicativo en CW a 22 ppm y cuatro rayas de 100 W, 10 W, 1 W y 100 mW), empieza en 14.100 y sube una banda cada 10 s; el ciclo, de 3 minutos, va alineado con las 00:00 UTC.
+
+Al sintonizar una de las cinco frecuencias, en Operación sale la tarjeta en lugar de la fila de modos, como la del VOR: la esfera con la flecha hacia la baliza, el indicativo, su locator, la distancia y el rumbo desde el GPS, los segundos que le quedan y la siguiente. Qué baliza suena lo dice el reloj, no el Morse: hace falta la hora del GPS (sin ella, *NO GPS TIME*). Las rayas que se oigan dicen cómo está la propagación. La tabla es la de [NCDXF](https://www.ncdxf.org/beacon/beaconlocations.html), que no da coordenadas: la posición es el centro del locator. Solo recepción.
+
+<img src="img/operacion_ibp.png" width="240" alt="Baliza IBP en 20 m">

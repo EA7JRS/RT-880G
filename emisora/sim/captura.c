@@ -125,6 +125,7 @@ static void telegrafia(void)
 {
 	static mando_t antes; antes = m;
 	teclea("!B"); mando_tic(&m, 5, 0, 0);
+	vfo_poner(&m.vfo, 14100000u); vfo_modo_poner(&m.vfo, M_CW); mando_tic(&m, 5, 0, 0); foto("operacion_ibp");     /* baliza IBP en 20 m */
 	vfo_poner(&m.vfo, 28030000u); vfo_modo_poner(&m.vfo, M_CW); m.aj.cw.manip = CWK_IAMBIC_B; cw_config(&m.aj.cw); mando_tic(&m, 5, 0, 0); foto("operacion_cw");
 	m.v.tx_abierta = 1; manip(30, 0, 1); foto("operacion_cw_tx");           /* a media raya */
 	manip(300, 0, 0); foto("operacion_cw_pausa");                           /* manipulador arriba, aún en transmisión */

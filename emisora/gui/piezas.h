@@ -26,6 +26,7 @@ void simbolo(lienzo_t *l, const tema_t *t, int x, int y, char tab, char cod);
 void lejos(txt_t *o, uint32_t m);
 void edad(txt_t *o, uint32_t s);
 int aqui(const vista_t *v, int32_t *la, int32_t *lo);
+void baliza_ibp(lienzo_t *l, const vista_t *v, const tema_t *t, int y);        /* pantalla_cielo.c */
 void coordenada(txt_t *o, int32_t e5, char mas_, char menos, int cifras);
 void aguja(lienzo_t *l, int cx, int cy, int r, int g, color_t c);
 void botones(lienzo_t *l, const vista_t *v, const tema_t *t, const char *a, const char *b, const char *c);
