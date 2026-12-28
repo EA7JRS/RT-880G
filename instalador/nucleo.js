@@ -135,5 +135,77 @@ class Practica {
   nombres() { const r = []; for (let i = 0, p; (p = this.x.sat(i)); i++) { const m = new Uint8Array(this.x.memory.buffer, p, 16); r.push(String.fromCharCode(...m.subarray(0, m.indexOf(0)))); } return r; }
   async cierra() {}
 }
+// ---- VOR de un navaids.csv de OurAirports: lo mismo que tools/navaids/vor_flash.py, byte a byte ----
+const LETRAS = "\0ABCDEFGHIJKLMNOPQRSTUVWXYZ -/.'", VOR_TOPE = 15 * 4096;
+let CRCT = null;
+function crc32(b) {
+  if (!CRCT) { CRCT = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ c >>> 1 : c >>> 1; CRCT[n] = c >>> 0; } }
+  let c = 0xFFFFFFFF; for (const x of b) c = CRCT[(c ^ x) & 255] ^ c >>> 8; return (c ^ 0xFFFFFFFF) >>> 0;
+}
+const redondea = x => (Math.abs(x % 1) === 0.5 ? 2 * Math.round(x / 2) : Math.round(x));        // el round() de Python: mitades al par
+function limpio(s) {
+  s = s.normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toUpperCase();
+  s = [...s].map(c => (c !== "\0" && LETRAS.includes(c) ? c : " ")).join("").split(" ").filter(Boolean).join(" ");
+  if (s.length <= 12) return s;
+  let q = s.slice(0, 12);
+  if (s[12] !== " " && q.slice(4).includes(" ")) q = q.slice(0, q.lastIndexOf(" "));
+  q = q.replace(/[ \-\/.]+$/, "");
+  while (["DE", "DEL", "LA", "DU", "OF"].includes(q.split(" ").at(-1))) q = q.slice(0, q.lastIndexOf(" "));
+  return q;
+}
+function csvFilas(t) {      // RFC 4180: comillas, comas y saltos de línea dentro de un campo
+  const r = []; let f = [], c = "", dentro = false;
+  for (let i = 0; i < t.length; i++) {
+    const x = t[i];
+    if (dentro) { if (x === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else dentro = false; } else c += x; }
+    else if (x === '"') dentro = true;
+    else if (x === ",") { f.push(c); c = ""; }
+    else if (x === "\n" || x === "\r") { if (x === "\r" && t[i + 1] === "\n") i++; f.push(c); r.push(f); f = []; c = ""; }
+    else c += x;
+  }
+  if (c || f.length) { f.push(c); r.push(f); }
+  return r;
+}
+const gradosAip = s => (parseInt(s.slice(0, -7), 10) + parseInt(s.slice(-7, -5), 10) / 60 + parseFloat(s.slice(-5, -1)) / 3600) * ("NE".includes(s.at(-1)) ? 1 : -1);
+function vorArma(csv, aip, fecha) {
+  const es = {}, filas = new Map(), mete = f => filas.set(f.join("\u0001"), f);
+  for (const l of aip.split(/\r?\n/)) {
+    if (!l || l.startsWith("#")) continue;
+    const [i, nom, mhz, la, lo, v] = l.split(";");
+    es[i] = [Math.floor((redondea(parseFloat(mhz) * 1000) - 108000) / 50), i, limpio(nom), redondea(gradosAip(la) * 1e4), redondea(gradosAip(lo) * 1e4), parseInt(v, 10) * 10 + 512];
+    mete(es[i]);
+  }
+  const t = csvFilas(csv.replace(/^\uFEFF/, "")), cab = t.shift() || [], col = k => cab.indexOf(k);
+  const K = ["ident", "frequency_khz", "type", "iso_country", "latitude_deg", "longitude_deg", "slaved_variation_deg", "name"].map(col);
+  if (K.some(k => k < 0)) throw new Error("no es el navaids.csv de OurAirports: le faltan columnas");
+  for (const x of t) {
+    if (x.length < cab.length) continue;
+    const [i, fk, ty, pais, sla, slo, sv, nom] = K.map(k => x[k]), khz = fk ? Number(fk) : 0;
+    if (!ty.startsWith("VOR") || !/^[A-Z]{2,3}$/.test(i) || pais === "ES") continue;
+    if (!Number.isInteger(khz) || khz < 108000 || khz > 117950 || khz % 50) continue;
+    const la = redondea(parseFloat(sla) * 1e4), lo = redondea(parseFloat(slo) * 1e4);
+    if (!(Math.abs(la) <= 900000 && Math.abs(lo) <= 1800000)) continue;
+    if (es[i] && Math.hypot(la - es[i][3], lo - es[i][4]) < 1e4) continue;
+    const v = !sv || Math.abs(parseFloat(sv)) > 51 ? 1023 : redondea(parseFloat(sv) * 10) + 512;
+    mete([(khz - 108000) / 50, i, limpio(nom), la, lo, v]);
+  }
+  const cmp = (a, b) => { for (let j = 0; j < 6; j++) if (a[j] !== b[j]) return a[j] < b[j] ? -1 : 1; return 0; };
+  const L = [...filas.values()].sort(cmp), n = L.length, d = new Uint8Array(16 + 402 + 16 * n), dv = new DataView(d.buffer);
+  if (d.length + 4 > VOR_TOPE) throw new Error(n + " VOR: no caben en la radio");
+  const ind = new Array(201).fill(0);
+  L.forEach(([c, i, nom, la, lo, v], j) => {
+    ind[c + 1]++;
+    let k = 0n; for (const q of i.padEnd(3, "\0")) k = k * 27n + BigInt(LETRAS.indexOf(q));
+    let m = 0n; [...nom].forEach((q, z) => { m |= BigInt(LETRAS.indexOf(q)) << BigInt(5 * z); });
+    let w = k | BigInt(la + 900000) << 15n | BigInt(lo + 1800000) << 36n | BigInt(v) << 58n | m << 68n;
+    for (let b = 0; b < 16; b++) { d[418 + 16 * j + b] = Number(w & 255n); w >>= 8n; }
+  });
+  for (let c = 0; c < 200; c++) ind[c + 1] += ind[c];
+  ind.forEach((x, c) => dv.setUint16(16 + 2 * c, x, true));
+  d.set([86, 79, 82, 83], 0); dv.setUint16(4, 1, true); dv.setUint16(6, n, true); dv.setUint32(8, Number(fecha.replaceAll("-", "")), true);
+  dv.setUint32(12, crc32(d.subarray(16)), true);
+  const r = new Uint8Array(d.length + 4); r.set(d.subarray(0, 16)); new DataView(r.buffer).setUint32(16, crc32(d.subarray(0, 16)), true); r.set(d.subarray(16), 20);
+  return r;
+}
 //EXPORTA
-export { Radio, Practica, leeSats, listaSats, vorDe, vorFecha, espera, MAX_SATS };
+export { Radio, Practica, leeSats, listaSats, vorDe, vorFecha, vorArma, espera, MAX_SATS };

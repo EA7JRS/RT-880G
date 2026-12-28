@@ -11,7 +11,7 @@ make -C instalador test   # el cable contra el código de la radio
 
 | | |
 |---|---|
-| VOR del mundo | van dentro de la página. Al conectar, compara la suma con la de la radio y, si faltan o son otros, los carga solos |
+| VOR del mundo | van dentro de la página. Al conectar, compara la suma con la de la radio y, si faltan o son otros, los carga solos. «Traer de OurAirports» o «Abrir navaids.csv» los rehace con la lista del día, igual byte a byte que `tools/navaids/vor_flash.py` (España, del AIP de ENAIRE) |
 | Satélites | hasta diez, con bajada, subida y tono. De la lista de APRS LoRa+ (CelesTrak y SatNOGS) o de un archivo TLE |
 | Firmware | todavía no hay ninguno |
 | Practicar sin radio | lo mismo, contra la radio simulada |

@@ -45,10 +45,11 @@ footer{margin-top:28px;color:var(--suave);font-size:14px}a{color:var(--cian)}
 <dl id="datos" hidden><dt>Firmware</dt><dd id="dFw"></dd><dt>Memoria de ajustes</dt><dd id="dAj"></dd><dt>VOR</dt><dd id="dVor"></dd><dt>Satélites</dt><dd id="dSat"></dd></dl></section>
 
 <section aria-labelledby="t2"><h2 id="t2">VOR del mundo</h2>
-<p><span id="vn"></span> emisoras. Dan nombre, distancia y radial según el GPS al VOR que sintonizas. Si a la radio le faltan o son otras, se cargan solas al conectar.</p>
+<p><span id="vn"></span> emisoras<span id="vde"></span>. Dan nombre, distancia y radial según el GPS al VOR que sintonizas. Si a la radio le faltan o son otras, se cargan solas al conectar.</p>
+<p>¿Más recientes? Tráelos de OurAirports, o abre su <a href="https://ourairports.com/data/navaids.csv" target="_blank" rel="noopener">navaids.csv</a>. España sigue saliendo del AIP de ENAIRE.</p>
 <progress id="pb" max="1" value="0" hidden aria-label="Carga de los VOR"></progress>
 <p class="estado" id="stV" role="status"></p>
-<div class="fila"><button id="vor" disabled>Cargar otra vez</button></div></section>
+<div class="fila"><button id="vor" disabled>Cargar otra vez</button><button id="navBaja">Traer de OurAirports</button><label class="boton">Abrir navaids.csv<input type="file" id="nav" accept=".csv,text/csv" style="position:absolute;opacity:0;width:1px;height:1px"></label></div></section>
 
 <section aria-labelledby="t3"><h2 id="t3">Satélites</h2>
 <p>Hasta diez, con su frecuencia. Las órbitas envejecen: repítelo cada una o dos semanas.</p>
@@ -68,7 +69,8 @@ footer{margin-top:28px;color:var(--suave);font-size:14px}a{color:var(--cian)}
 "use strict";
 /*@NUCLEO@*/
 const de64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const VOR = de64("@VOR@"), WASM = de64("@WASM@"), DV = vorDe(VOR);
+const WASM = de64("@WASM@"), AIP = @AIP@;
+let VOR = de64("@VOR@"), DV = vorDe(VOR);
 const SATS = "https://raw.githubusercontent.com/EA7JRS/APRS-LoRa-Plus/satdata/sats_all.txt";
 const $ = i => document.getElementById(i), miles = n => n.toLocaleString("es-ES", { useGrouping: "always" });
 const di = (i, t, c = "") => { $(i).textContent = t; $(i).className = "estado " + c; };
@@ -134,6 +136,23 @@ $("conecta").onclick = () => con(async () => {
 $("practica").onclick = () => con(async () => { const p = await Practica.nueva(WASM); p.pausa = 0.03; $("aviso").hidden = false; await empieza(p); }, "st");
 $("suelta").onclick = () => { if (!ocupado) suelta(); };
 $("vor").onclick = () => con(cargaVor, "stV");
+function otrosVor(t, de) {
+  const d = vorArma(t, AIP, new Date().toISOString().slice(0, 10));
+  VOR = d; DV = vorDe(d); $("vn").textContent = miles(DV.vor); $("vde").textContent = ", de " + de; pinta(ultima);
+  reg("VOR de " + de + ": " + DV.vor + ", " + d.length + " bytes");
+  if (radio && !ocupado) con(cargaVor, "stV"); else di("stV", miles(DV.vor) + " emisoras listas. Conecta la radio y se cargan.", "bien");
+}
+const NAVAIDS = "https://davidmegginson.github.io/ourairports-data/navaids.csv";      // el mismo espejo que WAVE-X+: deja leer desde otra web
+$("nav").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { otrosVor(await f.text(), f.name); } catch (x) { di("stV", x.message[0].toUpperCase() + x.message.slice(1) + ".", "mal"); }
+};
+$("navBaja").onclick = async () => {
+  $("navBaja").disabled = true; di("stV", "Descargando…", "va");
+  try { const r = await fetch(NAVAIDS, { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); otrosVor(await r.text(), "OurAirports, " + new Date().toLocaleDateString("es-ES")); }
+  catch (e) { reg("navaids: " + e.message); di("stV", "No se ha podido descargar. Descarga navaids.csv y ábrelo aquí.", "mal"); }
+  $("navBaja").disabled = false;
+};
 
 const marcados = () => [...document.querySelectorAll("#lista input:checked")].map(x => sats[x.value]);
 function cuenta() {

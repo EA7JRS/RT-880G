@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // El instalador contra el código de la radio: node prueba.mjs radio.wasm vor.dat
 import { readFileSync } from "node:fs";
-import { Radio, Practica, leeSats, listaSats, vorDe } from "./nucleo.js";
+import { Radio, Practica, leeSats, listaSats, vorDe, vorArma } from "./nucleo.js";
 const wasm = readFileSync(process.argv[2]), dat = new Uint8Array(readFileSync(process.argv[3]));
 let n = 0, mal = 0; const V = (c, t) => { n++; if (!c) { mal++; console.log("FALLO", t); } };
 const falla = async (f, re, t) => { try { await f(); V(false, t); } catch (e) { V(re.test(e.message), t + ": " + e.message); } };
@@ -48,6 +48,14 @@ for (let i = 0; i < 12; i++) { // se va la corriente a mitad
   const roto = listaSats(s); roto[60]++; await falla(() => r.cargaSats(roto), /no ha podido/, "lista rota"); V(p.nombres().length === 3, "queda la de antes");
   V(leeSats(["0 ISS (ZARYA)", ...tle(25544)].join("\n")).length === 1, "TLE normal"); V(leeSats("<html>").length === 0, "basura");
   let e = 0; try { listaSats(new Array(11).fill(s[0])); } catch { e = 1; } V(e, "once");
+}
+{ // VOR desde un navaids.csv: lo mismo que tools/navaids/vor_flash.py (prueba/vor.dat lo hace el Makefile con él)
+  const aip = readFileSync(new URL("../tools/navaids/aip_es.txt", import.meta.url), "utf8"), csv = readFileSync(new URL("prueba/navaids.csv", import.meta.url), "utf8");
+  const py = new Uint8Array(readFileSync(process.env.VOR_PY)), js = vorArma(csv, aip, "2026-12-28");
+  V(js.length === py.length && js.every((x, i) => x === py[i]), "navaids.csv igual que en Python: " + js.length + " / " + py.length);
+  V(vorDe(js).vor === 206, "206 VOR en la prueba"); V(vorArma(csv.replaceAll("\r\n", "\n"), aip, "2026-12-28").every((x, i) => x === js[i]), "saltos de línea de Unix");
+  const p = await Practica.nueva(wasm), q = await new Radio(p).cargaVor(js); V(q.vor === 206 && q.crc === vorDe(js).crc, "se cargan en la radio");
+  await falla(async () => vorArma("a,b,c\n1,2,3", aip, "2026-12-28"), /OurAirports/, "otro CSV");
 }
 if (process.argv[4]) { const s = leeSats(readFileSync(process.argv[4], "utf8")); console.log(s.length, "de aficionado:", s.slice(0, 14).map(x => x.nombre + " " + (x.tx.down / 1e6).toFixed(3) + " " + x.tx.modo).join(", ")); }
 console.log("instalador:", n, "comprobaciones,", mal, "fallos"); process.exit(mal ? 1 : 0);
