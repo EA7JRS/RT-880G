@@ -332,6 +332,50 @@ static void busca_tic(mando_t *m, uint32_t ms)
 	if (b->n == N_SENAL) { memmove(b->h, b->h + 1, sizeof b->h[0] * (N_SENAL - 1)); b->n--; }
 	b->h[b->n++] = (int16_t)d;
 }
+/* Radio comercial, avisos de tráfico del RDS: los de esta emisora (TA) y los de otra de la misma red (EON, grupo 14B).
+ * «FM traffic»: Off, Alert (lo dice) o Switch (va a esa emisora y vuelve al acabar). La lógica de WAVE-X+ (ui.c): vuelve
+ * cuando el aviso, ya oído allí, se apaga, o a los 3 minutos; si se sintoniza otra cosa, se queda donde esté. */
+static void dice(mando_t *m, const char *s) { if (!m->v.pregunta) aviso(m, s); }
+static void trafico_fm(mando_t *m, uint32_t fm, uint32_t ms)
+{
+	const int ta = rds_ta(), modo = m->aj.fm_trafico;
+	if (m->fm.salto) {
+		if (fm != m->ta_alli) m->fm.salto = 0;
+		else {
+			m->ta_ms += ms;
+			if (ta) m->ta_visto = 1;
+			if ((m->ta_visto && !ta) || m->ta_ms > 180000u) {
+				m->fm.salto = 0; m->ta_visto = 0;
+				if (vfo_poner(&m->vfo, m->ta_casa)) dice(m, "BACK TO THE STATION");
+			}
+			m->ta_antes = (uint8_t)ta;
+			return;
+		}
+	}
+	if (!fm) { m->ta_antes = m->alarma_antes = 0; (void)rds_on_traffic(); return; }
+	if (ta && !m->ta_antes && modo) dice(m, "TRAFFIC NEWS");
+	m->ta_antes = (uint8_t)ta;
+	{ const uint8_t al = rds_pty() == 31; if (al && !m->alarma_antes) dice(m, "RDS ALARM: EMERGENCY"); m->alarma_antes = al; }   /* tipo 31: siempre */
+	const rds_on_t *o = rds_on(rds_on_traffic());
+	if (!o || !modo) return;
+	const uint8_t f = o->mapped ? o->mapped : o->af;        /* la frecuencia enlazada, si la ha dicho; si no, una alternativa */
+	char t[28] = "TRAFFIC: ";
+	int n = 9;
+	int z = 8;
+	while (z && o->ps[z - 1] == ' ') z--;           /* solo los espacios del final: «MAR NEWS» entero */
+	for (int k = 0; k < z; k++) t[n++] = o->ps[k];
+	if (f) {
+		const unsigned d = 875u + f;    /* décimas de MHz */
+		t[n++] = ' ';
+		if (d >= 1000) t[n++] = '1';
+		t[n++] = (char)('0' + d / 100 % 10); t[n++] = (char)('0' + d / 10 % 10); t[n++] = '.'; t[n++] = (char)('0' + d % 10);
+	}
+	t[n] = 0;
+	dice(m, t);
+	if (modo == 2 && f && vfo_poner(&m->vfo, 87500000u + f * 100000u)) {
+		m->ta_casa = fm; m->ta_alli = 87500000u + f * 100000u; m->ta_ms = 0; m->ta_visto = 0; m->fm.salto = 1;
+	}
+}
 static int oida(mando_t *m, const uint8_t *f, int len, int de);
 static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los decodificadores */
 {
@@ -349,6 +393,7 @@ static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los
 	}
 	const uint32_t fm = m->sint.modo == M_WFM ? m->sint.hz : 0;     /* otra emisora comercial: su RDS, desde cero */
 	if (fm != m->fm_puesta) { m->fm_puesta = fm; rds_reset(); }
+	trafico_fm(m, fm, ms);
 	const uint32_t hz = m->sint.dec == DEC_VOR ? m->sint.hz : 0;    /* si se va a otra cosa, vuelve a empezar */
 	if (hz != m->vor_puesto) { m->vor_puesto = hz; m->vor_leido = 0; m->v.faro.hay = 0; if (hz) { vor_inicio(); vorid_inicio(); } }
 	if (vorid.estado != VID_SEGURO) m->v.faro.hay = 0;

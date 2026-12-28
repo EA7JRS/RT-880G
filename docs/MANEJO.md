@@ -63,8 +63,9 @@ FM, en la segunda página del menú F (o en cualquier tecla), abre su pantalla, 
 - El nombre solo sale cuando han llegado sus cuatro partes; antes, puntos. El porcentaje de abajo son los grupos RDS que llegan enteros.
 - Al cambiar de emisora se empieza de cero.
 - Si la frecuencia se sintoniza a mano en Operación (87,5 a 108 MHz), sale lo mismo en un panel.
+- **Avisos de tráfico** (*Settings > FM > FM traffic*, como en WAVE-X+): *Off*, *Alert* (de serie: lo dice cuando empieza uno en esta emisora o en otra de su cadena, «TRAFFIC: MAR NEWS 95.4») o *Switch*: con el grupo 14B de otra emisora de la cadena (EON), va a su frecuencia enlazada (la del grupo 14A; si no la ha dicho, una alternativa), arriba sale «EON TRAFFIC», y vuelve cuando el aviso, ya oído allí, se apaga, o a los 3 minutos. Si se sintoniza otra cosa mientras tanto, se queda donde esté. Un programa de tipo 31 (*Alarm*) se dice siempre.
 - El decodificador es el de WAVE-X+ (`rds.c`). Los grupos y la búsqueda los dará el SI4732: **sin probar en la radio**. En el simulador hay una emisora inventada en 98,0 MHz.
-- Pendiente: el nombre junto a cada emisora guardada, cambiar sola a una frecuencia alternativa, seguir los avisos de tráfico de otra emisora de la cadena, y las bandas de América y Japón.
+- Pendiente: el nombre junto a cada emisora guardada, cambiar sola a una frecuencia alternativa, y las bandas de América y Japón.
 
 ## SCOPE
 

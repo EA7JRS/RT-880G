@@ -30,7 +30,7 @@ typedef struct { int16_t h[N_SENAL]; uint8_t n, hay_pico, atenua, pita; int16_t 
 typedef struct { same_msg_t m; uint32_t s; uint8_t mia; } same_oida_t;
 
 /* Radio comercial: lo que se está tecleando, la lista de guardadas y la búsqueda en marcha */
-typedef struct { char tec[5]; uint8_t n_tec, lista, sel; int8_t busca; } fm_radio_t;
+typedef struct { char tec[5]; uint8_t n_tec, lista, sel; int8_t busca; uint8_t salto; } fm_radio_t;   /* salto: en la emisora de otra red que da tráfico (EON) */
 
 typedef struct {
 	uint8_t cual, tema;

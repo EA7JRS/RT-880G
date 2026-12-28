@@ -1039,6 +1039,43 @@ static void scope(void)
 	mando_tic(&M, 5, 0, 0); V(rds_pi() == 0xE21A);                 /* sin moverse, se queda */
 	pulsa("u"); mando_tic(&M, 5, 0, 0); mando_tic(&M, 5, 0, 0); V(M.fm_puesta == 98100000u && !rds_pi() && !rds_name()[0]);
 	pulsa("d"); V(vfo_ahora(&M.vfo)->hz == 98000000u);
+	/* «FM traffic» Switch: otra emisora de la red (EON) da tráfico (14B): va a su frecuencia enlazada y vuelve al acabar */
+	{
+		const char on[] = "MAR NEWS", ps[] = "MAR  FM ";
+		aj_pon(&M.aj, vfo_ahora(&M.vfo), AJ_FM_TRAF, 2); ajustes_sella(&M.aj);
+		for (int vez = 0; vez < 2; vez++) {
+			mando_tic(&M, 5, 0, 0); mando_tic(&M, 5, 0, 0); V(M.fm_puesta == 98000000u && !M.fm.salto);
+			for (int s2 = 0; s2 < 4; s2++) for (int r = 0; r < 2; r++) rds_group(0, 0xE21A, (uint16_t)(1 << 10 | s2), (uint16_t)r, (uint16_t)(ps[s2 * 2] << 8 | ps[s2 * 2 + 1]));
+			for (int g = 0; g < 4; g++) for (int r = 0; r < 2; r++) rds_group(0, 0xE21A, (uint16_t)(0xE000 | 1 << 10 | r << 4 | g), (uint16_t)(on[g * 2] << 8 | on[g * 2 + 1]), 0xE21B);
+			for (int r = 0; r < 2; r++) rds_group(0, 0xE21A, (uint16_t)(0xE000 | 1 << 10 | r << 4 | 5), (uint16_t)(41 << 8 | 79), 0xE21B);   /* 14A: 91,6 aquí es 95,4 allí */
+			V(rds_on(0) && rds_on(0)->mapped == 79);
+			rds_group(0, 0xE21A, (uint16_t)(0xE800 | 1 << 10 | 1 << 3), 0xE21A, 0xE21B);       /* 14B: su aviso empieza */
+			M.v.aviso[0] = 0; mando_tic(&M, 5, 0, 0);
+			V(M.fm.salto && vfo_ahora(&M.vfo)->hz == 95400000u && !strcmp(M.v.aviso, "TRAFFIC: MAR NEWS 95.4"));
+			mando_tic(&M, 5, 0, 0); mando_tic(&M, 5, 0, 0); V(M.fm_puesta == 95400000u && !rds_pi() && M.fm.salto);
+			if (!vez) {                     /* allí se oye el aviso y, al apagarse, vuelve */
+				for (int r = 0; r < 2; r++) rds_group(0, 0xE21B, (uint16_t)(1 << 10 | 1 << 4), (uint16_t)r, 0);
+				mando_tic(&M, 5, 0, 0); V(M.fm.salto && rds_ta());
+				for (int r = 0; r < 2; r++) rds_group(0, 0xE21B, (uint16_t)(1 << 10), (uint16_t)r, 0);
+				mando_tic(&M, 5, 0, 0);
+			} else { for (int k = 0; k < 2; k++) mando_tic(&M, 60000, 0, 0); V(M.fm.salto); mando_tic(&M, 60000, 0, 0); }    /* el aviso no llega: a los 3 minutos, de vuelta */
+			V(!M.fm.salto && vfo_ahora(&M.vfo)->hz == 98000000u && !strcmp(M.v.aviso, "BACK TO THE STATION"));
+		}
+		/* sintonizar a mano mientras tanto: se queda donde se ha ido */
+		mando_tic(&M, 5, 0, 0); mando_tic(&M, 5, 0, 0);
+		for (int g = 0; g < 4; g++) for (int r = 0; r < 2; r++) rds_group(0, 0xE21A, (uint16_t)(0xE000 | 1 << 10 | r << 4 | g), (uint16_t)(on[g * 2] << 8 | on[g * 2 + 1]), 0xE21B);
+		for (int r = 0; r < 2; r++) rds_group(0, 0xE21A, (uint16_t)(0xE000 | 1 << 10 | r << 4 | 5), (uint16_t)(41 << 8 | 79), 0xE21B);
+		rds_group(0, 0xE21A, (uint16_t)(0xE800 | 1 << 10 | 1 << 3), 0xE21A, 0xE21B);
+		mando_tic(&M, 5, 0, 0); V(M.fm.salto); pulsa("u"); mando_tic(&M, 5, 0, 0); mando_tic(&M, 5, 0, 0);
+		V(!M.fm.salto && vfo_ahora(&M.vfo)->hz == 95500000u);
+		/* Alert: lo dice y no se mueve */
+		aj_pon(&M.aj, vfo_ahora(&M.vfo), AJ_FM_TRAF, 1); ajustes_sella(&M.aj);
+		vfo_poner(&M.vfo, 98000000u); mando_tic(&M, 5, 0, 0); mando_tic(&M, 5, 0, 0);
+		for (int g = 0; g < 4; g++) for (int r = 0; r < 2; r++) rds_group(0, 0xE21A, (uint16_t)(0xE000 | 1 << 10 | r << 4 | g), (uint16_t)(on[g * 2] << 8 | on[g * 2 + 1]), 0xE21B);
+		rds_group(0, 0xE21A, (uint16_t)(0xE800 | 1 << 10 | 1 << 3), 0xE21A, 0xE21B);
+		M.v.aviso[0] = 0; mando_tic(&M, 5, 0, 0); V(!M.fm.salto && vfo_ahora(&M.vfo)->hz == 98000000u && !strcmp(M.v.aviso, "TRAFFIC: MAR NEWS"));
+		pulsa(" ");
+	}
 	/* teclear: tres cifras, o cuatro si empieza por 1; * borra una; fuera de la banda, no */
 	pulsa("99"); V(M.fm.n_tec == 2 && vfo_ahora(&M.vfo)->hz == 98000000u); pulsa("*"); V(M.fm.n_tec == 1); pulsa("16"); V(!M.fm.n_tec && vfo_ahora(&M.vfo)->hz == 91600000u);
 	pulsa("1011"); V(vfo_ahora(&M.vfo)->hz == 101100000u); pulsa("109"); V(M.fm.n_tec == 3); pulsa("9"); V(!M.fm.n_tec && vfo_ahora(&M.vfo)->hz == 101100000u && M.v.aviso[0]); pulsa(" ");
@@ -1395,7 +1432,7 @@ static void telegrafia(void)
 	  V(vfo_poner(&M.vfo, 28030000u) && vfo_modo_poner(&M.vfo, M_CW)); c = vfo_ahora(&M.vfo); c->paso = 100; vfo_girar(&M.vfo, 3); V(c->hz == 28030300u); vfo_girar(&M.vfo, -5); V(c->hz == 28029800u);
 	  /* guardados: los de la versión anterior no valen (cambia el tamaño); los nuevos, sí */
 	  ajustes_t g = M.aj; ajustes_sella(&g); V(ajustes_buenos(&g)); g.version = 5; ajustes_sella(&g); V(!ajustes_buenos(&g));
-	  V(sizeof(ajustes_t) == 232); }
+	  V(sizeof(ajustes_t) == 236); }
 	mando_inicio(&M, 0, mem, 1, 3);
 }
 /* Ganancia (dB) del filtro de CW de adsp.c para un tono de f Hz a 8 kHz, ya asentado */
