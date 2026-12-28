@@ -80,6 +80,9 @@ class Tests(unittest.TestCase):
         exe.write_bytes(b"MZ\0\0" + "basura".encode("utf-16-le") + hx.encode("utf-16-le") + b"\0\0\x01")
         self.assertFalse(c.radtel(exe, out))                             # no es una de fábrica, pero se saca bien
         img = out.read_bytes(); self.assertEqual(len(img), c.APP_SIZE); self.assertEqual(img[:3000], fw); self.assertEqual(set(img[3000:]), {0})
+        import zipfile
+        with zipfile.ZipFile(self.dir.parent / "u.zip", "w") as z: z.writestr("Readme.txt", "x"); z.writestr("RT-880 Upgrade.exe", exe.read_bytes())
+        out.unlink(); self.assertFalse(c.radtel(self.dir.parent / "u.zip", out)); self.assertEqual(out.read_bytes(), img)    # el .zip, sin sacar el .exe
         exe.write_bytes(hx.replace("2800", "2C00", 1).encode("utf-16-le"))
         with self.assertRaises(c.CopyError): c.radtel(exe, out)          # la suma ya no cuadra
         exe.write_bytes(b"MZ nada")
