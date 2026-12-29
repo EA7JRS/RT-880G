@@ -146,7 +146,7 @@ void ajustes_fabrica(ajustes_t *a)
 	memcpy(a->bcn.sbc, baliza_sbc_def, 7);          /* SmartBeaconing Custom: valores de serie del FT5DE */
 	static const uint8_t p[4] = { FN_BCN, FN_MSG, FN_SLIST, FN_MAP };
 	memcpy(a->programa, p, 4);
-	a->lateral[0][0] = FN_AB; a->lateral[0][1] = FN_BAND; a->lateral[1][0] = FN_MODE; a->lateral[1][1] = FN_THEME;
+	a->lateral[0][0] = FN_AB; a->lateral[0][1] = FN_BAND; a->lateral[1][0] = FN_FM; a->lateral[1][1] = FN_THEME;
 	a->alarma[0] = FN_NADA; a->alarma[1] = FN_MOB;
 	a->cw.wpm = 20; a->cw.peso = 2; a->cw.pausa = 1; a->cw.local = 2;      /* vertical, 20 ppm, 3,0, 0,8 s, tono medio */
 	a->fm_trafico = 1;              /* Alert, como WAVE-X+ */

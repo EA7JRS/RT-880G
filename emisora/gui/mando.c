@@ -699,7 +699,7 @@ void mando_funcion(mando_t *m, int f)
 		break;
 	}
 	case FN_FM:             /* la radio comercial tiene su pantalla; al salir, el VFO vuelve a donde estaba */
-		if (v->cual == P_FM) break;
+		if (v->cual == P_FM) { atras(m); break; }      /* la misma tecla la cierra */
 		if (!m->fm_dentro) { m->fm_dentro = 1; m->fm_lado = m->vfo.activo; m->fm_antes = *vfo_ahora(&m->vfo); }
 		if (vfo_ahora(&m->vfo)->modo != M_WFM) vfo_poner(&m->vfo, 98000000u);
 		memset(&m->fm, 0, sizeof m->fm);

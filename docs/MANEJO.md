@@ -11,10 +11,11 @@ Código: [`emisora/gui/mando.c`](../emisora/gui/mando.c). Se prueba en el PC y e
 | ▲ ▼ | sintoniza, mueve la lista o cambia el valor | lo mismo, cada vez más deprisa |
 | `*` `#` | izquierda y derecha; en Operación, modo y VFO/MR; al escribir, borrar y Aa1 | `*` bloquea y desbloquea; al escribir, borra todo |
 | 1 a 4 | cifra | las cuatro teclas de abajo de la pantalla |
-| Laterales y alarma | la función elegida en KEYS; en CW, las laterales son el manipulador | la función elegida en KEYS |
+| Laterales y alarma | la función elegida en KEYS; en CW, las laterales son el manipulador (no en la RT-880G de solo recepción) | la función elegida en KEYS |
 
 - Frecuencia: seis cifras (145500), o con punto (`#`) y OK: 7`#`1 OK = 7,1 MHz. `*` borra.
 - Pulsación larga: 600 ms. Dos teclas a la vez no hacen nada. Lo que esté apretado al encender no cuenta.
+- Laterales de fábrica, de arriba abajo: la **PTT**; la **central** (lateral 1), A/B y, mantenida, BAND; la **inferior** (lateral 2), abre y cierra la radio FM comercial y, mantenida, THEME. Se cambian en KEYS.
 - La PTT va por otro camino. De momento solo avisa: TX LOCKED; en CW, que se manipula con las laterales.
 
 ## Menú F
