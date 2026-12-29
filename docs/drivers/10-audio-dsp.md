@@ -9,6 +9,24 @@
 - El SI4732 tiene salida digital (pines 1, 2 y 16), pero **no sirve en esta radio**: arranca con cristal, que ocupa el pin 2, y así el chip solo admite salida analógica [A] (AN332). El MCU tiene tres I2S.
 - El ADC de fábrica solo lee batería y teclas.
 
+## PA5: medido en la radio de Manuel (2026-12-29) [A]
+
+**PA5 recibe el audio del receptor.** Diagnóstico `dd9e71fb…`, BK4819 A en 145,500 MHz FM y 25 kHz, PA5 sin polarizar (`P0`), 2048 muestras a 8 kHz. Señal de un DM-32 a pocos metros con las antenas puestas.
+
+| Condición | RSSI sin calibrar | rms en PA5 (cuentas) | Media |
+|---|---|---|---|
+| Audio del chip cortado (`Z0`), canal vacío | −83 | 8–12 | 1458–1650 |
+| Audio abierto, canal vacío (soplido de FM) | −83 | 214–236 | 2037–2672 |
+| Portadora sin modular | +13 | **17,7** | 2758 |
+| Portadora con silbido al micrófono | +16 | **64,2** | 2934 |
+| Portadora con CTCSS de 100 Hz | +13 | sin tono a 100 Hz | — |
+
+- **PA5 sigue a la salida de audio del BK4819:** `Z0`/`Z1` (registro `0x47`) la calla y la abre, y una portadora silencia el soplido (de 220 a 18).
+- **El audio de voz llega 11 dB por encima del fondo con portadora** (64 frente a 18 de rms) y sin recortar. Es un nivel bajo para 12 bits (unas ±120 cuentas): se podrá subir con el volumen del chip (`0x48`, fijo en `0xB3A8` en el diagnóstico).
+- **El CTCSS no pasa:** el filtro de graves del chip lo corta. El subtono lo detecta el BK4819 por dentro, así que con este audio no se puede leer **audio plano**; queda por probar si se puede quitar ese filtro.
+- **El punto de reposo cambia** (de 1450 a 2930) según el audio esté abierto y según el nivel: los decodificadores tienen que quitar la media en cada bloque, como ya hace `rt880_diag.py`.
+- Falta medir: la respuesta en frecuencia (300–3000 Hz con tonos conocidos), el audio sin filtro de graves ni desénfasis, y el muestreo a 12 y 24 kHz.
+
 ## La vía posible: PA5 [H]
 
 En el esquema V2, el pin de tono PA5 (DAC2 / ADC1_IN5) se une a la línea AUDIO por **47 kΩ y 100 nF**. Esa rama es bidireccional: con el DAC apagado, el audio recibido *podría* llegar a PA5.
