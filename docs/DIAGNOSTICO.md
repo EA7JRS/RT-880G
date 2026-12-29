@@ -78,15 +78,16 @@ python3 tools/rt880_diag.py pa5 tono1000.txt --tono 1000 --wav tono1000.wav
 
 ## Si no da señales de vida: el faro
 
-El faro (`diag/faro/faro.c`) solo enciende y apaga, alternadas, la luz del teclado (PA9) y la de la pantalla (PA4). Hay tres imágenes; en la radio de Manuel (2026-12-29):
+El faro (`diag/faro/faro.c`) solo enciende y apaga, alternadas, la luz del teclado (PA9) y la de la pantalla (PA4). En la radio de Manuel (2026-12-29):
 
 | Imagen | Tabla de vectores | Pila | Resultado |
 |---|---|---|---|
-| `rt880g-faro.bin` | nuestra | `0x2000C000` | nada |
-| `faro_fabrica.py` (detrás de la 1.16) | de fábrica | `0x200099C8` | **parpadean alternadas** |
-| `rt880g-faro-pila.bin` | nuestra | `0x200099C8` | por probar |
+| faro de la 0.0.1 (antes de este arreglo) | nuestra | `0x2000C000` | nada |
+| `faro_fabrica.py` (detrás de la 1.16) | de fábrica | `0x200099C8` | parpadean alternadas |
+| `rt880g-faro-pila.bin` | nuestra | `0x200099C8` | parpadean alternadas |
+| `rt880g-faro.bin` | nuestra | `0x2000BFF8` | por probar |
 
-Así PA9 y PA4 son las luces, el cargador de Radtel salta a nuestro código y el reloj de arranque basta. Las dos primeras imágenes solo se diferencian en la tabla y en la pila; `rt880g-faro-pila.bin` difiere de `rt880g-faro.bin` en 4 bytes (la pila): si parpadea, el cargador no acepta una pila en `0x2000C000` y el diagnóstico tiene que arrancar con otra.
+**El cargador de Radtel no arranca una aplicación con la pila en `0x2000C000`**, el final justo de los 48 KB, aunque sea una pila válida para el chip. Seguramente comprueba `pila − 0x20000000 < 48 KB`, como los ejemplos de cargador de Artery. Por eso el diagnóstico y el faro arrancan ahora con la pila 8 bytes por debajo (`0x2000BFF8`; `diag/diag.ld`), y `verify_release` y `rt880_carga` rechazan una imagen con la pila en el final justo o sin alinear a 8. PA9 y PA4 son las luces, y el reloj de arranque basta para el faro.
 
 ## Por qué no puede transmitir
 

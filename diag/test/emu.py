@@ -204,7 +204,7 @@ class Machine:
             u.mmio_map(base, size, s.rd, base, s.wr, base)
         u.hook_add(UC_HOOK_MEM_INVALID, s.bad)
         s.sp, s.pc = struct.unpack("<II", image[:8])
-        assert s.sp == 0x2000C000 and s.pc & 1 and BASE <= s.pc < END, "vector de arranque"
+        assert s.sp == 0x2000BFF8 and s.pc & 1 and BASE <= s.pc < END, "vector de arranque"
         u.reg_write(A.UC_ARM_REG_SP, s.sp)
 
     @staticmethod
