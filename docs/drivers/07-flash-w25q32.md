@@ -1,6 +1,33 @@
 # 07 · Flash externa W25Q32 · 4 MB
 
-SPI2 (AF5): PB12 CS, PB13 SCK, PB14 DO, PB15 DI. Identificador leído por fagci: `0x856016`, que no es el de Winbond: monta un **compatible** [C]. Una RT-880 [fotografiada](../DESMONTAJES.md) lleva PUYA P25Q32SH, y su hoja de datos da justo ese identificador (`85 60 16`) [A]. **Cuál monta tu 880G lo dirá `flash_id` del [diagnóstico](../DIAGNOSTICO.md).** No hay que rechazar chips por el fabricante.
+SPI2 (AF5): PB12 CS, PB13 SCK, PB14 DO, PB15 DI. Identificador leído por fagci: `0x856016`, que no es el de Winbond: monta un **compatible** [C]. Una RT-880 [fotografiada](../DESMONTAJES.md) lleva PUYA P25Q32SH, y su hoja de datos da justo ese identificador (`85 60 16`) [A]. **La RT-880G de Manuel lleva un Winbond auténtico**: el diagnóstico dio `flash_id=EF4016` (W25Q32) y `flash_estado=000260` (2026-12-29) [A]. Así que el mismo modelo monta chips de fabricantes distintos, y no hay que rechazar ninguno por el fabricante.
+
+### Winbond W25Q32 en la radio de Manuel
+
+Hoja W25Q80/16/32, Winbond, revisión B preliminar de 2007-09-26, aportada por Manuel [A]. Es de la primera generación (W25Q32**V**), que solo tiene los registros 1 y 2. El chip de la radio contesta también al registro 3 (`15`, valor `60`), así que es de una generación posterior (FV o JV). De esa hoja valen las órdenes, el mapa de protección y los tiempos como cota baja.
+
+| Dato | W25Q32 (hoja de 2007) | P25Q32SH | Qué cambia |
+|---|---|---|---|
+| Borrar 4 KB | 120 ms típico, **200 ms** máximo | 30 ms | El driver espera hasta 1 s: vale. Un JV puede llegar a unos 400 ms (de memoria, sin hoja). |
+| Borrar 64 KB | 0,75 s, **1,5 s** máximo | 30 ms | **No cuesta lo mismo que 4 KB**: en Winbond se borra de 4 KB en 4 KB, salvo que haya prisa por una zona grande. |
+| Borrar el chip | 50 s, 80 s máximo | 160 ms | Orden que el driver no tiene. |
+| Programar una página | 1,5 ms, 3 ms máximo | 2,5 ms | El driver espera hasta 50 ms: vale. |
+| Escribir registro de estado | 10 ms, 15 ms máximo | — | |
+| Lectura `03` | 50 MHz | 55 MHz | |
+| Resto de órdenes | 80 MHz | 120 MHz | |
+| Tras alimentar, antes de escribir | 1–10 ms (`tPUW`) | 150 µs | No escribir en los primeros 10 ms. |
+| Despertar (`AB`) | 3 µs | 8 µs | El diagnóstico espera 50. |
+
+**Registros leídos** (`000260` = registro 1, 2 y 3):
+- **1 = `00`**: sin protección (`BP`, `TB`, `SEC` y `SRP0` a 0) y sin trabajo a medias.
+- **2 = `02`**: **`QE` = 1**, así que las patillas WP y HOLD hacen de IO2 e IO3 y no actúan. `SRP1` = 0. En Winbond, el bit 2 no es `EP_FAIL`: allí manda la relectura.
+- **3 = `60`**: fuerza de las salidas (solo FV y JV).
+
+**El mapa de protección coincide con el de PUYA:**
+- 4 KB del fondo = `SEC` 1, `TB` 1, `BP` 001 → registro 1 = `0x64`.
+- 8 KB = `0x68`.
+
+**Cuidado con `QE`:** según la hoja (§10.2.7), la orden `01` con un solo byte **pone `QE` y `SRP1` a 0**. Con `QE` = 0, WP y HOLD vuelven a actuar, y si están al aire la flash puede quedarse muda. Si algún día se escribe el registro 1, se hará con dos bytes (`01`, R1, `02`), conservando `QE` = 1, y se releerán los tres. La escritura volátil (`50`) no está en esta hoja: hay que comprobarla en un FV o JV antes de usarla.
 
 | Zona | Contenido | Trato |
 |---|---|---|
@@ -34,7 +61,7 @@ Valores del P25Q32SH [A] (F25), de −40 a 85 °C:
 | Dato | Típico | Máximo o mínimo | Qué hacemos |
 |---|---|---|---|
 | Programar una página de 256 bytes | 1,6 ms | 2,5 ms | en segundo plano |
-| Borrar página, 4, 32 o 64 KB | 16 ms | 30 ms | **cuesta lo mismo**: se borra el bloque mayor que convenga |
+| Borrar página, 4, 32 o 64 KB | 16 ms | 30 ms | en PUYA cuesta lo mismo; en Winbond no (ver arriba) |
 | Borrar el chip entero | 96 ms | 160 ms | orden que el driver no tendrá |
 | Lectura `03` | — | 55 MHz | por encima, `0B`, hasta 120 MHz |
 | Tras alimentar | — | 150 µs | esperar antes de la primera orden |
