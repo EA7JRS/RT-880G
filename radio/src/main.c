@@ -96,7 +96,8 @@ int main(void)
 	gps_open(9600);
 	placa_luz(true);
 
-	uint32_t t0 = cycles(), nivel = 0, pinta = 0, bat = 5000;
+	uint32_t t0 = cycles(), nivel = 0, pinta = 0, bat = 5000, latido = 0;
+	bool senal = false;
 	tecla_t0 = t0;
 	for (;;) {
 		wdt_feed();
@@ -122,6 +123,7 @@ int main(void)
 			if (hay) placa_nivel(&dbm, &abierto);
 			mando_senal(&m, dbm, hay && abierto);
 			placa_altavoz(hay && abierto && !q.mudo);
+			senal = hay && abierto;
 		}
 		if ((bat += ms) >= 5000 && adc) {
 			bat = 0;
@@ -129,6 +131,9 @@ int main(void)
 			if (b >= 0) m.v.bateria = (uint8_t)b;
 		}
 		(void)memoria_tic(&me, &m, &nor, ms, 0);
+		/* LED verde: fijo con señal (silenciador abierto); sin ella, un destello corto cada 2 s, como la 1.16 en espera */
+		latido = (latido + ms) % 2000u;
+		placa_led(senal || latido < 60u);
 		if ((pinta += ms) >= 200) { pinta = 0; refrescar(&r, dibuja, &m.v, placa_envia, 0); }
 	}
 }

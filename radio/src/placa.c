@@ -129,6 +129,16 @@ bool placa_nivel(int *dbm, bool *abierto)
 
 void placa_altavoz(bool suena) { pin_write(P_SPK_EN, suena && rx_hz); }
 
+/* LED de arriba: PA13 verde y PA14 rojo, los pines del SWD (la 1.16 también los usa como salidas). Encendido = nivel alto,
+ * por confirmar en la radio */
+void placa_led(bool verde)
+{
+	static bool listo;
+	if (!listo) { pin_output(P_LED_ROJO, false, false); pin_output(P_LED_VERDE, false, false); listo = true; }
+	pin_write(P_LED_VERDE, verde);
+	pin_write(P_LED_ROJO, false);
+}
+
 /* ---- batería: fórmula de fábrica (décimas de voltio) y 2 celdas de litio, de 6,8 a 8,4 V ---- */
 int placa_bateria(int adc)
 {

@@ -15,5 +15,6 @@ uint32_t placa_teclas(int lateral_adc);                 /* un bit por tecla de t
 bool placa_sintoniza(uint32_t hz, bool fm);             /* false: no se recibe ahí (modo o ruta) */
 bool placa_nivel(int *dbm, bool *abierto);
 void placa_altavoz(bool suena);
+void placa_led(bool verde);                             /* el rojo, siempre apagado: no hay emisión */
 int placa_bateria(int adc);                             /* 0 a 100; −1 sin medida */
 extern const nor_bus_t placa_nor;
