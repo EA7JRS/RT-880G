@@ -7,7 +7,7 @@
 #include "sonido.h"
 
 #define MARCA 0x52383830u       /* "R880" */
-#define VERSION 13      /* 13: tarjeta emergente RX (bcn.popup). 12: Voice Alert (voice_alert, va_r3_tono10). 11: RNG ringer */
+#define VERSION 14      /* 14: luz de la pantalla y del teclado, ARS. 13: tarjeta emergente RX (bcn.popup). 12: Voice Alert (voice_alert, va_r3_tono10). 11: RNG ringer */
 
 const char *const aj_grupo[N_GRUPOS] = { "AM", "APRS", "AUDIO", "CW", "DISPLAY", "EQUALIZER", "FM", "KEYS", "RADIO", "SSB", "SYSTEM", "WATCH" };
 const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "Beacon, callsign, format", "AGC, blanker, noise, notch", "Keyer, speed, filter, pitch", "Theme, compass, clock",
@@ -35,7 +35,10 @@ static const char *const pesos[] = { "2.5", "2.8", "3.0", "3.2", "3.5", "4.0", "
 static const char *const pausas[] = { "0.5 s", "0.8 s", "1.0 s", "1.5 s", "2.0 s" };           /* cw_pausa_ms */
 static const char *const niveles[] = { "Off", "Low", "Mid", "High" };
 static const char *const fecs[] = { "AX.25", "FX.25 16", "FX.25 32", "FX.25 64", "IL2P+CRC" };      /* FEC_*: los nombres de WAVE-X+ y el orden del tracker */
-static const char *const traficos[] = { "Off", "Alert", "Switch" };       /* los de «FM traffic» de WAVE-X+ */
+static const char *const traficos[] = { "Off", "Alert", "Switch" };
+static const uint16_t luces_s[] = { 0, 5, 10, 20, 30, 60, 120 };       /* luz de la pantalla; 0 siempre */
+static const char *const luces[] = { "Always on", "5 s", "10 s", "20 s", "30 s", "1 min", "2 min" };
+static const char *const luces_tec[] = { "Off", "On", "With screen" };       /* los de «FM traffic» de WAVE-X+ */
 static const char *const regiones[] = { "Auto", "1", "2", "3" };
 static const char *const ssb[] = { "0.5 kHz", "1 kHz", "1.2 kHz", "2.2 kHz", "3 kHz", "4 kHz" };
 static const struct { const char *n; int32_t hz; } despl[] = { { "Simplex", 0 }, { "-0.1 MHz", -100000 }, { "-0.6 MHz", -600000 }, { "+0.6 MHz", 600000 }, { "-1.6 MHz", -1600000 }, { "+1.6 MHz", 1600000 },
@@ -92,11 +95,14 @@ const ajuste_t ajuste[] = {
 	{ "Sidetone", "The key heard in the speaker", GR_CW, AJ_LISTA, AJ_CW_LOCAL, 0, N(niveles) },
 	{ "Speed", "Words per minute, iambic keyer", GR_CW, AJ_NUMERO, AJ_CW_WPM, CW_WPM_MIN, CW_WPM_MAX },
 	{ "Weight", "Dash to dot ratio. 3.0 is standard", GR_CW, AJ_LISTA, AJ_CW_PESO, 0, N(pesos) },
+	{ "Backlight", "Screen light after the last key", GR_PANTALLA, AJ_LISTA, AJ_LUZ, 0, N(luces) },
 	{ "Compass", "What is at the top", GR_PANTALLA, AJ_LISTA, AJ_RUMBO, 0, 1 },
+	{ "Key light", "Keypad light", GR_PANTALLA, AJ_LISTA, AJ_LUZ_TECLAS, 0, N(luces_tec) },
 	{ "Theme", "Night: red, keeps night vision", GR_PANTALLA, AJ_LISTA, AJ_TEMA, 0, N(temas) },
 	{ "Time zone", "Hours from UTC", GR_PANTALLA, AJ_NUMERO, AJ_HUSO, -12, 14 },
 	{ "Bass", "Below 250 Hz, in steps of 3 dB", GR_ECUAL, AJ_NUMERO, AJ_GRAVES, -4, 4 },
 	{ "Treble", "Above 2 kHz, in steps of 3 dB", GR_ECUAL, AJ_NUMERO, AJ_AGUDOS, -4, 4 },
+	{ "ARS", "Auto repeater shift, by IARU region", GR_FM, AJ_LISTA, AJ_ARS, 0, 1 },
 	{ "FM traffic", "Broadcast RDS traffic news: note or go to it", GR_FM, AJ_LISTA, AJ_FM_TRAF, 0, N(traficos) },
 	{ "RPT shift", "Transmit shift for repeaters", GR_FM, AJ_LISTA, AJ_DESPL, 0, N(despl) },
 	{ "Tone", "CTCSS sent and received", GR_FM, AJ_LISTA, AJ_TONO, 0, N(tonos) },
@@ -146,9 +152,11 @@ void ajustes_fabrica(ajustes_t *a)
 	memcpy(a->bcn.sbc, baliza_sbc_def, 7);          /* SmartBeaconing Custom: valores de serie del FT5DE */
 	static const uint8_t p[4] = { FN_BCN, FN_MSG, FN_SLIST, FN_MAP };
 	memcpy(a->programa, p, 4);
-	a->lateral[0][0] = FN_AB; a->lateral[0][1] = FN_BAND; a->lateral[1][0] = FN_MODE; a->lateral[1][1] = FN_THEME;
+	a->lateral[0][0] = FN_AB; a->lateral[0][1] = FN_BAND; a->lateral[1][0] = FN_FM; a->lateral[1][1] = FN_THEME;
 	a->alarma[0] = FN_NADA; a->alarma[1] = FN_MOB;
 	a->cw.wpm = 20; a->cw.peso = 2; a->cw.pausa = 1; a->cw.local = 2;      /* vertical, 20 ppm, 3,0, 0,8 s, tono medio */
+	a->luz = 4; a->luz_teclas = 2;  /* 30 s; el teclado se enciende con la pantalla */
+	a->ars = 1;
 	a->fm_trafico = 1;              /* Alert, como WAVE-X+ */
 	a->son.am_oc = 2; a->son.cw_ancho = 3; a->son.cw_tono = 8; a->son.ssb = 4; a->son.sql = 4;       /* 2 kHz, 250 Hz, 700 Hz, 3 kHz */
 	ajustes_sella(a);
@@ -209,6 +217,9 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	case AJ_REGION: return a->region;
 	case AJ_FEC: return a->fec;
 	case AJ_FM_TRAF: return a->fm_trafico;
+	case AJ_LUZ: return a->luz;
+	case AJ_ARS: return a->ars;
+	case AJ_LUZ_TECLAS: return a->luz_teclas;
 	case AJ_VOR: return a->vor_aj;
 	case AJ_GRAVES: return a->son.graves;
 	case AJ_AGUDOS: return a->son.agudos;
@@ -262,6 +273,9 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	case AJ_REGION: a->region = (uint8_t)v; break;
 	case AJ_FEC: a->fec = (uint8_t)v; break;
 	case AJ_FM_TRAF: a->fm_trafico = (uint8_t)v; break;
+	case AJ_LUZ: a->luz = (uint8_t)v; break;
+	case AJ_ARS: a->ars = (uint8_t)(v != 0); break;
+	case AJ_LUZ_TECLAS: a->luz_teclas = (uint8_t)v; break;
 	case AJ_VOR: a->vor_aj = (int16_t)v; break;
 	case AJ_GRAVES: a->son.graves = (int8_t)v; break;
 	case AJ_AGUDOS: a->son.agudos = (int8_t)v; break;
@@ -311,6 +325,8 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_SQL: if (v) cifra(o, max, v, "", 0); else pon(o, max, "Open"); break;
 	case AJ_FEC: pon(o, max, fecs[v >= 0 && v <= N(fecs) ? v : 0]); break;
 	case AJ_FM_TRAF: pon(o, max, traficos[v >= 0 && v <= N(traficos) ? v : 0]); break;
+	case AJ_LUZ: pon(o, max, luces[v >= 0 && v <= N(luces) ? v : 0]); break;
+	case AJ_LUZ_TECLAS: pon(o, max, luces_tec[v >= 0 && v <= N(luces_tec) ? v : 0]); break;
 	case AJ_CW_MANIP: pon(o, max, manips[v % 3]); break;
 	case AJ_CW_PALAS: pon(o, max, palas[v & 1]); break;
 	case AJ_CW_PESO: pon(o, max, pesos[v % (N(pesos) + 1)]); break;
@@ -320,6 +336,7 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_REGION: if (v) pon(o, max, regiones[v & 3]); else { char u[8] = "Auto: 1"; u[6] = (char)('0' + bandas_region_ahora()); pon(o, max, u); } break;
 	case AJ_MODEM: pon(o, max, modems[v >= 0 && v <= N(modems) ? v : 0]); break;
 	case AJ_GRAVES: case AJ_AGUDOS: if (v) cifra(o, max, v * 3, " dB", 1); else pon(o, max, "Flat"); break;
+	case AJ_ARS:
 	case AJ_AGC: case AJ_BLANKER: case AJ_NOTCH:
 	case AJ_CW_ACS: case AJ_CW_PRACT:
 	case AJ_ALTITUD: case AJ_FAVRING: case AJ_VOICEALERT: case AJ_DAO: case AJ_HORA: case AJ_AUTOCANAL: case AJ_G16: case AJ_GDSC: case AJ_G406: case AJ_GSAME: pon(o, max, si_no[v & 1]); break;
@@ -385,3 +402,5 @@ int aj_busca(const char *q, uint8_t *ix, int max)
 	for (int i = 0; i < n_ajustes && n < max; i++) if (!empieza(ajuste[i].nombre, q) && empieza(aj_grupo[ajuste[i].grupo], q)) ix[n++] = (uint8_t)i;
 	return n;
 }
+
+int aj_luz_ms(const ajustes_t *a) { return a->luz <= N(luces) ? luces_s[a->luz] * 1000 : 0; }

@@ -8,6 +8,8 @@
 #include "cwkeyer.h"
 #include "demo.h"
 #include "simb.h"
+/* La pantalla que se apaga sola no deja ver nada en las pruebas: siempre encendida, salvo donde se prueba */
+#define mando_inicio(m, ...) (mando_inicio((m), __VA_ARGS__), (m)->aj.luz = 0)
 
 static color_t pant[ALTO][ANCHO];
 static void enviar(int x, int y, int w, int h, const color_t *p, int salto, void *c)

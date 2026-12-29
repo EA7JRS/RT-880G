@@ -139,6 +139,24 @@ def main():
         m.u.emu_start(m.at | 1, 0xFFFFFFFF, count=2_000_000)
         if m.fault: raise m.fault
         m.at = m.u.reg_read(emu.A.UC_ARM_REG_PC)
+    # Lateral inferior (ADC ~1312): abre la radio FM comercial; el SI4732 ha de encenderse en FM, sintonizar 98 MHz y
+    # el audio pasar a él (PC4 alto). Luego se suelta
+    m.adc_fijo = {12: 1312}
+    for _ in range(5):        # unos 270 ms: pulsación corta
+        m.u.emu_start(m.at | 1, 0xFFFFFFFF, count=2_000_000)
+        if m.fault: raise m.fault
+        m.at = m.u.reg_read(emu.A.UC_ARM_REG_PC)
+    m.adc_fijo = {}
+    van = 0
+    while not any(c[:1] == b"\x20" for c in m.si.cmds) and van < 400_000_000:
+        m.u.emu_start(m.at | 1, 0xFFFFFFFF, count=2_000_000)
+        if m.fault: raise m.fault
+        m.at = m.u.reg_read(emu.A.UC_ARM_REG_PC); van += 2_000_000
+    assert bytes([0x01, 0x10, 0x05]) in m.si.cmds, f"el SI4732 no se enciende en FM: {m.si.cmds[:4]}"
+    sint = [c for c in m.si.cmds if c[:1] == b"\x20"]
+    assert sint and sint[0][2:4] == bytes([0x26, 0x48]), f"no sintoniza 98 MHz: {sint[:2]}"
+    assert m.gpio[C_]["odt"] >> 4 & 1, "el audio no pasa al SI4732 (PC4)"
+    print(f"radio FM comercial: SI4732 encendido y en 98,0 MHz tras {van / 1e6:.0f} millones de instrucciones")
     ebss, estack = sym["_ebss"], 0x2000BFF8
     ram = m.u.mem_read(ebss, estack - ebss)
     free = 0

@@ -128,3 +128,28 @@ nav_t nav_en(uint32_t hz)      /* el localizador del ILS: de 108,10 a 111,95, co
 	if (hz < 108000000u || hz > 117975000u) return NAV_NO;
 	return hz < 112000000u && hz / 100000u % 2u ? NAV_ILS : NAV_VOR;
 }
+
+/* ARS, el desplazamiento automático de repetidores: las salidas de repetidor de cada región, en kHz, y el desplazamiento
+ * de la entrada. Planes de banda de la IARU (R1), del ARRL (R2) y de Australia (R3; Japón: 70 cm). Por confirmar con
+ * los repetidores de cada país: los hay fuera de estos tramos y con otros desplazamientos */
+static const struct { uint32_t de, a; int32_t despl; uint8_t donde; } salidas[] = {
+	{ 29620, 29690, -100000, R1 | R2 | R3 },        /* 10 m */
+	{ 51810, 51990, -600000, R1 },                  /* 6 m */
+	{ 145600, 145794, -600000, R1 },                /* 2 m: RV48 a RV63 */
+	{ 438650, 439425, -7600000, R1 },               /* 70 cm */
+	{ 145100, 145499, -600000, R2 },
+	{ 146610, 146999, -600000, R2 },
+	{ 147000, 147399, 600000, R2 },
+	{ 442000, 444999, 5000000, R2 },
+	{ 447000, 449999, -5000000, R2 },
+	{ 146600, 146999, -600000, R3 },
+	{ 147000, 147399, 600000, R3 },
+	{ 439000, 439999, -5000000, R3 },
+};
+int ars_despl(uint32_t hz, int32_t *despl)
+{
+	for (unsigned i = 0; i < sizeof salidas / sizeof salidas[0]; i++)
+		if (aqui(salidas[i].donde) && dentro(hz, salidas[i].de * 1000u, salidas[i].a * 1000u + 999u)) { *despl = salidas[i].despl; return 1; }
+	*despl = 0;
+	return 0;
+}

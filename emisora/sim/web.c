@@ -113,6 +113,7 @@ static void emisora_aprs(uint32_t ms)
 }
 WEB(mar) void mar(int n) { if (n < 3) demo_dsc_cual(n); else demo_406(n - 3); if (n == 1 && !m.aj.mmsi[0][0]) { strcpy(m.aj.mmsi[0], "224000099"); ajustes_sella(&m.aj); m.guardar = 1; } }
 WEB(tono) int tono(void) { return mando_tono(&m); }
+WEB(luz) int luz(void) { return mando_luz(&m); }             /* 0: la pantalla apagada por Backlight */
 /* Telegrafía: el manipulador, de milisegundo en milisegundo, y lo que ha salido en puntos y rayas, para «En el aire» */
 static char cw_txt[48];
 static uint8_t cw_n, cw_fin_;

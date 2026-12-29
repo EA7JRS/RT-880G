@@ -20,6 +20,8 @@ typedef struct {
  * 1: Europa, África, Oriente Medio y el norte de Asia. 2: América. 3: el resto de Asia y Oceanía. */
 void bandas_region(int r);
 int bandas_region_ahora(void);
+/* ARS: 1 si hz es una salida de repetidor en la región; despl, el desplazamiento de su entrada (0 si no lo es) */
+int ars_despl(uint32_t hz, int32_t *despl);
 
 extern const int n_bandas;
 const banda_t *banda(int i);                    /* como es en la región puesta; a == 0: ahí no existe */

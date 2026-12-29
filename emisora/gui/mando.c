@@ -76,6 +76,37 @@ static void atras(mando_t *m)
 	memcpy(v->con, p->con, sizeof v->con); v->pag = p->pag;
 }
 static void casa(mando_t *m) { m->n_hist = 0; pon(m, P_OPERACION); }
+/* SCAN, como en los Yaesu: ▲ o ▼ mantenida empieza; para en una señal (silenciador abierto) y sigue 2 s después de que
+ * se vaya; cualquier tecla lo para. En VFO va por pasos en la banda; en MR, por las memorias. Con el silenciador
+ * abierto (Squelch 0) pararía en cada paso: lo dice y no empieza */
+void mando_scan(mando_t *m, int dir)
+{
+	if (!dir) { if (m->scan.dir) { m->scan.dir = 0; aviso(m, "SCAN STOP"); } return; }
+	if (!m->aj.son.sql) { aviso(m, "SCAN: SET SQUELCH"); return; }
+	if (m->vfo.l[m->vfo.activo].mr && m->vfo.n_mem < 2) { aviso(m, "NO MEMORIES"); return; }
+	m->scan.dir = (int8_t)(dir > 0 ? 1 : -1); m->scan.parada = 0; m->scan.t = 0;
+	aviso(m, dir > 0 ? "SCAN UP" : "SCAN DOWN");
+}
+#define SCAN_PASO_MS 150        /* lo que espera en cada canal antes de mirar el silenciador */
+#define SCAN_SIGUE_MS 2000      /* tras irse la señal */
+static void scan_tic(mando_t *m, uint32_t ms)
+{
+	if (m->scan.tecla_ms < 60000) m->scan.tecla_ms = (uint16_t)(m->scan.tecla_ms + (ms > 1000 ? 1000 : ms));
+	if (!m->scan.dir) return;
+	if (m->v.cual != P_OPERACION || m->al.n || m->v.bloqueo) { m->scan.dir = 0; return; }
+	m->scan.t = (uint16_t)(m->scan.t + (ms > 1000 ? 1000 : ms));
+	if (m->scan.parada) {
+		if (m->v.abierto) m->scan.t = 0;
+		else if (m->scan.t >= SCAN_SIGUE_MS) { m->scan.parada = 0; m->scan.t = 0; vfo_girar(&m->vfo, m->scan.dir); }
+		if (!m->aviso_ms || m->aviso_ms < 300) aviso(m, "SCAN: BUSY");
+		return;
+	}
+	if (m->scan.t < SCAN_PASO_MS) return;
+	m->scan.t = 0;
+	if (m->v.abierto) { m->scan.parada = 1; aviso(m, "SCAN: BUSY"); return; }
+	vfo_girar(&m->vfo, m->scan.dir);
+	if (!m->aviso_ms || m->aviso_ms < 300) aviso(m, m->scan.dir > 0 ? "SCAN UP" : "SCAN DOWN");
+}
 static void cambiado(mando_t *m) { ajustes_sella(&m->aj); m->guardar = 1; refleja(m); aprs_config(&m->aprs, &m->aj.bcn); }
 
 static void pon_mob(mando_t *m)
@@ -545,7 +576,7 @@ static void sintoniza(mando_t *m, uint32_t ms)
 	case P_EPIRB: case P_EPIRB1: s = gu_sint[GU_406]; break;
 	case P_BUSCAR: if (m->bus.en406) s = gu_sint[GU_406]; else s = (sintonia_t){ 121500000u, M_AM, DEC_121, 0, 0, 0 }; break;
 	case P_SAME: s = (sintonia_t){ noaa_hz[m->esc.same_canal], M_FM, DEC_SAME, 0, 0, 0 }; break;
-	case P_OPERACION: solo = nav_de(c) != NAV_NO; break;           /* la identificación y el radial piden escucha seguida */
+	case P_OPERACION: solo = nav_de(c) != NAV_NO || m->scan.dir; break;      /* en SCAN, sin guardias de por medio */           /* la identificación y el radial piden escucha seguida */
 	case P_SAT1: if (m->pas.hay && m->pas.bajada && m->pas.ahora.el > 0) s = (sintonia_t){ m->pas.bajada, M_FM, DEC_NADA, 0, 0, 0 }; else solo = 0; break;
 	case P_SCOPE: s = sint_scope(m); break;
 	case P_FM: s.busca = m->fm.busca; break;
@@ -678,6 +709,7 @@ void mando_funcion(mando_t *m, int f)
 	case FN_AB: vfo_cambiar(&m->vfo); casa(m); break;
 	case FN_BAND: vfo_banda(&m->vfo, 1); casa(m); break;
 	case FN_MODE: vfo_modo(&m->vfo, 1); casa(m); break;
+	case FN_SCAN: casa(m); mando_scan(m, m->scan.dir ? 0 : 1); break;
 	case FN_VFOMR: if (m->vfo.n_mem) { vfo_mr(&m->vfo); casa(m); } else aviso(m, "NO MEMORIES"); break;
 	case FN_STEP: case FN_TONE: case FN_OFFSET: case FN_SQL: {
 		uint8_t ix[64];
@@ -699,7 +731,7 @@ void mando_funcion(mando_t *m, int f)
 		break;
 	}
 	case FN_FM:             /* la radio comercial tiene su pantalla; al salir, el VFO vuelve a donde estaba */
-		if (v->cual == P_FM) break;
+		if (v->cual == P_FM) { atras(m); break; }      /* la misma tecla la cierra */
 		if (!m->fm_dentro) { m->fm_dentro = 1; m->fm_lado = m->vfo.activo; m->fm_antes = *vfo_ahora(&m->vfo); }
 		if (vfo_ahora(&m->vfo)->modo != M_WFM) vfo_poner(&m->vfo, 98000000u);
 		memset(&m->fm, 0, sizeof m->fm);
@@ -849,9 +881,21 @@ void mando_tecla(mando_t *m, pulsa_t p)
 	static const uint8_t disp[4] = { P_BRUJULA, P_GPS, P_ALTURA, P_RELOJ };
 	vista_t *v = &m->v;
 	const int k = p.tecla, g = p.gesto, dir = g == G_PASO ? k == T_SUBE ? 1 : -1 : 0;
+	const int apagada = !mando_luz(m);
+	m->luz_ms = 0;
+	if (apagada) return;            /* con la pantalla apagada, la tecla solo la enciende */
 	uint8_t ix[N_EST > N_MSJ ? N_EST : N_MSJ];
 	int n;
 	if (g == G_NADA || k >= N_TECLAS) return;
+	if (k == T_SUBE || k == T_BAJA) {
+		const int seguida = m->scan.tecla_ms < 250;     /* repetición de la misma pulsación, no una nueva */
+		m->scan.tecla_ms = 0;
+		if (m->scan.dir) { if (!seguida) mando_scan(m, 0); return; }
+		if (g == G_LARGA) {
+			if (v->cual == P_OPERACION && !m->vfo.n_tecleo && !m->al.n && !v->pregunta && !v->bloqueo) mando_scan(m, k == T_SUBE ? 1 : -1);
+			return;                 /* en lo demás, mantenida sigue siendo solo la repetición */
+		}
+	} else if (m->scan.dir) { mando_scan(m, 0); return; }     /* cualquier otra tecla lo para, y no hace nada más */
 	/* el hombre al agua no espera a nada: ni a una alerta, ni a que se desbloquee, ni a que se acabe de escribir */
 	if (k >= T_LAT1 && !dir && !v->pregunta) {
 		const int f = k == T_ALARMA ? m->aj.alarma[g == G_LARGA] : m->aj.lateral[k - T_LAT1][g == G_LARGA];
@@ -1096,8 +1140,12 @@ static int oida(mando_t *m, const uint8_t *f, int len, int de, uint16_t tono10)
 }
 int mando_oida(mando_t *m, const uint8_t *f, int len) { return oida(m, f, len, 1, 0); }
 int mando_oida_tono(mando_t *m, const uint8_t *f, int len, uint16_t tono10) { return oida(m, f, len, 1, tono10); }  /* Voice Alert: tono10 = CTCSS medido de la recepción, 0 si no se sabe */
+int mando_luz(const mando_t *m) { const int t = aj_luz_ms(&m->aj); return !t || m->luz_ms < (uint32_t)t || m->al.n; }      /* una alerta la enciende */
+int mando_luz_teclas(const mando_t *m) { return m->aj.luz_teclas == 1 || (m->aj.luz_teclas == 2 && mando_luz(m)); }
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 {
+	if (m->luz_ms < 0x7FFFFFFFu) m->luz_ms += ms;
+	if (m->al.n) m->luz_ms = 0;
 	if (m->aviso_ms) { if (m->aviso_ms <= ms) { m->aviso_ms = 0; m->v.aviso[0] = 0; } else m->aviso_ms = (uint16_t)(m->aviso_ms - ms); }
 	if (m->v.pop.ms && m->v.pop.ms != 60000) m->v.pop.ms = m->v.pop.ms <= ms ? 0 : (uint16_t)(m->v.pop.ms - ms);   /* Hold (60000): no caduca solo */
 	m->reloj_ms += ms;
@@ -1115,6 +1163,16 @@ int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 		if (b->a_mano || gps_best(&la, &lo)) pasos_tic(&m->pas, ms, la, lo);
 	}
 	busca_tic(m, ms);
+	scan_tic(m, ms);
+	{       /* ARS: al cambiar de frecuencia en el VFO, en FM, el desplazamiento de un repetidor de la región; fuera, símplex.
+		 * Solo al cambiar: lo que se ponga a mano en esa frecuencia se respeta */
+		canal_t *c = vfo_ahora(&m->vfo);
+		if (c->hz != m->ars_hz) {
+			m->ars_hz = c->hz;
+			int32_t d;
+			if (m->aj.ars && !m->vfo.l[m->vfo.activo].mr && c->modo == M_FM) { (void)ars_despl(c->hz, &d); c->desplaza = d; }
+		}
+	}
 	if (m->fm_dentro && m->v.cual != P_FM) {          /* se ha salido de la radio comercial: el VFO, como estaba */
 		if (m->fm_antes.modo != M_WFM) m->vfo.l[m->fm_lado & 1].c = m->fm_antes;
 		m->fm_dentro = 0; m->fm.busca = 0;

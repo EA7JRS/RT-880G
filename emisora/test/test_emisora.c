@@ -23,6 +23,9 @@
 #include "pantalla.h"
 #include "smeter.h"
 #include "../sim/aire.h"
+/* La pantalla que se apaga sola no deja ver nada en las pruebas: siempre encendida, salvo donde se prueba */
+#define mando_inicio(m, ...) (mando_inicio((m), __VA_ARGS__), (m)->aj.luz = 0)
+#define memoria_arranca(e, m, ...) (memoria_arranca((e), (m), __VA_ARGS__), (m)->aj.luz = 0)
 
 static int n, mal;
 #define V(c) do { n++; if (!(c)) { mal++; printf("FALLO %s:%d  %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -543,7 +546,8 @@ static void botonera(void)
 	V(cuenta(&t, sube, 1400, G_PASO) >= 8); V(cuenta(&t, sube, 3000, G_PASO) > 40); cuenta(&t, 0, 100, 0);
 	V(cuenta(&t, cinco | sube, 1500, G_LARGA) == 0 && cuenta(&t, cinco, 1500, G_LARGA) == 0);        /* dos a la vez: hasta soltar todo */
 	V(cuenta(&t, 0, 100, G_CORTA) == 0 && cuenta(&t, cinco, 100, G_CORTA) == 0 && cuenta(&t, 0, 100, G_CORTA) == 1);
-	V(cuenta(&t, sube, 200000, G_PASO) > 4500);
+	V(cuenta(&t, sube, 200000, G_PASO) > 4500); cuenta(&t, 0, 100, 0);
+	V(cuenta(&t, sube, 3000, G_LARGA) == 1); cuenta(&t, 0, 100, 0);       /* ▲ mantenida: una larga (SCAN), además de repetir */
 }
 static void configuracion(void)
 {
@@ -1433,7 +1437,50 @@ static void telegrafia(void)
 	/* sin manipulador (la RT-880G, solo recepción): las laterales siguen con lo suyo y se sale de CW con la lateral 2 */
 	M.sin_manipulador = 1; M.v.aviso[0] = 0; mando_ptt(&M); V(strcmp(M.v.aviso, "CW: KEY WITH SIDE 1 / 2"));
 	V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx && !M.cw.abajo);
-	pulsa("y"); V(vfo_ahora(&M.vfo)->modo != M_CW); V(vfo_modo_poner(&M.vfo, M_CW)); M.sin_manipulador = 0;
+	pulsa("y"); EN(P_FM); pulsa("y"); EN(P_OPERACION); mando_tic(&M, 10, 0, 0); V(vfo_ahora(&M.vfo)->modo == M_CW);     /* la lateral 2 abre y cierra la radio comercial */
+	pulsa("*"); V(vfo_ahora(&M.vfo)->modo != M_CW); V(vfo_modo_poner(&M.vfo, M_CW)); M.sin_manipulador = 0;
+	/* luz: con Backlight 5 s, a los 6 s se apaga; la primera tecla solo la enciende; el teclado va con la pantalla */
+	M.aj.luz = 1; M.aj.luz_teclas = 2; mando_tic(&M, 4000, 0, 0); V(mando_luz(&M) && mando_luz_teclas(&M));
+	mando_tic(&M, 2000, 0, 0); V(!mando_luz(&M) && !mando_luz_teclas(&M));
+	{ const uint8_t md = vfo_ahora(&M.vfo)->modo; pulsa("*"); V(mando_luz(&M) && vfo_ahora(&M.vfo)->modo == md); pulsa("*"); V(vfo_ahora(&M.vfo)->modo != md); V(vfo_modo_poner(&M.vfo, (modo_t)md)); }
+	M.aj.luz_teclas = 1; mando_tic(&M, 9000, 0, 0); V(!mando_luz(&M) && mando_luz_teclas(&M)); M.aj.luz_teclas = 0; V(!mando_luz_teclas(&M));
+	/* SCAN: ▲ mantenida empieza; para con señal y sigue 2 s después; las repeticiones de la misma pulsación no lo paran;
+	 * otra tecla, sí, sin hacer nada más; con Squelch 0 no empieza */
+	M.aj.luz = 0;
+	{ const canal_t antes = *vfo_ahora(&M.vfo);
+	  V(vfo_modo_poner(&M.vfo, M_FM)); V(vfo_poner(&M.vfo, 145000000u)); vfo_ahora(&M.vfo)->paso = 12500; mando_tic(&M, 10, 0, 0);
+	  mando_senal(&M, -120, 0);
+	  mando_tecla(&M, (pulsa_t){ T_SUBE, G_PASO }); V(vfo_ahora(&M.vfo)->hz == 145012500u);
+	  mando_tic(&M, 100, 0, 0); mando_tecla(&M, (pulsa_t){ T_SUBE, G_LARGA }); V(M.scan.dir == 1 && !strcmp(M.v.aviso, "SCAN UP"));
+	  mando_tic(&M, 100, 0, 0); mando_tecla(&M, (pulsa_t){ T_SUBE, G_PASO }); V(M.scan.dir == 1);      /* aún apretada */
+	  for (int i = 0; i < 20; i++) { mando_tic(&M, 50, 0, 0); }
+	  const uint32_t f1 = vfo_ahora(&M.vfo)->hz; V(f1 > 145025000u && f1 <= 145100000u);
+	  mando_senal(&M, -80, 1); for (int i = 0; i < 40; i++) { mando_tic(&M, 50, 0, 0); }
+	  const uint32_t f2 = vfo_ahora(&M.vfo)->hz; V(M.scan.parada && f2 - f1 <= 12500u && !strcmp(M.v.aviso, "SCAN: BUSY"));
+	  mando_senal(&M, -120, 0); for (int i = 0; i < 30; i++) { mando_tic(&M, 50, 0, 0); } V(vfo_ahora(&M.vfo)->hz == f2 && M.scan.parada);    /* 1,5 s: espera */
+	  for (int i = 0; i < 12; i++) { mando_tic(&M, 50, 0, 0); } V(!M.scan.parada && vfo_ahora(&M.vfo)->hz > f2);
+	  const uint8_t md = vfo_ahora(&M.vfo)->modo; pulsa("*"); V(!M.scan.dir && vfo_ahora(&M.vfo)->modo == md && !strcmp(M.v.aviso, "SCAN STOP"));
+	  mando_tic(&M, 500, 0, 0); mando_tecla(&M, (pulsa_t){ T_BAJA, G_LARGA }); V(M.scan.dir == -1);
+	  mando_tic(&M, 500, 0, 0); { const uint32_t f = vfo_ahora(&M.vfo)->hz; mando_tecla(&M, (pulsa_t){ T_BAJA, G_PASO }); V(!M.scan.dir && vfo_ahora(&M.vfo)->hz == f); }     /* otra pulsación de ▼: para */
+	  M.aj.son.sql = 0; mando_tic(&M, 500, 0, 0); mando_tecla(&M, (pulsa_t){ T_SUBE, G_LARGA }); V(!M.scan.dir && !strcmp(M.v.aviso, "SCAN: SET SQUELCH")); M.aj.son.sql = 4;
+	  pulsa("O"); mando_tic(&M, 500, 0, 0); mando_tecla(&M, (pulsa_t){ T_SUBE, G_LARGA }); V(!M.scan.dir); pulsa("!B"); EN(P_OPERACION);
+	  *vfo_ahora(&M.vfo) = antes; mando_tic(&M, 10, 0, 0); }
+	/* ARS: desplazamiento de repetidor por la región, solo al cambiar de frecuencia; apagado o en MR, nada */
+	{ const canal_t antes = *vfo_ahora(&M.vfo); const uint8_t reg = M.aj.region; canal_t *c = vfo_ahora(&M.vfo);
+	  V(vfo_modo_poner(&M.vfo, M_FM)); M.aj.region = 1; mando_tic(&M, 10, 0, 0);
+	  V(vfo_poner(&M.vfo, 145600000u)); mando_tic(&M, 10, 0, 0); V(c->desplaza == -600000);
+	  c->desplaza = 0; mando_tic(&M, 10, 0, 0); V(c->desplaza == 0);          /* puesto a mano: se respeta */
+	  V(vfo_poner(&M.vfo, 438725000u)); mando_tic(&M, 10, 0, 0); V(c->desplaza == -7600000);
+	  V(vfo_poner(&M.vfo, 145500000u)); mando_tic(&M, 10, 0, 0); V(c->desplaza == 0);
+	  V(vfo_poner(&M.vfo, 29640000u)); mando_tic(&M, 10, 0, 0); V(c->desplaza == -100000);
+	  M.aj.region = 2; mando_tic(&M, 10, 0, 0);
+	  V(vfo_poner(&M.vfo, 147120000u)); mando_tic(&M, 10, 0, 0); V(c->desplaza == 600000);
+	  V(vfo_poner(&M.vfo, 146940000u)); mando_tic(&M, 10, 0, 0); V(c->desplaza == -600000);
+	  V(vfo_poner(&M.vfo, 444100000u)); mando_tic(&M, 10, 0, 0); V(c->desplaza == 5000000);
+	  V(vfo_poner(&M.vfo, 145600000u)); mando_tic(&M, 10, 0, 0); V(c->desplaza == 0);      /* en R2, 145,6 no es salida */
+	  M.aj.ars = 0; V(vfo_poner(&M.vfo, 147120000u)); mando_tic(&M, 10, 0, 0); V(c->desplaza == 0); M.aj.ars = 1;
+	  M.aj.region = reg; *vfo_ahora(&M.vfo) = antes; mando_tic(&M, 10, 0, 0); }
+	M.aj.luz = 0; mando_tic(&M, 600000, 0, 0); V(mando_luz(&M)); pulsa("O"); pulsa("!B"); EN(P_OPERACION);
 	/* al salir de Operación, al bloquear o al cambiar de modo, se suelta todo aunque la tecla siga apretada */
 	V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); pulsa("!O"); V(M.v.cual != P_OPERACION); V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx && !M.cw.abajo && !mando_tono(&M));
 	pulsa("!B"); EN(P_OPERACION); V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); M.v.bloqueo = 1; V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx); M.v.bloqueo = 0;

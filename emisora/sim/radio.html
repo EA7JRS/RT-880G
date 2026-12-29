@@ -82,7 +82,7 @@ WebAssembly.instantiate(W).then(({instance:{exports:w}})=>{
  const salva=()=>{if(!w.cambio())return;try{const q=NF();let s='',f=q.length;while(f&&q[f-1]==255)f--;for(let i=0;i<f;i+=8192)s+=String.fromCharCode(...q.subarray(i,Math.min(f,i+8192)));localStorage.setItem(CL,btoa(s))}catch(e){}};
  $('off').onclick=()=>{enciende();apunta('Apagada y encendida',1)};
  const x=$('c').getContext('2d'),im=x.createImageData(240,320);
- const pinta=()=>{if(w.pinta()){im.data.set(new Uint8Array(w.memory.buffer,w.pantalla_(),307200));x.putImageData(im,0,0)}};
+ const pinta=()=>{if(w.pinta()){im.data.set(new Uint8Array(w.memory.buffer,w.pantalla_(),307200));x.putImageData(im,0,0)}$('c').style.filter=w.luz()?'':'brightness(.08)'};
  const g=(v,d)=>{const a=Math.abs(v),k=Math.floor(a);return String(k).padStart(d,'0')+((a-k)*60).toFixed(4).padStart(7,'0')};
  const lugar=()=>{const a=seg/150;return[36.531+.012*Math.sin(a),-6.29+.016*Math.cos(a*.8),a]};
  const fija=()=>{const d=new Date,z=k=>String(k).padStart(2,'0'),h=z(d.getUTCHours())+z(d.getUTCMinutes())+z(d.getUTCSeconds()),[la,lo,a]=lugar(),r=(Math.atan2(-.0128*Math.sin(a*.8)*.804,.012*Math.cos(a))*180/Math.PI+360)%360;

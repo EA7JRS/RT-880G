@@ -166,7 +166,7 @@ class SI:
                     s.low = False; s.n = s.sh = 0
                     if s.st == "addr":
                         s.st = "rd" if s.dir else "wr"
-                        if s.dir: s.out = [0x80, 32, ord("1"), ord("0"), 0, 0, 0x41, 11]; s.load()
+                        if s.dir: s.out = [0x81 if s.cmds and s.cmds[-1][:1] == b"\x14" else 0x80, 32, ord("1"), ord("0"), 0, 0, 0x41, 11]; s.load()      # tras GET_INT_STATUS, STC
             elif s.st == "rd":
                 if s.n == 9: s.n = 0; s.load()
                 elif s.n == 8: s.low = False
@@ -288,7 +288,7 @@ class Machine:
         if a == 0x40012008: return s.adc_cr2 & 1
         if a == 0x4001204C:
             if s.adc_ch == 5: return int(2048 + 600 * math.sin(2 * math.pi * s.tone * s.cyc / 8e6))
-            return {7: 2300, 12: 4000}.get(s.adc_ch, 0)
+            return {7: 2300, 12: 4000, **getattr(s, "adc_fijo", {})}.get(s.adc_ch, 0)
         if a == 0xE0042000: return 0x700A3243
         if a == 0x1FFFF7E0: return 256
         return s.regs.get(a, 0)

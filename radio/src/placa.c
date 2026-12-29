@@ -140,6 +140,16 @@ bool placa_nivel(int *dbm, bool *abierto, int sql, placa_rx_t *rx)
 }
 
 void placa_altavoz(bool suena) { pin_write(P_SPK_EN, suena && rx_hz); }
+/* El conmutador de audio U501: bajo el BK4819, alto el SI4732. Al cambiar, el altavoz callado */
+void placa_audio_si(bool si)
+{
+	static bool antes;
+	if (si == antes) return;
+	pin_write(P_SPK_EN, false);
+	pin_write(P_AUDIO_SRC, si);
+	antes = si;
+}
+void placa_altavoz_si(bool suena) { pin_write(P_SPK_EN, suena); }
 
 /* LED de arriba: PA13 verde y PA14 rojo, los pines del SWD (la 1.16 también los usa como salidas). Encendido = nivel alto,
  * por confirmar en la radio */
