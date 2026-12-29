@@ -61,6 +61,20 @@ static void sondea(void)
 static void dibuja(lienzo_t *l, const void *v) { pantalla(l, v); sondea(); }
 
 static void dice(const char *s) { while (*s) uart_putc(*s++); uart_putc('\r'); uart_putc('\n'); }
+static void pon_txt(const char *s) { while (*s) uart_putc(*s++); }
+static void pon_num(const char *k, int v)
+{
+	char b[12]; int n = 0; unsigned u = v < 0 ? 0u - (unsigned)v : (unsigned)v;
+	do b[n++] = (char)('0' + u % 10u); while (u /= 10u);
+	pon_txt(k); if (v < 0) uart_putc('-');
+	while (n) uart_putc(b[--n]);
+}
+/* Una línea por segundo con lo que mide el receptor, para ajustar el silenciador con «rt880_diag.py escucha» */
+static void traza(uint32_t hz, int dbm, const placa_rx_t *rx, int sql, bool abierto)
+{
+	pon_num("rx ", (int)(hz / 1000u)); pon_num(" kHz  dBm ", dbm); pon_num("  ruido ", rx->ruido); pon_num("  glitch ", rx->glitch);
+	pon_num("  sql ", sql); pon_txt(abierto ? "  abierto\r\n" : "  cerrado\r\n");
+}
 
 int main(void)
 {
@@ -98,7 +112,7 @@ int main(void)
 	gps_open(9600);
 	placa_luz(true);
 
-	uint32_t t0 = cycles(), nivel = 0, pinta = 0, bat = 5000, latido = 0;
+	uint32_t t0 = cycles(), nivel = 0, pinta = 0, bat = 5000, latido = 0, trazado = 0;
 	bool senal = false;
 	tecla_t0 = t0;
 	for (;;) {
@@ -122,7 +136,9 @@ int main(void)
 		if ((nivel += ms) >= 100) {             /* nivel y silenciador cada 100 ms */
 			nivel = 0;
 			int dbm = -130; bool abierto = false;
-			if (hay) placa_nivel(&dbm, &abierto);
+			placa_rx_t rx = { 0, 0 };
+			if (hay) placa_nivel(&dbm, &abierto, m.aj.son.sql, &rx);
+			if ((trazado += 100) >= 1000) { trazado = 0; if (hay) traza(q.hz, dbm, &rx, m.aj.son.sql, abierto); }
 			mando_senal(&m, dbm, hay && abierto);
 			placa_altavoz(hay && abierto && !q.mudo);
 			senal = hay && abierto;
