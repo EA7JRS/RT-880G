@@ -25,6 +25,8 @@ jobs:
         run: python3 tools/test_rt880_copia.py
       - name: Carga por el cargador de arranque
         run: python3 tools/test_rt880_carga.py
+      - name: El faro de faro_fabrica.py es el de diag/
+        run: python3 tools/test_faro_fabrica.py
       - name: Imagen del diagnóstico
         run: cd diag/build && sha256sum rt880g-diag.bin rt880g-faro.bin | tee rt880g-diag.sha256
       - name: Adjuntar el diagnóstico

@@ -43,6 +43,11 @@ __attribute__((noreturn, used)) void faro(void)
     }
 }
 
+#ifdef FARO_FABRICA
+/* Para colgar detrás de la 1.16 de fábrica (tools/faro_fabrica.py): su tabla de vectores, su pila; solo se cambia el
+ * vector de arranque para que salte aquí. Si así parpadea y el faro solo no, el fallo está en nuestra tabla o la pila. */
+__attribute__((section(".entrada"), naked, noreturn, used)) void entrada(void) { __asm volatile("cpsid i\n b faro"); }
+#else
 __attribute__((naked, noreturn, used)) void arranque(void)
 {
     __asm volatile(
@@ -63,3 +68,4 @@ __attribute__((section(".vectors"), used)) const void *const vectores[16] = {
     (void *)0x2000C000u, (void *)arranque, (void *)parado, (void *)parado, (void *)parado, (void *)parado, (void *)parado,
     0, 0, 0, 0, (void *)parado, (void *)parado, 0, (void *)parado, (void *)parado,
 };
+#endif
