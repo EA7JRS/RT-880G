@@ -1,0 +1,87 @@
+# Comprobaciones en la radio
+
+`Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later
+
+Lo que se ha comprobado en una RT-880G real y lo que falta. Cada prueba se hace con la herramienta indicada, y al
+terminar se vuelve a la 1.16 de fábrica (`py tools\rt880_carga.py cargar COM3 RT-880-V1.16.bin`).
+
+Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de Manuel (EA7JRS), firmware de fábrica 1.16.
+
+## 1. Copia de seguridad y vuelta a fábrica
+
+| | Comprobación | Cómo | Resultado |
+|---|---|---|---|
+| ✅ | Copia completa de la flash externa, dos veces, idénticas | `tools/rt880_copia.py` ([COPIA](COPIA.md)) | 2026-12-28. Tras cortes del cable, con `--sigue` |
+| ✅ | La imagen 1.16 del `.zip` de Radtel es la conocida | `rt880_copia.py radtel` | `eaef215c…` |
+| ✅ | Cargar con nuestra herramienta y volver a fábrica | `tools/rt880_carga.py` | 246 de 246 bloques en 81 s; la radio rearranca sola |
+| ✅ | La 1.16 rellena con FF arranca | `v116-ff.bin` | El relleno no importa |
+| ✅ | Recuperar la radio sin aplicación (tras cargas cortadas) | actualizador de Radtel | Varias veces; el cargador de arranque espera sin límite |
+
+## 2. Arranque de nuestro código
+
+| | Comprobación | Cómo | Resultado |
+|---|---|---|---|
+| ❌→✅ | El cargador de Radtel salta a nuestra aplicación | `diag/faro` | **No salta con la pila en `0x2000C000`**; sí con `0x200099C8` y con `0x2000BFF8`. Ahora la pila va a `0x2000BFF8` y `verify_release` rechaza el final justo |
+| ✅ | PA9 es la luz del teclado y PA4 la de la pantalla | `faro_fabrica.py` | Parpadean alternadas |
+| ✅ | El diagnóstico arranca y responde por el cable | `rt880_diag.py informe COM3` | Informe completo, `bloqueos=0` |
+| ✅ | La emisora arranca | `radio/` | Con la pantalla de Operación |
+| ❌→✅ | La emisora no se queda en negro | `radio/` | A 8 MHz, leer la flash costaba ~15 s y el perro guardián la reiniciaba; ahora ~2,5 s a 8 MHz y menos con el PLL |
+| ⬜ | La emisora a **120 MHz** con el PLL | `radio/` | El cable dice `reloj 120 MHz (PLL)` |
+
+## 3. Microcontrolador y memorias
+
+| | Comprobación | Resultado |
+|---|---|---|
+| ✅ | Identificador y tamaño | `700A3246`, 256 KB: AT32F423RCT7 |
+| ✅ | Reloj heredado del cargador | PLL en marcha desde el HICK, sin cristal externo |
+| ✅ | Flash externa | **Winbond W25Q32JV-IQ** (`EF4016`), registros `00 02 60`: sin protección, `QE` = 1 fijo |
+| ✅ | Zona de datos `0x0E0000`–`0x0FFFFF` | Vacía en fábrica |
+| ✅ | Calibración | Marca `9A` y CRC leídos; nunca se escribe |
+| ✅ | Zonas de seguridad de la flash | Vacías |
+| ⬜ | Protección volátil de la calibración (`50` + `01` = `0x64`) | Antes de la primera escritura en la flash |
+
+## 4. Pantalla y teclado
+
+| | Comprobación | Resultado |
+|---|---|---|
+| ❌→✅ | Orientación y colores | Con `0x36` = `0xA8` salían tumbadas y con rojo y azul cambiados; con **`0x00`**, ocho barras verticales en su orden y el cuadrado rojo arriba a la izquierda |
+| ✅ | Las 16 teclas de la matriz | Orden `K`: todas; **MENU = verde (izquierda), EXIT = naranja (derecha)** |
+| ✅ | Laterales por el ADC | 1312 la inferior, 2454–2456 la otra, 4092–4095 sin tecla. No hay tercera |
+| ✅ | PTT | Se lee; no transmite |
+| ❌→⬜ | Teclas en la emisora | A 8 MHz se perdían (una lectura cada ~0,6 s); ahora se leen también mientras se pinta. Falta confirmarlo en la radio |
+| ⬜ | Cabecera nueva | HH:MM, 3D / 2D / FIX / --, la pila de colores |
+| ⬜ | Pantalla por SPI3 de hardware | Pendiente de hacer |
+
+## 5. Receptor y audio
+
+| | Comprobación | Resultado |
+|---|---|---|
+| ✅ | Los dos BK4819 contestan y quedan dormidos | `bk_a_presente`, `bk_b_presente`, `apagado` |
+| ✅ | SI4732 | Contesta: PN 32, firmware 1.0 |
+| ✅ | Recepción FM en 145,500 MHz | Canal vacío: RSSI −83 dBm (sin calibrar), ruido 75, glitch ~110. Con el DM-32 a pocos metros: RSSI +4 a +16, ruido 7–11, glitch 0 |
+| ✅ | **PA5 recibe el audio** ([ficha 10](drivers/10-audio-dsp.md)) | `Z0` 8–12 rms, soplido 214–236, portadora 17,7, silbido 64,2; sin recortar |
+| ✅ | CTCSS de 100 Hz en PA5 | No llega: el filtro de graves del chip lo corta |
+| ⬜ | Respuesta en frecuencia de PA5 (300–3000 Hz) | Con tonos conocidos |
+| ⬜ | Audio plano (sin filtro de graves ni desénfasis) | Para DSC, POCSAG, 9600 bd y VARA FM desde el PC |
+| ⬜ | Audio del SI4732 en PA5 | Para RTTY, NAVTEX y PSK31 |
+| ⬜ | La emisora recibe el DM-32 por el altavoz | Silenciador: ruido < 40 y glitch < 60 |
+| ⬜ | RSSI calibrado (dBm reales) | Con generador |
+| ⬜ | Suelo de ruido a 8, 120 y 150 MHz de reloj | Armónicos del reloj en 2 m y 70 cm |
+
+## 6. GPS y batería
+
+| | Comprobación | Resultado |
+|---|---|---|
+| ✅ | GPS | 9600 bd, 26 sentencias sin errores, GPS + BeiDou |
+| ⬜ | Fijo al aire libre | Satélites usados y calidad |
+| ✅ | Batería | ADC 1358 ≈ 8,1 V con la fórmula de fábrica |
+| ⬜ | Curva real de la batería | Hoy es lineal de 6,8 a 8,4 V |
+
+## 7. Lo que aún no se hace
+
+| | Comprobación | Requisito previo |
+|---|---|---|
+| ⬜ | Guardar ajustes en la flash (`0x3E0000`) | Protección de la calibración activa |
+| ⬜ | AM, SSB y CW en recepción; radio comercial (SI4732) | — |
+| ⬜ | Módem CMX868 (`modem=sin_probar`) | — |
+| ⬜ | **Emisión** | Carga artificial, medidor de potencia y analizador; armónicos en 70 cm primero ([ficha 03](drivers/03-rf-rutas-calibracion.md)) |

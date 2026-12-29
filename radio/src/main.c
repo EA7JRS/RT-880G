@@ -6,6 +6,7 @@
 #include "drivers.h"
 #include "hal.h"
 #include "placa.h"
+#include "reloj.h"
 #include "ax25.h"
 #include "dsc.h"
 #include "faros.h"
@@ -64,6 +65,8 @@ static void dice(const char *s) { while (*s) uart_putc(*s++); uart_putc('\r'); u
 int main(void)
 {
 	hal_init();
+	const bool rapido = reloj_120mhz();
+	if (rapido) hal_clock_mhz(120);
 	bk_pins();
 	bk_off(BK_A);                           /* cuanto antes: los dos chips dormidos */
 	bk_off(BK_B);
@@ -78,6 +81,7 @@ int main(void)
 	placa_inicio();
 	placa_pantalla();
 	dice("RT-880G emisora " RADIO_VERSION " (solo recepcion)");
+	dice(rapido ? "reloj 120 MHz (PLL)" : "reloj 8 MHz (el PLL no arranco)");
 
 	/* flash: se lee todo; puede = 0, y además placa_nor no deja pasar ninguna orden de escritura */
 	const nor_estado_t ne = nor_inicio(&placa_nor, 0);

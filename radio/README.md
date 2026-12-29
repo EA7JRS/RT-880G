@@ -7,8 +7,9 @@
 
 | Qué | Cómo |
 |---|---|
-| Pantalla | ST7789 vertical, 240 × 320, RGB; solo se envían las casillas que cambian |
-| Teclado | la matriz y las dos laterales, confirmadas con la orden `K` del diagnóstico: MENU es la verde, EXIT la naranja |
+| Reloj | **120 MHz** con el PLL desde el HICK (`src/reloj.c`; sin cristal externo, como la 1.16). Si el PLL no arranca, sigue a 8 MHz y lo dice por el cable |
+| Pantalla | ST7789 vertical, 240 × 320, RGB; solo se envían las casillas que cambian. SCK y MOSI directos al registro |
+| Teclado | la matriz y las dos laterales, confirmadas con la orden `K` del diagnóstico: MENU es la verde, EXIT la naranja. Se lee cada 10 ms también mientras se pinta la pantalla, y las pulsaciones se aplican al terminar |
 | Receptor | BK4819 A en FM (también el modo APRS), por las rutas de fábrica; RSSI y silenciador cada 100 ms |
 | Altavoz | solo con el silenciador abierto: ruido < 40 y glitch < 60, lo medido en la radio |
 | GPS | 9600 bd, al decodificador de la emisora |
@@ -21,9 +22,15 @@ los ajustes no se guardan.
 
 ## Pruebas
 
+Lo probado en la radio, en [COMPROBACIONES](../docs/COMPROBACIONES.md).
+
 `test/emu_radio.py` arranca la imagen real en el Cortex-M4 emulado del diagnóstico (`diag/test/emu.py`), con sus mismos
 chips simulados y sus reglas (falla si algo pudiera transmitir o escribir la flash). Comprueba que la pantalla se dibuja
-entera con `0x36` = `0x00`, guarda la pantalla en PPM y mide la pila que queda.
+entera con `0x36` = `0x00`, guarda la pantalla en PPM y mide la pila que queda. Además:
+
+- el PLL pasa a 120 MHz con 3 ciclos de espera de la flash, y nunca por encima de 120 MHz con la LDO en 1,2 V;
+- la primera pantalla llega antes de 30 millones de instrucciones (a 8 MHz serían ~4 s: el perro guardián salta a los ~6,5 s);
+- ARRIBA mantenida llega a `mando_tecla()`.
 
 ## Cargar y volver
 

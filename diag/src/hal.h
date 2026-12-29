@@ -23,6 +23,7 @@ void pin_analog(pin_t pin, enum pull pull);
 void pin_af(pin_t pin, unsigned af, enum pull pull);
 
 void hal_init(void);
+void hal_clock_mhz(uint32_t mhz);  /* tras cambiar el reloj del sistema */
 void delay_us(uint32_t us);
 void delay_ms(uint32_t ms);     /* alimenta el watchdog */
 uint32_t cycles(void);

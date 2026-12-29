@@ -12,7 +12,7 @@ NUESTRO := $(shell sed -n 's/^NUESTRO := //p' $(E)/Makefile)
 NUCLEO  := $(shell sed -n 's/^NUCLEO := //p' $(E)/Makefile | sed 's|\$$(W)|$(W)|g; s|\.\./core|../core|g')
 LOGICA  := $(addprefix $(E)/,$(NUESTRO)) $(NUCLEO) $(W)/mini.c ../core/port/src/cadenas.c
 DIAG    := startup hal_at32 policy util bk4819 keys
-PLACA   := main placa
+PLACA   := main placa reloj
 CPU   := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
 COMUN := -std=gnu11 -Os -g $(CPU) -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -fno-tree-loop-distribute-patterns
 ILOG  := -I$(E)/src -I$(E)/gui -I../core/src -I$(W) -I../core/port/src -isystem ../core/port/libre
