@@ -148,14 +148,24 @@ static void nor_cs(int activo)
 	nor_veto = false;
 }
 
+/* Como la pantalla: SCK (PB13) y DI (PB15) directos al registro, cada uno con su bit y nada más del puerto B. Con
+ * pin_write, leer la zona de la flash al arrancar (memoria_arranca) costaba unos 15 s a 8 MHz y el perro guardián
+ * reiniciaba la radio antes de encender la pantalla. El CS sigue pasando por pin_write y la orden por policy_nor(). */
+#define NOR_SCK_BIT (1u << PIN_NUM(P_NOR_SCK))
+#define NOR_DI_BIT (1u << PIN_NUM(P_NOR_DI))
+#define NOR_DO_BIT (1u << PIN_NUM(P_NOR_DO))
+_Static_assert(PIN_PORT(P_NOR_SCK) == PORT_B && PIN_PORT(P_NOR_DI) == PORT_B && PIN_PORT(P_NOR_DO) == PORT_B,
+	       "SCK, DI y DO de la flash en el puerto B");
 static uint8_t nor_x(uint8_t out)
 {
+	static uint32_t bytes;
+	if (!(++bytes & 4095u)) wdt_feed();        /* las lecturas largas no dejan que salte el perro guardián */
 	uint8_t in = 0;
 	for (int i = 7; i >= 0; i--) {
-		pin_write(P_NOR_DI, (out >> i) & 1);
-		pin_write(P_NOR_SCK, true);
-		in = (uint8_t)((in << 1) | (pin_read(P_NOR_DO) ? 1 : 0));
-		pin_write(P_NOR_SCK, false);
+		if ((out >> i) & 1) GPIO_SCR(PORT_B) = NOR_DI_BIT; else GPIO_CLR(PORT_B) = NOR_DI_BIT;
+		GPIO_SCR(PORT_B) = NOR_SCK_BIT;
+		in = (uint8_t)((in << 1) | ((GPIO_IDT(PORT_B) & NOR_DO_BIT) ? 1 : 0));
+		GPIO_CLR(PORT_B) = NOR_SCK_BIT;
 	}
 	return in;
 }

@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Herramientas
         run: |
           sudo apt-get update
@@ -30,7 +30,7 @@ jobs:
       - name: Imagen del diagnóstico
         run: cd diag/build && sha256sum rt880g-diag.bin rt880g-faro.bin rt880g-faro-pila.bin | tee rt880g-diag.sha256
       - name: Adjuntar el diagnóstico
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: rt880g-diag
           path: |
@@ -53,7 +53,7 @@ jobs:
           python3 radio/test/emu_radio.py radio/build/rt880g-radio.bin radio/build/pantalla.ppm
           cd radio/build && sha256sum rt880g-radio.bin | tee rt880g-radio.sha256
       - name: Adjuntar la emisora
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: rt880g-radio
           path: |
