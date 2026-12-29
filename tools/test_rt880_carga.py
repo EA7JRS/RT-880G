@@ -9,8 +9,8 @@ import rt880_carga as k, rt880_copia as c
 
 class Cargador:
     """El de Radtel, como en la captura USB: 06 a lo que entiende, dos 06 tras el último bloque, 87 a un bloque que falla."""
-    def __init__(self, semilla=0x52, calla_en=None, rechaza=()):
-        self.s, self.calla_en, self.rechaza = semilla, calla_en, list(rechaza)
+    def __init__(self, semilla=0x52, calla_en=None, rechaza=(), con=b"\x87"):
+        self.s, self.calla_en, self.rechaza, self.con = semilla, calla_en, list(rechaza), con
         self.buf, self.flash, self.borrada, self.preps, self.log, self.borrados = b"", bytearray(), False, 0, [], 0
     def write(self, t):
         t = bytes(t); self.log.append(t[:4])
@@ -22,7 +22,7 @@ class Cargador:
             n = len(self.flash) // 1024
             assert t[1:3] == bytes([(len(self.flash) >> 8) & 255, len(self.flash) & 255])     # 16 bits que dan la vuelta
             if self.calla_en == n: return len(t)
-            if self.rechaza and self.rechaza[0] == n: self.rechaza.pop(0); self.borrada = False; self.buf += b"\x87"; return len(t)
+            if self.rechaza and self.rechaza[0] == n: self.rechaza.pop(0); self.borrada = False; self.buf += self.con; return len(t)
             self.flash += t[3:-1]; self.buf += b"\x06\x06" if len(self.flash) == 246 * 1024 else b"\x06"
         return len(t)
     def read(self, n): r, self.buf = self.buf[:n], self.buf[n:]; return r
@@ -57,7 +57,13 @@ class T(unittest.TestCase):
         """Como en la captura: 87 al bloque 2, otra vez desde preparar; 87 al 3, otra vez; a la tercera, entera."""
         img = imagen(); r = Cargador(rechaza=(1, 2))
         self.assertTrue(k.Cargador(r, espera=0.01, pausa=0).carga(img)); self.assertEqual(bytes(r.flash), img); self.assertEqual(r.borrados, 3)
-        with self.assertRaises(c.CopyError): k.Cargador(Cargador(rechaza=(1, 1, 1)), espera=0.01, pausa=0).carga(img)
+        with self.assertRaises(c.CopyError): k.Cargador(Cargador(rechaza=(1, 1, 1, 1, 1)), espera=0.01, pausa=0).carga(img)
+
+    def test_07_tras_un_87(self):
+        """En la radio: 87 al bloque 70, otra vez desde preparar, y 07 al bloque 80. El 07 también se repite."""
+        img = imagen(); r = Cargador(rechaza=(69,)); r2 = Cargador(rechaza=(79,), con=b"\x07")
+        self.assertTrue(k.Cargador(r, espera=0.01, pausa=0).carga(img))
+        self.assertTrue(k.Cargador(r2, espera=0.01, pausa=0).carga(img)); self.assertEqual(bytes(r2.flash), img); self.assertEqual(r2.borrados, 2)
 
     def test_fallos(self):
         img = imagen()

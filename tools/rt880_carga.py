@@ -60,7 +60,7 @@ class Cargador:
     con 0,2 s de pausa tras cada 06 (el 06 llega a los 0,115 s). Tras el último bloque llegan dos 06 y no hay trama final.
     Si un bloque da 87, se repite todo desde preparar. `port` como pyserial: write, read(n), con timeout corto."""
 
-    def __init__(self, port, semilla=0x52, espera=5.0, avance=None, ver=None, pausa=0.2, intentos=3):
+    def __init__(self, port, semilla=0x52, espera=5.0, avance=None, ver=None, pausa=0.2, intentos=5):
         self.port, self.s, self.espera, self.avance = port, semilla, espera, avance or (lambda n: None)
         self.ver, self.pausa, self.intentos = ver or (lambda t: None), pausa, intentos
 
@@ -82,6 +82,9 @@ class Cargador:
             raise Eco(f"{que}: vuelve nuestra propia orden ({r[:5].hex()}): la radio no está en modo de carga, "
                       "o el cable no hace contacto")
         if r[-1:] == b"\x87": raise Rechazo(f"{que}: la radio lo rechaza (87)")
+        # Otro byte suelto a un bloque (07 en la radio de Manuel, 2026-12-29, justo tras un 87): también es un rechazo; se
+        # empieza otra vez desde preparar, como con el 87, en lugar de dejar la radio sin aplicación
+        if que.startswith("bloque") and len(r) == 1: raise Rechazo(f"{que}: la radio contesta {r.hex()} en lugar de 06")
         raise CopyError(f"{que}: " + ("la radio no contesta" if not r else f"respuesta {r.hex()} en lugar de 06"))
 
     def una(self, img):
