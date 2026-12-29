@@ -21,7 +21,7 @@ py tools\rt880_carga.py cargar COM3 rt880g-diag.bin --sin-firma
 py tools\rt880_carga.py cargar COM3 rt880g-diag-0.0.1.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
 ```
 
-`rt880_carga.py` comprueba la forma de la imagen (246 bloques, pila en la RAM, arranque desde `0x08002800` en modo Thumb), dice su SHA-256 para compararlo con el de la compilación, pide escribir `CARGAR` y se queda llamando a la radio (60 s). Entonces se enciende la radio, apagada y con el cable puesto, con la PTT pulsada: el cargador puede escuchar solo un momento al encender. El cargador de Radtel no comprueba nada. El informe dice la versión en la primera línea (`version=0.0.1`).
+`rt880_carga.py` comprueba la forma de la imagen (246 bloques, pila en la RAM, arranque desde `0x08002800` en modo Thumb), dice su SHA-256 para compararlo con el de la compilación y pide escribir `CARGAR`. Antes, como dice el actualizador de Radtel: cable puesto, mantener la PTT pulsada y encender la radio; ya en modo de carga, escribir `CARGAR`. Hace lo mismo que el actualizador, con sus tiempos (ficha 11), y si un bloque se rechaza (`87`) empieza de nuevo, hasta 3 veces. El cargador de Radtel no comprueba nada. El informe dice la versión en la primera línea (`version=0.0.1`).
 
 Para volver a fábrica, lo mismo con la 1.16 (`rt880_copia.py radtel` la saca del actualizador), o el propio actualizador de Radtel. El diagnóstico no toca el cargador, ni la calibración, ni la flash externa. Si una carga se corta, la radio no arranca, pero el cargador sigue: quitar la batería, encender con la PTT pulsada y repetir.
 
