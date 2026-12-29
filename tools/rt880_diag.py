@@ -80,7 +80,9 @@ def talk(port, orders, out):
             if t > aviso:
                 print(f"  ({int(t)} s, {len(got)} bytes recibidos{': ' + repr(got[-60:]) if got else ''})", flush=True); aviso += 10
             if t > limit:
-                sys.exit(f"sin respuesta a {o!r}; recibido: {got[-200:]!r}")
+                sys.exit(f"sin respuesta a {o!r}; recibido: {got[-200:]!r}\n"
+                         "¿Está cargado el diagnóstico? Con la 1.16 de fábrica la radio no contesta a estas órdenes: "
+                         "cárgalo con rt880_carga.py y vuelve a probar.")
         part = got.decode("ascii", "replace"); text += f"# > {o}\r\n" + part
         print("\n".join(l for l in part.splitlines() if not l.startswith("pa5:")))
     if out:
@@ -120,6 +122,7 @@ def main():
     if o.c == "informe": return talk(o.puerto, ["I"], o.out)
     if o.c == "orden": return talk(o.puerto, o.ordenes, o.out)
     try: v = parse_pa5(open(o.archivo, encoding="ascii", errors="replace").read())
+    except FileNotFoundError: sys.exit(f"no existe {o.archivo}: la captura con «orden ... -o {o.archivo}» no llegó a guardarse")
     except ValueError as e: sys.exit(str(e))
     r = analyse(v, o.tono)
     for k, x in r.items(): print(f"{k}={x:.1f}" if isinstance(x, float) else f"{k}={x}")
