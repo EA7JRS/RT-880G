@@ -16,7 +16,15 @@ La suma es la de todos los bytes anteriores + `0x52`, módulo 256. En las iRadio
 ## Consecuencias
 
 - **El cargador está en los 10 KB de `0x08000000`** de la flash principal (no en la memoria del sistema) y la aplicación empieza en `0x08002800`: el Intel HEX del actualizador de Radtel empieza ahí, y el actualizador resta 10240 a cada dirección [A]. El desplazamiento de las tramas de datos son 16 bits que dan la vuelta: el cargador escribe los bloques en orden.
-- Secuencia del actualizador (traducido por rampa069) y de nicsure: preparar hasta tener respuesta (nicsure espera dos `06`), borrar, los 246 bloques con un `06` cada uno, y el final (el actualizador no espera su `06`). Es la de `tools/rt880_carga.py`.
+- **Captura USB de una carga buena del actualizador 1.16** (Wireshark + USBPcap, radio de Manuel, 2026-12-29): primero la radio en modo de carga (PTT pulsada al encender), y luego *Update*. En el cable:
+  - preparar `39 33 05 10 D3` **tres veces**, cada una contestada con `06` a los 2 ms (6 ms y 170 ms entre ellas);
+  - borrar `39 33 05 55 18` 170 ms después: su `06` tarda **3,3 s**;
+  - cada bloque `57`…: su `06` llega a los **115 ms**, y el siguiente sale **200 ms** después de ese `06`;
+  - tras el bloque 246 llegan **dos `06`** y no hay trama final (`39 33 05 EE` no se manda);
+  - la carga entera, unos 85 s. Un bloque puede contestarse con **`87`** (rechazo): el actualizador lo da por fallido y se empieza de nuevo desde preparar. Ocurrió dos veces (en los bloques 2 y 3) antes de la buena.
+  - en la radio en modo de carga **no hay eco** de lo que se envía. Cuando vuelve nuestra propia trama, la radio no está en modo de carga o el cable no hace contacto.
+  - en un intento anterior el CH340 **desapareció del USB** a mitad (se volvió a enumerar con otra dirección): es lo que Windows da como «WriteFile failed … Acceso denegado».
+  - Lo copia `tools/rt880_carga.py`.
 - **No hay cabecera, cifrado ni firma**: se envía el `.bin` tal cual, relleno con `FF` hasta 251 904 bytes (246 bloques). La antigua nota sobre «empaquetado de Radtel» queda resuelta.
 - El bootloader **acepta cualquier imagen**. La firma Ed25519 solo protege si la comprueba nuestra herramienta **antes** de enviar. No impide que otro programa cargue otra cosa.
 - La orden de preparar ya puede borrar: no se usa como «prueba de conexión».

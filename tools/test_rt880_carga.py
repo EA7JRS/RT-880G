@@ -8,24 +8,32 @@ import rt880_carga as k, rt880_copia as c
 
 
 class Cargador:
-    """El de Radtel: contesta 06 a lo que entiende y escribe los bloques en orden; FF si la suma no cuadra."""
-    def __init__(self, semilla=0x52, calla_en=None, bloqueo=False):
-        self.s, self.calla_en, self.buf, self.flash, self.borrada, self.fin, self.preps = semilla, calla_en, b"", bytearray(), False, False, 0
-        self.log = []; self.bloqueo = bloqueo
+    """El de Radtel, como en la captura USB: 06 a lo que entiende, dos 06 tras el último bloque, 87 a un bloque que falla."""
+    def __init__(self, semilla=0x52, calla_en=None, rechaza=()):
+        self.s, self.calla_en, self.rechaza = semilla, calla_en, list(rechaza)
+        self.buf, self.flash, self.borrada, self.preps, self.log, self.borrados = b"", bytearray(), False, 0, [], 0
     def write(self, t):
         t = bytes(t); self.log.append(t[:4])
-        ok = (sum(t[:-1]) + self.s) & 255 == t[-1]
-        if not ok: self.buf += b"\xff"; return len(t)
+        if (sum(t[:-1]) + self.s) & 255 != t[-1]: return len(t)          # suma mal: calla
         if t[0] == 0x39 and t[3] == 0x10: self.preps += 1; self.buf += b"\x06"
-        elif t[0] == 0x39 and t[3] == 0x55: self.borrada = True; self.flash = bytearray(); self.buf += b"\x06"
+        elif t[0] == 0x39 and t[3] == 0x55: self.borrada = True; self.borrados += 1; self.flash = bytearray(); self.buf += b"\x06"
+        elif t[0] == 0x39 and t[3] == 0xEE: raise AssertionError("el actualizador 1.16 no manda trama final")
         elif t[0] == 0x57 and self.borrada and len(t) == 1028:
+            n = len(self.flash) // 1024
             assert t[1:3] == bytes([(len(self.flash) >> 8) & 255, len(self.flash) & 255])     # 16 bits que dan la vuelta
-            if self.calla_en is not None and len(self.flash) // 1024 == self.calla_en: return len(t)
-            self.flash += t[3:-1]; self.buf += b"\x06"
-        elif t[0] == 0x39 and t[3] == 0xEE: self.fin = True; self.buf += b"\x06"
+            if self.calla_en == n: return len(t)
+            if self.rechaza and self.rechaza[0] == n: self.rechaza.pop(0); self.borrada = False; self.buf += b"\x87"; return len(t)
+            self.flash += t[3:-1]; self.buf += b"\x06\x06" if len(self.flash) == 246 * 1024 else b"\x06"
         return len(t)
     def read(self, n): r, self.buf = self.buf[:n], self.buf[n:]; return r
+    def reset_input_buffer(self): self.buf = b""
     def close(self): pass
+
+
+class Eco:
+    def __init__(self): self.buf = b""
+    def write(self, t): self.buf += bytes(t); return len(t)
+    def read(self, n): r, self.buf = self.buf[:n], self.buf[n:]; return r
 
 
 def imagen():
@@ -36,31 +44,31 @@ class T(unittest.TestCase):
     def test_tramas(self):
         self.assertEqual(k.preparar(0x52).hex(), "39330510d3")        # las de la ficha 11
         self.assertEqual(k.borrar(0x52).hex(), "3933055518")
-        self.assertEqual(k.final(0x52).hex(), "393305eeb1")
+        self.assertEqual(k.final(0x52).hex(), "393305eeb1")       # existe, pero el actualizador 1.16 no la manda
 
     def test_carga(self):
         img = imagen(); r = Cargador(); vistos = []
-        self.assertTrue(k.Cargador(r, espera=0.01, avance=vistos.append).carga(img))
-        self.assertEqual(bytes(r.flash), img); self.assertTrue(r.fin); self.assertEqual(r.preps, 2); self.assertEqual(vistos[-1], 246)
-        r0 = Cargador(semilla=0); self.assertTrue(k.Cargador(r0, semilla=0, espera=0.01).carga(img)); self.assertEqual(bytes(r0.flash), img)
+        self.assertTrue(k.Cargador(r, espera=0.01, avance=vistos.append, pausa=0).carga(img))
+        self.assertEqual(bytes(r.flash), img); self.assertEqual(r.preps, 3); self.assertEqual(vistos[-1], 246)
+        self.assertEqual([x[0] for x in r.log[:4]], [0x39, 0x39, 0x39, 0x39]); self.assertEqual(r.log[3][3], 0x55)
+        r0 = Cargador(semilla=0); self.assertTrue(k.Cargador(r0, semilla=0, espera=0.01, pausa=0).carga(img)); self.assertEqual(bytes(r0.flash), img)
+
+    def test_rechazo_y_otra_vez(self):
+        """Como en la captura: 87 al bloque 2, otra vez desde preparar; 87 al 3, otra vez; a la tercera, entera."""
+        img = imagen(); r = Cargador(rechaza=(1, 2))
+        self.assertTrue(k.Cargador(r, espera=0.01, pausa=0).carga(img)); self.assertEqual(bytes(r.flash), img); self.assertEqual(r.borrados, 3)
+        with self.assertRaises(c.CopyError): k.Cargador(Cargador(rechaza=(1, 1, 1)), espera=0.01, pausa=0).carga(img)
 
     def test_fallos(self):
         img = imagen()
-        with self.assertRaises(c.CopyError): k.Cargador(Cargador(semilla=0), espera=0.01, llamada=0.5).carga(img)    # otra semilla: FF al preparar
+        with self.assertRaises(c.CopyError): k.Cargador(Cargador(semilla=0), espera=0.01, pausa=0).carga(img)    # otra semilla: calla
         r = Cargador(calla_en=100)
-        with self.assertRaises(c.CopyError) as e: k.Cargador(r, espera=0.01).carga(img)
+        with self.assertRaises(c.CopyError) as e: k.Cargador(r, espera=0.01, pausa=0).carga(img)
         self.assertIn("bloque 101", str(e.exception))
-
-        class Mudo(Cargador):
-            def write(self, t): return len(t)
-        with self.assertRaises(c.CopyError): k.Cargador(Mudo(), espera=0.01, llamada=0.5).carga(img)
-
-        class Tarde(Cargador):                      # no escucha hasta que se enciende, un rato después de empezar
-            def __init__(self): super().__init__(); self.n = 0
-            def write(self, t):
-                self.n += 1
-                return len(t) if self.n < 8 else super().write(t)
-        r = Tarde(); self.assertTrue(k.Cargador(r, espera=0.01, llamada=5).carga(img)); self.assertEqual(bytes(r.flash), img)
+        with self.assertRaises(k.Eco) as e: k.Cargador(Eco(), espera=0.01, pausa=0).carga(img)                 # lo de Manuel: el eco
+        self.assertIn("39330510d3", str(e.exception))
+        r = Eco(); r.write = lambda t: len(t)
+        with self.assertRaises(c.CopyError): k.Cargador(r, espera=0.01, pausa=0).carga(img)                    # muda
 
     def test_que_imagen(self):
         img = imagen()

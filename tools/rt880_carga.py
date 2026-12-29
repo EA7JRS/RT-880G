@@ -12,9 +12,10 @@ La radio, apagada y con el cable; se enciende con la PTT pulsada y se suelta. So
 Antes de enviar nada pide escribir CARGAR. El cargador de Radtel no comprueba nada: por eso se comprueba aquí.
 
 El protocolo es el de docs/drivers/11-arranque-carga.md, contrastado con el actualizador de Radtel (por la traducción de
-rampa069, RT880-flasher) y con el cargador web de nicsure: preparar (39 33 05 10) hasta tener dos 06, borrar
-(39 33 05 55), los 246 bloques (57, desplazamiento de 16 bits, 1024 bytes, suma), cada uno con su 06, y el final
-(39 33 05 EE). Suma: la de todos los bytes + 0x52, módulo 256 (0 en las primeras radios, con --semilla 0)."""
+rampa069, RT880-flasher), con el cargador web de nicsure y con una captura USB de una carga buena del actualizador:
+preparar (39 33 05 10) tres veces, borrar (39 33 05 55), los 246 bloques (57, desplazamiento de 16 bits, 1024 bytes,
+suma), cada uno con su 06 y 0,2 s de pausa
+(el actualizador 1.16 no manda trama final: tras el último bloque llegan dos 06). Suma: la de todos los bytes + 0x52, módulo 256 (0 en las primeras radios, con --semilla 0)."""
 import argparse, hashlib, os, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -45,50 +46,67 @@ def que_imagen(datos, sumas=None, firma=None, sin_firma=False):
     return "imagen desconocida", fallos + ["no es de fábrica ni va firmada; si la has compilado tú, usa --sin-firma"]
 
 
+class Eco(CopyError):
+    """Vuelve nuestra propia trama: la radio no está manejando la línea (no está en modo de carga o el cable no hace contacto)."""
+
+
+class Rechazo(CopyError):
+    """La radio contesta 87 a un bloque: hay que empezar de nuevo, como hace el actualizador."""
+
+
 class Cargador:
-    """`port` como pyserial: write, read(n), close y timeout corto."""
+    """Lo que hace el actualizador de Radtel 1.16, visto en una captura USB de una carga buena (2026-12-29):
+    preparar tres veces (cada una con su 06; 0,17 s entre la 2.ª y la 3.ª), borrar (06 a los 3,3 s), y los 246 bloques
+    con 0,2 s de pausa tras cada 06 (el 06 llega a los 0,115 s). Tras el último bloque llegan dos 06 y no hay trama final.
+    Si un bloque da 87, se repite todo desde preparar. `port` como pyserial: write, read(n), con timeout corto."""
 
-    def __init__(self, port, semilla=0x52, espera=5.0, avance=None, llamada=60.0, ver=None):
-        self.port, self.s, self.espera, self.avance, self.llamada = port, semilla, espera, avance or (lambda n: None), llamada
-        self.ver = ver or (lambda t: None)
+    def __init__(self, port, semilla=0x52, espera=5.0, avance=None, ver=None, pausa=0.2, intentos=3):
+        self.port, self.s, self.espera, self.avance = port, semilla, espera, avance or (lambda n: None)
+        self.ver, self.pausa, self.intentos = ver or (lambda t: None), pausa, intentos
 
-    def ack(self, limite=None):
-        fin = time.monotonic() + (self.espera if limite is None else limite)
+    def leer(self, limite):
+        b, fin = b"", time.monotonic() + limite
         while time.monotonic() < fin:
             r = self.port.read(1)
-            if r: return r[0]
-        return None
+            if r:
+                b += r
+                if r[0] == ACK or len(b) >= 64: break
+        return b
 
     def envia(self, t, que, limite=None):
         if self.port.write(t) != len(t): raise CopyError(f"{que}: el puerto no ha enviado la trama entera")
-        r = self.ack(limite)
-        if r != ACK:
-            raise CopyError(f"{que}: " + ("la radio no contesta" if r is None else f"respuesta {r:02x} en lugar de 06"))
+        r = self.leer(self.espera if limite is None else limite)
+        if r != bytes([ACK]): self.ver(f"{que}: recibido {r.hex() or 'nada'}")
+        if r.endswith(bytes([ACK])) and (len(r) == 1 or set(r[:-1]) <= {0, 0xFF}): return       # 06, quizá tras ruido
+        if r and t.startswith(r[:5]):
+            raise Eco(f"{que}: vuelve nuestra propia orden ({r[:5].hex()}): la radio no está en modo de carga, "
+                      "o el cable no hace contacto")
+        if r[-1:] == b"\x87": raise Rechazo(f"{que}: la radio lo rechaza (87)")
+        raise CopyError(f"{que}: " + ("la radio no contesta" if not r else f"respuesta {r.hex()} en lugar de 06"))
 
-    def carga(self, img):
-        assert len(img) == BLOQUE * BLOQUES
-        # Preparar: se repite cada 0,2 s (como el actualizador) hasta que conteste, mientras se enciende la radio con la PTT:
-        # el cargador puede escuchar solo un momento al encender. Hacen falta dos 06 seguidos (como nicsure).
-        buenos, fin = 0, time.monotonic() + self.llamada
-        while buenos < 2:
-            if time.monotonic() > fin:
-                raise CopyError("la radio no ha entrado en el modo de carga. Apágala y repite: con la herramienta ya esperando, "
-                                "enciéndela con la PTT pulsada")
-            self.port.write(preparar(self.s))
-            r = self.ack(0.2)
-            if r is not None:
-                resto = self.port.read(64) or b""
-                self.ver(f"recibido: {bytes([r]).hex()}{resto.hex()}")
-            if r == ACK: buenos += 1
-            elif r is not None and r not in (0, 0xFF): buenos = 0     # 00 / FF: ruido al encender
-
+    def una(self, img):
+        for k in range(3):                                # preparar ×3, como el actualizador
+            self.envia(preparar(self.s), "preparar", 1.0)
+            time.sleep(0.006 if k == 0 else 0.17)
         self.envia(borrar(self.s), "borrar", 15)          # desde aquí la aplicación ya no está: hay que acabar
         for n in range(BLOQUES):
+            time.sleep(self.pausa)
             d = n * BLOQUE
             self.envia(trama(0x57, d, img[d:d + BLOQUE], self.s), f"bloque {n + 1} de {BLOQUES}")
             self.avance(n + 1)
-        self.port.write(final(self.s))
-        return self.ack(2) == ACK                         # el actualizador no espera este 06; nicsure sí
+        return self.leer(2) == bytes([ACK])               # el segundo 06: hecho
+
+    def carga(self, img):
+        assert len(img) == BLOQUE * BLOQUES
+        for v in range(1, self.intentos + 1):
+            try:
+                return self.una(img)
+            except Rechazo as e:
+                if v == self.intentos: raise CopyError(f"{e}; {v} intentos. Repite: la radio sigue en modo de carga")
+                self.ver(f"{e}: empiezo otra vez ({v + 1} de {self.intentos})"); print(f"\n  {e}: empiezo otra vez")
+                time.sleep(1)
+                try: self.port.reset_input_buffer()
+                except Exception: pass
 
 
 def main(argv=None):
@@ -109,13 +127,12 @@ def main(argv=None):
     print(f"{os.path.basename(o.imagen)}\n  sha256 = {sha}\n  {desc}")
     for f in fallos: print("FALLO: " + f)
     if fallos: print("No se carga."); return 1
-    print("\nAntes: batería cargada y la radio APAGADA con el cable puesto.\n"
-          "Durante la carga no la toques ni desenchufes el cable (unos 40 s). Si se corta: quita la batería,\n"
-          "y repite: el cargador de arranque no se borra.")
+    print("\nAntes, como dice el actualizador de Radtel: batería cargada y cable puesto; mantén la PTT pulsada y enciende\n"
+          "la radio. Ya en modo de carga, escribe CARGAR. Tarda unos 85 s: no la toques ni muevas el cable. Si se corta,\n"
+          "la radio no arranca, pero el cargador sigue: apágala, vuelve a encenderla con la PTT pulsada y repite.")
     if not o.si and input("\nEscribe CARGAR para seguir: ").strip() != "CARGAR": print("Cancelado."); return 1
     t0 = time.monotonic()
     port = serial_port(o.puerto); port.timeout = 0.05
-    print("\nAHORA: enciende la radio con la PTT pulsada (tienes 60 s); suéltala cuando empiecen los bloques.")
     try:
         ok = Cargador(port, o.semilla, avance=lambda n: print(f"\r  {n:3d} de {BLOQUES} bloques", end="", flush=True),
                       ver=(lambda t: print("  " + t)) if o.ver else None).carga(datos)
