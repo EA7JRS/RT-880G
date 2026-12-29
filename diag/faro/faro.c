@@ -48,11 +48,18 @@ __attribute__((noreturn, used)) void faro(void)
  * vector de arranque para que salte aquí. Si así parpadea y el faro solo no, el fallo está en nuestra tabla o la pila. */
 __attribute__((section(".entrada"), naked, noreturn, used)) void entrada(void) { __asm volatile("cpsid i\n b faro"); }
 #else
+/* La pila de arranque. La de fábrica es 0x200099C8: con ella y nuestra tabla (rt880g-faro-pila.bin) se sabe si el
+ * cargador de Radtel no salta con la pila en 0x2000C000, el final de los 48 KB. */
+#ifndef FARO_PILA
+#define FARO_PILA 0x2000C000
+#endif
+#define TXT_(x) #x
+#define TXT(x) TXT_(x)
 __attribute__((naked, noreturn, used)) void arranque(void)
 {
     __asm volatile(
         "cpsid i            \n"
-        "ldr   r0, =0x2000C000 \n"
+        "ldr   r0, =" TXT(FARO_PILA) " \n"
         "msr   msp, r0      \n"
         "ldr   r1, =0xE000ED08 \n"
         "ldr   r0, =0x08002800 \n"
@@ -65,7 +72,7 @@ __attribute__((naked, noreturn, used)) void arranque(void)
 __attribute__((naked, noreturn, used)) void parado(void) { __asm volatile("b ."); }
 
 __attribute__((section(".vectors"), used)) const void *const vectores[16] = {
-    (void *)0x2000C000u, (void *)arranque, (void *)parado, (void *)parado, (void *)parado, (void *)parado, (void *)parado,
+    (void *)FARO_PILA, (void *)arranque, (void *)parado, (void *)parado, (void *)parado, (void *)parado, (void *)parado,
     0, 0, 0, 0, (void *)parado, (void *)parado, 0, (void *)parado, (void *)parado,
 };
 #endif
