@@ -2,32 +2,34 @@
 
 SPI2 (AF5): PB12 CS, PB13 SCK, PB14 DO, PB15 DI. Identificador leído por fagci: `0x856016`, que no es el de Winbond: monta un **compatible** [C]. Una RT-880 [fotografiada](../DESMONTAJES.md) lleva PUYA P25Q32SH, y su hoja de datos da justo ese identificador (`85 60 16`) [A]. **La RT-880G de Manuel lleva un Winbond auténtico**: el diagnóstico dio `flash_id=EF4016` (W25Q32) y `flash_estado=000260` (2026-12-29) [A]. Así que el mismo modelo monta chips de fabricantes distintos, y no hay que rechazar ninguno por el fabricante.
 
-### Winbond W25Q32 en la radio de Manuel
+### Winbond W25Q32JV-IQ en la radio de Manuel
 
-Hoja W25Q80/16/32, Winbond, revisión B preliminar de 2007-09-26, aportada por Manuel [A]. Es de la primera generación (W25Q32**V**), que solo tiene los registros 1 y 2. El chip de la radio contesta también al registro 3 (`15`, valor `60`), así que es de una generación posterior (FV o JV). De esa hoja valen las órdenes, el mapa de protección y los tiempos como cota baja.
+Según la hoja **W25Q32JV, revisión I (2021-05-04)** [A], `EF 40 16` es el **W25Q32JV-IQ/JQ**. La variante IM/JM daría `EF 70 16`. En la IQ/JQ, **`QE` = 1 viene fijo de fábrica**: WP y HOLD son siempre IO2 e IO3 y no actúan. Encaja con el `02` leído en el registro 2.
 
-| Dato | W25Q32 (hoja de 2007) | P25Q32SH | Qué cambia |
+| Dato (JV, −40 a 85 °C) | Típico | Máximo | Qué hacemos |
 |---|---|---|---|
-| Borrar 4 KB | 120 ms típico, **200 ms** máximo | 30 ms | El driver espera hasta 1 s: vale. Un JV puede llegar a unos 400 ms (de memoria, sin hoja). |
-| Borrar 64 KB | 0,75 s, **1,5 s** máximo | 30 ms | **No cuesta lo mismo que 4 KB**: en Winbond se borra de 4 KB en 4 KB, salvo que haya prisa por una zona grande. |
-| Borrar el chip | 50 s, 80 s máximo | 160 ms | Orden que el driver no tiene. |
-| Programar una página | 1,5 ms, 3 ms máximo | 2,5 ms | El driver espera hasta 50 ms: vale. |
-| Escribir registro de estado | 10 ms, 15 ms máximo | — | |
-| Lectura `03` | 50 MHz | 55 MHz | |
-| Resto de órdenes | 80 MHz | 120 MHz | |
-| Tras alimentar, antes de escribir | 1–10 ms (`tPUW`) | 150 µs | No escribir en los primeros 10 ms. |
-| Despertar (`AB`) | 3 µs | 8 µs | El diagnóstico espera 50. |
+| Borrar 4 KB | 45 ms | **400 ms** | El driver espera hasta 1 s: vale. |
+| Borrar 32 KB / 64 KB | 120 / 150 ms | **1,6 / 2 s** | No cuesta lo mismo que 4 KB: se borra de 4 KB en 4 KB. Con 64 KB habría que subir la espera por encima de 2 s. |
+| Borrar el chip | 10 s | 50 s | Orden que el driver no tiene. |
+| Programar una página | 0,4 ms | 3 ms | El driver espera hasta 50 ms: vale. |
+| Escribir un registro de estado | 10 ms | 15 ms | |
+| Reinicio (`66` `99`) | — | 30 µs | Solo tras mirar `BUSY` y `SUS`. |
+| Tras alimentar, antes de escribir (`tPUW`) | — | 5 ms | Nada de escribir en los primeros 5 ms. |
+| Reloj | — | `03` 50 MHz; resto 133 MHz (3,0–3,6 V) | |
+| CS en alto tras borrar o programar | — | 50 ns mínimo | |
 
-**Registros leídos** (`000260` = registro 1, 2 y 3):
-- **1 = `00`**: sin protección (`BP`, `TB`, `SEC` y `SRP0` a 0) y sin trabajo a medias.
-- **2 = `02`**: **`QE` = 1**, así que las patillas WP y HOLD hacen de IO2 e IO3 y no actúan. `SRP1` = 0. En Winbond, el bit 2 no es `EP_FAIL`: allí manda la relectura.
-- **3 = `60`**: fuerza de las salidas (solo FV y JV).
+**Registros leídos** (`000260`):
+- **1 = `00`**: sin protección (`BP`, `TB`, `SEC`, `SRP` a 0).
+- **2 = `02`**: `QE` = 1 (fijo en IQ), `SRL`, `CMP` y `LB1`–`LB3` a 0.
+- **3 = `60`**: `DRV1`/`DRV0` = 11, fuerza de salida del 25 %, la de serie. **`WPS` = 0.**
 
-**El mapa de protección coincide con el de PUYA:**
-- 4 KB del fondo = `SEC` 1, `TB` 1, `BP` 001 → registro 1 = `0x64`.
-- 8 KB = `0x68`.
+**Protección:** con `WPS` = 0 y `CMP` = 0, los 4 KB de la calibración son `SEC` 1, `TB` 1, `BP` 001, es decir registro 1 = **`0x64`**; los 8 KB son `0x68`. Es el mismo valor que en PUYA.
 
-**Cuidado con `QE`:** según la hoja (§10.2.7), la orden `01` con un solo byte **pone `QE` y `SRP1` a 0**. Con `QE` = 0, WP y HOLD vuelven a actuar, y si están al aire la flash puede quedarse muda. Si algún día se escribe el registro 1, se hará con dos bytes (`01`, R1, `02`), conservando `QE` = 1, y se releerán los tres. La escritura volátil (`50`) no está en esta hoja: hay que comprobarla en un FV o JV antes de usarla.
+**Escritura volátil:** existe en el JV. Con `50` y luego `01` + un byte, solo cambia el registro 1, sin gastarlo y sin tocar el registro 2 (en el JV, `01` con 8 bits deja el registro 2 como está; las generaciones antiguas borraban `QE` y `CMP`). Se pierde al apagar o con `66` `99`.
+
+**Prohibido, además de lo de abajo:** `WPS` = 1. Con él, tras cada encendido todos los bloques quedan bloqueados (§5.5) y el firmware de fábrica no podría guardar nada.
+
+Las zonas de seguridad del JV son **3 de 256 bytes** (`48`, direcciones `0x1000`, `0x2000` y `0x3000`), no de 1 KB como en PUYA. El diagnóstico ya las lee y las dio vacías (`flash_zona_segura=vacia`). Lee 1024 bytes de cada una porque así son en PUYA; en el JV la dirección da la vuelta cada 256 bytes (§7.2, `48`), así que lee 4 veces los mismos 256 y «vacía» sigue siendo cierto. El CRC sí depende del chip.
 
 | Zona | Contenido | Trato |
 |---|---|---|
@@ -61,7 +63,7 @@ Valores del P25Q32SH [A] (F25), de −40 a 85 °C:
 | Dato | Típico | Máximo o mínimo | Qué hacemos |
 |---|---|---|---|
 | Programar una página de 256 bytes | 1,6 ms | 2,5 ms | en segundo plano |
-| Borrar página, 4, 32 o 64 KB | 16 ms | 30 ms | en PUYA cuesta lo mismo; en Winbond no (ver arriba) |
+| Borrar página, 4, 32 o 64 KB | 16 ms | 30 ms | en PUYA cuesta lo mismo; en el Winbond JV no (ver arriba) |
 | Borrar el chip entero | 96 ms | 160 ms | orden que el driver no tendrá |
 | Lectura `03` | — | 55 MHz | por encima, `0B`, hasta 120 MHz |
 | Tras alimentar | — | 150 µs | esperar antes de la primera orden |
