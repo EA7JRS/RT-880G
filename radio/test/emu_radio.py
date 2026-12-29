@@ -90,6 +90,23 @@ def main():
         m.u.emu_start(m.at | 1, 0xFFFFFFFF, count=2_000_000)
         if m.fault: raise m.fault
         m.at = m.u.reg_read(emu.A.UC_ARM_REG_PC)
+    # Una tecla mantenida mientras se pinta: ARRIBA = columna 3 (PB0), fila 1 (PC11). Con el teclado leído solo en el
+    # bucle, a 8 MHz se perdía (2026-12-29); ahora se lee también entre franjas y ha de llegar a mando_tecla()
+    teclas = []
+    m.u.hook_add(emu.UC_HOOK_CODE, lambda u, a, sz, _: teclas.append(1), begin=sym["mando_tecla"], end=sym["mando_tecla"])
+    m.buttons[(C_, 11)] = lambda: 0 if not m.gpio[B_]["odt"] & 1 else 1
+    van = 0
+    while not teclas and van < 120_000_000:
+        m.u.emu_start(m.at | 1, 0xFFFFFFFF, count=500_000)
+        if m.fault: raise m.fault
+        m.at = m.u.reg_read(emu.A.UC_ARM_REG_PC); van += 500_000
+    m.buttons.clear()
+    assert teclas, "la tecla ARRIBA no llega a mando_tecla()"
+    print(f"tecla ARRIBA: llega a mando_tecla() tras {van / 1e6:.1f} millones de instrucciones")
+    for _ in range(20):
+        m.u.emu_start(m.at | 1, 0xFFFFFFFF, count=2_000_000)
+        if m.fault: raise m.fault
+        m.at = m.u.reg_read(emu.A.UC_ARM_REG_PC)
     ebss, estack = sym["_ebss"], 0x2000BFF8
     ram = m.u.mem_read(ebss, estack - ebss)
     free = 0

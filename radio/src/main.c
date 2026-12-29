@@ -33,6 +33,32 @@ static const memoria_t mem[] = {
 static uint32_t ms_total;
 uint32_t board_ticks(void) { return ms_total * 84000u; }      /* TICK_MS de core/port/src/board.h */
 
+/* El teclado, la PTT y el GPS se atienden también DENTRO de refrescar(), entre franja y franja: a 8 MHz pintar la
+ * pantalla lleva unos 0,6 s, y leyendo el teclado solo en el bucle se perdían las pulsaciones (2026-12-29). Aquí solo
+ * se apuntan los gestos; mando_tecla() se llama en el bucle, con la pantalla ya pintada. */
+static bool adc;
+static pulsa_t cola[8];
+static uint8_t cola_n, ptt_vista;
+static uint32_t tecla_t0, ptt_antes = 1;
+
+static void sondea(void)
+{
+	for (int c; (c = gps_getc(0)) >= 0; ) gps_byte((char)c);
+	const uint32_t ahora = cycles(), por_ms = 1000u * cycles_per_us();
+	if (ahora - tecla_t0 < 10u * por_ms) return;            /* cada 10 ms o más */
+	const uint32_t ms = (ahora - tecla_t0) / por_ms;
+	tecla_t0 = ahora;
+	wdt_feed();
+	const int lat = adc ? adc_read(ADC_SIDE) : -1;
+	const pulsa_t p = teclas_lee(&t, placa_teclas(lat), ms > 60u ? 60u : ms);
+	if (p.gesto && cola_n < sizeof cola / sizeof cola[0]) cola[cola_n++] = p;
+	const uint32_t ptt = pin_read(P_PTT);
+	if (!ptt && ptt_antes) ptt_vista = 1;
+	ptt_antes = ptt;
+}
+
+static void dibuja(lienzo_t *l, const void *v) { pantalla(l, v); sondea(); }
+
 static void dice(const char *s) { while (*s) uart_putc(*s++); uart_putc('\r'); uart_putc('\n'); }
 
 int main(void)
@@ -48,7 +74,7 @@ int main(void)
 	pin_analog(P_AUDIO_IN, PULL_NONE);
 	pin_analog(P_BATTERY, PULL_NONE);
 	pin_analog(P_SIDE_KEYS, PULL_NONE);
-	const bool adc = adc_init();
+	adc = adc_init();
 	placa_inicio();
 	placa_pantalla();
 	dice("RT-880G emisora " RADIO_VERSION " (solo recepcion)");
@@ -66,25 +92,20 @@ int main(void)
 	gps_open(9600);
 	placa_luz(true);
 
-	uint32_t t0 = cycles(), nivel = 0, tecla = 0, pinta = 0, bat = 5000, antes_ptt = 1;
+	uint32_t t0 = cycles(), nivel = 0, pinta = 0, bat = 5000;
+	tecla_t0 = t0;
 	for (;;) {
 		wdt_feed();
-		for (int c; (c = gps_getc(0)) >= 0; ) gps_byte((char)c);
+		sondea();
+		for (unsigned i = 0; i < cola_n; i++) mando_tecla(&m, cola[i]);
+		cola_n = 0;
+		if (ptt_vista) { ptt_vista = 0; mando_ptt(&m); }      /* solo avisa de que la emisión está cerrada */
 		const uint32_t ahora = cycles(), por_ms = 1000u * cycles_per_us();
 		if (ahora - t0 < por_ms) continue;
 		const uint32_t ms = (ahora - t0) / por_ms;
 		t0 += ms * por_ms;
 		ms_total += ms;
 
-		if ((tecla += ms) >= 10) {              /* teclado cada 10 ms */
-			const int lat = adc ? adc_read(ADC_SIDE) : -1;
-			const pulsa_t p = teclas_lee(&t, placa_teclas(lat), tecla);
-			tecla = 0;
-			if (p.gesto) mando_tecla(&m, p);
-			const uint32_t ptt = pin_read(P_PTT);
-			if (!ptt && antes_ptt) mando_ptt(&m);   /* solo avisa de que la emisión está cerrada */
-			antes_ptt = ptt;
-		}
 		gps_tick(ms);
 		(void)mando_tic(&m, ms, trama, (int)sizeof trama);   /* lo que quisiera emitir se descarta: no hay emisión */
 
@@ -104,6 +125,6 @@ int main(void)
 			if (b >= 0) m.v.bateria = (uint8_t)b;
 		}
 		(void)memoria_tic(&me, &m, &nor, ms, 0);
-		if ((pinta += ms) >= 100) { pinta = 0; refrescar(&r, pantalla, &m.v, placa_envia, 0); }
+		if ((pinta += ms) >= 200) { pinta = 0; refrescar(&r, dibuja, &m.v, placa_envia, 0); }
 	}
 }
