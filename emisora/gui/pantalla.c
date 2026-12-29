@@ -72,23 +72,26 @@ static color_t color_bateria(const tema_t *t, int pc)
 
 static void estado(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
-	/* la hora local, HH:MM (huso de los ajustes; la UTC con segundos está en la pantalla del reloj) */
-	txt_t h = { "", 0 };
-	if (gps.tod_ok) hms(&h, ((gps.hour + v->huso) % 24 + 24) % 24, gps.minute, -1); else mas(&h, "--:--");
-	texto(l, &mono13, 5, 3, h.t, color_hora(t));
-	/* el GPS: un satélite pequeño (cuerpo, dos paneles y la antena) y el tipo de fijo, 3D o 2D, con los satélites usados */
+	/* la hora local, HH:MM (huso de los ajustes; la UTC con segundos está en la pantalla del reloj), con los dos puntos
+	 * más juntos que en la letra de ancho fijo */
+	const color_t ch = color_hora(t);
+	if (gps.tod_ok) {
+		txt_t hh = { "", 0 }, mm = { "", 0 };
+		num(&hh, ((gps.hour + v->huso) % 24 + 24) % 24, 2); num(&mm, gps.minute, 2);
+		const int x = texto(l, &mono13, 5, 3, hh.t, ch) - 2;
+		texto(l, &mono13, texto(l, &mono13, x, 3, ":", ch) - 2, 3, mm.t, ch);
+	} else texto(l, &mono13, 5, 3, "--:--", ch);
+	if (v->tx_abierta) texto(l, &letra12, 112, 3, "TX OK", t->tenue);
+	else { caja(l, 100, 2, 56, 15, 4, t->fondo, t->rojo); texto_c(l, &letra12, 128, 2, "TX LOCKED", t->rojo); }
+	if (v->bloqueo) { caja(l, 84, 7, 10, 8, 2, t->ambar, t->ambar); aro(l, 89 * 8, 7 * 8, 28, 10, t->ambar); }
+	/* el GPS, junto a la pila: un satélite pequeño (dos paneles, cuerpo y antena) y el tipo de fijo, 3D o 2D */
 	const color_t cg = gps.fix ? gps_good() ? t->verde : t->ambar : t->apagado;
-	rect(l, 51, 6, 5, 7, cg); rect(l, 64, 6, 5, 7, cg);                    /* paneles, con su raya */
-	rect(l, 53, 6, 1, 7, t->fondo); rect(l, 66, 6, 1, 7, t->fondo);
-	rect(l, 56, 9, 2, 1, cg); rect(l, 62, 9, 2, 1, cg);                     /* brazos */
-	caja(l, 58, 5, 4, 9, 1, cg, cg);                                        /* cuerpo */
-	linea(l, 60 * 8, 14 * 8, 60 * 8, 17 * 8, 8, cg);                        /* antena */
-	txt_t g = { "", 0 };
-	if (gps.fix) { mas(&g, gps.mode == 2 ? "2D " : "3D "); num(&g, gps.used, 1); } else mas(&g, gps.in_view ? "..." : "OFF");
-	texto(l, &letra12, 72, 3, g.t, cg);
-	if (v->tx_abierta) texto(l, &letra12, 122, 3, "TX OK", t->tenue);
-	else { caja(l, 113, 2, 56, 15, 4, t->fondo, t->rojo); texto_c(l, &letra12, 141, 2, "TX LOCKED", t->rojo); }
-	if (v->bloqueo) { caja(l, 185, 7, 10, 8, 2, t->ambar, t->ambar); aro(l, 190 * 8, 7 * 8, 28, 10, t->ambar); }
+	rect(l, 172, 6, 5, 7, cg); rect(l, 185, 6, 5, 7, cg);                  /* paneles, con su raya */
+	rect(l, 174, 6, 1, 7, t->fondo); rect(l, 187, 6, 1, 7, t->fondo);
+	rect(l, 177, 9, 2, 1, cg); rect(l, 183, 9, 2, 1, cg);                   /* brazos */
+	caja(l, 179, 5, 4, 9, 1, cg, cg);                                       /* cuerpo */
+	linea(l, 181 * 8, 14 * 8, 181 * 8, 17 * 8, 8, cg);                      /* antena */
+	if (gps.fix) texto_d(l, &letra12, 204, 3, gps.mode == 2 ? "2D" : "3D", cg);
 	/* la pila, sin el número: contorno tenue y relleno del color de la carga */
 	const int pc = v->bateria > 100 ? 100 : v->bateria;
 	caja(l, 207, 3, 26, 13, 3, t->fondo, t->tenue); rect(l, 233, 7, 2, 5, t->tenue);
