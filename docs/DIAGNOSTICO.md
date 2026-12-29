@@ -76,6 +76,18 @@ python3 tools/rt880_diag.py pa5 tono1000.txt --tono 1000 --wav tono1000.wav
 
 `A1` enciende el altavoz: así se confirma de oído que el tono se recibe. Si la media cae cerca de 0 o de 4095, repetir con `P1` y `P2`, que intentan polarizar la entrada con las resistencias internas. No está confirmado que el MCU las mantenga en modo analógico.
 
+## Si no da señales de vida: el faro
+
+El faro (`diag/faro/faro.c`) solo enciende y apaga, alternadas, la luz del teclado (PA9) y la de la pantalla (PA4). Hay tres imágenes; en la radio de Manuel (2026-12-29):
+
+| Imagen | Tabla de vectores | Pila | Resultado |
+|---|---|---|---|
+| `rt880g-faro.bin` | nuestra | `0x2000C000` | nada |
+| `faro_fabrica.py` (detrás de la 1.16) | de fábrica | `0x200099C8` | **parpadean alternadas** |
+| `rt880g-faro-pila.bin` | nuestra | `0x200099C8` | por probar |
+
+Así PA9 y PA4 son las luces, el cargador de Radtel salta a nuestro código y el reloj de arranque basta. Las dos primeras imágenes solo se diferencian en la tabla y en la pila; `rt880g-faro-pila.bin` difiere de `rt880g-faro.bin` en 4 bytes (la pila): si parpadea, el cargador no acepta una pila en `0x2000C000` y el diagnóstico tiene que arrancar con otra.
+
 ## Por qué no puede transmitir
 
 1. Las primeras instrucciones cierran las puertas de TX: PC15, PB11, PB7 y PC3.

@@ -11,12 +11,17 @@ CFLAGS := -std=gnu11 -Os -g -mcpu=cortex-m4 -mthumb -mfloat-abi=soft -ffreestand
           -ffunction-sections -fdata-sections -fno-tree-loop-distribute-patterns \
           -fstack-usage -ffile-prefix-map=$(CURDIR)=. $(WARN)
 
-all: $(B)/rt880g-diag.bin $(B)/rt880g-faro.bin $(B)/faro-fabrica.bin
+all: $(B)/rt880g-diag.bin $(B)/rt880g-faro.bin $(B)/rt880g-faro-pila.bin $(B)/faro-fabrica.bin
 
 # Faro: solo hace parpadear las luces del teclado y de la pantalla (faro/faro.c), para saber si arranca algo nuestro
 $(B)/faro.elf: faro/faro.c faro/faro.ld Makefile | $(B)
 	$(CROSS)gcc -std=gnu11 -Os -mcpu=cortex-m4 -mthumb -ffreestanding -nostdlib $(WARN) -T faro/faro.ld $< -o $@
 $(B)/rt880g-faro.bin: $(B)/faro.elf
+	$(CROSS)objcopy -O binary --gap-fill 0xFF --pad-to 0x08040000 $< $@
+# El mismo faro con la pila de fábrica (0x200099C8): si este parpadea y el otro no, el cargador no acepta 0x2000C000
+$(B)/faro-pila.elf: faro/faro.c faro/faro.ld Makefile | $(B)
+	$(CROSS)gcc -std=gnu11 -Os -mcpu=cortex-m4 -mthumb -ffreestanding -nostdlib $(WARN) -DFARO_PILA=0x200099C8 -T faro/faro.ld $< -o $@
+$(B)/rt880g-faro-pila.bin: $(B)/faro-pila.elf
 	$(CROSS)objcopy -O binary --gap-fill 0xFF --pad-to 0x08040000 $< $@
 $(B)/faro-fabrica.elf: faro/faro.c faro/faro_fabrica.ld Makefile | $(B)
 	$(CROSS)gcc -std=gnu11 -Os -mcpu=cortex-m4 -mthumb -ffreestanding -nostdlib $(WARN) -DFARO_FABRICA -T faro/faro_fabrica.ld $< -o $@
