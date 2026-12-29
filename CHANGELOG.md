@@ -4,6 +4,8 @@
 
 ## Sin publicar
 
+- Emisora en la RT-880G: en CW las laterales seguían siendo el manipulador, que en solo recepción no existe, y no se podía salir del modo con la lateral 2. Ahora conservan sus funciones (lateral 2 corta = MODE).
+
 Probado en la radio de Manuel el 2026-12-29 ([COMPROBACIONES](docs/COMPROBACIONES.md)).
 
 - **La emisora en la radio** ([`radio/`](radio/README.md)): `emisora/` sobre los drivers del diagnóstico. Solo recepción en FM, la flash solo de lectura, la emisión cerrada. Reloj de **120 MHz** con el PLL (antes 8 MHz: la pantalla tardaba 0,6 s en pintarse y las teclas se perdían). Teclado, PTT y GPS atendidos también entre franjas de la pantalla.

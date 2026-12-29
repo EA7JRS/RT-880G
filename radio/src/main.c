@@ -92,6 +92,7 @@ int main(void)
 	teclas_inicio(&t);
 	r.valida = 0;
 	m.v.tx_abierta = 0;
+	m.sin_manipulador = 1;                  /* sin emisión no hay manipulador: en CW las laterales cambian modo, banda... */
 	m.v.dbm = -130;
 	gps_open(9600);
 	placa_luz(true);

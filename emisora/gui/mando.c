@@ -34,6 +34,8 @@ static permiso_t datos_permiso(const mando_t *m)
 static int en_cw(const mando_t *m) { return vfo_ahora((vfo_t *)(uintptr_t)&m->vfo)->modo == M_CW && m->v.cual == P_OPERACION && !m->v.bloqueo && !m->al.n && !m->v.pregunta; }
 /* La región de la IARU: la elegida; si no, la de la posición (la puesta a mano, la del GPS o la última que dio); y
  * mientras no ha habido ninguna, la del huso horario, como en el DM-32 */
+/* En telegrafía las laterales son el manipulador, salvo donde no lo hay */
+static int manipula(const mando_t *m) { return en_cw(m) && !m->sin_manipulador; }
 int mando_region(const mando_t *m)
 {
 	const bcn_cfg_t *b = &m->aj.bcn;
@@ -872,7 +874,7 @@ void mando_tecla(mando_t *m, pulsa_t p)
 	}
 	if (k >= T_LAT1) {
 		if (dir || v->edita || escribiendo) return;
-		if (k != T_ALARMA && en_cw(m)) return;          /* en telegrafía son el manipulador: mando_manipula() */
+		if (k != T_ALARMA && manipula(m)) return;          /* en telegrafía son el manipulador: mando_manipula() */
 		mando_funcion(m, k == T_ALARMA ? m->aj.alarma[g == G_LARGA] : m->aj.lateral[k - T_LAT1][g == G_LARGA]);
 		return;
 	}
@@ -1064,12 +1066,12 @@ void mando_tecla(mando_t *m, pulsa_t p)
 }
 void mando_ptt(mando_t *m)
 {
-	if (en_cw(m)) aviso(m, "CW: KEY WITH SIDE 1 / 2");      /* como en el DM-32: la PTT no manipula */
+	if (manipula(m)) aviso(m, "CW: KEY WITH SIDE 1 / 2");      /* como en el DM-32: la PTT no manipula */
 	else if (!m->v.tx_abierta) aviso(m, "TX LOCKED");
 }
 cw_estado_t mando_manipula(mando_t *m, uint32_t ms, int lat1, int lat2)
 {
-	if (!en_cw(m)) { if (m->cw.tx || m->cw.abajo) cw_suelta(&m->cw); return CW_RX; }
+	if (!manipula(m)) { if (m->cw.tx || m->cw.abajo) cw_suelta(&m->cw); return CW_RX; }
 	const permiso_t p = tx_permiso(vfo_ahora(&m->vfo)->hz, CW_ANCHO, TX_CW);
 	const int antes = m->cw.abajo;
 	const cw_estado_t e = cw_tic(&m->cw, &m->aj.cw, ms, lat1, lat2, m->v.tx_abierta && p == TX_SI);
