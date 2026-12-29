@@ -1430,6 +1430,10 @@ static void telegrafia(void)
 	{ const uint8_t act = M.vfo.activo; const uint32_t hz = vfo_ahora(&M.vfo)->hz;
 	  pulsa("x"); V(M.vfo.activo == act && vfo_ahora(&M.vfo)->modo == M_CW); pulsa("y"); V(vfo_ahora(&M.vfo)->modo == M_CW && vfo_ahora(&M.vfo)->hz == hz); pulsa("!x!y"); V(vfo_ahora(&M.vfo)->hz == hz); EN(P_OPERACION); }
 	M.v.aviso[0] = 0; mando_ptt(&M); V(!strcmp(M.v.aviso, "CW: KEY WITH SIDE 1 / 2"));
+	/* sin manipulador (la RT-880G, solo recepción): las laterales siguen con lo suyo y se sale de CW con la lateral 2 */
+	M.sin_manipulador = 1; M.v.aviso[0] = 0; mando_ptt(&M); V(strcmp(M.v.aviso, "CW: KEY WITH SIDE 1 / 2"));
+	V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx && !M.cw.abajo);
+	pulsa("y"); V(vfo_ahora(&M.vfo)->modo != M_CW); V(vfo_modo_poner(&M.vfo, M_CW)); M.sin_manipulador = 0;
 	/* al salir de Operación, al bloquear o al cambiar de modo, se suelta todo aunque la tecla siga apretada */
 	V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); pulsa("!O"); V(M.v.cual != P_OPERACION); V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx && !M.cw.abajo && !mando_tono(&M));
 	pulsa("!B"); EN(P_OPERACION); V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); M.v.bloqueo = 1; V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx); M.v.bloqueo = 0;

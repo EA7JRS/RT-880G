@@ -116,14 +116,26 @@ bool placa_sintoniza(uint32_t hz, bool fm)
 	return true;
 }
 
-bool placa_nivel(int *dbm, bool *abierto)
+/* Silenciador por niveles, de 0 (abierto) a 9. Medido en la radio (2026-12-28): canal vacío ruido 75 y glitch ~110; con
+ * señal, ruido 7-11 y glitch 0. Cada nivel pide menos ruido, menos glitch y más RSSI; para cerrar hay que pasar el umbral
+ * con un margen, para que no corte a golpes en el límite. Tablas por ajustar con medidas de la radio. */
+static const uint8_t sq_ruido[10]  = { 127, 60, 50, 42, 35, 30, 25, 20, 16, 12 };
+static const uint8_t sq_glitch[10] = { 255, 100, 80, 60, 45, 35, 25, 18, 12, 8 };
+static const int16_t sq_dbm[10]    = { -200, -130, -124, -118, -112, -106, -100, -94, -88, -82 };
+static bool sq_abierto;
+
+bool placa_nivel(int *dbm, bool *abierto, int sql, placa_rx_t *rx)
 {
-	if (!rx_hz) return false;
+	if (!rx_hz) { sq_abierto = false; return false; }
 	const uint16_t r = bk_read(BK_A, 0x67) & 0x1FFu;      /* 0,5 dB por unidad, 0 = −160 dBm; sin calibrar */
 	const uint16_t ruido = bk_read(BK_A, 0x65) & 0x7Fu, glitch = bk_read(BK_A, 0x63) & 0xFFu;
 	*dbm = (int)r / 2 - 160;
-	/* medido en la radio: canal vacío ruido 75 y glitch ~110; con señal, ruido 7–11 y glitch 0 */
-	*abierto = ruido < 40u && glitch < 60u;
+	const int n = sql < 0 ? 0 : sql > 9 ? 9 : sql;
+	if (!n) sq_abierto = true;
+	else if (!sq_abierto) sq_abierto = ruido < sq_ruido[n] && glitch < sq_glitch[n] && *dbm >= sq_dbm[n];
+	else sq_abierto = ruido < sq_ruido[n] + 8u && glitch < sq_glitch[n] + 15u && *dbm >= sq_dbm[n] - 3;
+	*abierto = sq_abierto;
+	if (rx) { rx->ruido = ruido; rx->glitch = glitch; }
 	return true;
 }
 

@@ -49,6 +49,7 @@ typedef struct {
 	cw_t cw;                        /* telegrafía: el manipulador y el transmisor */
 	struct { uint16_t fcs, len; uint32_t ms; uint8_t de; } oidas[4];        /* las últimas tramas, y por dónde entraron: 1 el CMX868, 2 el procesador */
 	uint32_t reloj_ms;
+	uint8_t sin_manipulador;        /* 1: no hay manipulador (receptor solo): en CW las laterales siguen con sus funciones */
 } mando_t;
 
 void mando_inicio(mando_t *m, const ajustes_t *guardados, const memoria_t *mem, int n_mem, uint32_t semilla);   /* guardados: 0 o dañados, los de fábrica */

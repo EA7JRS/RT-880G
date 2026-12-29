@@ -41,6 +41,14 @@ las órdenes del diagnóstico. Para verlo, escuchar con la radio apagada y encen
 py tools\rt880_diag.py escucha COM3
 ```
 
+Mientras recibe, una línea por segundo:
+
+```
+rx 145500 kHz  dBm -83  ruido 75  glitch 110  sql 4  cerrado
+```
+
+Con ella se ajustan las tablas del silenciador (`sq_ruido`, `sq_glitch` y `sq_dbm` de `src/placa.c`).
+
 ## Cargar y volver
 
 ```
