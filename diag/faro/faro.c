@@ -48,10 +48,10 @@ __attribute__((noreturn, used)) void faro(void)
  * vector de arranque para que salte aquí. Si así parpadea y el faro solo no, el fallo está en nuestra tabla o la pila. */
 __attribute__((section(".entrada"), naked, noreturn, used)) void entrada(void) { __asm volatile("cpsid i\n b faro"); }
 #else
-/* La pila de arranque. La de fábrica es 0x200099C8: con ella y nuestra tabla (rt880g-faro-pila.bin) se sabe si el
- * cargador de Radtel no salta con la pila en 0x2000C000, el final de los 48 KB. */
+/* La pila de arranque: 8 bytes por debajo del final, como el diagnóstico. Con 0x2000C000, el final justo, el cargador
+ * de Radtel no salta (probado el 2026-12-29); con la de fábrica, 0x200099C8 (rt880g-faro-pila.bin), sí. */
 #ifndef FARO_PILA
-#define FARO_PILA 0x2000C000
+#define FARO_PILA 0x2000BFF8
 #endif
 #define TXT_(x) #x
 #define TXT(x) TXT_(x)

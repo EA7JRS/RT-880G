@@ -37,7 +37,7 @@ class Eco:
 
 
 def imagen():
-    return struct.pack("<II", 0x2000C000, 0x08002901) + b"\0" * 0x100 + b"\x70\x47" + bytes(range(256)) * 978 + b"\xff" * (246 * 1024 - 0x10A - 256 * 978)
+    return struct.pack("<II", 0x2000BFF8, 0x08002901) + b"\0" * 0x100 + b"\x70\x47" + bytes(range(256)) * 978 + b"\xff" * (246 * 1024 - 0x10A - 256 * 978)
 
 
 class T(unittest.TestCase):

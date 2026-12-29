@@ -31,8 +31,9 @@ def imagen(datos):
     if len(datos) < 8:
         return f + ["sin tabla de vectores"]
     sp, reset = struct.unpack_from("<II", datos, 0)
-    if not (RAM0 < sp <= RAM1) or sp & 3:
-        f.append("pila inicial 0x%08X fuera de la RAM (0x%08X..0x%08X)" % (sp, RAM0, RAM1))
+    if not (RAM0 < sp < RAM1) or sp & 7:
+        f.append("pila inicial 0x%08X fuera de la RAM (0x%08X..0x%08X), sin alinear a 8, o en el final justo, "
+                 "con la que el cargador de Radtel no arranca la aplicación" % (sp, RAM0, RAM1 - 8))
     if not reset & 1:
         f.append("arranque 0x%08X sin el bit Thumb" % reset)
     r = reset & ~1

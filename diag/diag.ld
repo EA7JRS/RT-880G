@@ -5,7 +5,9 @@ MEMORY {
   FLASH (rx)  : ORIGIN = 0x08002800, LENGTH = 246K
   RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 48K
 }
-_estack = ORIGIN(RAM) + LENGTH(RAM);
+/* La pila arranca 8 bytes por debajo del final: el cargador de Radtel no salta a una aplicación con la pila en
+ * 0x2000C000 (probado en la radio el 2026-12-29 con diag/faro; docs/DIAGNOSTICO.md). */
+_estack = ORIGIN(RAM) + LENGTH(RAM) - 8;
 SECTIONS {
   .vectors : { KEEP(*(.vectors)) } > FLASH
   .text : { *(.text*) *(.rodata*) . = ALIGN(4); } > FLASH

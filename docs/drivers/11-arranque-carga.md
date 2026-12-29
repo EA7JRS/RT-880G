@@ -58,3 +58,7 @@ Con serie **menor de 300**, la radio podría necesitar la constante 0 de la UV-9
 - Compilaciones reproducibles y SHA-256 publicado en cada versión.
 - Autodiagnóstico al arrancar: chips presentes, variante de módem y calibración válida.
 - Segundo cargador rápido (fagci tarda 8,5 s frente a 33 s): útil para desarrollar, **no para la primera versión**, porque añade un punto de fallo.
+
+## La pila de la aplicación (probado el 2026-12-29)
+
+El cargador de Radtel **no salta** a una aplicación cuya pila inicial (primera palabra de la tabla, en `0x08002800`) sea `0x2000C000`, el final justo de los 48 KB de RAM. Con `0x200099C8` (la de fábrica) o `0x2000BFF8` sí. Lo más probable es que compruebe `pila − 0x20000000 < 48 KB`. Nuestras imágenes arrancan con `0x2000BFF8` (`diag/diag.ld`) y `tools/verify_release.py` rechaza el final justo. Pruebas en `docs/DIAGNOSTICO.md`.
