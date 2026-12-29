@@ -5,6 +5,7 @@
 ## Sin publicar
 
 - Emisora en la RT-880G: en CW las laterales seguían siendo el manipulador, que en solo recepción no existe, y no se podía salir del modo con la lateral 2. Ahora conservan sus funciones (lateral 2 corta = MODE).
+- Emisora en la RT-880G: el altavoz no sonaba nunca, porque PF8 (el amplificador) no estaba como salida. La emulación ya lo comprueba.
 
 Probado en la radio de Manuel el 2026-12-29 ([COMPROBACIONES](docs/COMPROBACIONES.md)).
 

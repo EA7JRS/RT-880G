@@ -73,6 +73,7 @@ int main(void)
 	stack_paint();
 	pin_output(P_ANT_RELAY, false, false);
 	pin_output(P_AUDIO_SRC, false, false);  /* audio del BK4819 */
+	pin_output(P_SPK_EN, false, false);     /* amplificador: sin esto PF8 no es salida y el altavoz no suena nunca (2026-12-29) */
 	pin_output(P_KEY_LIGHT, true, false);
 	pin_analog(P_AUDIO_IN, PULL_NONE);
 	pin_analog(P_BATTERY, PULL_NONE);

@@ -8,7 +8,7 @@ Uso: emu_radio.py build/rt880g-radio.bin [pantalla.ppm]"""
 import os, re, struct, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "diag", "test"))
 import emu
-from emu import A_, B_, C_, Machine, Violation
+from emu import A_, B_, C_, F_, Machine, Violation
 
 STACK_MARK = 0x880DA7A5
 
@@ -146,6 +146,7 @@ def main():
     print(f"pila: {estack - ebss} bytes, sin tocar {free} (usados como mucho {estack - ebss - free})")
     assert free >= 1024, "menos de 1 KB de margen en la pila"
     bk = [w for w in m.bka.writes if w[0] == 0x38]
+    assert m.mode((F_, 8)) == 1, "PF8 (amplificador de audio) no es salida: el altavoz no puede sonar"
     print(f"pantalla: {lcd.pixels} puntos enviados; BK4819 A sintonizado {len(bk)} veces")
     if len(sys.argv) > 2: lcd.ppm(sys.argv[2]); print("pantalla guardada en", sys.argv[2])
     print("emulación de la emisora: todo correcto")
