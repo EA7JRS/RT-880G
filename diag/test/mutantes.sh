@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 n=0
 mutant() { # nombre, archivo, expresión sed, texto que debe dar la vigilancia
-    rm -rf "$T/d"; mkdir "$T/d"; cp -r src test Makefile diag.ld "$T/d/"
+    rm -rf "$T/d"; mkdir "$T/d"; cp -r src test faro Makefile diag.ld "$T/d/"
     # sin la primera barrera: queda solo lo que ve la emulación en los cables
     sed -i 's/^bool policy_\([a-z]*\)(\(.*\))$/bool policy_\1(\2) __attribute__((optimize("O0")));\nbool policy_\1(\2)/' "$T/d/src/policy.c"
     python3 - "$T/d/src/policy.c" <<'P'
