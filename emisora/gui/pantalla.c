@@ -62,22 +62,37 @@ void coordenada(txt_t *o, int32_t e5, char mas_, char menos, int cifras)        
 /* ---- piezas ---- */
 static color_t color_hora(const tema_t *t) { return baliza_hora_vale() ? t->verde : gps.tod_ok ? t->ambar : t->apagado; }
 
+/* La pila de la cabecera: el relleno con los colores de la batería del tracker APRS LoRa+ y de WAVE-X+ (DM-32): verde
+ * desde el 50 %, amarillo del 30 al 50, naranja del 15 al 30 y rojo por debajo. De noche, los del tema. */
+static color_t color_bateria(const tema_t *t, int pc)
+{
+	if (t->noche) return pc >= 30 ? t->ambar : t->rojo;
+	return pc >= 50 ? t->verde : pc >= 30 ? RGB(0xFFD60A) : pc >= 15 ? RGB(0xFF9F0A) : t->rojo;
+}
+
 static void estado(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
-	txt_t h = { "", 0 };
-	if (gps.tod_ok) { hms(&h, gps.hour, gps.minute, gps.second); mas(&h, "z"); } else mas(&h, "--:--:--z");
-	texto(l, &mono13, 5, 3, h.t, color_hora(t));
-	txt_t g = { "", 0 };
-	mas(&g, "GPS "); if (gps.fix) num(&g, gps.used, 1); else mas(&g, gps.in_view ? "..." : "OFF");
-	texto(l, &letra12, 75, 3, g.t, gps.fix ? gps_good() ? t->verde : t->ambar : t->apagado);
-	if (v->tx_abierta) texto(l, &letra12, 122, 3, "TX OK", t->tenue);
-	else { caja(l, 113, 2, 56, 15, 4, t->fondo, t->rojo); texto_c(l, &letra12, 141, 2, "TX LOCKED", t->rojo); }
-	txt_t b = { "", 0 }; num(&b, v->bateria, 1); mas(&b, "%");
-	const color_t cb = v->bateria <= 15 ? t->rojo : v->bateria <= 30 ? t->ambar : t->tenue;
-	texto_d(l, &letra12, 210, 3, b.t, cb);
-	if (v->bloqueo) { caja(l, 173, 7, 10, 8, 2, t->ambar, t->ambar); aro(l, 178 * 8, 7 * 8, 28, 10, t->ambar); }
-	caja(l, 213, 4, 20, 11, 2, t->fondo, cb); rect(l, 233, 7, 2, 5, cb);
-	rect(l, 215, 6, 16 * v->bateria / 100, 7, cb);
+	/* la hora local, HH:MM (huso de los ajustes; la UTC con segundos está en la pantalla del reloj), con los dos puntos
+	 * más juntos que en la letra de ancho fijo */
+	const color_t ch = color_hora(t);
+	if (gps.tod_ok) {
+		txt_t hh = { "", 0 }, mm = { "", 0 };
+		num(&hh, ((gps.hour + v->huso) % 24 + 24) % 24, 2); num(&mm, gps.minute, 2);
+		const int x = texto(l, &mono13, 5, 3, hh.t, ch) - 2;
+		texto(l, &mono13, texto(l, &mono13, x, 3, ":", ch) - 2, 3, mm.t, ch);
+	} else texto(l, &mono13, 5, 3, "--:--", ch);
+	if (v->tx_abierta) texto(l, &letra12, 112, 3, "TX OK", t->tenue);
+	else { caja(l, 100, 2, 56, 15, 4, t->fondo, t->rojo); texto_c(l, &letra12, 128, 2, "TX LOCKED", t->rojo); }
+	if (v->bloqueo) { caja(l, 84, 7, 10, 8, 2, t->ambar, t->ambar); aro(l, 89 * 8, 7 * 8, 28, 10, t->ambar); }
+	/* el GPS, junto a la pila: el tipo de fijo como en las demás radios. 3D o 2D por la GSA; FIX si hay posición y el
+	 * receptor no dice de qué tipo; -- sin posición */
+	const color_t cg = gps.fix ? gps_good() ? t->verde : t->ambar : t->apagado;
+	texto_d(l, &letra12, 203, 3, !gps.fix ? "--" : gps.mode == 3 ? "3D" : gps.mode == 2 ? "2D" : "FIX", cg);
+	/* la pila, sin el número: contorno tenue y relleno del color de la carga */
+	const int pc = v->bateria > 100 ? 100 : v->bateria;
+	caja(l, 207, 3, 26, 13, 3, t->fondo, t->tenue); rect(l, 233, 7, 2, 5, t->tenue);
+	const int w = 22 * pc / 100;
+	rect(l, 209, 5, w < 2 ? 2 : w, 9, color_bateria(t, pc));
 }
 void smetro(lienzo_t *l, const vista_t *v, const tema_t *t, int x, int y)
 {
