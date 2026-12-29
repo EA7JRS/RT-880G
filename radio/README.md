@@ -32,6 +32,15 @@ entera con `0x36` = `0x00`, guarda la pantalla en PPM y mide la pila que queda. 
 - la primera pantalla llega antes de 30 millones de instrucciones (a 8 MHz serían ~4 s: el perro guardián salta a los ~6,5 s);
 - ARRIBA mantenida llega a `mando_tecla()`.
 
+## Qué dice por el cable
+
+Al arrancar escribe su versión y el reloj (`reloj 120 MHz (PLL)`, o `reloj 8 MHz` si el PLL no arranca). No contesta a
+las órdenes del diagnóstico. Para verlo, escuchar con la radio apagada y encenderla:
+
+```
+py tools\rt880_diag.py escucha COM3
+```
+
 ## Cargar y volver
 
 ```
