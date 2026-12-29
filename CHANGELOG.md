@@ -2,6 +2,17 @@
 
 `Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later
 
+## Sin publicar
+
+Probado en la radio de Manuel el 2026-12-29 ([COMPROBACIONES](docs/COMPROBACIONES.md)).
+
+- **La emisora en la radio** ([`radio/`](radio/README.md)): `emisora/` sobre los drivers del diagnóstico. Solo recepción en FM, la flash solo de lectura, la emisión cerrada. Reloj de **120 MHz** con el PLL (antes 8 MHz: la pantalla tardaba 0,6 s en pintarse y las teclas se perdían). Teclado, PTT y GPS atendidos también entre franjas de la pantalla.
+- **Cabecera**: hora local HH:MM, fijo del GPS (3D, 2D, FIX o --) y la pila con el relleno del color de la carga, sin número.
+- **Arranque**: la pila inicial va a `0x2000BFF8`. Con `0x2000C000`, el final justo de la RAM, el cargador de Radtel no arranca la aplicación; `verify_release` y `rt880_carga` la rechazan.
+- **Pantalla**: `0x36` = `0x00` (vertical, 240 × 320, RGB), confirmado en la radio.
+- **Carga y copia**: `tools/rt880_carga.py` sigue la captura USB del actualizador de Radtel; `rt880_copia.py` reconecta y sigue por tramos (`--sigue`); `faro/` y `faro_fabrica.py` para aislar fallos de arranque.
+- **Documentación**: flash Winbond W25Q32JV-IQ (tiempos, registros, protección), PA5 medido, teclado y laterales de la 880G.
+
 ## 0.0.1 (preliminar)
 
 Primera versión que se carga en la radio: el **diagnóstico solo de recepción** (`diag/`). Notas: [`docs/releases/v0.0.1.md`](docs/releases/v0.0.1.md).

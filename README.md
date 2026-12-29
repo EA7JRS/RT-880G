@@ -16,9 +16,14 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 
 ## Estado
 
-**Versión 0.0.1, preliminar** ([notas](docs/releases/v0.0.1.md), [cambios](CHANGELOG.md)): el [**diagnóstico solo de recepción**](docs/DIAGNOSTICO.md). Identifica los chips, dibuja barras de colores, escucha en FM y captura el audio para la prueba de PA5. **No transmite** ni escribe la flash. Probado en emulación, **sin probar en la radio**. Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
+**Versión 0.0.1, preliminar** ([notas](docs/releases/v0.0.1.md), [cambios](CHANGELOG.md)): el [**diagnóstico solo de recepción**](docs/DIAGNOSTICO.md). Identifica los chips, dibuja barras de colores, escucha en FM y captura el audio para la prueba de PA5. **No transmite** ni escribe la flash. Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
 
-La emisora completa todavía **no recibe ni transmite** en la radio: está probada en el PC, sin unir a la placa.
+**Probado en la radio de Manuel (2026-12-29)** — lista completa en [**COMPROBACIONES**](docs/COMPROBACIONES.md):
+
+- Copia de la flash y vuelta a fábrica con nuestra herramienta de carga (`tools/rt880_carga.py`, la secuencia del actualizador de Radtel capturada por USB).
+- El diagnóstico arranca (con la pila **por debajo** del final de la RAM: el cargador de Radtel no salta con `0x2000C000`), dibuja las barras en vertical y da el informe: los dos BK4819, el SI4732, la flash **Winbond W25Q32JV-IQ**, el GPS, la batería y las 16 teclas y las dos laterales.
+- **PA5 recibe el audio del receptor**: el procesador oye lo que suena, así que CW, SAME, APRS por software, VOR y los demás decodificadores son posibles.
+- **La emisora arranca en la radio** ([`radio/`](radio/README.md)): **solo recepción en FM**, sin guardar nada en la flash, con la emisión cerrada.
 
 ## Qué hará
 

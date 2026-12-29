@@ -5,7 +5,7 @@ Revisados [WSJT-X](https://github.com/WSJTX/wsjtx) (`967c85a`) y [fldigi](https:
 ## Límites
 
 - 48 KB de RAM en total.
-- El audio recibido **aún no llega al MCU** de forma confirmada ([ficha 10](drivers/10-audio-dsp.md)).
+- El audio recibido **llega al MCU por PA5**: medido en la radio el 2026-12-29 con el BK4819 ([ficha 10](drivers/10-audio-dsp.md)). Falta medirlo con el SI4732 (onda corta), que es lo que necesitan RTTY y NAVTEX.
 - La TX es FM; la SSB del SI4732 es solo recepción.
 
 ## Reparto

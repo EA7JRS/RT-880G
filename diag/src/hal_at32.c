@@ -209,3 +209,11 @@ void hal_init(void)
     pin_af(P_UART_TX, 8, PULL_UP);
     pin_af(P_UART_RX, 8, PULL_UP);
 }
+
+/* La emisora (radio/) sube el reloj con el PLL después de hal_init(): los retardos y el puerto serie se rehacen con él.
+ * El diagnóstico no lo usa y sigue a 8 MHz. */
+void hal_clock_mhz(uint32_t mhz)
+{
+    cyc_us = mhz;
+    usart_setup(USART6_BASE, 115200, true);
+}

@@ -13,6 +13,37 @@ from emu import A_, B_, C_, Machine, Violation
 STACK_MARK = 0x880DA7A5
 
 
+class Radio(Machine):
+    """La máquina del diagnóstico, más el PLL y las esperas de la flash que pone radio/src/reloj.c (120 MHz)."""
+    ALLOWED = Machine.ALLOWED + [(0x40023C00, 0x40023C04)]
+
+    def __init__(s, *a, **k):
+        super().__init__(*a, **k)
+        s.psr = 0x150
+
+    @emu.Machine.guard
+    def rd(s, u, off, size, base):
+        a = base + off
+        if a == 0x40023800:                       # CRM_CTRL: HICK estable, y el PLL estable si está encendido
+            v = s.regs.get(a, 0) | 2
+            return v | (1 << 25) if v & (1 << 24) else v & ~(1 << 25)
+        if a == 0x40023C00: return s.psr
+        return super().rd(u, off, size, base)
+
+    @emu.Machine.guard
+    def wr(s, u, off, size, val, base):
+        if base + off == 0x40023C00:
+            s.psr = val
+            if s.regs.get(0x40023808, 0) & 3 == 2 and (val & 7) < 3:
+                raise Violation("esperas de la flash bajadas con el PLL a 120 MHz")
+            return
+        if base + off == 0x40023808 and val & 3 == 2 and (s.psr & 7) < 3:
+            raise Violation("el PLL entra sin 3 ciclos de espera en la flash")
+        if base + off == 0x40023804 and val & 0x7FC7 and (val >> 6 & 0x1FF) * 8 // max(val & 15, 1) // (1 << (val >> 16 & 7)) // 2 > 120:
+            raise Violation(f"PLL por encima de 120 MHz con la LDO en 1,2 V (PLLCFG {val:08X})")
+        return super().wr(u, off, size, val, base)
+
+
 class LCD:
     """ST7789 por SPI de software: CS PA15, SCK PB3, MOSI PB5, DC PC13. Ventana 2A/2B y datos tras 2C."""
     CS, SCK, MOSI, DC = (A_, 15), (B_, 3), (B_, 5), (C_, 13)
@@ -59,7 +90,7 @@ def main():
     elf = os.path.join(os.path.dirname(path), "radio.elf")
     nm = subprocess.run(["arm-none-eabi-nm", elf], capture_output=True, text=True, check=True).stdout
     sym = {n: int(a, 16) & ~1 for a, _, n in re.findall(r"^(\w+) (\w) (\w+)$", nm, re.M)}
-    m = Machine(image, sym, skip_lcd=False)
+    m = Radio(image, sym, skip_lcd=False, step=6000)      # 120 MHz: 15 veces más ciclos por lectura del reloj
     lcd = LCD(m); m.chips.append(lcd)
     # Hasta la primera pantalla: en la radio va a 8 MHz y el perro guardián salta a los ~6 s sin alimentarlo. Con más
     # de 30 millones de instrucciones antes de pintar, la pantalla se quedaba negra (2026-12-29)
@@ -72,10 +103,11 @@ def main():
         if m.fault: raise m.fault
         pc = m.at = m.u.reg_read(emu.A.UC_ARM_REG_PC); hechas[0] += 500_000
     assert "n" in primera, "no llega a pintar"
-    print(f"hasta la primera pantalla: {primera['n'] / 1e6:.1f} millones de instrucciones (~{primera['n'] / 8e6:.1f} s a 8 MHz)")
-    assert primera["n"] < 30_000_000, "tarda demasiado en pintar: el perro guardián reiniciaría la radio"
+    print(f"hasta la primera pantalla: {primera['n'] / 1e6:.1f} millones de instrucciones (~{primera['n'] / 120e6:.2f} s a 120 MHz)")
+    assert primera["n"] < 30_000_000, "tarda demasiado en pintar: a 8 MHz, si el PLL no arranca, el perro guardián reiniciaría la radio"
     out = bytes(m.out).decode("ascii", "replace")
     assert "solo recepcion" in out, out
+    assert "reloj 120 MHz" in out, out
     print("arranque:", out.strip().splitlines()[-1])
     assert lcd.madctl == 0x00, f"MADCTL {lcd.madctl}"
     # que pinte la primera pantalla entera y siga viva un rato

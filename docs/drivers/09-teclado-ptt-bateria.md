@@ -15,7 +15,7 @@ Fábrica usa salidas *push-pull*. F2 propone **drenador abierto**, que evita un 
 | 2717–3541 | Tecla superior (medida en F2: 2987) |
 | 3542–4095 | Ninguna |
 
-Medidas tomadas en una UV-98 Plus, no en una 880G. Dos teclas a la vez dan valores intermedios que **pueden parecer otra**: la segunda PTT exige una ventana estrecha (2300–2600).
+Medidas tomadas en una UV-98 Plus. **En la RT-880G de Manuel (2026-12-29) [A]**: 1312 la inferior y 2454–2456 la otra; sin tecla, 4092–4095. No tiene una tercera lateral: el tramo «superior» no aparece. Las 16 teclas de la matriz, confirmadas con la orden `K` del diagnóstico: **MENU es la verde (izquierda) y EXIT la naranja (derecha)**. Dos teclas a la vez dan valores intermedios que **pueden parecer otra**: la segunda PTT exige una ventana estrecha (2300–2600).
 
 ## PTT
 

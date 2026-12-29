@@ -22,6 +22,7 @@ static void lcd_byte(uint8_t b)
 	for (int i = 7; i >= 0; i--) {
 		if ((b >> i) & 1) GPIO_SCR(PORT_B) = LCD_MOSI_BIT; else GPIO_CLR(PORT_B) = LCD_MOSI_BIT;
 		GPIO_SCR(PORT_B) = LCD_SCK_BIT;
+		__asm volatile("nop\n nop");             /* a 120 MHz, que el pulso alto pase de los 15 ns del ST7789 */
 		GPIO_CLR(PORT_B) = LCD_SCK_BIT;
 	}
 }
