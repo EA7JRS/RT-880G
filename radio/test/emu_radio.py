@@ -156,6 +156,7 @@ def main():
     sint = [c for c in m.si.cmds if c[:1] == b"\x20"]
     assert sint and sint[0][2:4] == bytes([0x26, 0x48]), f"no sintoniza 98 MHz: {sint[:2]}"
     assert m.gpio[C_]["odt"] >> 4 & 1, "el audio no pasa al SI4732 (PC4)"
+    assert bytes([0x80, 0x02]) in m.si.cmds and bytes([0x81, 0x02]) in m.si.cmds, "GPO1 del SI4732 sin poner en alto, como fábrica"
     print(f"radio FM comercial: SI4732 encendido y en 98,0 MHz tras {van / 1e6:.0f} millones de instrucciones")
     ebss, estack = sym["_ebss"], 0x2000BFF8
     ram = m.u.mem_read(ebss, estack - ebss)

@@ -4,6 +4,8 @@
 
 ## Sin publicar
 
+- Radio FM comercial: GPO1 del SI4732 en alto tras encenderlo, como la 1.16 (sin ello no se oía).
+
 - Emisora en la RT-880G: la radio FM comercial suena, con el SI4732 (encendido con cristal, deénfasis de 50 µs, sintonía y búsqueda de emisoras, nivel en la traza). El audio pasa al SI4732 con el conmutador U501 (PC4).
 - La lateral inferior abre y cierra la radio FM comercial (el cambio no había entrado en el PR 79).
 - SCAN: ▲ / ▼ mantenida en Operación (o F > SCAN), en VFO por la banda y en MR por las memorias; para con señal y sigue 2 s después.
