@@ -6,21 +6,24 @@ Programa pequeño (`diag/`, 13 KB) que sustituye temporalmente al firmware de f�
 
 ## Antes de cargarlo
 
-- [ ] Copia **doble y comparada** de la flash externa, hecha con el firmware de fábrica ([guía](COPIA.md)).
-- [ ] Imagen de fábrica 1.16 guardada y comprobada con `rt880_copia.py imagen`.
-- [ ] Ensayo de recuperación: volver a cargar esa imagen de fábrica y comprobar que la radio funciona ([ficha 11](drivers/11-arranque-carga.md)).
+- [x] Copia **doble y comparada** de la flash externa, hecha con el firmware de fábrica ([guía](COPIA.md)): `mi-radio-2`, 2026-12-28.
+- [x] Imagen de fábrica 1.16 guardada y comprobada con `rt880_copia.py radtel` (`eaef215c…16bfc`).
+- [x] Ensayo de recuperación: la radio, sin arrancar, volvió con el actualizador de Radtel (2026-12-29).
 - [ ] Cable de **3,3 V** y batería cargada.
 - [ ] Antena quitada y **carga artificial de 50 Ω** puesta en el primer encendido, por si la placa no fuera como la documentada.
 
 ## Cargar
 
+La imagen sale de cada compilación de `main` en GitHub (*Actions* > *CI* > la última ejecución > *Artifacts* > `rt880g-diag`, con su `.sha256`) o, cuando haya release, de la release con `SHA256SUMS` y su firma.
+
 ```
-python3 tools/verify_release.py rt880g-diag-0.0.1.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
+py tools\rt880_carga.py cargar COM3 rt880g-diag.bin --sin-firma
+py tools\rt880_carga.py cargar COM3 rt880g-diag-0.0.1.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
 ```
 
-Comprueba que la imagen tiene los 246 bloques que espera el cargador, que la pila y el arranque caen en la RAM y la flash del AT32F423, el SHA-256 y la firma de EA7JRS. El cargador de Radtel no comprueba nada. Después se carga como cualquier firmware del RT-880: encender con la PTT pulsada y enviar el `.bin` por el cable. El informe dice la versión en la primera línea (`version=0.0.1`).
+`rt880_carga.py` comprueba la forma de la imagen (246 bloques, pila en la RAM, arranque desde `0x08002800` en modo Thumb), dice su SHA-256 para compararlo con el de la compilación, pide escribir `CARGAR` y la envía. Antes: radio apagada con el cable puesto; encenderla con la PTT pulsada y soltarla. El cargador de Radtel no comprueba nada. El informe dice la versión en la primera línea (`version=0.0.1`).
 
-Para volver a fábrica: encender con la PTT pulsada y cargar la imagen 1.16. El diagnóstico no toca el cargador, ni la calibración, ni la flash externa.
+Para volver a fábrica, lo mismo con la 1.16 (`rt880_copia.py radtel` la saca del actualizador), o el propio actualizador de Radtel. El diagnóstico no toca el cargador, ni la calibración, ni la flash externa. Si una carga se corta, la radio no arranca, pero el cargador sigue: quitar la batería, encender con la PTT pulsada y repetir.
 
 ## Qué averigua
 

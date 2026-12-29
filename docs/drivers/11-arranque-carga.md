@@ -15,6 +15,8 @@ La suma es la de todos los bytes anteriores + `0x52`, módulo 256. En las iRadio
 
 ## Consecuencias
 
+- **El cargador está en los 10 KB de `0x08000000`** de la flash principal (no en la memoria del sistema) y la aplicación empieza en `0x08002800`: el Intel HEX del actualizador de Radtel empieza ahí, y el actualizador resta 10240 a cada dirección [A]. El desplazamiento de las tramas de datos son 16 bits que dan la vuelta: el cargador escribe los bloques en orden.
+- Secuencia del actualizador (traducido por rampa069) y de nicsure: preparar hasta tener respuesta (nicsure espera dos `06`), borrar, los 246 bloques con un `06` cada uno, y el final (el actualizador no espera su `06`). Es la de `tools/rt880_carga.py`.
 - **No hay cabecera, cifrado ni firma**: se envía el `.bin` tal cual, relleno con `FF` hasta 251 904 bytes (246 bloques). La antigua nota sobre «empaquetado de Radtel» queda resuelta.
 - El bootloader **acepta cualquier imagen**. La firma Ed25519 solo protege si la comprueba nuestra herramienta **antes** de enviar. No impide que otro programa cargue otra cosa.
 - La orden de preparar ya puede borrar: no se usa como «prueba de conexión».

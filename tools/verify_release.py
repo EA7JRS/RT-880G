@@ -17,7 +17,7 @@ import argparse, hashlib, os, struct, subprocess, sys
 TAMANO = 246 * 1024             # lo que espera el cargador: 251 904 bytes
 FLASH0, FLASH1 = 0x08000000, 0x08040000
 RAM0, RAM1 = 0x20000000, 0x20000000 + 48 * 1024
-APP0 = 0x08000000               # el cargador de Radtel está en la memoria del sistema, la aplicación empieza aquí
+APP0 = 0x08002800               # el cargador de Radtel ocupa los 10 KB de 0x08000000; la aplicación empieza aquí
 ESPACIO = "rt880g"              # espacio de nombres de la firma (ssh-keygen -n)
 FIRMANTE = "EA7JRS"
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

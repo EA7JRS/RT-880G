@@ -23,6 +23,18 @@ jobs:
         run: python3 tools/test_verify_release.py
       - name: Copia de seguridad
         run: python3 tools/test_rt880_copia.py
+      - name: Carga por el cargador de arranque
+        run: python3 tools/test_rt880_carga.py
+      - name: Imagen del diagnóstico
+        run: cd diag/build && sha256sum rt880g-diag.bin | tee rt880g-diag.sha256
+      - name: Adjuntar el diagnóstico
+        uses: actions/upload-artifact@v4
+        with:
+          name: rt880g-diag
+          path: |
+            diag/build/rt880g-diag.bin
+            diag/build/rt880g-diag.sha256
+          retention-days: 30
       - name: Núcleo de señal (filtros, decodificadores y reloj)
         run: make -C core test
       - name: Tamaño y carga en el Cortex-M4

@@ -20,13 +20,14 @@ try:
     bin_ = os.path.join(raiz, "diag", "build", "rt880g-diag.bin")
     buena = open(bin_, "rb").read() if os.path.exists(bin_) else None
     if buena is None:                       # sin compilar: una imagen mínima con la misma forma
-        buena = struct.pack("<II", 0x2000C000, 0x08000101) + b"\0" * 0x100 + b"\x70\x47" + b"\xff" * (v.TAMANO - 0x10A)
+        buena = struct.pack("<II", 0x2000C000, 0x08002901) + b"\0" * 0x100 + b"\x70\x47" + b"\xff" * (v.TAMANO - 0x10A)
     V(v.imagen(buena) == [], "la imagen buena pasa: %s" % v.imagen(buena))
     V(v.imagen(buena[:-1]), "un byte de menos")
     V(v.imagen(buena + b"\xff"), "un byte de más")
     V(v.imagen(struct.pack("<I", 0x20010000) + buena[4:]), "pila fuera de la RAM")
     V(v.imagen(buena[:4] + struct.pack("<I", 0x08000100) + buena[8:]), "sin bit Thumb")
     V(v.imagen(buena[:4] + struct.pack("<I", 0x08040001) + buena[8:]), "arranque fuera")
+    V(v.imagen(buena[:4] + struct.pack("<I", 0x08000101) + buena[8:]), "arranque dentro del cargador de Radtel (0x08000000-0x080027FF)")
     V(v.imagen(b"\xff" * v.TAMANO), "imagen borrada")
     ruta = os.path.join(d, "rt880g-diag-0.0.1.bin"); open(ruta, "wb").write(buena)
     sha = hashlib.sha256(buena).hexdigest()
