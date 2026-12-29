@@ -17,6 +17,8 @@ typedef struct { uint16_t ruido, glitch; } placa_rx_t;
 /* sql: el ajuste Squelch, 0 (abierto) a 9 */
 bool placa_nivel(int *dbm, bool *abierto, int sql, placa_rx_t *rx);
 void placa_altavoz(bool suena);
+void placa_audio_si(bool si);                          /* audio del SI4732 (true) o del BK4819 */
+void placa_altavoz_si(bool suena);                      /* altavoz con el SI4732 */
 void placa_led(bool verde);                             /* el rojo, siempre apagado: no hay emisión */
 int placa_bateria(int adc);                             /* 0 a 100; −1 sin medida */
 extern const nor_bus_t placa_nor;

@@ -16,6 +16,7 @@ Código: [`emisora/gui/mando.c`](../emisora/gui/mando.c). Se prueba en el PC y e
 - Frecuencia: seis cifras (145500), o con punto (`#`) y OK: 7`#`1 OK = 7,1 MHz. `*` borra.
 - Pulsación larga: 600 ms. Dos teclas a la vez no hacen nada. Lo que esté apretado al encender no cuenta.
 - Laterales de fábrica, de arriba abajo: la **PTT**; la **central** (lateral 1), A/B y, mantenida, BAND; la **inferior** (lateral 2), abre y cierra la radio FM comercial y, mantenida, THEME. Se cambian en KEYS.
+- **Luz:** *Backlight* apaga la pantalla tras 5 s a 2 min sin tocar nada (de fábrica 30 s; *Always on*, nunca). Con la pantalla apagada, la primera tecla solo la enciende. Una alerta también la enciende. *Key light*: la luz del teclado, *Off*, *On* o *With screen* (de fábrica).
 - La PTT va por otro camino. De momento solo avisa: TX LOCKED; en CW, que se manipula con las laterales.
 
 ## Menú F
@@ -182,7 +183,7 @@ Las bandas y lo que se puede emitir dependen de la región. *RADIO > Region*: **
 | APRS | baliza, indicativo, formato, corrección de errores (FEC), módem, ruta, símbolo… |
 | AUDIO | AGC, Blanker, Noise reduction (Off, NR, NR2), Notch |
 | CW | Auto space, Break-in, CW filter (50, 100, 150, 250, 350, 500 Hz), CW offset (±300 Hz), CW pitch (300 a 1000 Hz), Keyer, Paddles, Practice, Sidetone, Speed, Weight |
-| DISPLAY | Compass, Theme, Time zone |
+| DISPLAY | Backlight, Compass, Key light, Theme, Time zone |
 | EQUALIZER | Bass, Treble: de −12 a +12 dB, de 3 en 3 |
 | FM | RPT shift, Tone, Width: del canal que se tiene delante |
 | KEYS | laterales, alarma y las cuatro de abajo |

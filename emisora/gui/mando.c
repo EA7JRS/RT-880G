@@ -849,6 +849,9 @@ void mando_tecla(mando_t *m, pulsa_t p)
 	static const uint8_t disp[4] = { P_BRUJULA, P_GPS, P_ALTURA, P_RELOJ };
 	vista_t *v = &m->v;
 	const int k = p.tecla, g = p.gesto, dir = g == G_PASO ? k == T_SUBE ? 1 : -1 : 0;
+	const int apagada = !mando_luz(m);
+	m->luz_ms = 0;
+	if (apagada) return;            /* con la pantalla apagada, la tecla solo la enciende */
 	uint8_t ix[N_EST > N_MSJ ? N_EST : N_MSJ];
 	int n;
 	if (g == G_NADA || k >= N_TECLAS) return;
@@ -1096,8 +1099,12 @@ static int oida(mando_t *m, const uint8_t *f, int len, int de, uint16_t tono10)
 }
 int mando_oida(mando_t *m, const uint8_t *f, int len) { return oida(m, f, len, 1, 0); }
 int mando_oida_tono(mando_t *m, const uint8_t *f, int len, uint16_t tono10) { return oida(m, f, len, 1, tono10); }  /* Voice Alert: tono10 = CTCSS medido de la recepción, 0 si no se sabe */
+int mando_luz(const mando_t *m) { const int t = aj_luz_ms(&m->aj); return !t || m->luz_ms < (uint32_t)t || m->al.n; }      /* una alerta la enciende */
+int mando_luz_teclas(const mando_t *m) { return m->aj.luz_teclas == 1 || (m->aj.luz_teclas == 2 && mando_luz(m)); }
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 {
+	if (m->luz_ms < 0x7FFFFFFFu) m->luz_ms += ms;
+	if (m->al.n) m->luz_ms = 0;
 	if (m->aviso_ms) { if (m->aviso_ms <= ms) { m->aviso_ms = 0; m->v.aviso[0] = 0; } else m->aviso_ms = (uint16_t)(m->aviso_ms - ms); }
 	if (m->v.pop.ms && m->v.pop.ms != 60000) m->v.pop.ms = m->v.pop.ms <= ms ? 0 : (uint16_t)(m->v.pop.ms - ms);   /* Hold (60000): no caduca solo */
 	m->reloj_ms += ms;

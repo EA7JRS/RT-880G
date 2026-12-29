@@ -4,6 +4,10 @@
 
 ## Sin publicar
 
+- Emisora en la RT-880G: la radio FM comercial suena, con el SI4732 (encendido con cristal, deénfasis de 50 µs, sintonía y búsqueda de emisoras, nivel en la traza). El audio pasa al SI4732 con el conmutador U501 (PC4).
+- La lateral inferior abre y cierra la radio FM comercial (el cambio no había entrado en el PR 79).
+- *Backlight* (la pantalla se apaga sola; la primera tecla solo la enciende) y *Key light* (luz del teclado), en DISPLAY.
+
 - Emisora en la RT-880G: en CW las laterales seguían siendo el manipulador, que en solo recepción no existe, y no se podía salir del modo con la lateral 2. Ahora conservan sus funciones.
 - Lateral inferior (lateral 2): de fábrica abre y cierra la radio FM comercial (antes MODE, que ya está en `*`).
 - Emisora en la RT-880G: el altavoz no sonaba nunca, porque PF8 (el amplificador) no estaba como salida. La emulación ya lo comprueba.

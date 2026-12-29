@@ -23,6 +23,9 @@
 #include "pantalla.h"
 #include "smeter.h"
 #include "../sim/aire.h"
+/* La pantalla que se apaga sola no deja ver nada en las pruebas: siempre encendida, salvo donde se prueba */
+#define mando_inicio(m, ...) (mando_inicio((m), __VA_ARGS__), (m)->aj.luz = 0)
+#define memoria_arranca(e, m, ...) (memoria_arranca((e), (m), __VA_ARGS__), (m)->aj.luz = 0)
 
 static int n, mal;
 #define V(c) do { n++; if (!(c)) { mal++; printf("FALLO %s:%d  %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -1435,6 +1438,12 @@ static void telegrafia(void)
 	V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx && !M.cw.abajo);
 	pulsa("y"); EN(P_FM); pulsa("y"); EN(P_OPERACION); mando_tic(&M, 10, 0, 0); V(vfo_ahora(&M.vfo)->modo == M_CW);     /* la lateral 2 abre y cierra la radio comercial */
 	pulsa("*"); V(vfo_ahora(&M.vfo)->modo != M_CW); V(vfo_modo_poner(&M.vfo, M_CW)); M.sin_manipulador = 0;
+	/* luz: con Backlight 5 s, a los 6 s se apaga; la primera tecla solo la enciende; el teclado va con la pantalla */
+	M.aj.luz = 1; M.aj.luz_teclas = 2; mando_tic(&M, 4000, 0, 0); V(mando_luz(&M) && mando_luz_teclas(&M));
+	mando_tic(&M, 2000, 0, 0); V(!mando_luz(&M) && !mando_luz_teclas(&M));
+	{ const uint8_t md = vfo_ahora(&M.vfo)->modo; pulsa("*"); V(mando_luz(&M) && vfo_ahora(&M.vfo)->modo == md); pulsa("*"); V(vfo_ahora(&M.vfo)->modo != md); V(vfo_modo_poner(&M.vfo, (modo_t)md)); }
+	M.aj.luz_teclas = 1; mando_tic(&M, 9000, 0, 0); V(!mando_luz(&M) && mando_luz_teclas(&M)); M.aj.luz_teclas = 0; V(!mando_luz_teclas(&M));
+	M.aj.luz = 0; mando_tic(&M, 600000, 0, 0); V(mando_luz(&M)); pulsa("O"); pulsa("!B"); EN(P_OPERACION);
 	/* al salir de Operación, al bloquear o al cambiar de modo, se suelta todo aunque la tecla siga apretada */
 	V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); pulsa("!O"); V(M.v.cual != P_OPERACION); V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx && !M.cw.abajo && !mando_tono(&M));
 	pulsa("!B"); EN(P_OPERACION); V(mando_manipula(&M, 1, 1, 0) == CW_ABAJO); M.v.bloqueo = 1; V(mando_manipula(&M, 1, 1, 0) == CW_RX && !M.cw.tx); M.v.bloqueo = 0;

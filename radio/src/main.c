@@ -6,6 +6,7 @@
 #include "drivers.h"
 #include "hal.h"
 #include "placa.h"
+#include "si_fm.h"
 #include "reloj.h"
 #include "ax25.h"
 #include "dsc.h"
@@ -131,9 +132,27 @@ int main(void)
 		(void)mando_tic(&m, ms, trama, (int)sizeof trama);   /* lo que quisiera emitir se descarta: no hay emisión */
 
 		const sintonia_t q = mando_sintonia(&m);
-		const bool fm = q.modo == M_FM || q.modo == M_APRS;
+		const bool fm = q.modo == M_FM || q.modo == M_APRS, wfm = q.modo == M_WFM;
 		const bool hay = placa_sintoniza(q.hz, fm);
-		if ((nivel += ms) >= 100) {             /* nivel y silenciador cada 100 ms */
+		placa_audio_si(wfm);
+		if (wfm) {                              /* radio comercial: el SI4732 */
+			(void)si_fm_pon(q.hz, q.busca);
+			const uint32_t f = si_fm_tic(ms);
+			if (f) mando_emisora(&m, f == 1 ? 0 : f);
+		} else si_fm_apaga();
+		if (wfm && (nivel += ms) >= 100) {
+			nivel = 0;
+			int dbm = -130, snr = 0;
+			const bool oye = si_fm_nivel(&dbm, &snr);
+			mando_senal(&m, dbm, oye);
+			placa_altavoz_si(oye && !q.mudo);
+			senal = oye;
+			if ((trazado += 100) >= 1000) {
+				trazado = 0;
+				if (si_fm_fallo()) dice("fm: el SI4732 no contesta");
+				else if (oye) { pon_num("fm ", (int)(q.hz / 1000u)); pon_num(" kHz  dBm ", dbm); pon_num("  snr ", snr); pon_txt("\r\n"); }
+			}
+		} else if (!wfm && (nivel += ms) >= 100) {             /* nivel y silenciador cada 100 ms */
 			nivel = 0;
 			int dbm = -130; bool abierto = false;
 			placa_rx_t rx = { 0, 0 };
@@ -152,6 +171,8 @@ int main(void)
 		/* LED verde: fijo con señal (silenciador abierto); sin ella, un destello corto cada 2 s, como la 1.16 en espera */
 		latido = (latido + ms) % 2000u;
 		placa_led(senal || latido < 60u);
+		placa_luz(mando_luz(&m));               /* Backlight: se apaga sola; una tecla la enciende */
+		pin_write(P_KEY_LIGHT, mando_luz_teclas(&m));
 		if ((pinta += ms) >= 200) { pinta = 0; refrescar(&r, dibuja, &m.v, placa_envia, 0); }
 	}
 }
