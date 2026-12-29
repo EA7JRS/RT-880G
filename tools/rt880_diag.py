@@ -67,16 +67,19 @@ def talk(port, orders, out):
     except ImportError:
         sys.exit("falta pyserial: pip install pyserial")
     s = serial.Serial(); s.port, s.baudrate, s.timeout = port, 115200, 0.5
-    s.dtr = s.rts = False
+    s.dtr, s.rts = True, False            # como el actualizador de Radtel y rt880_copia: DTR alto, RTS bajo
     s.open(); s.reset_input_buffer()
     text = ""
     for o in orders:
         s.write(o.encode("ascii") + b"\n")
         limit = {"H": 1800, "K": 60}.get(o[:1], 90)
-        got = b""; t0 = time.monotonic()
+        got = b""; t0 = time.monotonic(); aviso = 10
         while b"LISTO\r\n" not in got:
             got += s.read(4096)
-            if time.monotonic() - t0 > limit:
+            t = time.monotonic() - t0
+            if t > aviso:
+                print(f"  ({int(t)} s, {len(got)} bytes recibidos{': ' + repr(got[-60:]) if got else ''})", flush=True); aviso += 10
+            if t > limit:
                 sys.exit(f"sin respuesta a {o!r}; recibido: {got[-200:]!r}")
         part = got.decode("ascii", "replace"); text += f"# > {o}\r\n" + part
         print("\n".join(l for l in part.splitlines() if not l.startswith("pa5:")))
