@@ -4,7 +4,8 @@
 
 ## Sin publicar
 
-- Emisora en la RT-880G: en CW las laterales seguían siendo el manipulador, que en solo recepción no existe, y no se podía salir del modo con la lateral 2. Ahora conservan sus funciones (lateral 2 corta = MODE).
+- Emisora en la RT-880G: en CW las laterales seguían siendo el manipulador, que en solo recepción no existe, y no se podía salir del modo con la lateral 2. Ahora conservan sus funciones.
+- Lateral inferior (lateral 2): de fábrica abre y cierra la radio FM comercial (antes MODE, que ya está en `*`).
 - Emisora en la RT-880G: el altavoz no sonaba nunca, porque PF8 (el amplificador) no estaba como salida. La emulación ya lo comprueba.
 - Emisora en la RT-880G: el ajuste Squelch (0 a 9) no se usaba; el silenciador era fijo. Ahora cada nivel pide menos ruido y glitch y más RSSI, con margen para cerrar. Una línea por segundo por el cable con dBm, ruido, glitch y nivel para ajustar las tablas.
 
