@@ -103,7 +103,12 @@ static bool enciende(void)
 
 static bool configura(void)
 {
-	return propiedad(0x1100, 1)             /* deénfasis de 50 µs, el de Europa */
+	/* Como la 1.16 tras POWER_UP: GPO1 del SI4732 como salida y en alto (GPIO_CTL 80 02, GPIO_SET 81 02). Sin esto la
+	 * radio comercial no se oía (2026-12-29); qué mueve GPO1 en la placa está por ver, probablemente la entrada de antena
+	 * o el audio del SI4732 */
+	static const uint8_t gctl[2] = { 0x80, 0x02 }, gset[2] = { 0x81, 0x02 };
+	return orden(gctl, 2, 0, 0, 5) && orden(gset, 2, 0, 0, 5)
+	    && propiedad(0x1100, 1)             /* deénfasis de 50 µs, el de Europa */
 	    && propiedad(0x1400, 8750) && propiedad(0x1401, 10800) && propiedad(0x1402, 10)     /* búsqueda: 87,5-108 MHz, 100 kHz */
 	    && propiedad(0x4000, 63);           /* volumen al máximo: manda el potenciómetro */
 }
