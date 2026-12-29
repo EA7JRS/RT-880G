@@ -46,14 +46,21 @@ class T(unittest.TestCase):
 
     def test_fallos(self):
         img = imagen()
-        with self.assertRaises(c.CopyError): k.Cargador(Cargador(semilla=0), espera=0.01).carga(img)    # otra semilla: FF al preparar
+        with self.assertRaises(c.CopyError): k.Cargador(Cargador(semilla=0), espera=0.01, llamada=0.5).carga(img)    # otra semilla: FF al preparar
         r = Cargador(calla_en=100)
         with self.assertRaises(c.CopyError) as e: k.Cargador(r, espera=0.01).carga(img)
         self.assertIn("bloque 101", str(e.exception))
 
         class Mudo(Cargador):
             def write(self, t): return len(t)
-        with self.assertRaises(c.CopyError): k.Cargador(Mudo(), espera=0.01).carga(img)
+        with self.assertRaises(c.CopyError): k.Cargador(Mudo(), espera=0.01, llamada=0.5).carga(img)
+
+        class Tarde(Cargador):                      # no escucha hasta que se enciende, un rato después de empezar
+            def __init__(self): super().__init__(); self.n = 0
+            def write(self, t):
+                self.n += 1
+                return len(t) if self.n < 8 else super().write(t)
+        r = Tarde(); self.assertTrue(k.Cargador(r, espera=0.01, llamada=5).carga(img)); self.assertEqual(bytes(r.flash), img)
 
     def test_que_imagen(self):
         img = imagen()
