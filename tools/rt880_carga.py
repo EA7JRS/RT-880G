@@ -48,8 +48,9 @@ def que_imagen(datos, sumas=None, firma=None, sin_firma=False):
 class Cargador:
     """`port` como pyserial: write, read(n), close y timeout corto."""
 
-    def __init__(self, port, semilla=0x52, espera=5.0, avance=None, llamada=60.0):
+    def __init__(self, port, semilla=0x52, espera=5.0, avance=None, llamada=60.0, ver=None):
         self.port, self.s, self.espera, self.avance, self.llamada = port, semilla, espera, avance or (lambda n: None), llamada
+        self.ver = ver or (lambda t: None)
 
     def ack(self, limite=None):
         fin = time.monotonic() + (self.espera if limite is None else limite)
@@ -75,6 +76,9 @@ class Cargador:
                                 "enciéndela con la PTT pulsada")
             self.port.write(preparar(self.s))
             r = self.ack(0.2)
+            if r is not None:
+                resto = self.port.read(64) or b""
+                self.ver(f"recibido: {bytes([r]).hex()}{resto.hex()}")
             if r == ACK: buenos += 1
             elif r is not None and r not in (0, 0xFF): buenos = 0     # 00 / FF: ruido al encender
 
@@ -93,6 +97,7 @@ def main(argv=None):
     c = sub.add_parser("cargar"); c.add_argument("puerto"); c.add_argument("imagen")
     c.add_argument("--sumas"); c.add_argument("--firma"); c.add_argument("--sin-firma", action="store_true")
     c.add_argument("--semilla", type=lambda x: int(x, 0), default=0x52, help="0x52 (de serie) o 0 en las primeras radios")
+    c.add_argument("--ver", action="store_true", help="muestra lo que contesta la radio al llamarla")
     c.add_argument("--si", action="store_true", help=argparse.SUPPRESS)       # pruebas: no pregunta
     o = a.parse_args(argv)
     datos = open(o.imagen, "rb").read()
@@ -112,7 +117,8 @@ def main(argv=None):
     port = serial_port(o.puerto); port.timeout = 0.05
     print("\nAHORA: enciende la radio con la PTT pulsada (tienes 60 s); suéltala cuando empiecen los bloques.")
     try:
-        ok = Cargador(port, o.semilla, avance=lambda n: print(f"\r  {n:3d} de {BLOQUES} bloques", end="", flush=True)).carga(datos)
+        ok = Cargador(port, o.semilla, avance=lambda n: print(f"\r  {n:3d} de {BLOQUES} bloques", end="", flush=True),
+                      ver=(lambda t: print("  " + t)) if o.ver else None).carga(datos)
     finally:
         print(); port.close()
     print(f"Cargada en {time.monotonic() - t0:.0f} s{'' if ok else ' (sin confirmación final: si no arranca, repite)'}."
