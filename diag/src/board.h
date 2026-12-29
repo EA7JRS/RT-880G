@@ -21,6 +21,8 @@ enum { PORT_A = 0, PORT_B = 1, PORT_C = 2, PORT_D = 3, PORT_F = 5 };
 #define P_BKA_CS    PIN(PORT_A, 8)
 #define P_KEY_LIGHT PIN(PORT_A, 9)
 #define P_UART_TX   PIN(PORT_A, 11)
+#define P_LED_VERDE PIN(PORT_A, 13) /* compartidos con SWDIO / SWCLK (ficha 01) */
+#define P_LED_ROJO  PIN(PORT_A, 14)
 #define P_UART_RX   PIN(PORT_A, 12)
 #define P_LCD_CS    PIN(PORT_A, 15)
 #define P_COL3      PIN(PORT_B, 0)
