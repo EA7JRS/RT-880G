@@ -61,6 +61,27 @@ def verdict(r):
     return "no se ve el tono en PA5"
 
 
+def listen(port, seconds):
+    """Solo escucha: lo que la radio escriba al arrancar (la emisora dice su versión y el reloj). Lanzar con la radio
+    apagada y encenderla después."""
+    try:
+        import serial
+    except ImportError:
+        sys.exit("falta pyserial: pip install pyserial")
+    s = serial.Serial(); s.port, s.baudrate, s.timeout = port, 115200, 0.5
+    s.dtr, s.rts = True, False
+    s.open(); s.reset_input_buffer()
+    print(f"escuchando {port} durante {seconds} s: enciende ahora la radio (Ctrl+C para salir)", flush=True)
+    t0 = time.monotonic(); line = b""
+    while time.monotonic() - t0 < seconds:
+        for b in s.read(256):
+            if b in (10, 13):
+                if line.strip(b"\xff\x00 "): print(line.decode("ascii", "replace"), flush=True)
+                line = b""
+            else: line += bytes([b])
+    if line.strip(b"\xff\x00 "): print(line.decode("ascii", "replace"))
+
+
 def talk(port, orders, out):
     try:
         import serial
@@ -117,10 +138,12 @@ def main():
     sub = p.add_subparsers(dest="c", required=True)
     a = sub.add_parser("informe"); a.add_argument("puerto"); a.add_argument("-o", dest="out")
     a = sub.add_parser("orden"); a.add_argument("puerto"); a.add_argument("ordenes", nargs="+"); a.add_argument("-o", dest="out")
+    a = sub.add_parser("escucha"); a.add_argument("puerto"); a.add_argument("-s", dest="segundos", type=int, default=30)
     a = sub.add_parser("pa5"); a.add_argument("archivo"); a.add_argument("--tono", type=float); a.add_argument("--wav")
     o = p.parse_args()
     if o.c == "informe": return talk(o.puerto, ["I"], o.out)
     if o.c == "orden": return talk(o.puerto, o.ordenes, o.out)
+    if o.c == "escucha": return listen(o.puerto, o.segundos)
     try: v = parse_pa5(open(o.archivo, encoding="ascii", errors="replace").read())
     except FileNotFoundError: sys.exit(f"no existe {o.archivo}: la captura con «orden ... -o {o.archivo}» no llegó a guardarse")
     except ValueError as e: sys.exit(str(e))
