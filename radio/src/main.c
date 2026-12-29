@@ -25,7 +25,7 @@ static mando_t m;
 static teclas_t t;
 static refresco_t r;
 static memoria_estado_t me;
-static uint8_t trama[AX25_MAX];
+static uint8_t trama[1];                /* sin emisión: aprs_tic() no escribe con la TX cerrada, y en 1 byte no cabe ninguna trama */
 static const memoria_t mem[] = {
 	{ "APRS R1", { 144800000u, 0, 0, M_APRS, 0, 12500u } },
 	{ "ISS VOICE", { 145800000u, 0, 0, M_FM, 0, 12500u } },
