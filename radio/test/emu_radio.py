@@ -61,7 +61,21 @@ def main():
     sym = {n: int(a, 16) & ~1 for a, _, n in re.findall(r"^(\w+) (\w) (\w+)$", nm, re.M)}
     m = Machine(image, sym, skip_lcd=False)
     lcd = LCD(m); m.chips.append(lcd)
-    out = m.run(b"solo recepcion", limit=200_000_000)
+    # Hasta la primera pantalla: en la radio va a 8 MHz y el perro guardián salta a los ~6 s sin alimentarlo. Con más
+    # de 30 millones de instrucciones antes de pintar, la pantalla se quedaba negra (2026-12-29)
+    primera = {}
+    m.u.hook_add(emu.UC_HOOK_CODE, lambda u, a, sz, _: primera.setdefault("n", hechas[0]), begin=sym["refrescar"], end=sym["refrescar"])
+    hechas = [0]
+    pc = m.pc
+    while "n" not in primera and hechas[0] < 200_000_000:
+        m.u.emu_start(pc | 1, 0xFFFFFFFF, count=500_000)
+        if m.fault: raise m.fault
+        pc = m.at = m.u.reg_read(emu.A.UC_ARM_REG_PC); hechas[0] += 500_000
+    assert "n" in primera, "no llega a pintar"
+    print(f"hasta la primera pantalla: {primera['n'] / 1e6:.1f} millones de instrucciones (~{primera['n'] / 8e6:.1f} s a 8 MHz)")
+    assert primera["n"] < 30_000_000, "tarda demasiado en pintar: el perro guardián reiniciaría la radio"
+    out = bytes(m.out).decode("ascii", "replace")
+    assert "solo recepcion" in out, out
     print("arranque:", out.strip().splitlines()[-1])
     assert lcd.madctl == 0x00, f"MADCTL {lcd.madctl}"
     # que pinte la primera pantalla entera y siga viva un rato
