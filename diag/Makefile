@@ -11,13 +11,17 @@ CFLAGS := -std=gnu11 -Os -g -mcpu=cortex-m4 -mthumb -mfloat-abi=soft -ffreestand
           -ffunction-sections -fdata-sections -fno-tree-loop-distribute-patterns \
           -fstack-usage -ffile-prefix-map=$(CURDIR)=. $(WARN)
 
-all: $(B)/rt880g-diag.bin $(B)/rt880g-faro.bin
+all: $(B)/rt880g-diag.bin $(B)/rt880g-faro.bin $(B)/faro-fabrica.bin
 
 # Faro: solo hace parpadear las luces del teclado y de la pantalla (faro/faro.c), para saber si arranca algo nuestro
 $(B)/faro.elf: faro/faro.c faro/faro.ld Makefile | $(B)
 	$(CROSS)gcc -std=gnu11 -Os -mcpu=cortex-m4 -mthumb -ffreestanding -nostdlib $(WARN) -T faro/faro.ld $< -o $@
 $(B)/rt880g-faro.bin: $(B)/faro.elf
 	$(CROSS)objcopy -O binary --gap-fill 0xFF --pad-to 0x08040000 $< $@
+$(B)/faro-fabrica.elf: faro/faro.c faro/faro_fabrica.ld Makefile | $(B)
+	$(CROSS)gcc -std=gnu11 -Os -mcpu=cortex-m4 -mthumb -ffreestanding -nostdlib $(WARN) -DFARO_FABRICA -T faro/faro_fabrica.ld $< -o $@
+$(B)/faro-fabrica.bin: $(B)/faro-fabrica.elf
+	$(CROSS)objcopy -O binary $< $@
 
 $(B)/%.o: src/%.c $(wildcard src/*.h) Makefile | $(B)
 	$(CROSS)gcc $(CFLAGS) $(if $(filter main,$*),-DDIAG_VERSION='"$(VER)"') -c $< -o $@
