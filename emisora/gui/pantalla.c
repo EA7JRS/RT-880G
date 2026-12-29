@@ -84,14 +84,10 @@ static void estado(lienzo_t *l, const vista_t *v, const tema_t *t)
 	if (v->tx_abierta) texto(l, &letra12, 112, 3, "TX OK", t->tenue);
 	else { caja(l, 100, 2, 56, 15, 4, t->fondo, t->rojo); texto_c(l, &letra12, 128, 2, "TX LOCKED", t->rojo); }
 	if (v->bloqueo) { caja(l, 84, 7, 10, 8, 2, t->ambar, t->ambar); aro(l, 89 * 8, 7 * 8, 28, 10, t->ambar); }
-	/* el GPS, junto a la pila: un satélite pequeño (dos paneles, cuerpo y antena) y el tipo de fijo, 3D o 2D */
+	/* el GPS, junto a la pila: el tipo de fijo como en las demás radios. 3D o 2D por la GSA; FIX si hay posición y el
+	 * receptor no dice de qué tipo; -- sin posición */
 	const color_t cg = gps.fix ? gps_good() ? t->verde : t->ambar : t->apagado;
-	rect(l, 172, 6, 5, 7, cg); rect(l, 185, 6, 5, 7, cg);                  /* paneles, con su raya */
-	rect(l, 174, 6, 1, 7, t->fondo); rect(l, 187, 6, 1, 7, t->fondo);
-	rect(l, 177, 9, 2, 1, cg); rect(l, 183, 9, 2, 1, cg);                   /* brazos */
-	caja(l, 179, 5, 4, 9, 1, cg, cg);                                       /* cuerpo */
-	linea(l, 181 * 8, 14 * 8, 181 * 8, 17 * 8, 8, cg);                      /* antena */
-	if (gps.fix) texto_d(l, &letra12, 204, 3, gps.mode == 2 ? "2D" : "3D", cg);
+	texto_d(l, &letra12, 203, 3, !gps.fix ? "--" : gps.mode == 3 ? "3D" : gps.mode == 2 ? "2D" : "FIX", cg);
 	/* la pila, sin el número: contorno tenue y relleno del color de la carga */
 	const int pc = v->bateria > 100 ? 100 : v->bateria;
 	caja(l, 207, 3, 26, 13, 3, t->fondo, t->tenue); rect(l, 233, 7, 2, 5, t->tenue);
