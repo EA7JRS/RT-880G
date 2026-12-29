@@ -1,0 +1,48 @@
+# Copyright (C) 2026 Manuel - EA7JRS
+# SPDX-License-Identifier: GPL-3.0-or-later
+# La emisora en la RT-880G: emisora/ (lógica y pantallas) + los drivers de diag/ + radio/src (la placa).
+# Primera versión: solo recepción y flash solo lectura. make → build/rt880g-radio.bin
+CROSS ?= arm-none-eabi-
+B     ?= build
+VER   ?= $(shell cat ../VERSION 2>/dev/null || echo 0.0.0)-dev+$(shell git describe --always --dirty 2>/dev/null || echo local)
+E     := ../emisora
+W     := ../core/wavexplus/src
+# lo que la emisora lleva, como en emisora/Makefile (tamano)
+NUESTRO := $(shell sed -n 's/^NUESTRO := //p' $(E)/Makefile)
+NUCLEO  := $(shell sed -n 's/^NUCLEO := //p' $(E)/Makefile | sed 's|\$$(W)|$(W)|g; s|\.\./core|../core|g')
+LOGICA  := $(addprefix $(E)/,$(NUESTRO)) $(NUCLEO) $(W)/mini.c ../core/port/src/cadenas.c
+DIAG    := startup hal_at32 policy util bk4819 keys
+PLACA   := main placa
+CPU   := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
+COMUN := -std=gnu11 -Os -g $(CPU) -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -fno-tree-loop-distribute-patterns
+ILOG  := -I$(E)/src -I$(E)/gui -I../core/src -I$(W) -I../core/port/src -isystem ../core/port/libre
+INC   := -Isrc -I../diag/src -I$(E)/src -I$(E)/gui -I../core/src -I$(W) -I../core/port/src -isystem ../core/port/libre
+WARN  := -Wall -Wextra -Werror -Wshadow -Wno-sign-conversion -Wstrict-prototypes
+O_LOG := $(patsubst %.c,$(B)/log/%.o,$(notdir $(LOGICA)))
+O_DIAG:= $(DIAG:%=$(B)/diag/%.o)
+O_PL  := $(PLACA:%=$(B)/%.o)
+vpath %.c $(sort $(dir $(LOGICA)))
+
+all: $(B)/rt880g-radio.bin
+
+$(B)/log/%.o: %.c | $(B)
+	$(CROSS)gcc $(COMUN) $(ILOG) -w -Werror=implicit-function-declaration -c $< -o $@
+$(B)/diag/%.o: ../diag/src/%.c | $(B)
+	$(CROSS)gcc $(COMUN) -I../diag/src $(WARN) -c $< -o $@
+$(B)/%.o: src/%.c $(wildcard src/*.h) Makefile | $(B)
+	$(CROSS)gcc $(COMUN) $(INC) $(WARN) $(if $(filter main,$*),-DRADIO_VERSION='"$(VER)"') -c $< -o $@
+
+$(B)/radio.elf: $(O_PL) $(O_DIAG) $(O_LOG) ../diag/diag.ld
+	$(CROSS)gcc $(CPU) -nostdlib -Wl,--gc-sections,--fatal-warnings -T ../diag/diag.ld -Wl,-Map=$(B)/radio.map $(O_PL) $(O_DIAG) $(O_LOG) -lgcc -o $@
+	$(CROSS)size $@
+
+# Imagen completa, 246 bloques, rellena con FF: es lo que espera el cargador de Radtel
+$(B)/rt880g-radio.bin: $(B)/radio.elf
+	$(CROSS)objcopy -O binary --gap-fill 0xFF --pad-to 0x08040000 $< $@
+	python3 ../tools/verify_release.py $@
+
+$(B):
+	mkdir -p $@/log $@/diag
+clean:
+	rm -rf $(B)
+.PHONY: all clean
