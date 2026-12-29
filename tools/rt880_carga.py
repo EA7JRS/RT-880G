@@ -85,6 +85,9 @@ class Cargador:
         # Otro byte suelto a un bloque (07 en la radio de Manuel, 2026-12-29, justo tras un 87): también es un rechazo; se
         # empieza otra vez desde preparar, como con el 87, en lugar de dejar la radio sin aplicación
         if que.startswith("bloque") and len(r) == 1: raise Rechazo(f"{que}: la radio contesta {r.hex()} en lugar de 06")
+        # Callada a mitad de los bloques (radio de Manuel, 2026-12-29, tras un 87): el cargador sigue vivo; se espera y se
+        # empieza otra vez. Si no contesta ni a preparar, el error de abajo dice que no está en modo de carga
+        if que.startswith("bloque") and not r: raise Rechazo(f"{que}: la radio no contesta")
         raise CopyError(f"{que}: " + ("la radio no contesta" if not r else f"respuesta {r.hex()} en lugar de 06"))
 
     def una(self, img):
@@ -107,7 +110,7 @@ class Cargador:
             except Rechazo as e:
                 if v == self.intentos: raise CopyError(f"{e}; {v} intentos. Repite: la radio sigue en modo de carga")
                 self.ver(f"{e}: empiezo otra vez ({v + 1} de {self.intentos})"); print(f"\n  {e}: empiezo otra vez")
-                time.sleep(1)
+                time.sleep(2)
                 try: self.port.reset_input_buffer()
                 except Exception: pass
 

@@ -59,6 +59,17 @@ class T(unittest.TestCase):
         self.assertTrue(k.Cargador(r, espera=0.01, pausa=0).carga(img)); self.assertEqual(bytes(r.flash), img); self.assertEqual(r.borrados, 3)
         with self.assertRaises(c.CopyError): k.Cargador(Cargador(rechaza=(1, 1, 1, 1, 1)), espera=0.01, pausa=0).carga(img)
 
+    def test_callada_en_un_bloque(self):
+        """En la radio: 87 al bloque 36, otra vez desde preparar, y sin respuesta al bloque 3: otra vez, y entera."""
+        img = imagen(); r = Cargador(rechaza=(35,), calla_en=2)
+        orig = r.write
+        def w(t, _o=orig):
+            n = _o(t)
+            if r.calla_en is not None and len(r.flash) // 1024 == 2 and t[0] == 0x57 and r.borrados == 2: r.calla_en = None
+            return n
+        r.write = w
+        self.assertTrue(k.Cargador(r, espera=0.01, pausa=0).carga(img)); self.assertEqual(bytes(r.flash), img)
+
     def test_07_tras_un_87(self):
         """En la radio: 87 al bloque 70, otra vez desde preparar, y 07 al bloque 80. El 07 también se repite."""
         img = imagen(); r = Cargador(rechaza=(69,)); r2 = Cargador(rechaza=(79,), con=b"\x07")
