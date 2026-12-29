@@ -9,6 +9,7 @@
 - Módulo rotulado XMZ024B063A0 en el esquema V2 [B]. La salida de datos (SDO) no está conectada: **no se puede leer la pantalla** ni su identificador.
 - Fábrica: SPI3, AF6, modo 2, unos 12 MHz. fagci: SPI1, AF5, 33,75 MHz con DMA. A 18,75 MHz, con su configuración, le quedó en negro [C].
 - Arranque habitual: `0x11`, `0x3A`=`0x55` (RGB565), `0x36`, `0x29` [C].
+- **`0x36` (MADCTL), visto en la radio de Manuel el 2026-12-29 [A]:** con `0xA8` (la secuencia de uv98) la imagen sale girada 90° a la izquierda (el punto 0,0 abajo a la izquierda) y con el rojo y el azul cambiados. Lo que encaja es `0x00`: vertical, 240 × 320, orden RGB. Pendiente de confirmar con la foto del diagnóstico nuevo (si sale cabeza abajo, `0xC0`).
 - Desplazamiento vertical por hardware (`0x33`, `0x37`): sirve para la cascada sin reenviar la imagen.
 
 ## La pantalla es la mayor fuente de ruido propio

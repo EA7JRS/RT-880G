@@ -41,7 +41,7 @@ Para volver a fábrica, lo mismo con la 1.16 (`rt880_copia.py radtel` la saca de
 | `bateria_adc`, `lateral`, `ptt` | Lecturas directas |
 | `bloqueos` | Órdenes prohibidas detenidas. Debe ser **0** |
 
-Al terminar dibuja ocho barras: blanco, amarillo, cian, verde, magenta, rojo, azul y negro, de izquierda a derecha, con un cuadrado rojo arriba a la izquierda. Si salen en otro orden, invertidas o giradas, la radio lleva otro panel: una foto basta. La luz del teclado parpadea cada medio segundo mientras el programa vive.
+Al terminar dibuja ocho barras **verticales**: blanco, amarillo, cian, verde, magenta, rojo, azul y negro, de izquierda a derecha, con un cuadrado rojo arriba a la izquierda. La primera versión que arrancó (2026-12-29) las sacaba tumbadas y con el rojo y el azul cambiados; desde entonces la pantalla va en vertical (`0x36` = `0x00`). Si salen en otro orden, invertidas o giradas, la radio lleva otro panel: una foto basta. La luz del teclado parpadea cada medio segundo mientras el programa vive.
 
 Comparar la calibración con la copia:
 
