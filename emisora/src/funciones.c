@@ -14,7 +14,7 @@ const uint8_t fn_pagina[4][12] = {
 int fn_hecha(int f)
 {
 	switch (f) {
-	case FN_DIGI: case FN_SCAN: case FN_ROTOR: case FN_DIAG: return 0;
+	case FN_DIGI: case FN_ROTOR: case FN_DIAG: return 0;
 	default: return f > FN_NADA && f < N_FN;
 	}
 }

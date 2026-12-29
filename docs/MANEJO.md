@@ -8,7 +8,7 @@ Código: [`emisora/gui/mando.c`](../emisora/gui/mando.c). Se prueba en el PC y e
 |---|---|---|
 | OK | elige o acepta; en Operación, menú F | en Operación y en el menú F, ajustes; en lo demás, menú F |
 | BACK | vuelve; en Operación, A/B | a Operación, desde donde sea |
-| ▲ ▼ | sintoniza, mueve la lista o cambia el valor | lo mismo, cada vez más deprisa |
+| ▲ ▼ | sintoniza, mueve la lista o cambia el valor | lo mismo, cada vez más deprisa; en Operación, SCAN |
 | `*` `#` | izquierda y derecha; en Operación, modo y VFO/MR; al escribir, borrar y Aa1 | `*` bloquea y desbloquea; al escribir, borra todo |
 | 1 a 4 | cifra | las cuatro teclas de abajo de la pantalla |
 | Laterales y alarma | la función elegida en KEYS; en CW, las laterales son el manipulador (no en la RT-880G de solo recepción) | la función elegida en KEYS |
@@ -17,6 +17,8 @@ Código: [`emisora/gui/mando.c`](../emisora/gui/mando.c). Se prueba en el PC y e
 - Pulsación larga: 600 ms. Dos teclas a la vez no hacen nada. Lo que esté apretado al encender no cuenta.
 - Laterales de fábrica, de arriba abajo: la **PTT**; la **central** (lateral 1), A/B y, mantenida, BAND; la **inferior** (lateral 2), abre y cierra la radio FM comercial y, mantenida, THEME. Se cambian en KEYS.
 - **Luz:** *Backlight* apaga la pantalla tras 5 s a 2 min sin tocar nada (de fábrica 30 s; *Always on*, nunca). Con la pantalla apagada, la primera tecla solo la enciende. Una alerta también la enciende. *Key light*: la luz del teclado, *Off*, *On* o *With screen* (de fábrica).
+- **SCAN:** en Operación, ▲ o ▼ mantenida empieza a escuchar hacia arriba o hacia abajo: en VFO, por pasos dentro de la banda; en MR, por las memorias. Para en cuanto se abre el silenciador y sigue 2 s después de que se vaya la señal. Cualquier tecla lo para, sin hacer nada más. Con *Squelch* a 0 pararía en cada canal: avisa y no empieza. También desde el menú F (SCAN).
+- **ARS** (FM): al sintonizar en VFO una salida de repetidor de la región IARU, pone sola el desplazamiento: R1 2 m −0,6 MHz (145,600-145,7875), 70 cm −7,6 MHz (438,650-439,425), 6 m −0,6 MHz y 10 m −0,1 MHz; R2 según el ARRL (±0,6 MHz en 2 m, ±5 MHz en 70 cm); R3 como Australia, y 70 cm −5 MHz. Fuera, símplex. Solo al cambiar de frecuencia: lo que se ponga a mano se respeta. Se apaga en Ajustes > FM > ARS.
 - La PTT va por otro camino. De momento solo avisa: TX LOCKED; en CW, que se manipula con las laterales.
 
 ## Menú F
@@ -185,7 +187,7 @@ Las bandas y lo que se puede emitir dependen de la región. *RADIO > Region*: **
 | CW | Auto space, Break-in, CW filter (50, 100, 150, 250, 350, 500 Hz), CW offset (±300 Hz), CW pitch (300 a 1000 Hz), Keyer, Paddles, Practice, Sidetone, Speed, Weight |
 | DISPLAY | Backlight, Compass, Key light, Theme, Time zone |
 | EQUALIZER | Bass, Treble: de −12 a +12 dB, de 3 en 3 |
-| FM | RPT shift, Tone, Width: del canal que se tiene delante |
+| FM | ARS; RPT shift, Tone, Width: del canal que se tiene delante |
 | KEYS | laterales, alarma y las cuatro de abajo |
 | RADIO | Region (Auto, 1, 2, 3), Squelch (0 abierto, hasta 9), Step (desde 100 Hz) |
 | SSB | SSB filter (de 0,5 a 4 kHz) |

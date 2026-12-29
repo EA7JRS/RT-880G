@@ -31,6 +31,7 @@ typedef struct {
 	uint8_t fec;                    /* FEC_* (ax25.h): cómo salen las tramas APRS; se reciben todas */
 	uint8_t fm_trafico;             /* radio comercial, avisos de tráfico del RDS (TA / EON): 0 nada, 1 avisa, 2 cambia de emisora */
 	uint8_t luz;                    /* pantalla: índice de luces[] de ajustes.c; 0 siempre encendida */
+	uint8_t ars;                    /* desplazamiento automático de repetidores, por la región */
 	uint8_t luz_teclas;             /* luz del teclado: 0 apagada, 1 encendida, 2 con la pantalla */
 	uint32_t suma;
 } ajustes_t;
@@ -55,7 +56,7 @@ typedef enum {
 	AJ_VOICEALERT,  /* Voice Alert (bcn.voice_alert) */
 	AJ_VA_R3,       /* Voice Alert: subtono propio de Región 3 (bcn.va_r3_tono10) */
 	AJ_POPUP,       /* tarjeta emergente de RX (bcn.popup) */
-	AJ_LUZ, AJ_LUZ_TECLAS,  /* tiempo de la luz de la pantalla; luz del teclado */
+	AJ_LUZ, AJ_LUZ_TECLAS, AJ_ARS,  /* tiempo de la luz de la pantalla; luz del teclado */
 } aj_id_t;
 int aj_luz_ms(const ajustes_t *a);      /* cuánto sigue encendida la pantalla sin tocar nada; 0 siempre */
 typedef struct {

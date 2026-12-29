@@ -38,6 +38,7 @@ pulsa_t teclas_lee(teclas_t *t, uint32_t ap, uint32_t ms)
 	}
 	if (rep && t->dura_ms >= 50000u) { t->dura_ms = (uint16_t)(t->dura_ms - 40000u); t->prox_ms = (uint16_t)(t->prox_ms - 40000u); }        /* sin fin */
 	if (t->dura_ms < 60000u) t->dura_ms = (uint16_t)(t->dura_ms + ms);
+	if (rep && !t->larga && t->dura_ms >= LARGA_MS) { t->larga = 1; return (pulsa_t){ (uint8_t)k, G_LARGA }; }     /* mantenida: la escucha (SCAN) */
 	if (rep) {
 		if (t->dura_ms < t->prox_ms) return nada;
 		t->prox_ms = (uint16_t)(t->dura_ms + (t->dura_ms < 1500u ? 120u : t->dura_ms < 4000u ? 60u : 30u));

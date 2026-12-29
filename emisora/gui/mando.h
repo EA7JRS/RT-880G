@@ -49,6 +49,8 @@ typedef struct {
 	cw_t cw;                        /* telegrafía: el manipulador y el transmisor */
 	struct { uint16_t fcs, len; uint32_t ms; uint8_t de; } oidas[4];        /* las últimas tramas, y por dónde entraron: 1 el CMX868, 2 el procesador */
 	uint32_t reloj_ms;
+	struct { int8_t dir; uint8_t parada; uint16_t t, tecla_ms; } scan;    /* SCAN: hacia dónde; parada en una señal; ms del paso; ms desde la última ▲▼ */
+	uint32_t ars_hz;                /* ARS: la frecuencia en la que se miró por última vez */
 	uint32_t luz_ms;                /* desde la última tecla, para apagar la pantalla */
 	uint8_t sin_manipulador;        /* 1: no hay manipulador (receptor solo): en CW las laterales siguen con sus funciones */
 } mando_t;
@@ -77,5 +79,6 @@ int mando_oida_tono(mando_t *m, const uint8_t *f, int len, uint16_t tono10);    
 void mando_aviso(mando_t *m, const char *s);
 /* Luces: la pantalla (se apaga sola según Backlight; una tecla la enciende y no hace nada más) y el teclado */
 int mando_luz(const mando_t *m);
+void mando_scan(mando_t *m, int dir);    /* SCAN: ±1 empieza hacia arriba o abajo, 0 para */
 int mando_luz_teclas(const mando_t *m);
 void mando_funcion(mando_t *m, int fn);

@@ -7,7 +7,7 @@
 #include "sonido.h"
 
 #define MARCA 0x52383830u       /* "R880" */
-#define VERSION 14      /* 14: luz de la pantalla y del teclado. 13: tarjeta emergente RX (bcn.popup). 12: Voice Alert (voice_alert, va_r3_tono10). 11: RNG ringer */
+#define VERSION 14      /* 14: luz de la pantalla y del teclado, ARS. 13: tarjeta emergente RX (bcn.popup). 12: Voice Alert (voice_alert, va_r3_tono10). 11: RNG ringer */
 
 const char *const aj_grupo[N_GRUPOS] = { "AM", "APRS", "AUDIO", "CW", "DISPLAY", "EQUALIZER", "FM", "KEYS", "RADIO", "SSB", "SYSTEM", "WATCH" };
 const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "Beacon, callsign, format", "AGC, blanker, noise, notch", "Keyer, speed, filter, pitch", "Theme, compass, clock",
@@ -102,6 +102,7 @@ const ajuste_t ajuste[] = {
 	{ "Time zone", "Hours from UTC", GR_PANTALLA, AJ_NUMERO, AJ_HUSO, -12, 14 },
 	{ "Bass", "Below 250 Hz, in steps of 3 dB", GR_ECUAL, AJ_NUMERO, AJ_GRAVES, -4, 4 },
 	{ "Treble", "Above 2 kHz, in steps of 3 dB", GR_ECUAL, AJ_NUMERO, AJ_AGUDOS, -4, 4 },
+	{ "ARS", "Auto repeater shift, by IARU region", GR_FM, AJ_LISTA, AJ_ARS, 0, 1 },
 	{ "FM traffic", "Broadcast RDS traffic news: note or go to it", GR_FM, AJ_LISTA, AJ_FM_TRAF, 0, N(traficos) },
 	{ "RPT shift", "Transmit shift for repeaters", GR_FM, AJ_LISTA, AJ_DESPL, 0, N(despl) },
 	{ "Tone", "CTCSS sent and received", GR_FM, AJ_LISTA, AJ_TONO, 0, N(tonos) },
@@ -155,6 +156,7 @@ void ajustes_fabrica(ajustes_t *a)
 	a->alarma[0] = FN_NADA; a->alarma[1] = FN_MOB;
 	a->cw.wpm = 20; a->cw.peso = 2; a->cw.pausa = 1; a->cw.local = 2;      /* vertical, 20 ppm, 3,0, 0,8 s, tono medio */
 	a->luz = 4; a->luz_teclas = 2;  /* 30 s; el teclado se enciende con la pantalla */
+	a->ars = 1;
 	a->fm_trafico = 1;              /* Alert, como WAVE-X+ */
 	a->son.am_oc = 2; a->son.cw_ancho = 3; a->son.cw_tono = 8; a->son.ssb = 4; a->son.sql = 4;       /* 2 kHz, 250 Hz, 700 Hz, 3 kHz */
 	ajustes_sella(a);
@@ -216,6 +218,7 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	case AJ_FEC: return a->fec;
 	case AJ_FM_TRAF: return a->fm_trafico;
 	case AJ_LUZ: return a->luz;
+	case AJ_ARS: return a->ars;
 	case AJ_LUZ_TECLAS: return a->luz_teclas;
 	case AJ_VOR: return a->vor_aj;
 	case AJ_GRAVES: return a->son.graves;
@@ -271,6 +274,7 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	case AJ_FEC: a->fec = (uint8_t)v; break;
 	case AJ_FM_TRAF: a->fm_trafico = (uint8_t)v; break;
 	case AJ_LUZ: a->luz = (uint8_t)v; break;
+	case AJ_ARS: a->ars = (uint8_t)(v != 0); break;
 	case AJ_LUZ_TECLAS: a->luz_teclas = (uint8_t)v; break;
 	case AJ_VOR: a->vor_aj = (int16_t)v; break;
 	case AJ_GRAVES: a->son.graves = (int8_t)v; break;
@@ -332,6 +336,7 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_REGION: if (v) pon(o, max, regiones[v & 3]); else { char u[8] = "Auto: 1"; u[6] = (char)('0' + bandas_region_ahora()); pon(o, max, u); } break;
 	case AJ_MODEM: pon(o, max, modems[v >= 0 && v <= N(modems) ? v : 0]); break;
 	case AJ_GRAVES: case AJ_AGUDOS: if (v) cifra(o, max, v * 3, " dB", 1); else pon(o, max, "Flat"); break;
+	case AJ_ARS:
 	case AJ_AGC: case AJ_BLANKER: case AJ_NOTCH:
 	case AJ_CW_ACS: case AJ_CW_PRACT:
 	case AJ_ALTITUD: case AJ_FAVRING: case AJ_VOICEALERT: case AJ_DAO: case AJ_HORA: case AJ_AUTOCANAL: case AJ_G16: case AJ_GDSC: case AJ_G406: case AJ_GSAME: pon(o, max, si_no[v & 1]); break;
