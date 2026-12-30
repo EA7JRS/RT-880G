@@ -47,7 +47,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 |---|---|---|
 | Cristal del CMX868 | fagci anota 12,288 MHz; YaziAranea y fábrica programan 11,0592 | **11,0592 MHz [A]**: las versiones 1.12, 1.14, 1.15 y 1.16 escriben `$E0`=`0x1180`/`0x1140`. Se confirmará con tramas reales |
 | PB9 | fábrica: habilita el GPS; fagci: reset del SI4732 («ajustar a tu placa») | **GPS [B]**. El reset del SI4732 queda por localizar |
-| SPI de la pantalla | fábrica SPI3/AF6 modo 2; fagci SPI1/AF5 | Funcionan ambos sobre los mismos pines; elegir por ruido RF medido |
+| SPI de la pantalla | fábrica SPI3/AF6 modo 2; fagci SPI1/AF5 | Funcionan ambos sobre los mismos pines. La emisora usa **SPI3/AF6 en modo 0 a 30 MHz** con DMA (2026-12-30); queda medir el ruido |
 | Límites de banda RX | fábrica 64/260/660/840 MHz; fagci 30/240/800 | **Los de fábrica [B]**: van ligados a la calibración |
 | TX en 50 y 70 MHz | el selector tiene puertas hasta 260 MHz; el manual solo declara 18–32, 136–174 y 400–520 MHz | **Bloqueada**: un tercero midió −19 dBm en 50 MHz y el armónico a −1,7 dBc en 70 MHz ([medidas](../DESMONTAJES.md)) |
 | Onda corta | el manual llega a 30 MHz; la hoja del SI4732 acaba en 26,1 y la AN332 de 2024 en 23 | **Seguro hasta 23 MHz**; el resto, si el chip lo acepta y la medida sale bien |

@@ -15,7 +15,7 @@ STACK_MARK = 0x880DA7A5
 
 class Radio(Machine):
     """La máquina del diagnóstico, más el PLL y las esperas de la flash que pone radio/src/reloj.c (120 MHz)."""
-    ALLOWED = Machine.ALLOWED + [(0x40023C00, 0x40023C04), (0x40000400, 0x40000450), (0x40026000, 0x40026120)]
+    ALLOWED = Machine.ALLOWED + [(0x40023C00, 0x40023C04), (0x40000400, 0x40000450), (0x40026000, 0x40026120), (0x40003C00, 0x40003C10)]
     AUDIO_N = 512
 
     def __init__(s, *a, **k):
@@ -64,10 +64,36 @@ class Radio(Machine):
             s.adc_ch = s.regs.get(0x40012038, 0) & 31
             return super().rd(u, 0x4001204C - base, size, base)
         if a == 0x4002600C: return s.dma_cuenta() if s.dma_vivo() else s.regs.get(a, 0)
+        if a == 0x40003C08: return 0x02                       # SPI3_STS: vacío y sin trabajo
         return super().rd(u, off, size, base)
+
+    # --- SPI3 y canal 2 del DMA1 hacia la pantalla (radio/src/placa.c) ---
+    def spi_listo(s):
+        """SPI3 maestro y en marcha, solo emisión, PB3 y PB5 en la función alternativa 6"""
+        cr1, mux = s.regs.get(0x40003C00, 0), s.regs.get(0x40020420, 0)
+        return cr1 & 0xC044 == 0xC044 and s.mode((B_, 3)) == 2 and s.mode((B_, 5)) == 2 \
+            and mux >> 12 & 15 == 6 and mux >> 20 & 15 == 6
+
+    def spi_dt(s, v):
+        lcd = getattr(s, "lcd", None)
+        if lcd is None or not s.spi_listo() or s.level(lcd.CS): return
+        if s.regs.get(0x40003C00, 0) & (1 << 11): lcd.byte(v >> 8 & 0xFF); lcd.byte(v & 0xFF)
+        else: lcd.byte(v & 0xFF)
+
+    def spi_dma(s):
+        r = s.regs.get; ctrl = r(0x4002601C, 0)
+        if not (ctrl & 1 and r(0x40026108, 0) & 0xFF == 15 and r(0x40026100, 0) & 1 and r(0x40003C04, 0) & 2): return
+        if ctrl & 0xF90 != 0x590 or r(0x40026024, 0) != 0x40003C0C or not r(0x40003C00, 0) & (1 << 11):
+            raise Violation(f"DMA de la pantalla mal puesto: C2CTRL {ctrl:04X}, PADDR {r(0x40026024, 0):08X}, SPI {r(0x40003C00, 0):04X}")
+        base, n = r(0x40026028, 0), r(0x40026020, 0)
+        s.spi_puntos = getattr(s, 'spi_puntos', 0) + n
+        for i in range(n): s.spi_dt(struct.unpack("<H", s.u.mem_read(base + 2 * i, 2))[0])
+        s.regs[0x40026020] = 0
 
     @emu.Machine.guard
     def wr(s, u, off, size, val, base):
+        if base + off == 0x40003C0C: s.spi_dt(val); return
+        if base + off == 0x4002601C: super().wr(u, off, size, val, base); s.spi_dma(); return
         if base + off == 0x40023C00:
             s.psr = val
             if s.regs.get(0x40023808, 0) & 3 == 2 and (val & 7) < 3:
@@ -95,6 +121,10 @@ class LCD:
         s.sh = (s.sh << 1 | s.m.level(s.MOSI)) & 0xFF; s.n += 1
         if s.n < 8: return
         b, s.n, s.sh = s.sh, 0, 0
+        s.byte(b)
+
+    def byte(s, b):
+        """Un byte con el DC del momento: por los bits a mano (edge) o por el SPI3 (Radio.spi_dt)"""
         if not s.m.level(s.DC):
             s.cmd, s.args, s.hi = b, [], None
             s.ordenes.append(b)
@@ -204,7 +234,7 @@ def main():
     sym = {n: int(a, 16) & ~1 for a, _, n in re.findall(r"^(\w+) (\w) (\w+)$", nm, re.M)}
     sin_gps = os.environ.get("EMU_SIN_GPS") == "1"           # una RT-880 sin GPS
     m = Radio(image, sym, skip_lcd=False, step=6000, gps=not sin_gps)      # 120 MHz: 15 veces más ciclos por lectura del reloj
-    lcd = LCD(m); m.chips.append(lcd)
+    lcd = LCD(m); m.chips.append(lcd); m.lcd = lcd
     # Hasta la primera pantalla: en la radio va a 8 MHz y el perro guardián salta a los ~6 s sin alimentarlo. Con más
     # de 30 millones de instrucciones antes de pintar, la pantalla se quedaba negra (2026-12-29)
     primera = {}
@@ -320,7 +350,8 @@ def main():
     assert free >= 1024, "menos de 1 KB de margen en la pila"
     bk = [w for w in m.bka.writes if w[0] == 0x38]
     assert m.mode((F_, 8)) == 1, "PF8 (amplificador de audio) no es salida: el altavoz no puede sonar"
-    print(f"pantalla: {lcd.pixels} puntos enviados; BK4819 A sintonizado {len(bk)} veces")
+    assert os.environ.get("EMU_PANTALLA_BITS") or getattr(m, "spi_puntos", 0) >= 240 * 320, "la pantalla no va por el SPI3 y el DMA"
+    print(f"pantalla: {lcd.pixels} puntos enviados ({getattr(m, 'spi_puntos', 0)} por el SPI3 y el DMA); BK4819 A sintonizado {len(bk)} veces")
     if len(sys.argv) > 2: lcd.ppm(sys.argv[2]); print("pantalla guardada en", sys.argv[2])
     print("emulación de la emisora: todo correcto")
 

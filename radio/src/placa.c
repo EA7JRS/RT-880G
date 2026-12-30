@@ -28,14 +28,87 @@ static void lcd_byte(uint8_t b)
 	}
 }
 
+/* SPI3 por hardware (función alternativa 6 en PB3 y PB5, la que usa fábrica; manual de referencia 2.04, tabla 6-2) a
+ * PCLK1 / 4 = 30 MHz con 120 MHz (la hoja del ST7789VW admite 62,5): sus armónicos caen en 120, 150, 420 y 450 MHz, ninguno
+ * en 144–146 ni en 430–440. Solo emisión, por una línea (SLBEN + SLBTD), modo 0 como los bits a mano, CS por programa.
+ * Los puntos van en tramas de 16 bits por el canal 2 del DMA1 (DMAMUX 15 = SPI3_TX), fila a fila.
+ * Con PANTALLA_SPI 0 se vuelve a los bits a mano. */
+#ifndef PANTALLA_SPI
+#define PANTALLA_SPI 1
+#endif
+#define SPI3_CTRL1   REG(0x40003C00u)
+#define SPI3_CTRL2   REG(0x40003C04u)
+#define SPI3_STS     REG(0x40003C08u)
+#define SPI3_DT      REG(0x40003C0Cu)
+#define DMA1_C2CTRL  REG(0x4002601Cu)
+#define DMA1_C2DTCNT REG(0x40026020u)
+#define DMA1_C2PADDR REG(0x40026024u)
+#define DMA1_C2MADDR REG(0x40026028u)
+#define DMA1_MUXSEL2 REG(0x40026100u)
+#define DMA1_MUXC2   REG(0x40026108u)
+#define SPI_BASE     ((1u << 2) | (1u << 3) | (1u << 8) | (1u << 9) | (1u << 14) | (1u << 15))   /* maestro, /4, CS por programa, solo emisión */
+#define SPI_EN       (1u << 6)
+#define SPI_16       (1u << 11)
+static bool spi_hw;
+
+static bool espera_spi(uint32_t mascara, uint32_t quiero)
+{
+	for (uint32_t i = 0; i < 100000u; i++) if ((SPI3_STS & mascara) == quiero) return true;
+	return false;
+}
+static void spi_libre(void) { (void)espera_spi(1u << 1, 1u << 1); (void)espera_spi(1u << 7, 0); }   /* vacío y sin trabajo */
+static void spi_ancho(bool dieciseis)
+{
+	spi_libre();
+	SPI3_CTRL1 = SPI_BASE | (dieciseis ? SPI_16 : 0);        /* el ancho solo con el SPI parado */
+	SPI3_CTRL1 = SPI_BASE | (dieciseis ? SPI_16 : 0) | SPI_EN;
+}
+
+static void spi_inicio(void)
+{
+	CRM_AHBEN1 |= 1u << 22;                                  /* DMA1 */
+	CRM_APB1EN |= 1u << 15;                                  /* SPI3 */
+	(void)CRM_APB1EN;
+	SPI3_CTRL1 = 0; SPI3_CTRL2 = 0;
+	pin_af(P_LCD_SCK, 6, PULL_NONE);
+	pin_af(P_LCD_MOSI, 6, PULL_NONE);
+	spi_ancho(false);
+	DMA1_C2CTRL = 0;
+	DMA1_MUXSEL2 |= 1u;
+	DMA1_MUXC2 = 15;
+	DMA1_C2PADDR = (uint32_t)(uintptr_t)&SPI3_DT;
+	SPI3_CTRL2 = 1u << 1;                                    /* DMATEN */
+	spi_hw = true;
+}
+
+static void lcd_out(uint8_t b)
+{
+	if (!spi_hw) { lcd_byte(b); return; }
+	(void)espera_spi(1u << 1, 1u << 1);
+	SPI3_DT = b;
+}
+
 static void lcd_cmd(uint8_t c, const uint8_t *d, unsigned n)
 {
 	pin_write(P_LCD_DC, false);
 	pin_write(P_LCD_CS, false);
-	lcd_byte(c);
+	lcd_out(c);
+	if (spi_hw) spi_libre();                                 /* el DC no cambia hasta que salga el último bit */
 	pin_write(P_LCD_DC, true);
-	while (n--) lcd_byte(*d++);
+	while (n--) lcd_out(*d++);
+	if (spi_hw) spi_libre();
 	pin_write(P_LCD_CS, true);
+}
+
+/* Una fila de puntos por el DMA, en tramas de 16 bits (byte alto primero, como pide el ST7789) */
+static void lcd_fila_dma(const color_t *p, int w)
+{
+	DMA1_C2CTRL = 0;
+	DMA1_C2MADDR = (uint32_t)(uintptr_t)p;
+	DMA1_C2DTCNT = (uint32_t)w;
+	DMA1_C2CTRL = (1u << 4) | (1u << 7) | (1u << 8) | (1u << 10) | (1u << 12) | 1u;   /* a periférico, memoria incrementa, 16 y 16 bits */
+	for (uint32_t i = 0; i < 200000u && DMA1_C2DTCNT; i++) { }
+	DMA1_C2CTRL = 0;
 }
 
 void placa_pantalla(void)
@@ -51,6 +124,7 @@ void placa_pantalla(void)
 	pin_output(P_LCD_CS, true, false);
 	pin_output(P_LCD_SCK, false, false);
 	pin_output(P_LCD_MOSI, false, false);
+	if (PANTALLA_SPI) spi_inicio();
 	pin_output(P_LCD_DC, true, false);
 	pin_output(P_LCD_RST, true, false);
 	delay_ms(2);
@@ -91,9 +165,15 @@ void placa_envia(int x, int y, int w, int h, const color_t *px, int salto, void 
 	lcd_cmd(0x2B, ra, 4);
 	lcd_cmd(0x2C, 0, 0);
 	pin_write(P_LCD_CS, false);
-	for (int j = 0; j < h; j++) {
-		const color_t *p = px + j * salto;
-		for (int i = 0; i < w; i++) { lcd_byte((uint8_t)(p[i] >> 8)); lcd_byte((uint8_t)p[i]); }
+	if (spi_hw) {
+		spi_ancho(true);
+		for (int j = 0; j < h; j++) lcd_fila_dma(px + j * salto, w);
+		spi_ancho(false);                                    /* espera al último punto y vuelve a 8 bits */
+	} else {
+		for (int j = 0; j < h; j++) {
+			const color_t *p = px + j * salto;
+			for (int i = 0; i < w; i++) { lcd_byte((uint8_t)(p[i] >> 8)); lcd_byte((uint8_t)p[i]); }
+		}
 	}
 	pin_write(P_LCD_CS, true);
 }
