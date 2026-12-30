@@ -43,6 +43,7 @@ estacion_t *est_oida(est_t *t, const aprs_pkt_t *p, uint16_t huella, uint32_t s)
 {
 	const int obj = p->type == AP_OBJECT || p->type == AP_ITEM;
 	const char *n = obj ? p->name : p->src;
+	t->nueva = 0;
 	if (!n[0]) return 0;
 	int i = 0;
 	while (i < t->n && ((t->e[i].fl & EST_OBJ) != (obj ? EST_OBJ : 0) || strcmp(t->e[i].call, n))) i++;
@@ -50,7 +51,7 @@ estacion_t *est_oida(est_t *t, const aprs_pkt_t *p, uint16_t huella, uint32_t s)
 	estacion_t *e;
 	if (i < t->n) e = &t->e[i];
 	else {
-		e = hueco(t);
+		e = hueco(t); t->nueva = 1;
 		memset(e, 0, sizeof *e);
 		copia(e->call, n, sizeof e->call);
 		e->lat = e->lon = APRS_NOPOS; e->alt = -32768; e->rumbo = e->vel = -1; e->mice = MICE_N;

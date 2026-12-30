@@ -238,7 +238,8 @@ Mientras barre no se oye nada. Solo de 18 MHz para arriba. *Sin probar en la rad
 
 ## 10. APRS
 
-*Sin probar en la radio:* el audio llega al procesador por PA5 y la emulación decodifica una baliza; falta el aire.
+*Probado en la radio (2026-12-30):* una baliza en 144,800 MHz se decodifica y sale en la lista de estaciones. Falta medirlo
+con señal débil.
 
 En APRS el altavoz suena más agudo y con más soplido que en FM: el receptor va sin filtros de voz para que el
 decodificador oiga mejor los tonos.
@@ -277,7 +278,8 @@ mismo segundo de la hora UTC). Solo con posición del GPS buena y nunca con una 
 - **Range ringer**: cuando cualquier estación entra en un radio que fijes, en km.
 - **Voice Alert**: avisa de las estaciones que balizan con el subtono de tu región (136,5 Hz en la 1, 100,0 en la 2):
   están a alcance de voz en símplex.
-- **Pop-up card**: tarjeta sobre cualquier pantalla al oír una estación nueva o llegar un mensaje.
+- **Pop-up card**: tarjeta sobre cualquier pantalla al oír una estación por primera vez desde el encendido, o al llegar un
+  mensaje. De fábrica, 5 s; una tecla la quita. El mensaje enciende también la pantalla.
 
 ## 11. GPS, mapa y hombre al agua
 

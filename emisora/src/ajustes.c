@@ -149,6 +149,7 @@ void ajustes_fabrica(ajustes_t *a)
 	memset(a, 0, sizeof *a);
 	a->marca = MARCA; a->version = VERSION; a->largo = (uint16_t)sizeof *a;
 	a->bcn.ssid = 7; a->bcn.modo = BCN_OFF; a->bcn.cada_s = 600; a->bcn.turno_s = TURNO_AUTO; a->bcn.hora = 1; a->bcn.altitud = 1;
+	a->bcn.popup = 2;              /* tarjeta emergente, 5 s: apagada de fábrica nadie la encontraba (Manuel, 2026-12-30) */
 	strcpy(a->bcn.ruta, "WIDE1-1,WIDE2-1"); strcpy(a->bcn.comentario, "RT-880G");
 	memcpy(a->bcn.sbc, baliza_sbc_def, 7);          /* SmartBeaconing Custom: valores de serie del FT5DE */
 	static const uint8_t p[4] = { FN_BCN, FN_MSG, FN_SLIST, FN_MAP };

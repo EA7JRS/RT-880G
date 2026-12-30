@@ -242,8 +242,8 @@ Nothing is heard while it sweeps. Only from 18 MHz up. *Not tested on the radio.
 
 ## 10. APRS
 
-*Not tested on the radio:* the audio reaches the processor through PA5 and the emulation decodes a beacon; the air test is
-still missing.
+*Tested on the radio (2026-12-30):* a beacon on 144.800 MHz is decoded and shows in the station list. Weak-signal
+measurements are still missing.
 
 In APRS the speaker sounds brighter and hissier than in FM: the receiver runs without its voice filters so the decoder
 hears the tones better.
@@ -282,7 +282,8 @@ second of the UTC hour). Only with a good GPS position, never an old one. Detail
 - **Range ringer**: when any station comes within a radius you set, in km.
 - **Voice Alert**: alerts on stations beaconing with your region's tone (136.5 Hz in Region 1, 100.0 Hz in Region 2):
   they are within simplex voice range.
-- **Pop-up card**: a card over any screen when a new station is heard or a message arrives.
+- **Pop-up card**: a card over any screen when a station is heard for the first time since power-on, or when a message
+  arrives. 5 s by default; any key dismisses it. A message also turns the screen on.
 
 ## 11. GPS, map and man overboard
 

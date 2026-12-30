@@ -23,7 +23,7 @@ typedef struct {
 	char sim_t, sim_c;
 	uint8_t mice, fl;
 } estacion_t;
-typedef struct { estacion_t e[N_EST]; uint8_t n; } est_t;
+typedef struct { estacion_t e[N_EST]; uint8_t n;  uint8_t nueva; /* la última oída no estaba en la lista (no vale veces == 1: una repetida por un digipeater no suma) */ } est_t;
 
 enum { ORD_HORA, ORD_DIST, ORD_CALL, N_ORD };
 
