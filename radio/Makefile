@@ -55,3 +55,4 @@ clean:
 # el silenciador en el PC (C puro)
 test:
 	mkdir -p $(B)/log $(B)/diag && gcc -O2 -Wall -Wextra -Werror -o $(B)/test_silen test/test_silen.c src/silen.c && $(B)/test_silen
+	gcc -O2 -Wall -Wextra -Werror -o $(B)/test_reposo test/test_reposo.c && $(B)/test_reposo

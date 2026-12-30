@@ -10,6 +10,8 @@
 void placa_inicio(void);
 void placa_pantalla(void);
 void placa_luz(bool encendida);
+void placa_dormir(void);                 /* pantalla en reposo (reposo.h) */
+void placa_despertar(void);
 void placa_envia(int x, int y, int w, int h, const color_t *px, int salto, void *ctx);
 uint32_t placa_teclas(int lateral_adc);                 /* un bit por tecla de teclas.h */
 bool placa_sintoniza(uint32_t hz, bool fm, int trim);     /* false: no se recibe ahí (modo o ruta); trim: Freq trim, décimas de ppm */

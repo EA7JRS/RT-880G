@@ -321,7 +321,7 @@ and BACK leaves the value as it was.
 | SYSTEM | About, Factory settings |
 | WATCH | watches, MMSI, VOR |
 
-- **Backlight**: turns the screen off after 5 s to 2 min (30 s by default). With it off, the first key only turns it on.
+- **Backlight**: turns the screen off after 5 s to 2 min (30 s by default). With it off, the first key only turns it on. While off, the display sleeps: less noise into the receiver and less battery drain.
 - **Key light**: Off, On or With screen.
 - **Today settings are not kept when the radio is switched off.** This will come before 1.0.0.
 - The AM, AUDIO, EQUALIZER and SSB filters are kept but not yet heard.
