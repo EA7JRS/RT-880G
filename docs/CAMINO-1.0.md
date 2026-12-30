@@ -1,0 +1,58 @@
+# Camino a la 1.0.0
+
+`Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later
+
+La **1.0.0** será la primera versión pública (Manuel, 2026-12-30). Hasta entonces, `VERSION` sigue en 0.0.2 y no se
+publica ninguna release. Esta lista dice qué tiene que cumplir. Las medidas se hacen como dice [CALIDAD](CALIDAD.md) y
+se apuntan en [COMPROBACIONES](COMPROBACIONES.md).
+
+Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la radio · ⬜ por hacer · ❓ por decidir.
+
+## 1. Recepción (puerta P2)
+
+| | Criterio | Estado y cómo se comprueba |
+|---|---|---|
+| ✅ | FM en VHF y UHF con altavoz, silenciador por niveles y S-meter | Con el DM-32 y el LBE-1420 (2026-12-29 y 30) |
+| 🟡 | Silenciador con la lógica de WAVE-X+ | Repetir la prueba del LBE-1420 con la traza (`suelo`) |
+| ✅ | Radio FM comercial (SI4732) | Suena y busca emisoras |
+| 🟡 | APRS 1200 por PA5 | Una baliza real en la lista de estaciones; luego el [TNC Test CD](pruebas/APRS-TNC-CD.md) por audio: ≥ fábrica |
+| 🟡 | Error del cristal corregido (*Freq trim*) | Portadora sin PA + RSPdx-R2 con el LBE-1420; < 0,5 ppm tras el ajuste ([CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md)) |
+| ⬜ | Sensibilidad ≥ fábrica | 12 dB SINAD y 20 dB psofométrico con generador calibrado ([MEDIDA-SINAD](MEDIDA-SINAD.md)) |
+| ⬜ | Ruido propio | RSSI sin antena con la pantalla quieta y pintando: ≤ 1 dB de diferencia |
+| ⬜ | AM de banda aérea | 10 dB (S+N)/N ≥ fábrica |
+| ❓ | SSB y CW en recepción (BK4819 por encima de 28 MHz, SI4732 por debajo) | ¿Entran en la 1.0 o después? |
+| ❓ | Módem CMX868 | ¿Hace falta, si el APRS por PA5 da más que el chip? |
+
+## 2. Lo que se guarda y la robustez
+
+| | Criterio | Estado y cómo se comprueba |
+|---|---|---|
+| ⬜ | **Ajustes y memorias guardados en la flash** (hoy se pierden al apagar) | Antes, la protección volátil de la calibración (`50` + `01` = `0x64`) comprobada en la radio |
+| ⬜ | Corte de batería en cualquier instante sin perder ajustes | Quitando la batería durante una escritura, varias veces |
+| ⬜ | Corrección de frecuencia de fábrica por banda, o confirmar que basta el *Freq trim* | Comparar con la portadora |
+| ⬜ | Perro guardián y registro del último fallo, legible por el cable | — |
+| ✅ | El bootloader y la calibración nunca se escriben | `policy.c`, la emulación y las mutaciones de la CI |
+
+## 3. Emisión (puertas P3 y P4)
+
+| | Criterio | Estado y cómo se comprueba |
+|---|---|---|
+| ❓ | **¿La 1.0 emite?** | Si no, sale como receptor y la emisión llega en una 1.x. Si sí, todo lo de abajo antes |
+| ⬜ | Carga artificial de 10 W o más, vatímetro y analizador | Hoy: carga de 2 W, sin vatímetro ([CALIDAD](CALIDAD.md#transmisión)) |
+| ⬜ | Potencia, desviación (±3 kHz), fin de TX al soltar la PTT | En carga |
+| ⬜ | Armónicos y espurias ≤ norma y nunca peor que fábrica (en 70 cm fábrica da −28,9 dBc) | Analizador con atenuador |
+| ⬜ | Desviación de APRS uniforme con 1200 y 2200 Hz | — |
+| ⬜ | Ante cualquier fallo, primero se apaga el PA | Pruebas en la emulación |
+| ⬜ | Solo en segmentos autorizados, por región IARU | Pruebas en el PC |
+
+## 4. Para publicar
+
+| | Criterio | Estado |
+|---|---|---|
+| ⬜ | Clave pública en `keys/allowed_signers` y la release firmada | — |
+| 🟡 | Carga desde el instalador web y vuelta a fábrica | Probado contra un cargador simulado |
+| ✅ | Carga con `rt880_carga.py` y vuelta a fábrica | 2026-12-29 |
+| ❓ | RT-880 sin GPS | Probada en una RT-880, o la release la marca como sin probar |
+| ⬜ | Manuales al día con lo que hace la 1.0 (MANEJO, README, notas `v1.0.0.md`) | Con cada cambio |
+| ⬜ | El repositorio público | Decisión de Manuel; hoy es privado |
+| ⬜ | `VERSION` a 1.0.0 y la entrada del CHANGELOG | Lo prepara Claude; la etiqueta la crea Manuel |

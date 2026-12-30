@@ -51,6 +51,8 @@ La sensibilidad máxima la pone el hardware. La meta del firmware es **no perder
 
 ## Puertas
 
+Lo que falta para la primera versión pública, la 1.0.0: [CAMINO-1.0](CAMINO-1.0.md).
+
 | Puerta | Requisito para pasar |
 |---|---|
 | P0 · Documentación | fichas completas y copia de seguridad hecha |
