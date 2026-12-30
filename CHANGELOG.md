@@ -5,6 +5,7 @@
 ## Sin publicar
 
 - Silenciador: tablas de los niveles 1 a 9 ajustadas con la traza del LBE-1420 (señal fija y débil, 433,4375 MHz).
+- Medidor de SINAD: `rt880_diag.py sinad` (12 dB, y 20 dB psofométrico de la UIT-T O.41 con `--psof`) y el procedimiento en `docs/MEDIDA-SINAD.md`, para cuando haya generador calibrado.
 
 - S-meter: con el silenciador cerrado marca S0 (con el canal vacío el RSSI del BK4819 da −84 dBm, S7 en la escala IARU).
 
