@@ -16,7 +16,7 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 
 ## Estado
 
-**Versión 0.0.4, preliminar, sin publicar** ([notas](docs/releases/v0.0.4.md), [cambios](CHANGELOG.md)). La primera pública será la **1.0.0**: [qué le falta](docs/CAMINO-1.0.md) y [notas en preparación](docs/releases/v1.0.0.md). **Manual de usuario:** [español](docs/manual/MANUAL-ES.md) · [English](docs/manual/MANUAL-EN.md). Hoy: la [**emisora en solo recepción**](radio/README.md), el [diagnóstico](docs/DIAGNOSTICO.md) y la [portadora de calibración](docs/CALIBRACION-CRISTAL.md). **La emisora no transmite**; guarda sus ajustes en la flash, solo en sus zonas y con la calibración protegida por el propio chip ([GUARDADO](docs/GUARDADO.md)). Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
+**Versión 0.0.5, preliminar, sin publicar** ([notas](docs/releases/v0.0.5.md), [cambios](CHANGELOG.md)). La primera pública será la **1.0.0**: [qué le falta](docs/CAMINO-1.0.md) y [notas en preparación](docs/releases/v1.0.0.md). **Manual de usuario:** [español](docs/manual/MANUAL-ES.md) · [English](docs/manual/MANUAL-EN.md). Hoy: la [**emisora en solo recepción**](radio/README.md), el [diagnóstico](docs/DIAGNOSTICO.md) y la [portadora de calibración](docs/CALIBRACION-CRISTAL.md). **La emisora no transmite**; guarda sus ajustes en la flash, solo en sus zonas y con la calibración protegida por el propio chip ([GUARDADO](docs/GUARDADO.md)). Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
 
 **Probado en la radio de Manuel (2026-12-29 y 30)** — lista completa en [**COMPROBACIONES**](docs/COMPROBACIONES.md):
 
@@ -25,7 +25,7 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 - **PA5 recibe el audio del receptor**: el procesador oye lo que suena, así que CW, SAME, APRS por software, VOR y los demás decodificadores son posibles.
 - **La emisora arranca en la radio** ([`radio/`](radio/README.md)): **solo recepción en FM**, con la emisión cerrada. Recibe en VHF y UHF con el silenciador de WAVE-X+ ajustado con el LBE-1420, la radio FM comercial suena (SI4732), y funcionan las laterales, SCAN, ARS y la luz.
 - **Con la 0.0.3 (2026-12-30)**: **decodifica APRS 1200 en el procesador** (la baliza sale en la lista de estaciones), **guarda los ajustes en la flash** con la calibración protegida, y la pantalla va por SPI con DMA y se duerme y despierta bien.
-- Sin probar aún en la radio: el reloj afinado con el GPS y la portadora de calibración del cristal (pasan en el PC o en la emulación).
+- Sin probar aún en la radio: **AM, USB, LSB y CW de 28 MHz arriba** (nuevo en la 0.0.5) y la portadora de calibración del cristal (pasan en el PC o en la emulación).
 
 ## Qué hará
 
@@ -41,7 +41,7 @@ Misma placa base que la RT-880G (procesador, los dos BK4819, SI4732, cargador de
 
 ## Firma y verificación
 
-Cada *release* lleva `SHA256SUMS` y la firma **Ed25519** de EA7JRS (`SHA256SUMS.sig`, con [`tools/firmar_release.sh`](tools/firmar_release.sh)). Antes de cargar: `python3 tools/verify_release.py rt880g-radio-0.0.4.bin --sumas SHA256SUMS --firma SHA256SUMS.sig` comprueba la imagen, el SHA-256 y la firma (clave pública en [`keys/`](keys/README.md)). La compilación es reproducible. El gestor de arranque de Radtel no comprueba firmas: la verificación la hace la herramienta antes de cargar. El *About* en pantalla **no** incluye QR de donativo (decisión de Manuel, 2026-12-24).
+Cada *release* lleva `SHA256SUMS` y la firma **Ed25519** de EA7JRS (`SHA256SUMS.sig`, con [`tools/firmar_release.sh`](tools/firmar_release.sh)). Antes de cargar: `python3 tools/verify_release.py rt880g-radio-0.0.5.bin --sumas SHA256SUMS --firma SHA256SUMS.sig` comprueba la imagen, el SHA-256 y la firma (clave pública en [`keys/`](keys/README.md)). La compilación es reproducible. El gestor de arranque de Radtel no comprueba firmas: la verificación la hace la herramienta antes de cargar. El *About* en pantalla **no** incluye QR de donativo (decisión de Manuel, 2026-12-24).
 
 ## Donativos
 

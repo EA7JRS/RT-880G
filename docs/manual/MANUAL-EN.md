@@ -2,7 +2,7 @@
 
 `Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later · [Versión en español](MANUAL-ES.md)
 
-Firmware version described: **0.0.4, preliminary, not released**. The first public version will be 1.0.0
+Firmware version described: **0.0.5, preliminary, not released**. The first public version will be 1.0.0
 ([what it still needs](../CAMINO-1.0.md), in Spanish). This manual is updated with every firmware change.
 
 The project's technical documents are in Spanish; the on-screen texts of the radio are in English.
@@ -44,7 +44,7 @@ A free firmware that replaces Radtel's on the RT-880G, with the tactical interfa
 a weak-signal decoder, messaging, station map, band scope, broadcast FM with RDS, and the same APRS rules as the DM-32
 with WAVE-X+, the Android app and the trackers.
 
-**Today (0.0.4) the radio only receives.** Transmission is locked in the firmware itself: the PTT shows `TX LOCKED` and
+**Today (0.0.5) the radio only receives.** Transmission is locked in the firmware itself: the PTT shows `TX LOCKED` and
 nothing goes out. It will be opened band by band after measuring power, deviation and harmonics ([section 12](#12-transmitting)).
 
 The firmware **never writes** the radio's bootloader or the factory calibration. Its tests check this on every build.
@@ -97,7 +97,7 @@ it. From there you can load in two ways.
 ### From the command line
 
 ```
-py tools\rt880_carga.py cargar COM3 rt880g-radio-0.0.4.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
+py tools\rt880_carga.py cargar COM3 rt880g-radio-0.0.5.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
 py tools\rt880_carga.py cargar COM3 rt880g-radio.bin --sin-firma        # a CI build or your own
 ```
 
@@ -167,14 +167,14 @@ battery must already be charged.
 ### Bands and receivers
 
 - **18 to 620 MHz and 840 to 1000 MHz**: the main receiver (BK4819), on the usual antenna.
-- **Below 30 MHz** (long, medium and short wave): the shortwave receiver (SI4732), on antenna 2.
+- **Below 30 MHz** (long, medium and short wave): the shortwave receiver (SI4732), on antenna 2. **Not working on the radio yet**, except broadcast FM.
 
 | Mode | Receives | Transmits (once opened) |
 |---|---|---|
 | FM wide and narrow | yes | yes |
-| AM | yes | on 10 m |
-| LSB, USB | yes *(not tested on the radio)* | on 10 m, if it is shown to be clean |
-| CW | yes *(not tested on the radio)* | yes, in the telegraphy segments |
+| AM | yes *(from 28 MHz up; not tested on the radio)* | on 10 m |
+| LSB, USB | yes *(from 28 MHz up; not tested on the radio)* | on 10 m, if it is shown to be clean |
+| CW | yes *(from 28 MHz up; not tested on the radio)* | yes, in the telegraphy segments |
 
 ### Squelch and S-meter
 
@@ -337,7 +337,7 @@ and BACK leaves the value as it was.
 - **Backlight**: turns the screen off after 5 s to 2 min (30 s by default). With it off, the first key only turns it on. While off, the display sleeps: less noise into the receiver and less battery drain.
 - **Key light**: Off, On or With screen.
 - **Settings are saved** by themselves 2 s after a change, and are still there after switching on again. Below 7.0 V of battery nothing is written: the radio says *NOT SAVING: LOW BATTERY* and saves after the next power-on with a good battery.
-- The AM, AUDIO, EQUALIZER and SSB filters are kept but not yet heard.
+- *AM filter* and *SSB filter* work from 28 MHz up (the chip has three filters: 1.7, 2.5 and 3 kHz). *SW filter*, *CW filter* and the AUDIO and EQUALIZER ones are kept but not yet heard.
 
 Full list: [MANEJO](../MANEJO.md#ajustes) (in Spanish).
 

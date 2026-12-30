@@ -94,6 +94,23 @@ bool bk_audio_plano(bool plano)
     return bk_write(BK_A, 0x2B, v) && bk_read(BK_A, 0x2B) == v;
 }
 
+bool bk_ganancia(uint16_t r13) { return bk_write(BK_A, 0x13, r13); }
+
+bool bk_lineal(uint16_t r43, uint16_t r47, bool fi_cero)
+{
+    bk_write(BK_A, 0x47, 0x6040);           /* callado mientras se cambia */
+    if (fi_cero) {
+        bk_write(BK_A, 0x3D, 0);
+        bk_write(BK_A, 0x73, (uint16_t)(bk_read(BK_A, 0x73) | 0x10u));      /* AFC apagado: perseguiría la portadora y el tono se iría */
+    }
+    bk_write(BK_A, 0x43, r43);
+    bk_write(BK_A, 0x7E, 0xB02E);           /* ganancia fija en el escalón de 0x13, que lleva el programa */
+    bk_ganancia(0x03FF);
+    bk_write(BK_A, 0x2B, 0xC100);           /* sin desénfasis: es de la FM, y la placa ya quita agudos (docs/drivers/10) */
+    bk_write(BK_A, 0x47, r47);
+    return bk_read(BK_A, 0x47) == r47 && bk_read(BK_A, 0x43) == r43 && bk_read(BK_A, 0x7E) == 0xB02E;
+}
+
 bool bk_receive(uint32_t hz)
 {
     static const struct { uint8_t reg; uint16_t val; } init[] = {

@@ -396,6 +396,23 @@ def main():
     corre(m, 40_000_000); assert m.bka.reg[0x2B] == 0xC700, "al volver a APRS no vuelve el audio plano"
     assert sum(w[0] == 0x38 for w in m.bka.writes) == sintonias, "cambiar el audio vuelve a sintonizar"
     print("audio del chip: plano en APRS, normal en FM, sin volver a sintonizar")
+    # AM, banda lateral y telegrafía por el BK4819: oscilador, filtro y audio de cada una, y al volver a FM, limpio
+    def en(hz, modo):
+        assert llama(m, sym, "vfo_poner", vfo, hz) and llama(m, sym, "vfo_modo_poner", vfo, modo), (hz, modo)
+        corre(m, 60_000_000); r = m.bka.reg
+        return (r[0x39] << 16 | r[0x38]) * 10, r[0x47], r[0x43], r[0x7E], r.get(0x73, 0) & 0x10, r[0x33]
+    assert en(121_500_000, 1) == (121_500_000, 0x6740, 0x3048, 0xB02E, 0, 0x10), "AM"
+    assert en(144_300_000, 3) == (144_300_000, 0x6540, 0x2048, 0xB02E, 0x10, 0x10), "USB"
+    assert en(28_500_000, 2) == (28_500_000, 0x6540, 0x2048, 0xB02E, 0x10, 0x01), "LSB"
+    assert en(144_050_000, 4) == (144_049_300, 0x6540, 0x0048, 0xB02E, 0x10, 0x10), "CW"
+    m.bka.reg[0x67] = 260; corre(m, 200_000_000)            # una señal enorme: la ganancia baja sola
+    assert m.bka.reg[0x13] < 0x100, f"la ganancia no baja: {m.bka.reg[0x13]:03X}"
+    m.bka.reg[0x67] = 100
+    assert llama(m, sym, "vfo_poner", vfo, 14_200_000) and llama(m, sym, "vfo_modo_poner", vfo, 3)
+    corre(m, 60_000_000); assert m.bka.reg[0x30] == 0, "en onda corta el BK4819 tiene que estar apagado"
+    assert en(144_800_000, 0)[:4] == (144_800_000, 0x6140, 0x3028, 0), "FM después de banda lateral"
+    assert llama(m, sym, "vfo_modo_poner", vfo, 5); corre(m, 40_000_000)
+    print("AM, USB, LSB y CW: oscilador, filtro y ganancia en su sitio; onda corta, apagado; y la FM vuelve limpia")
     baliza = ax25("EA7JRS-9", "APLJRT", b"!3631.80N/00617.00W>RT-880G por PA5")
     m.audio = afsk1200(baliza); n = len(m.audio)
     antes = m.dma_hechas; corre(m, 10_000 * n + 40_000_000)
@@ -414,6 +431,7 @@ def main():
     # Reposo de la pantalla (reposo.h): con Backlight a 5 s, la luz se apaga y la pantalla duerme (28h y 10h) sin que
     # se le mande nada más; con la luz otra vez, 11h y 29h y vuelve a pintar
     luz = sym["m"] + desplazamiento("aj.luz")
+    m.u.mem_write(luz, b"\x00"); corre(m, 100_000_000); assert not lcd.dormida      # si ya dormía, despierta
     m.u.mem_write(luz, b"\x01")
     lcd.ordenes = []; van = 0
     while not lcd.dormida and van < 3_000_000_000: corre(m, 50_000_000); van += 50_000_000

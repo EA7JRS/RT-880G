@@ -34,6 +34,9 @@ bool policy_bk(enum bk_chip chip, uint8_t reg, uint16_t val)
     case 0x33: return (val & ~0x0033u) == 0;   /* bits 3 y 2: alimentación TX V y U */
     case 0x36: return val == 0x007F;           /* PA deshabilitado y a cero */
     case 0x2B: return (val & ~0x0700u) == 0xC000u;     /* filtros de audio: solo los de recepción (bits 10 a 8) */
+    case 0x3D: return val == 0 || val == 0x2AAB;       /* frecuencia intermedia: cero o la de fábrica */
+    case 0x7E: return (val & 0x0FFF) == 0x002E;        /* solo la ganancia de recepción, fija o automática */
+    case 0x73: return true;                            /* AFC: solo recepción */
     case 0x00: return val == 0x8000 || val == 0;
     case 0x34: case 0x35: case 0x51: case 0x70: case 0x71:
         return val == 0;                       /* GPIO simples; sin tonos */
