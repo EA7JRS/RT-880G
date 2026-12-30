@@ -27,7 +27,7 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 
 | | Criterio | Estado y cómo se comprueba |
 |---|---|---|
-| ⬜ | **Ajustes y memorias guardados en la flash** (hoy se pierden al apagar) | Antes, la protección volátil de la calibración (`50` + `01` = `0x64`) comprobada en la radio |
+| 🟡 | **Ajustes y memorias guardados en la flash** | Hecho (2026-12-30): la emisora protege la calibración con el propio chip (`50` + `01` = `0x68`, volátil, 8 KB) tras comprobar que bloquea, y solo entonces escribe. Probado en el PC y en la emulación; falta la radio ([COMPROBACIONES](COMPROBACIONES.md)) |
 | ⬜ | Corte de batería en cualquier instante sin perder ajustes | Quitando la batería durante una escritura, varias veces |
 | ⬜ | Corrección de frecuencia de fábrica por banda, o confirmar que basta el *Freq trim* | Comparar con la portadora |
 | ⬜ | Perro guardián y registro del último fallo, legible por el cable | — |
@@ -40,7 +40,7 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 | ⬜ | **La 1.0 emite** (Manuel, 2026-12-30): FM, **CW** y **SSB**, y APRS | Todo lo de abajo antes de la primera emisión con antena |
 | ⬜ | **17, 15 y 12 m**: CW en los tramos de la IARU | Dentro de los 18–32 MHz de fábrica; fábrica dio −20 a −26 dBc de segundo armónico: medir, y quizá filtro paso bajo |
 | ⬜ | **10 m** (28,000–29,700 MHz): CW, SSB y FM (y AM) | Dentro del rango de TX de fábrica (18–32 MHz). Mismas medidas que en 2 m y 70 cm; segmentos del plan de la región |
-| ⬜ | **CB-27** (26,960–27,410 MHz): preparada para EN 300 433 y **cerrada** (`CB: RX ONLY`) | Canales, modulaciones y límites en el firmware ([CB27](CB27.md)). Para abrirla: las pruebas de la norma, la declaración de conformidad del equipo modificado y `CB27_CONFORME` = 1 (Manuel, 2026-12-30: tras las pruebas, solicita la aceptación) |
+| ⬜ | **CB-27** (26,960–27,410 MHz): preparada para EN 300 433 y **cerrada** (`CB: RX ONLY`) | Canales, modulaciones y límites en el firmware ([CB27](CB27.md)). Contrastada con el texto completo de la norma (2026-12-30): **los armónicos 2.º y 4.º piden −54 dBm (−90 dBc con 4 W) y la radio da unos −36 dBc: hace falta un filtro paso bajo externo**. Para abrirla: el filtro, las pruebas de la norma, la declaración de conformidad del equipo modificado y `CB27_CONFORME` = 1 (Manuel, 2026-12-30: tras las pruebas, solicita la aceptación) |
 | ⬜ | FM y APRS | El camino de fábrica: BK4819 con su modulador; APRS por el CMX868 o por los tonos del BK4819 |
 | ⬜ | CW | Portadora manipulada con flancos suaves (sin clics: subida y bajada de 5 ms), con el manipulador de WAVE-X+; espectro de los flancos medido |
 | ⬜ | **SSB: hay que demostrar que se puede** | El BK4819 no tiene modulador de banda lateral (ningún firmware conocido emite SSB con él). La vía posible es la del uSDX: la fase de la voz moviendo el PLL y la envolvente con la polarización del amplificador (`0x36`). Antes de emitir con antena: ancho de banda, supresión de la banda opuesta y de la portadora, e intermodulación con dos tonos, medidas en carga con analizador. Si no cumple, la 1.0 sale sin SSB en emisión |

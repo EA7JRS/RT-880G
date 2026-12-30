@@ -323,7 +323,7 @@ and BACK leaves the value as it was.
 
 - **Backlight**: turns the screen off after 5 s to 2 min (30 s by default). With it off, the first key only turns it on. While off, the display sleeps: less noise into the receiver and less battery drain.
 - **Key light**: Off, On or With screen.
-- **Today settings are not kept when the radio is switched off.** This will come before 1.0.0.
+- **Settings are saved** by themselves 2 s after a change, and are still there after switching on again. Below 7.0 V of battery nothing is written: the radio says *NOT SAVING: LOW BATTERY* and saves after the next power-on with a good battery.
 - The AM, AUDIO, EQUALIZER and SSB filters are kept but not yet heard.
 
 Full list: [MANEJO](../MANEJO.md#ajustes) (in Spanish).
@@ -373,7 +373,7 @@ report. In the web installer, choose the model «RT-880 (sin GPS)».
 | The S-meter shows S0 on noise | Correct: with the squelch closed it shows S0 |
 | The broadcast FM radio is silent | Lower side key again; turn up the volume. If it persists, report with `rt880_diag.py escucha` |
 | `TX LOCKED` when pressing the PTT | Transmission is locked in this version |
-| Settings are lost at power-off | This version does not keep them yet |
+| Settings are lost at power-off, or *NOT SAVING* shows | *LOW BATTERY*: charge it and switch on again. *NO PROTECTION*: the flash is not a Winbond or its protection does not work; the radio writes nothing ([GUARDADO](../GUARDADO.md)). *FLASH IN USE*: the area holds data that is not ours |
 | On Windows the port drops | Cable straight to the PC, no hub; disable USB selective suspend ([COPIA](../COPIA.md#si-se-cae-el-puerto)) |
 
 ## 18. Technical data
@@ -385,6 +385,7 @@ report. In the web installer, choose the model «RT-880 (sin GPS)».
 | Shortwave and FM broadcast | SI4732: 153 kHz–30 MHz and 64–108 MHz |
 | Factory transmit ranges | 18–32, 136–174 and 400–520 MHz, ≤ 10 W (locked today) |
 | Factory stability | ±2.5 ppm |
+| Processor clock | internal oscillator, trimmed by itself with the GPS to about ±0.15 % (±2 % without GPS) |
 | Display | ST7789VW, 240×320 |
 | Audio for APRS | PA5 at 12 kHz by DMA |
 | External flash | 4 MB (W25Q32JV-IQ in the RT-880G; P25Q32SH in some RT-880); the factory calibration is never written |

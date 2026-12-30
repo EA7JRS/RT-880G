@@ -34,3 +34,9 @@ int cb_en_banda(uint32_t hz);                   /* 26,960 a 27,410 MHz */
 uint32_t cb_tope_mw(cb_mod_t m);                /* la potencia máxima de esa modulación; 0 si no se puede */
 cb_permiso_t cb_permiso(uint32_t hz, cb_mod_t m, uint32_t mw, int conforme);
 const char *cb_motivo(cb_permiso_t p);          /* corto, para la pantalla */
+
+/* Espurias (tablas 2 a 4 y 6 de la norma), en décimas de dBm, en el punto f_hz. emite: 1 transmitiendo, 0 en espera o
+ * recibiendo. 0 dentro de ±2,5 anchuras de canal (25 kHz) del canal propio, donde la tabla no se aplica. */
+int cb_espuria_ddbm(uint32_t f_hz, uint32_t canal_hz, int emite);
+/* Lo que tiene que estar por debajo de la portadora el armónico n del canal, con mw de portadora: en décimas de dB */
+int cb_armonico_ddbc(uint32_t canal_hz, int n, uint32_t mw);

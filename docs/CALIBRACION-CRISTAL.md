@@ -5,6 +5,8 @@ El cristal del BK4819 se desvía unas décimas de ppm: en 433 MHz, 1 ppm son 433
 *Ajustes > RADIO > Freq trim* (−5,0 a +5,0 ppm, en décimas), igual que en WAVE-X+ (DM-32). La emisora pide al
 sintetizador la frecuencia desplazada lo mismo. La calibración de fábrica no se toca.
 
+El reloj del **procesador** es otra cosa: no tiene cristal y lo afina la emisora sola con el GPS ([ficha 01](drivers/01-mcu-at32f423.md)); no cambia las frecuencias de radio.
+
 Para medir el error, la radio emite una **portadora de calibración con el amplificador de potencia apagado** y un
 SDR con referencia GPS mide su frecuencia.
 

@@ -13,13 +13,86 @@ from emu import A_, B_, C_, F_, Machine, Violation
 STACK_MARK = 0x880DA7A5
 
 
+class NORW(emu.NOR):
+    """La W25Q32JV de la RT-880G de Manuel (EF 40 16), con escritura: solo en nuestras dos zonas, el registro 1 solo en
+    volátil (50 y 01) y con la protección por bloques de la hoja. Nada se graba ni se borra sin la calibración protegida
+    (0x68), salvo lo que la propia protección bloquea. El resto, como la del diagnóstico."""
+    ZONAS = ((0x0E0000, 0x100000), (0x3E0000, 0x400000))
+
+    def __init__(s, m, mem=None):
+        s.m, s.present = m, True
+        if mem is None:
+            mem = bytearray(b"\xFF") * 0x400000; mem[0:8192] = bytes([0x9A]) + emu.random.Random(1).randbytes(8191)
+        s.mem = mem; s.cal = bytes(mem[:0x3E0000]); s.sr1 = 0; s.wel = s.vwel = 0; s.ultima = None
+        s.datos = bytearray(); s.grabados = s.borrados = s.bloqueados = 0; s.start()
+
+    def protegida(s, d):
+        b, tb, sec = s.sr1 >> 2 & 7, s.sr1 >> 5 & 1, s.sr1 >> 6 & 1
+        if not b: return False
+        n = 4096 << min(b - 1, 3) if sec else (0x400000 if b == 7 else 65536 << (b - 1))
+        return d < n if tb else d >= 0x400000 - n
+
+    def suelta(s):
+        """CS arriba: la orden se ejecuta si está entera"""
+        c, n, ant = s.cmd, s.n, s.ultima
+        s.ultima = c if n >= 8 else None
+        if c is None or n < 8: return
+        if c == 0x06: s.wel = 1; return
+        if c == 0x50: s.vwel = 1; return
+        if c == 0x01:
+            if not (ant == 0x50 and s.vwel): raise Violation("registro 1 de la flash escrito de forma permanente")
+            if n != 16: raise Violation(f"registro 1 con {n} bits")
+            v = s.dato & 0xFC
+            if v not in (0x00, 0x44, 0x68): raise Violation(f"registro 1 = {v:02X}")
+            s.sr1 = v; s.vwel = 0; return
+        s.vwel = 0
+        if c in (0x02, 0x20) and n >= 32 and s.wel:
+            s.wel = 0; a = s.addr
+            if not any(lo <= a < hi for lo, hi in s.ZONAS): raise Violation(f"flash: {c:02X} en {a:06X}, fuera de nuestras zonas")
+            if s.protegida(a): s.bloqueados += 1; return
+            if s.sr1 != 0x68: raise Violation(f"flash: {c:02X} en {a:06X} con la calibración sin proteger (registro 1 = {s.sr1:02X})")
+            if c == 0x20 and n == 32: base = a & ~4095; s.mem[base:base + 4096] = b"\xFF" * 4096; s.borrados += 1
+            if c == 0x02 and n > 32:
+                for i, v in enumerate(s.datos): d = (a & ~255) | ((a + i) & 255); s.mem[d] &= v
+                s.grabados += 1
+
+    def edge(s, pin, v):
+        if pin == s.CS:
+            if v: s.suelta()
+            s.start(); s.datos = bytearray(); return
+        if pin == s.SCK and not s.m.level(s.CS):
+            if v:
+                s.sh = (s.sh << 1 | s.m.level(s.DI)) & 0xFFFFFFFF; s.n += 1
+                if s.n == 8:
+                    s.cmd = s.sh & 0xFF
+                    if s.cmd not in (0x01, 0x02, 0x03, 0x05, 0x06, 0x15, 0x20, 0x35, 0x48, 0x50, 0x9F, 0xAB): raise Violation(f"flash externa: orden {s.cmd:02X}")
+                if s.n == 16 and s.cmd == 0x01: s.dato = s.sh & 0xFF
+                if s.n == 32: s.addr = s.sh & 0xFFFFFF
+                if s.cmd == 0x02 and s.n > 32 and s.n % 8 == 0: s.datos.append(s.sh & 0xFF)
+            else:
+                k = None; data = None
+                if s.cmd == 0x9F and s.n >= 8: k = s.n - 8; data = b"\xEF\x40\x16"
+                elif s.cmd in (0x05, 0x15, 0x35) and s.n >= 8: k = s.n - 8; data = {0x05: bytes([s.sr1 | s.wel << 1]), 0x15: b"\x60", 0x35: b"\x02"}[s.cmd]
+                elif s.cmd == 0x48 and s.n >= 40: k = s.n - 40; data = b"\xFF"
+                elif s.cmd == 0x03 and s.n >= 32: k = s.n - 32
+                if k is not None:
+                    i = k >> 3
+                    b = data[i % len(data)] if data else s.mem[(s.addr + i) % 0x400000]
+                    s.bit = b >> (7 - (k & 7)) & 1
+
+    def intacta(s):
+        """Fuera de nuestras zonas, lo de antes"""
+        return bytes(s.mem[:0x0E0000]) == s.cal[:0x0E0000] and bytes(s.mem[0x100000:0x3E0000]) == s.cal[0x100000:0x3E0000]
+
+
 class Radio(Machine):
     """La máquina del diagnóstico, más el PLL y las esperas de la flash que pone radio/src/reloj.c (120 MHz)."""
     ALLOWED = Machine.ALLOWED + [(0x40023C00, 0x40023C04), (0x40000400, 0x40000450), (0x40026000, 0x40026120), (0x40003C00, 0x40003C10)]
     AUDIO_N = 512
 
-    def __init__(s, *a, **k):
+    def __init__(s, *a, nor_mem=None, **k):
         super().__init__(*a, **k)
+        s.chips.remove(s.nor); s.nor = NORW(s, nor_mem); s.chips.insert(3, s.nor)
         s.psr = 0x150
         s.dma_pos = 0; s.dma_credito = 0; s.dma_perdidas = 0; s.dma_hechas = 0; s.audio = []
         s.u.mmio_map(0x40026000, 0x1000, s.rd, 0x40026000, s.wr, 0x40026000)          # DMA1 (con su DMAMUX)
@@ -353,6 +426,31 @@ def main():
     assert os.environ.get("EMU_PANTALLA_BITS") or getattr(m, "spi_puntos", 0) >= 240 * 320, "la pantalla no va por el SPI3 y el DMA"
     print(f"pantalla: {lcd.pixels} puntos enviados ({getattr(m, 'spi_puntos', 0)} por el SPI3 y el DMA); BK4819 A sintonizado {len(bk)} veces")
     if len(sys.argv) > 2: lcd.ppm(sys.argv[2]); print("pantalla guardada en", sys.argv[2])
+    # Guardado (docs/GUARDADO.md): con la batería bien, la calibración queda protegida por el chip (registro 1 = 0x68),
+    # la zona se estrena con su marca, un ajuste cambiado se guarda a los 2 s, nada cambia fuera de nuestras zonas, y al
+    # volver a encender la radio el ajuste está
+    assert "flash: se guarda; calibracion protegida por el chip" in out, "la emisora no abre la flash para guardar"
+    assert m.nor.sr1 == 0x68 and m.nor.bloqueados >= 1, f"sin la prueba de la protección o sin proteger: registro 1 = {m.nor.sr1:02X}"
+    assert bytes(m.nor.mem[0x3FF000:0x3FF010]) == b"RT880G EA7JRS v1", "sin la marca de la zona"
+    luz, guardar = sym["m"] + desplazamiento("aj.luz"), sym["m"] + desplazamiento("guardar")
+    m.u.mem_write(luz, b"\x03"); llama(m, sym, "ajustes_sella", sym["m"] + desplazamiento("aj")); m.u.mem_write(guardar, b"\x01")
+    g0 = m.nor.grabados; van = 0
+    while m.nor.grabados == g0 and van < 2_000_000_000: corre(m, 50_000_000); van += 50_000_000
+    assert m.nor.grabados > g0, "el ajuste cambiado no se guarda"
+    corre(m, 100_000_000)
+    assert m.nor.intacta(), "la flash ha cambiado fuera de nuestras zonas"
+    m2 = Radio(image, sym, skip_lcd=False, step=6000, gps=not sin_gps, nor_mem=m.nor.mem)
+    lcd2 = LCD(m2); m2.chips.append(lcd2); m2.lcd = lcd2
+    m2.at = m2.pc; corre(m2, 60_000_000)
+    assert m2.u.mem_read(luz, 1) == b"\x03", f"tras apagar y encender, el ajuste no vuelve: {m2.u.mem_read(luz, 1).hex()}"
+    print(f"guardado: calibración protegida (registro 1 = 68), ajuste guardado tras {van / 1e6:.0f} millones de instrucciones y recuperado al encender")
+    # con la batería baja (6,6 V) no se escribe nada, ni la prueba de la protección
+    m3 = Radio(image, sym, skip_lcd=False, step=6000, gps=not sin_gps); m3.adc_fijo = {7: 1100}
+    lcd3 = LCD(m3); m3.chips.append(lcd3); m3.lcd = lcd3
+    m3.at = m3.pc; corre(m3, 60_000_000)
+    out3 = bytes(m3.out).decode("ascii", "replace")
+    assert "flash: sin guardar, bateria baja" in out3 and m3.nor.sr1 == 0 and not m3.nor.grabados and not m3.nor.borrados, "con la batería baja se escribe la flash"
+    print("guardado: con la batería baja, nada")
     print("emulación de la emisora: todo correcto")
 
 

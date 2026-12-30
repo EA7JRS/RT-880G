@@ -1,8 +1,8 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
-/* La placa para la emisora: pantalla por ventanas, teclado, receptor y flash. SOLO RECEPCIÓN y flash SOLO LECTURA:
- * las escrituras de pines y registros pasan por policy.c del diagnóstico, y las órdenes a la flash por la lista de
- * abajo, que no deja escribir ni borrar aunque la lógica lo pida. */
+/* La placa para la emisora: pantalla por ventanas, teclado, receptor y flash. SOLO RECEPCIÓN: las
+ * escrituras de pines y registros pasan por policy.c del diagnóstico, y las órdenes a la flash por la lista de abajo,
+ * que solo deja escribir y borrar en nuestras dos zonas aunque la lógica pida otra cosa. */
 #include "placa.h"
 #include "silen.h"
 #include "drivers.h"
@@ -256,23 +256,44 @@ void placa_led(bool verde)
 }
 
 /* ---- batería: fórmula de fábrica (décimas de voltio) y 2 celdas de litio, de 6,8 a 8,4 V ---- */
+int placa_bateria_dv(int adc) { return adc < 0 ? -1 : adc * 3 / 51 + 2; }
+
 int placa_bateria(int adc)
 {
 	if (adc < 0) return -1;
-	const int dv = adc * 3 / 51 + 2;
+	const int dv = placa_bateria_dv(adc);
 	const int pc = (dv - 68) * 100 / (84 - 68);
 	return pc < 0 ? 0 : pc > 100 ? 100 : pc;
 }
 
-/* ---- flash externa por software, con lista de órdenes permitidas ---- */
-static uint8_t nor_dentro;             /* 2: el siguiente byte es la orden */
-static bool nor_veto;
+/* ---- flash externa por software, con lista de órdenes permitidas ----
+ * Segunda barrera, aparte del driver (nor.c): las lecturas, las de policy_nor(); con la escritura permitida (batería bien),
+ * además permiso (06), programar (02) y borrar 4 KB (20) **solo si la dirección empieza en una de nuestras dos zonas**
+ * (0x0E, 0x0F, 0x3E o 0x3F: nunca la calibración, en 0x00), y el registro 1 solo en volátil (01 justo tras 50) y con
+ * 0x00, 0x44 o 0x68. Cualquier otra cosa sube el CS antes de que salga el byte, y el chip no hace nada. */
+static uint8_t nor_op, nor_ultima, nor_k;      /* la orden en curso, la anterior completa y los bytes de esta */
+static bool nor_veto, nor_escribir;
 
 static void nor_cs(int activo)
 {
+	if (!activo) nor_ultima = nor_k && !nor_veto ? nor_op : 0;
 	pin_write(P_NOR_CS, !activo);
-	nor_dentro = activo ? 2 : 0;
+	nor_k = 0;
 	nor_veto = false;
+}
+
+void placa_nor_escritura(bool si) { nor_escribir = si; }
+
+static bool nor_vale(uint8_t b)
+{
+	if (nor_k == 0) {
+		if (policy_nor(b)) return true;
+		if (!nor_escribir) return false;
+		return b == 0x06 || b == 0x02 || b == 0x20 || b == 0x50 || (b == 0x01 && nor_ultima == 0x50);
+	}
+	if (nor_op == 0x02 || nor_op == 0x20) return nor_k != 1 || b == 0x0E || b == 0x0F || b == 0x3E || b == 0x3F;
+	if (nor_op == 0x01) return nor_k == 1 && (b == 0x00 || b == 0x44 || b == 0x68);
+	return true;
 }
 
 /* Como la pantalla: SCK (PB13) y DI (PB15) directos al registro, cada uno con su bit y nada más del puerto B. Con
@@ -300,15 +321,14 @@ static uint8_t nor_x(uint8_t out)
 static uint8_t nor_pasa(uint8_t b)
 {
 	if (nor_veto) return 0xFF;
-	if (nor_dentro == 2) {
-		nor_dentro = 1;
-		if (!policy_nor(b)) {                    /* ni permiso de escritura, ni programar, ni borrar: se corta aquí */
-			policy_blocked++;
-			nor_veto = true;
-			pin_write(P_NOR_CS, true);
-			return 0xFF;
-		}
+	if (!nor_vale(b)) {                          /* se corta aquí, antes de que salga el byte */
+		policy_blocked++;
+		nor_veto = true;
+		pin_write(P_NOR_CS, true);
+		return 0xFF;
 	}
+	if (nor_k == 0) nor_op = b;
+	if (nor_k < 255) nor_k++;
 	return nor_x(b);
 }
 

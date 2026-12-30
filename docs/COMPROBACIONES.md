@@ -54,8 +54,10 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ❌→✅ | Selector de modo en CW | Se quedaba en CW: las laterales eran el manipulador, que en solo recepción no existe. Arreglado (PR 79) |
 | ✅ | Laterales de la emisora | Central: A/B y, mantenida, BAND; inferior: radio FM comercial y, mantenida, THEME (2026-12-29) |
 | ⬜ | `*` mantenida bloquea el teclado; `#` VFO/MR | — |
+| ⬜ | **Guardar los ajustes** (antes: copia de la flash al día) | El cable dice `flash: se guarda; calibracion protegida por el chip`. Cambiar *Backlight*, esperar 3 s, apagar y encender: sigue. Después, `rt880_copia.py`: la calibración y todo lo de fábrica, idénticos a la copia; solo cambian `0x3E0000`–`0x3FFFFF` |
 | ⬜ | Pantalla por el SPI3 y el DMA a 30 MHz | La imagen igual que antes, sin rayas ni colores cambiados; se pinta más rápido al cambiar de pantalla. Si sale en negro o con basura, avisar: se vuelve a los bits a mano |
 | ⬜ | Pantalla en reposo con la luz apagada (*Backlight* a 5 s) | Vuelve con la imagen bien al pulsar una tecla; con el LBE-1420 o un dongle, menos ruido cerca de la radio con la pantalla en reposo |
+| ⬜ | Reloj del procesador afinado con el GPS | Con `rt880_diag.py escucha`, tras 1 o 2 minutos con el GPS puesto: `HICK con el GPS: error ppm …` (si sale), y ninguna línea más con el error dentro de ±1500. El puerto serie sigue bien |
 | ⬜ | Pantalla con `0x3A` = `0x55` (la hoja del ST7789VW; antes `0x05`) | Los colores y la imagen, igual que antes, en el diagnóstico y en la emisora |
 | ✅ | *Backlight* y *Key light* | La pantalla se apaga sola y la primera tecla solo la enciende (2026-12-29) |
 | ⬜ | Cabecera nueva | HH:MM, 3D / 2D / FIX / --, la pila de colores |

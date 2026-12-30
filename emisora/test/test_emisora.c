@@ -78,6 +78,14 @@ static void bandas_y_tx(void)
 	V(cb_permiso(27065000u, CB_FM, 4000, 1) == CB_SI && cb_permiso(27065000u, CB_FM, 4001, 1) == CB_POTENCIA && cb_permiso(27065000u, CB_AM, 4000, 1) == CB_SI);
 	V(cb_permiso(27065000u, CB_SSB, 12000, 1) == CB_SI && cb_permiso(27065000u, CB_SSB, 12001, 1) == CB_POTENCIA && cb_permiso(27065000u, CB_OTRA, 100, 1) == CB_NO_MODO);
 	V(cb_permiso(27065000u, CB_FM, 1000, 0) == CB_SIN_CE && cb_permiso(27045000u, CB_FM, 1000, 1) == CB_NO_CANAL && !CB27_CONFORME);
+	/* espurias, tablas 2 a 4 y 6; y lo que piden los armónicos con 4 W: el 2.º (54 MHz) y el 4.º (108 MHz) caen en
+	 * radiodifusión, −54 dBm, es decir 90 dB por debajo de la portadora */
+	V(cb_espuria_ddbm(53930000u, 26965000u, 1) == -540 && cb_espuria_ddbm(80895000u, 26965000u, 1) == -360 && cb_espuria_ddbm(1500000000u, 26965000u, 1) == -300);
+	V(cb_espuria_ddbm(600000000u, 27405000u, 1) == -540 && cb_espuria_ddbm(150000000u, 27405000u, 1) == -360 && cb_espuria_ddbm(47000000u, 27405000u, 1) == -540);
+	V(cb_espuria_ddbm(53930000u, 26965000u, 0) == -570 && cb_espuria_ddbm(1500000000u, 26965000u, 0) == -470);
+	V(cb_espuria_ddbm(26990000u, 26965000u, 1) == 0 && cb_espuria_ddbm(26991000u, 26965000u, 1) == -360);
+	V(cb_armonico_ddbc(26965000u, 2, 4000) == -901 && cb_armonico_ddbc(26965000u, 3, 4000) == -721 && cb_armonico_ddbc(27405000u, 4, 4000) == -901);   /* 4 W = 36,02 dBm, hacia arriba */
+	V(cb_armonico_ddbc(27205000u, 2, 12000) == -948 && cb_armonico_ddbc(27205000u, 2, 1000) == -840 && cb_armonico_ddbc(27205000u, 2, 5) == -610 && !cb_armonico_ddbc(27205000u, 1, 4000));
 	V(!cb_en_banda(26959999u) && cb_en_banda(26960000u) && cb_en_banda(27410000u) && !cb_en_banda(27410001u) && !strcmp(cb_motivo(CB_SIN_CE), "CB: RX ONLY"));
 	/* Región 1. La portadora, en un tramo que lo admita; y la señal entera, dentro de la banda */
 	#define P(hz, an, q) tx_permiso(hz, an, q)
