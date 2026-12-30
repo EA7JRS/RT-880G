@@ -374,6 +374,8 @@ instalador web, elige el modelo «RT-880 (sin GPS)».
 |---|---|
 | La carga se para con `87` o «no contesta» | Batería cargada; quítala 10 s; vuelve a poner el cable; reinicia el PC; repite en modo de carga |
 | «Vuelve nuestra propia orden» | La radio no está en modo de carga: apágala y enciéndela con la PTT pulsada |
+| Pantalla negra, LED verde **fijo** y las teclas no hacen nada | Está en modo de carga (se encendió con la PTT pulsada): apágala y enciéndela sin tocarla |
+| Pantalla negra y destello verde cada 2 s | Está encendida, con la pantalla apagada para ahorrar: pulsa una tecla (*Backlight* cambia el tiempo) |
 | La radio no arranca tras una carga cortada | Normal: el cargador sigue. Entra en modo de carga y repite |
 | No se oye nada en un canal | Mira el modo (`*`) y el Squelch; con una señal fuerte el S-meter debe subir |
 | El S-meter marca S0 con ruido | Es lo correcto: con el silenciador cerrado marca S0 |

@@ -32,10 +32,9 @@ static void lcd_byte(uint8_t b)
  * PCLK1 / 4 = 30 MHz con 120 MHz (la hoja del ST7789VW admite 62,5): sus armónicos caen en 120, 150, 420 y 450 MHz, ninguno
  * en 144–146 ni en 430–440. Solo emisión, por una línea (SLBEN + SLBTD), modo 0 como los bits a mano, CS por programa.
  * Los puntos van en tramas de 16 bits por el canal 2 del DMA1 (DMAMUX 15 = SPI3_TX), fila a fila.
- * APAGADO: en la radio de Manuel la pantalla se quedó en negro (2026-12-30), aunque en la emulación salía bien. Va con los
- * bits a mano hasta dar con la causa; PANTALLA_SPI 1 lo enciende para probarlo (docs/drivers/06). */
+ * Con PANTALLA_SPI 0 se vuelve a los bits a mano. */
 #ifndef PANTALLA_SPI
-#define PANTALLA_SPI 0
+#define PANTALLA_SPI 1
 #endif
 #define SPI3_CTRL1   REG(0x40003C00u)
 #define SPI3_CTRL2   REG(0x40003C04u)
