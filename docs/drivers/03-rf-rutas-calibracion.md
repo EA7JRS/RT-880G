@@ -28,6 +28,16 @@ El manual de fábrica solo declara TX en **18–32, 136–174 y 400–520 MHz** 
 
 Que el selector llegue a 1300 MHz **no demuestra** que la placa rinda ni que emita limpio ahí.
 
+**Contrastado con el esquema (F35, abril de 2025) [A]:** las puertas de la tabla cuadran una a una con sus patillas ([ficha 02](02-bk4819.md#contraste-con-el-manual-de-registros-de-beken-v11-mayo-de-2022-f34-a)). Las etapas finales de V, U y HF solo reciben polarización si está abierta su puerta (V-TXPOWER-EN, U-TXPOWER-EN o HF-TXPOWER-EN, PC15).
+
+**Control de potencia:** `0x36` no fija la potencia a mano, sino la **consigna de un lazo** que mide la corriente de los finales en cuatro resistencias de 0,39 Ω en paralelo (unos 0,1 Ω). Con la consigna a 0, los finales no tienen polarización: respalda la portadora de calibración sin PA.
+
+### Por qué HF sale sucia
+
+De 18 a 32 MHz hay **un solo filtro paso bajo** (L405, L406 y L407) para todas las bandas. Tiene que dejar pasar 32 MHz, y el segundo armónico de 17 m cae en 36: casi dentro. Además, la antena se une al relé por un condensador de **100 pF** (C283), que a 18 MHz son 88 Ω y a 28 MHz, 57 Ω: frena más la fundamental que el armónico.
+
+Explica las [medidas](../DESMONTAJES.md): peor cuanto más baja la banda (−20,7 dBc en 17 m, −36,2 en 10 m) y menos potencia abajo (1,4 W frente a 3,5). **Es de la placa y el firmware no puede arreglarlo**: confirma los [filtros externos](../normas/ESPURIAS.md).
+
 ## Relé K200: Omron G6K-2F-Y, 5 V
 
 Modelo leído en una [foto](../DESMONTAJES.md) de una RT-880. Datos de la hoja K106-E1-11 [A]:
@@ -45,7 +55,7 @@ Modelo leído en una [foto](../DESMONTAJES.md) de una RT-880. Datos de la hoja K
 
 - **Espera de 10 ms** tras moverlo: cubre los 3 ms, los rebotes y una batería baja.
 - **Nunca se mueve con potencia.** Con 10 W pasan 0,45 A, y con mala antena puede llegar al doble, casi el máximo de conmutación.
-- En VHF y UHF PF0 está bajo: el relé queda **en reposo** y no gasta, siempre que Q119 no invierta de otro modo [B]. En HF y en 800 MHz consume 21 mA continuos.
+- En VHF y UHF PF0 está bajo: el relé queda **en reposo** y no gasta: Q119 lo activa con PF0 alto [A, F35]. En HF y en 800 MHz consume 21 mA continuos.
 - Omron avisa de que mantenerlo activado mucho tiempo sin maniobrar puede ensuciar los contactos. En HF conviene soltarlo al cambiar de banda o apagar, no dejarlo fijo sin motivo.
 - La hoja **termina en 100 MHz**. En 145 y 435 MHz el aislamiento será menor y no hay cifra del fabricante: se mide en nuestro equipo. Importa porque es lo que separa los filtros de HF y de V/U.
 

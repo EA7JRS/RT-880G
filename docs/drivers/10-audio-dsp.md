@@ -27,13 +27,21 @@
 - **El punto de reposo cambia** (de 1450 a 2930) según el audio esté abierto y según el nivel: los decodificadores tienen que quitar la media en cada bloque, como ya hace `rt880_diag.py`.
 - Falta medir: la respuesta en frecuencia (300–3000 Hz con tonos conocidos), el audio sin filtro de graves ni desénfasis, y el muestreo a 12 y 24 kHz.
 
+## El camino completo, según el esquema (F35) [A]
+
+BK4819 A → U501 (lo gobierna PC4; en bajo, a la línea) → **R500 (4,7 kΩ) y C511 (27 nF)** → C510 (100 nF) → línea **AUDIO** → potenciómetro de volumen (10 kΩ) → amplificador. PA5 cuelga de AUDIO por C583 (100 nF) y R565 (47 kΩ). Los dos están montados en la radio de Manuel: el audio llega.
+
+1. **Hay un paso bajo en la placa, además del desénfasis del chip.** Calculado con esos valores, respecto a 1 kHz: −2,6 dB a 2200 Hz, −4,3 a 3000 y −7,6 a 4800. Por abajo, −2 dB a 100 Hz y −10 a 30 Hz. **PA5 nunca tendrá audio plano**, pero es un filtro de primer orden: se puede compensar con números.
+2. **El APRS llega con doble desénfasis**, el del chip y el de la placa. Con `0x2B` (bits 10, 9 y 8 a 1) el chip deja de recortar y queda solo el de la placa: menos desnivel entre 1200 y 2200 Hz. Mejora posible, **a medir**.
+3. **El nivel en PA5 puede depender del volumen** [H]. El cursor carga la línea con R541 (2,2 kΩ): del mínimo al máximo salen unos 8 dB menos. Las medidas de PA5 han de decir dónde estaba el mando; para decodificar, mejor bajo.
+4. **Hay camino de PA5 al modulador del chip B** [H]: AUDIO → C510 → R500 → U501 (con PC4 en bajo) → R545 → micrófono de B. Con A callado, el DAC de PA5 podría modular a B: es la vía para FSK 4800 y 9600. Al modulador de **A** no llega; el suyo sale del micrófono o de la placa hija (CMX868), según PC3. A medir con carga artificial.
+
+El esquema es de la UV-98 V2 (abril de 2025), la misma placa principal con otra placa hija: ahí PB4 y PB7 tienen otro uso (DCS-DET y EAR DET) que en la 880G.
+
 ## La vía posible: PA5 [H]
 
-En el esquema V2, el pin de tono PA5 (DAC2 / ADC1_IN5) se une a la línea AUDIO por **47 kΩ y 100 nF**. Esa rama es bidireccional: con el DAC apagado, el audio recibido *podría* llegar a PA5.
+Escrito antes de tener el esquema y de medir PA5. Pendiente de comprobar:
 
-Pendiente de comprobar:
-
-- Que R565 y C583 estén montados en la 880G.
 - Punto de reposo: el condensador bloquea la continua y no se conoce la polarización.
 - Amplitud, ancho de banda y saturación.
 
@@ -80,7 +88,7 @@ Las tramas se recogen en el bucle principal (`modem_saca`); `modem_audio()` pued
 2. Saca las muestras de `modem_tx_muestras()` por el conversor, a `modem_tx_hz()` por segundo (24 000 o 48 000), directas al modulador. `MODEM_TX_PICO` ha de dar la desviación de `modem_tx_desvio()`: 1,2 kHz a 4800 y 3 kHz a 9600. Ya llevan el filtro gaussiano (BT 0,5) y 100 ms de banderas delante.
 3. Cuando no quedan muestras, baja el transmisor.
 
-El camino al modulador ha de ser plano desde unas decenas de hercios hasta 5 kHz. **No se sabe si esta placa lo tiene**: es lo primero que hay que mirar, con el esquema o midiendo.
+El camino al modulador ha de ser plano desde unas decenas de hercios hasta 5 kHz. **Según el esquema, solo hacia el chip B** (arriba, punto 4), y no es plano: habrá que compensarlo y medirlo.
 
 F2 ya tiene una herramienta equivalente (MIT), sin resultados publicados en su repositorio.
 

@@ -34,7 +34,7 @@ Medidas de un tercero con el firmware de fábrica ([DESMONTAJES](../DESMONTAJES.
 
 Por debajo de 18 MHz la radio no emite, y 6 m y 4 m están bloqueados (sale más armónico que fundamental).
 
-**El firmware no puede quitar un armónico**: sale de la etapa de potencia. Puede elegir la ruta de salida correcta, no
+**La causa está en la placa**: un solo filtro paso bajo para todo el margen de 18 a 32 MHz ([ficha 03](../drivers/03-rf-rutas-calibracion.md#por-qué-hf-sale-sucia)). **El firmware no puede quitar un armónico**: sale de la etapa de potencia. Puede elegir la ruta de salida correcta, no
 excitar el PA de más y limitar la potencia, pero eso apenas mueve los dBc. Los números de arriba son con un margen de
 cero: conviene **al menos 10 dB más** por la dispersión entre radios, la temperatura y la antena.
 

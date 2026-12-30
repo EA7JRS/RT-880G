@@ -74,6 +74,8 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ✅ | **PA5 recibe el audio** ([ficha 10](drivers/10-audio-dsp.md)) | `Z0` 8–12 rms, soplido 214–236, portadora 17,7, silbido 64,2; sin recortar |
 | ✅ | CTCSS de 100 Hz en PA5 | No llega: el filtro de graves del chip lo corta |
 | ⬜ | Respuesta en frecuencia de PA5 (300–3000 Hz) | Con tonos conocidos |
+| ⬜ | Nivel en PA5 según el mando de volumen | El esquema dice que baja unos 8 dB del mínimo al máximo |
+| ⬜ | PA5 con `0x2B` = `0xC700` (sin filtros ni desénfasis del chip) | Tonos de 1200 y 2200 Hz: menos desnivel que ahora |
 | ⬜ | Audio plano (sin filtro de graves ni desénfasis) | Para DSC, POCSAG, 9600 bd y VARA FM desde el PC |
 | ⬜ | Audio del SI4732 en PA5 | Para RTTY, NAVTEX y PSK31 |
 | ⬜ | **APRS 1200 por PA5** (DMA a 12 kHz) | VFO en 144,800 MHz, `*` hasta APRS, *Modem* AFSK 1200; una baliza del DM-32 o de un tracker ha de salir en la lista de estaciones. Pasa en la emulación |
