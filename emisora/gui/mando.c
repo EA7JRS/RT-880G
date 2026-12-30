@@ -89,6 +89,13 @@ void mando_scan(mando_t *m, int dir)
 }
 #define SCAN_PASO_MS 150        /* lo que espera en cada canal antes de mirar el silenciador */
 #define SCAN_SIGUE_MS 2000      /* tras irse la señal */
+/* En banda lateral y telegrafía, de 1 kHz en 1 kHz por lo menos: con el paso fino no acabaría nunca */
+static void scan_anda(mando_t *m)
+{
+	const lado_t *l = &m->vfo.l[m->vfo.activo];
+	const int p = (int)vfo_paso(&l->c);
+	vfo_girar(&m->vfo, m->scan.dir * (!l->mr && vfo_fino(&l->c) && p < 1000 ? 1000 / p : 1));
+}
 static void scan_tic(mando_t *m, uint32_t ms)
 {
 	if (m->scan.tecla_ms < 60000) m->scan.tecla_ms = (uint16_t)(m->scan.tecla_ms + (ms > 1000 ? 1000 : ms));
@@ -97,14 +104,14 @@ static void scan_tic(mando_t *m, uint32_t ms)
 	m->scan.t = (uint16_t)(m->scan.t + (ms > 1000 ? 1000 : ms));
 	if (m->scan.parada) {
 		if (m->v.abierto) m->scan.t = 0;
-		else if (m->scan.t >= SCAN_SIGUE_MS) { m->scan.parada = 0; m->scan.t = 0; vfo_girar(&m->vfo, m->scan.dir); }
+		else if (m->scan.t >= SCAN_SIGUE_MS) { m->scan.parada = 0; m->scan.t = 0; scan_anda(m); }
 		if (!m->aviso_ms || m->aviso_ms < 300) aviso(m, "SCAN: BUSY");
 		return;
 	}
 	if (m->scan.t < SCAN_PASO_MS) return;
 	m->scan.t = 0;
 	if (m->v.abierto) { m->scan.parada = 1; aviso(m, "SCAN: BUSY"); return; }
-	vfo_girar(&m->vfo, m->scan.dir);
+	scan_anda(m);
 	if (!m->aviso_ms || m->aviso_ms < 300) aviso(m, m->scan.dir > 0 ? "SCAN UP" : "SCAN DOWN");
 }
 static void cambiado(mando_t *m) { ajustes_sella(&m->aj); m->guardar = 1; refleja(m); aprs_config(&m->aprs, &m->aj.bcn); }

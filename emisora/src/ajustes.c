@@ -43,7 +43,7 @@ static const char *const regiones[] = { "Auto", "1", "2", "3" };
 static const char *const ssb[] = { "0.5 kHz", "1 kHz", "1.2 kHz", "2.2 kHz", "3 kHz", "4 kHz" };
 static const struct { const char *n; int32_t hz; } despl[] = { { "Simplex", 0 }, { "-0.1 MHz", -100000 }, { "-0.6 MHz", -600000 }, { "+0.6 MHz", 600000 }, { "-1.6 MHz", -1600000 }, { "+1.6 MHz", 1600000 },
 	{ "-5 MHz", -5000000 }, { "+5 MHz", 5000000 }, { "-7.6 MHz", -7600000 }, { "+7.6 MHz", 7600000 } };
-static const struct { const char *n; uint32_t hz; } pasos[] = { { "100 Hz", 100 }, { "1 kHz", 1000 }, { "5 kHz", 5000 }, { "6.25 kHz", 6250 }, { "9 kHz", 9000 }, { "10 kHz", 10000 }, { "12.5 kHz", 12500 },
+static const struct { const char *n; uint32_t hz; } pasos[] = { { "10 Hz", 10 }, { "100 Hz", 100 }, { "1 kHz", 1000 }, { "5 kHz", 5000 }, { "6.25 kHz", 6250 }, { "9 kHz", 9000 }, { "10 kHz", 10000 }, { "12.5 kHz", 12500 },
 	{ "25 kHz", 25000 }, { "50 kHz", 50000 }, { "100 kHz", 100000 } };
 static const uint16_t tonos[] = { 0, 670, 693, 719, 744, 770, 797, 825, 854, 885, 915, 948, 974, 1000, 1035, 1072, 1109, 1148, 1188, 1230, 1273, 1318, 1365, 1413, 1462, 1514, 1567, 1598,
 	1622, 1655, 1679, 1713, 1738, 1773, 1799, 1835, 1862, 1899, 1928, 1966, 1995, 2035, 2065, 2107, 2181, 2257, 2291, 2336, 2418, 2503, 2541 };
@@ -120,7 +120,7 @@ const ajuste_t ajuste[] = {
 	{ "Freq trim", "Crystal correction (ppm), from the carrier test", GR_RADIO, AJ_NUMERO, AJ_TRIM, -50, 50 },
 	{ "Region", "IARU band plan. Auto: by position", GR_RADIO, AJ_LISTA, AJ_REGION, 0, N(regiones) },
 	{ "Squelch", "0 is open. Higher: stronger signals only", GR_RADIO, AJ_NUMERO, AJ_SQL, 0, 9 },
-	{ "Step", "Tuning step", GR_RADIO, AJ_LISTA, AJ_PASO, 0, N(pasos) },
+	{ "Step", "SSB and CW keep their own", GR_RADIO, AJ_LISTA, AJ_PASO, 0, N(pasos) },
 	{ "SSB filter", "Audio width in LSB and USB", GR_SSB, AJ_LISTA, AJ_SSB, 0, N(ssb) },
 	{ "About", "Version, licence and credits", GR_SISTEMA, AJ_ACCION, AJ_ACERCA, 0, 0 },
 	{ "Factory settings", "Erases every setting", GR_SISTEMA, AJ_ACCION, AJ_FABRICA, 0, 0 },
@@ -209,7 +209,7 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	case AJ_HORA: return b->hora;
 	case AJ_ANCHO: return c->estrecho;
 	case AJ_DESPL: while (i < N(despl) && despl[i].hz != c->desplaza) i++; return i;
-	case AJ_PASO: while (i < N(pasos) && pasos[i].hz < c->paso) i++; return i;
+	case AJ_PASO: while (i < N(pasos) && pasos[i].hz < vfo_paso(c)) i++; return i;
 	case AJ_TONO: while (i < N(tonos) && tonos[i] < c->tono) i++; return i;
 	case AJ_RUMBO: return a->rumbo_arriba;
 	case AJ_TEMA: return a->tema;
@@ -266,7 +266,7 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	case AJ_HORA: b->hora = (uint8_t)v; break;
 	case AJ_ANCHO: c->estrecho = (uint8_t)v; break;
 	case AJ_DESPL: c->desplaza = despl[v].hz; break;
-	case AJ_PASO: c->paso = pasos[v].hz; break;
+	case AJ_PASO: vfo_paso_poner(c, pasos[v].hz); break;
 	case AJ_TONO: c->tono = tonos[v]; break;
 	case AJ_RUMBO: a->rumbo_arriba = (uint8_t)v; break;
 	case AJ_TEMA: a->tema = (uint8_t)v; break;

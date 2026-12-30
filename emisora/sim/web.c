@@ -22,9 +22,9 @@ static uint32_t fb[ALTO][ANCHO];
 static char texto_[400];
 static uint8_t f[AX25_MAX];
 static const memoria_t mem[] = {
-	{ "APRS R1", { 144800000u, 0, 0, M_APRS, 0, 12500u } },
-	{ "ISS VOICE", { 145800000u, 0, 0, M_FM, 0, 12500u } },
-	{ "DEMO RPT", { 145775000u, -600000, 885, M_FM, 0, 12500u } },
+	{ "APRS R1", { 144800000u, 0, 0, M_APRS, 0, 12500u, 0 } },
+	{ "ISS VOICE", { 145800000u, 0, 0, M_FM, 0, 12500u, 0 } },
+	{ "DEMO RPT", { 145775000u, -600000, 885, M_FM, 0, 12500u, 0 } },
 };
 static void enviar(int x, int y, int w, int h, const color_t *p, int salto, void *c)
 {

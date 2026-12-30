@@ -158,7 +158,7 @@ static void bandas_y_tx(void)
 }
 static void vfos(void)
 {
-	static const memoria_t mem[2] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u } }, { "DOS", { 145600000u, -600000, 885, M_FM, 0, 12500u } } };
+	static const memoria_t mem[2] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u, 0 } }, { "DOS", { 145600000u, -600000, 885, M_FM, 0, 12500u, 0 } } };
 	vfo_t v;
 	char t[12];
 	vfo_inicio(&v, mem, 2);
@@ -635,7 +635,7 @@ static void pulsa(const char *s)        /* como en el simulador */
 #define EN(p) V(M.v.cual == (p))
 static void manejo(void)
 {
-	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u } } };
+	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u, 0 } } };
 	uint8_t f[256];
 	char t[320];
 	gps_seg(50000, 0, 0);
@@ -816,7 +816,7 @@ static void satelites(void)
 static void deja_pasar(memoria_estado_t *e, int s, int puede) { for (int i = 0; i < s; i++) { mando_tic(&M, 1000, 0, 0); memoria_tic(e, &M, &fl, 1000, puede); } }
 static void mapa_y_memoria(void)
 {
-	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u } } };
+	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u, 0 } } };
 	static memoria_estado_t e;
 	uint8_t f[256];
 	memset(F, 0xFF, sizeof F);
@@ -926,7 +926,7 @@ static void dsc_sim(const uint8_t *s, int k) { dsc_inject(s, k); mando_tic(&M, 1
 static int mm(uint8_t *s, int i, uint32_t v) { v *= 10; for (int k = 4; k >= 0; k--) { s[i + k] = (uint8_t)(v % 100); v /= 100; } return i + 5; }
 static void socorro(void)
 {
-	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u } } };
+	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u, 0 } } };
 	uint8_t s[40], b[144];
 	int i = 0;
 	gps_seg(50000, 0, 0);
@@ -1056,7 +1056,7 @@ static int pasada_de(barrido_t *b, int con30)
 static int fm_cuantas(const ajustes_t *a) { int k = 0; while (k < FM_MEMORIAS && a->fm_mem[k]) k++; return k; }
 static void scope(void)
 {
-	static const memoria_t mem[] = { { "UNO", { 145600000u, 0, 0, M_FM, 0, 12500u } }, { "LEJOS", { 433500000u, 0, 0, M_FM, 0, 12500u } }, { "DOS", { 145601000u, 0, 0, M_FM, 0, 12500u } } };
+	static const memoria_t mem[] = { { "UNO", { 145600000u, 0, 0, M_FM, 0, 12500u, 0 } }, { "LEJOS", { 433500000u, 0, 0, M_FM, 0, 12500u, 0 } }, { "DOS", { 145601000u, 0, 0, M_FM, 0, 12500u, 0 } } };
 	static barrido_t b;
 	uint32_t hz = 0;
 	b.vano = 2; barrido_abre(&b, 145500000u, mem, 3);
@@ -1095,7 +1095,7 @@ static void scope(void)
 	V(b.hay && barrido_dbm(&b, 10) == -200 && barrido_dbm(&b, 80) == -118 && b.ruido == -118 && !barrido_senal(&b, 10));
 
 	/* con las teclas */
-	static const memoria_t m1[] = { { "UNO", { 145600000u, 0, 0, M_FM, 0, 12500u } } };
+	static const memoria_t m1[] = { { "UNO", { 145600000u, 0, 0, M_FM, 0, 12500u, 0 } } };
 	mando_inicio(&M, 0, m1, 1, 3);
 	vfo_poner(&M.vfo, 7100000u); mando_funcion(&M, FN_SCOPE); EN(P_OPERACION); V(M.v.aviso[0]);       /* la onda corta va por otro receptor */
 	pulsa(" "); vfo_poner(&M.vfo, 145500000u); mando_funcion(&M, FN_SCOPE); EN(P_SCOPE);
@@ -1213,7 +1213,7 @@ static int vuelve(dec_t dec, const int16_t *x, int nx, uint8_t g[AX25_MAX])     
 }
 static void modems(void)
 {
-	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u } } };
+	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u, 0 } } };
 	static int16_t x[60000];
 	uint8_t f[AX25_MAX], g[AX25_MAX];
 	int k, nx;
@@ -1404,7 +1404,7 @@ static int abajo_ms(int lat1, int lat2, int ms, int *flancos)   /* cuánto hay p
 static void suelta_y_espera(void) { for (int i = 0; i < 3000; i++) mando_manipula(&M, 1, 0, 0); cw_antes = 0; }
 static void telegrafia(void)
 {
-	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u } } };
+	static const memoria_t mem[] = { { "UNO", { 144800000u, 0, 0, M_APRS, 0, 12500u, 0 } } };
 	int nf = 0, t;
 	mando_inicio(&M, 0, mem, 1, 3);
 	V(M.aj.cw.manip == CWK_STRAIGHT && M.aj.cw.wpm == 20 && M.aj.cw.peso == 2 && M.aj.cw.pausa == 1 && M.aj.cw.local == 2 && !M.aj.cw.practica && cw_pausa_ms(&M.aj.cw) == 800);
@@ -1566,8 +1566,18 @@ static void telegrafia(void)
 	  for (int id = AJ_CW_MANIP; id <= AJ_CW_PRACT; id++) V(aj_lee(&M.aj, c, id) == (&M.aj.cw.manip)[id - AJ_CW_MANIP]);
 	  aj_pon(&M.aj, c, AJ_CW_MANIP, 3); aj_pon(&M.aj, c, AJ_CW_PESO, 7); aj_pon(&M.aj, c, AJ_CW_PAUSA, 5); V(M.aj.cw.manip == 2 && M.aj.cw.peso == 6 && M.aj.cw.pausa == 4);
 	  /* el paso de 100 Hz, para sintonizar la telegrafía y la banda lateral */
-	  aj_pon(&M.aj, c, AJ_PASO, 0); V(c->paso == 100u); aj_valor(&M.aj, c, jp, o, sizeof o); V(!strcmp(o, "100 Hz"));
-	  V(vfo_poner(&M.vfo, 28030000u) && vfo_modo_poner(&M.vfo, M_CW)); c = vfo_ahora(&M.vfo); c->paso = 100; vfo_girar(&M.vfo, 3); V(c->hz == 28030300u); vfo_girar(&M.vfo, -5); V(c->hz == 28029800u);
+	  aj_pon(&M.aj, c, AJ_PASO, 1); V(vfo_paso(c) == 100u); aj_valor(&M.aj, c, jp, o, sizeof o); V(!strcmp(o, "100 Hz"));
+	  V(vfo_poner(&M.vfo, 28030000u) && vfo_modo_poner(&M.vfo, M_CW)); c = vfo_ahora(&M.vfo); c->fino = 0; vfo_girar(&M.vfo, 3); V(c->hz == 28030300u); vfo_girar(&M.vfo, -5); V(c->hz == 28029800u);
+	  /* cada uno con el suyo: 10 Hz en banda lateral y telegrafía, y el de FM como estaba */
+	  V(sizeof(canal_t) == 16);
+	  c->paso = 12500; aj_pon(&M.aj, c, AJ_PASO, 0); V(vfo_paso(c) == 10u && c->paso == 12500u); aj_valor(&M.aj, c, jp, o, sizeof o); V(!strcmp(o, "10 Hz"));
+	  vfo_girar(&M.vfo, 1); V(c->hz == 28029810u); vfo_modo_poner(&M.vfo, M_USB); V(vfo_paso(c) == 10u);
+	  vfo_modo_poner(&M.vfo, M_FM); V(vfo_paso(c) == 12500u); vfo_modo_poner(&M.vfo, M_LSB); V(vfo_paso(c) == 10u);
+	  for (int i = 0; i <= jp->max; i++) { aj_pon(&M.aj, c, AJ_PASO, i); V(aj_lee(&M.aj, c, AJ_PASO) == i); }
+	  { vfo_guardado_t gv; aj_pon(&M.aj, c, AJ_PASO, 0); vfo_a_guardar(&M.vfo, &gv); static vfo_t w; vfo_inicio(&w, mem, 1); vfo_recupera(&w, &gv); V(vfo_paso(vfo_ahora(&w)) == 10u && vfo_ahora(&w)->paso == 12500u);
+	    /* lo guardado por la 0.0.5 de antes: los 32 bits eran el paso */
+	    canal_t v5 = *c; const uint32_t p5 = 12500; memcpy((char *)&v5 + 12, &p5, 4); V(v5.paso == 12500u && v5.fino == 0 && vfo_paso(&v5) == 100u); }
+	  aj_pon(&M.aj, c, AJ_PASO, 1); vfo_modo_poner(&M.vfo, M_CW);
 	  /* guardados: los de la versión anterior no valen (cambia el tamaño); los nuevos, sí */
 	  ajustes_t g = M.aj; ajustes_sella(&g); V(ajustes_buenos(&g)); g.version = 5; ajustes_sella(&g); V(!ajustes_buenos(&g));
 	  /* Freq trim: décimas de ppm, de −5,0 a +5,0 */

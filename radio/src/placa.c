@@ -213,6 +213,15 @@ static bool misma(const lineal_t *l)
 	if (!l || !rx_es_lineal) return !l && !rx_es_lineal;
 	return l->lo_hz == rx_lin.lo_hz && l->r43 == rx_lin.r43 && l->r47 == rx_lin.r47;
 }
+/* Afinar banda lateral o telegrafía: mismo filtro y a menos de 10 kHz. Ganancia, silenciador y altavoz siguen como están */
+static bool afina_fino(uint32_t hz, bool oye, const lineal_t *l, int trim)
+{
+	if (!rx_hz || !oye || !l || !l->fi_cero || !rx_es_lineal || !rx_lin.fi_cero || l->r43 != rx_lin.r43 || l->r47 != rx_lin.r47) return false;
+	const int64_t d = (int64_t)l->lo_hz - rx_lin.lo_hz;
+	if (d > 10000 || d < -10000 || !bk_afina(con_trim(l->lo_hz, trim))) return false;
+	rx_lin = *l; rx_trim = trim; rx_hz = ped_hz = hz;
+	return true;
+}
 bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int trim)
 {
 	/* con lo que no va por el BK4819 (la radio comercial) también: apagarlo una vez, no en cada vuelta. Hasta la 0.0.5 se
@@ -221,6 +230,7 @@ bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int t
 		if (rx_hz && plano != rx_plano && bk_audio_plano(plano)) rx_plano = plano;      /* sin volver a sintonizar */
 		return rx_hz != 0;
 	}
+	if (afina_fino(hz, oye, l, trim)) return true;
 	pin_write(P_SPK_EN, false);
 	uint16_t r; bool relay;
 	ped_hz = hz;

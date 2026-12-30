@@ -111,6 +111,21 @@ bool bk_lineal(uint16_t r43, uint16_t r47, bool fi_cero)
     return bk_read(BK_A, 0x47) == r47 && bk_read(BK_A, 0x43) == r43 && bk_read(BK_A, 0x7E) == 0xB02E;
 }
 
+/* Ya recibiendo, otra frecuencia por la misma ruta: el sintetizador se calibra al volver a poner 0x30, como WAVE-X+. Sin
+ * reiniciar el chip ni esperar: al afinar banda lateral o telegrafía no se oye un corte en cada paso */
+bool bk_afina(uint32_t hz)
+{
+    uint16_t route;
+    bool relay;
+    if (!rx_route(hz, &route, &relay) || bk_read(BK_A, 0x30) != 0xBFF1 || bk_read(BK_A, 0x33) != route) return false;
+    const uint32_t f = (hz + 5u) / 10u;
+    bk_write(BK_A, 0x38, (uint16_t)f);
+    bk_write(BK_A, 0x39, (uint16_t)(f >> 16));
+    bk_write(BK_A, 0x30, 0x0200);
+    bk_write(BK_A, 0x30, 0xBFF1);
+    return bk_read(BK_A, 0x30) == 0xBFF1 && bk_read(BK_A, 0x38) == (uint16_t)f;
+}
+
 bool bk_receive(uint32_t hz)
 {
     static const struct { uint8_t reg; uint16_t val; } init[] = {
@@ -138,7 +153,7 @@ bool bk_receive(uint32_t hz)
     for (unsigned i = 0; i < sizeof init / sizeof init[0]; i++)
         bk_write(BK_A, init[i].reg, init[i].val);
 
-    const uint32_t f = hz / 10u;
+    const uint32_t f = (hz + 5u) / 10u;
     bk_write(BK_A, 0x38, (uint16_t)f);
     bk_write(BK_A, 0x39, (uint16_t)(f >> 16));
     bk_write(BK_A, 0x37, 0x1F0F);
