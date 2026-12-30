@@ -1,0 +1,64 @@
+# Camino a la 1.0.0
+
+`Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later
+
+La **1.0.0** será la primera versión pública (Manuel, 2026-12-30). Hasta entonces, `VERSION` sigue en 0.0.2 y no se
+publica ninguna release. Esta lista dice qué tiene que cumplir. Las medidas se hacen como dice [CALIDAD](CALIDAD.md) y
+se apuntan en [COMPROBACIONES](COMPROBACIONES.md).
+
+Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la radio · ⬜ por hacer · ❓ por decidir.
+
+## 1. Recepción (puerta P2)
+
+| | Criterio | Estado y cómo se comprueba |
+|---|---|---|
+| ✅ | FM en VHF y UHF con altavoz, silenciador por niveles y S-meter | Con el DM-32 y el LBE-1420 (2026-12-29 y 30) |
+| 🟡 | Silenciador con la lógica de WAVE-X+ | Repetir la prueba del LBE-1420 con la traza (`suelo`) |
+| ✅ | Radio FM comercial (SI4732) | Suena y busca emisoras |
+| 🟡 | APRS 1200 por PA5 | Una baliza real en la lista de estaciones; luego el [TNC Test CD](pruebas/APRS-TNC-CD.md) por audio: ≥ fábrica |
+| 🟡 | Error del cristal corregido (*Freq trim*) | Portadora sin PA + RSPdx-R2 con el LBE-1420; < 0,5 ppm tras el ajuste ([CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md)) |
+| ⬜ | Sensibilidad ≥ fábrica | 12 dB SINAD y 20 dB psofométrico con generador calibrado ([MEDIDA-SINAD](MEDIDA-SINAD.md)) |
+| ⬜ | Ruido propio | RSSI sin antena con la pantalla quieta y pintando: ≤ 1 dB de diferencia |
+| ⬜ | AM de banda aérea | 10 dB (S+N)/N ≥ fábrica |
+| ⬜ | **SSB y CW en recepción** (Manuel, 2026-12-30: entran en la 1.0) | BK4819 de 28 MHz arriba con la receta de WAVE-X+; SI4732 por debajo, con su parche ([ficha 02](drivers/02-bk4819.md), [ficha 10](drivers/10-audio-dsp.md)). Ruido y selectividad frente a fábrica |
+| ⬜ | **Módem CMX868** (Manuel, 2026-12-30: se aprovecha) | En recepción, a la vez que el decodificador de PA5: la trama que saquen los dos entra una vez (como en el simulador). En emisión, AFSK 1200 limpio para el APRS. Hoy `modem=sin_probar`: primero que conteste por C-BUS |
+
+## 2. Lo que se guarda y la robustez
+
+| | Criterio | Estado y cómo se comprueba |
+|---|---|---|
+| ⬜ | **Ajustes y memorias guardados en la flash** (hoy se pierden al apagar) | Antes, la protección volátil de la calibración (`50` + `01` = `0x64`) comprobada en la radio |
+| ⬜ | Corte de batería en cualquier instante sin perder ajustes | Quitando la batería durante una escritura, varias veces |
+| ⬜ | Corrección de frecuencia de fábrica por banda, o confirmar que basta el *Freq trim* | Comparar con la portadora |
+| ⬜ | Perro guardián y registro del último fallo, legible por el cable | — |
+| ✅ | El bootloader y la calibración nunca se escriben | `policy.c`, la emulación y las mutaciones de la CI |
+
+## 3. Emisión (puertas P3 y P4)
+
+| | Criterio | Estado y cómo se comprueba |
+|---|---|---|
+| ⬜ | **La 1.0 emite** (Manuel, 2026-12-30): FM, **CW** y **SSB**, y APRS | Todo lo de abajo antes de la primera emisión con antena |
+| ⬜ | **10 m** (28,000–29,700 MHz): CW, SSB y FM (y AM) | Dentro del rango de TX de fábrica (18–32 MHz). Mismas medidas que en 2 m y 70 cm; segmentos del plan de la región |
+| ❓ | **CB-27** (26,960–27,410 MHz) | El manual de usuario (en español, firmware 1.05) da emisión de 18 a 32 MHz, pero **solo F3E (FM)** como modulación de emisión; la AM sale solo como recepción. Su marcado CE es la frase corta de la directiva RED 2014/53/UE, sin decir con qué normas; la declaración completa remite a radtel.com. Para emitir en la CB hace falta que esa declaración incluya EN 300 433 y respetar sus límites (40 canales CEPT, 4 W en FM y AM). Hasta verla, solo recepción ([NORMATIVA](normas/NORMATIVA.md)) |
+| ⬜ | FM y APRS | El camino de fábrica: BK4819 con su modulador; APRS por el CMX868 o por los tonos del BK4819 |
+| ⬜ | CW | Portadora manipulada con flancos suaves (sin clics: subida y bajada de 5 ms), con el manipulador de WAVE-X+; espectro de los flancos medido |
+| ⬜ | **SSB: hay que demostrar que se puede** | El BK4819 no tiene modulador de banda lateral (ningún firmware conocido emite SSB con él). La vía posible es la del uSDX: la fase de la voz moviendo el PLL y la envolvente con la polarización del amplificador (`0x36`). Antes de emitir con antena: ancho de banda, supresión de la banda opuesta y de la portadora, e intermodulación con dos tonos, medidas en carga con analizador. Si no cumple, la 1.0 sale sin SSB en emisión |
+| ⬜ | Carga artificial de 10 W o más, vatímetro y analizador | Hoy: carga de 2 W, sin vatímetro ([CALIDAD](CALIDAD.md#transmisión)) |
+| ⬜ | Potencia, desviación (±3 kHz), fin de TX al soltar la PTT | En carga |
+| ⬜ | Armónicos y espurias ≤ norma y nunca peor que fábrica (en 70 cm fábrica da −28,9 dBc) | Analizador con atenuador |
+| ⬜ | Desviación de APRS uniforme con 1200 y 2200 Hz | — |
+| ⬜ | En CW y SSB: potencia, espurias y armónicos por banda (HF desde 18 MHz, 6 m, 2 m, 70 cm) | El transmisor de HF no sale limpio por debajo de 18 MHz: ahí no se emite |
+| ⬜ | Ante cualquier fallo, primero se apaga el PA | Pruebas en la emulación |
+| ⬜ | Solo en segmentos autorizados, por región IARU | Pruebas en el PC |
+
+## 4. Para publicar
+
+| | Criterio | Estado |
+|---|---|---|
+| ⬜ | Clave pública en `keys/allowed_signers` y la release firmada | — |
+| 🟡 | Carga desde el instalador web y vuelta a fábrica | Probado contra un cargador simulado |
+| ✅ | Carga con `rt880_carga.py` y vuelta a fábrica | 2026-12-29 |
+| ❓ | RT-880 sin GPS | Probada en una RT-880, o la release la marca como sin probar |
+| ⬜ | Manuales al día con lo que hace la 1.0 (MANEJO, README, notas `v1.0.0.md`) | Con cada cambio |
+| ⬜ | El repositorio público | Decisión de Manuel; hoy es privado |
+| ⬜ | `VERSION` a 1.0.0 y la entrada del CHANGELOG | Lo prepara Claude; la etiqueta la crea Manuel |

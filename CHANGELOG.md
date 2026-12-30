@@ -2,7 +2,9 @@
 
 `Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later
 
-## 0.0.2 (preliminar)
+## 0.0.2 (preliminar, sin publicar)
+
+La primera versión pública será la 1.0.0: [CAMINO-1.0](docs/CAMINO-1.0.md).
 
 Primera con la **emisora en la radio** (solo recepción), además del diagnóstico y la portadora de calibración. Notas: [`docs/releases/v0.0.2.md`](docs/releases/v0.0.2.md).
 

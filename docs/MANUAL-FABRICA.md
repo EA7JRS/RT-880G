@@ -1,6 +1,6 @@
 # Manual de usuario de fábrica
 
-Datos sacados del manual del RT-880G de Radtel (71 páginas, traducción automática al español de junio de 2025, firmware V1.05). Todo es **[C]** salvo que otra fuente lo confirme: el texto traducido tiene errores visibles, y las cabeceras «recepción» y «transmisión» de la tabla técnica están cambiadas. El PDF no se sube: es de Radtel.
+Datos sacados del manual del RT-880G de Radtel (71 páginas, traducción automática al español de junio de 2025, firmware V1.05; copia de Manuel, 2026-12-30, que no va en el repositorio). Todo es **[C]** salvo que otra fuente lo confirme: el texto traducido tiene errores visibles, y las cabeceras «recepción» y «transmisión» de la tabla técnica están cambiadas. El PDF no se sube: es de Radtel.
 
 ## Especificaciones
 
@@ -9,6 +9,8 @@ Datos sacados del manual del RT-880G de Radtel (71 páginas, traducción automá
 | **TX** | 18–32, 136–174 y 400–520 MHz | **No incluye 50 ni 70 MHz.** Ahí no hay garantía de filtros ni de potencia |
 | RX | 18–620 y 840–1000 MHz | el selector interno llega a más (ficha 03); más allá, sin garantía |
 | FM comercial y onda corta | 64–108 MHz; 2,3–30 MHz (otra página dice 2,0–30); MW 520–1710 kHz; LW 153–279 kHz | la hoja del SI4732 acaba en 26,1 MHz |
+| Modulación de emisión | **solo F3E (FM)**, en la especificación técnica | la AM y la banda lateral salen solo en recepción; en el manual no hay AM en emisión, tampoco en la CB |
+| Marcado CE | la frase corta de RED 2014/53/UE, RoHS 2011/65/UE y RAEE 2012/19/UE; la declaración completa, «en www.radtel.com» | no dice con qué normas armonizadas: para la CB haría falta EN 300 433 |
 | Potencia | ≤ 10 W | |
 | Consumo | TX ≤ 2,5 A, RX ≤ 350 mA, espera ≤ 100 mA, a 7,4 V | presupuesto de batería |
 | Ciclo de trabajo de TX | 50 % como máximo | límite para APRS, balizas y repetidor |
