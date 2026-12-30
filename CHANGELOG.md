@@ -7,6 +7,7 @@
 Corrección tras las pruebas de la 0.0.3 en la radio. Notas y pruebas que quedan: [`docs/releases/v0.0.4.md`](docs/releases/v0.0.4.md). La primera versión pública será la 1.0.0 ([notas en preparación](docs/releases/v1.0.0.md)).
 
 - **Tarjeta emergente de APRS** (*Pop-up card*): de fábrica en 5 s (antes, *Off*); un mensaje enciende además la pantalla; y una baliza repetida por un digipeater ya no vuelve a salir como `NEW STATION`.
+- **About y el menú F dicen la versión de verdad**: ponían siempre `0.1.0-dev`. El cable la repite a los 10 s, junto con si se guarda en la flash y si hay GPS: si el puerto aparece tarde, lo del arranque se pierde.
 - `rt880_diag.py escucha` espera al puerto si no está o si el CH340 se suelta, en vez de acabar con un error de Python.
 - Manual: cómo distinguir una pantalla apagada (destello verde cada 2 s) del modo de carga (verde fijo).
 

@@ -31,8 +31,14 @@ all: $(B)/rt880g-radio.bin
 # ajustes_t dejaba la emisora rota (2026-12-30)
 -include $(O_PL:.o=.d) $(O_DIAG:.o=.d) $(O_LOG:.o=.d)
 
+# la versión, en un archivo que solo cambia cuando cambia ella: así se rehace lo que la enseña
+$(B)/version: FORCE | $(B)
+	@echo '$(VER)' | cmp -s - $@ || echo '$(VER)' > $@
+$(B)/main.o $(B)/log/pantalla_menu.o: $(B)/version
+FORCE:
+
 $(B)/log/%.o: %.c | $(B)
-	$(CROSS)gcc $(COMUN) $(ILOG) -w -Werror=implicit-function-declaration -c $< -o $@
+	$(CROSS)gcc $(COMUN) $(ILOG) $(if $(filter pantalla_menu,$*),-DVERSION_FW='"$(VER)"') -w -Werror=implicit-function-declaration -c $< -o $@
 $(B)/diag/%.o: ../diag/src/%.c | $(B)
 	$(CROSS)gcc $(COMUN) -I../diag/src $(WARN) -c $< -o $@
 $(B)/%.o: src/%.c $(wildcard src/*.h) Makefile | $(B)
