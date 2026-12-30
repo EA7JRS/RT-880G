@@ -86,6 +86,14 @@ bool bk_present(enum bk_chip c)
     return ok;
 }
 
+/* 0x2B: el bit 10 quita el paso alto de 300 Hz de recepción, el 9 el paso bajo de 3 kHz y el 8 el desénfasis. Para el
+ * APRS: la placa ya tiene su propio desénfasis camino de PA5 (docs/drivers/10), y con el del chip van dos */
+bool bk_audio_plano(bool plano)
+{
+    const uint16_t v = plano ? 0xC700 : 0xC000;
+    return bk_write(BK_A, 0x2B, v) && bk_read(BK_A, 0x2B) == v;
+}
+
 bool bk_receive(uint32_t hz)
 {
     static const struct { uint8_t reg; uint16_t val; } init[] = {
@@ -98,6 +106,7 @@ bool bk_receive(uint32_t hz)
         { 0x43, 0x3028 },               /* 25 kHz */
         { 0x48, 0xB3A8 },               /* nivel de audio fijo */
         { 0x47, 0x6140 },               /* audio FM */
+        { 0x2B, 0xC000 },               /* con los filtros y el desénfasis de recepción del chip */
     };
     uint16_t route;
     bool relay;

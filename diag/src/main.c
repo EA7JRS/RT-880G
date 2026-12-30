@@ -13,6 +13,7 @@
 static uint16_t audio[2048];
 static bool adc_ok;
 static uint32_t rx_hz;
+static bool plano;                      /* orden N: el audio del chip, sin filtros ni desénfasis */
 
 /* ---- salida: líneas clave=valor ---- */
 static void put(const char *s) { while (*s) uart_putc(*s++); }
@@ -232,6 +233,7 @@ static void receive(const char *arg)
     pin_write(P_SPK_EN, false);
     pin_write(P_AUDIO_SRC, false);
     const bool ok = bk_receive(hz);
+    plano = false;                      /* bk_receive() repone los filtros */
     line_ok("recepcion", ok);
     rx_hz = ok ? hz : 0;
     delay_ms(200);
@@ -262,6 +264,7 @@ static void capture(const char *arg)
     const struct samples s = samples_stats(audio, 2048);
     line_dec("pa5_modo", mode);
     line_dec("pa5_rx_hz", rx_hz);
+    line("pa5_audio", plano ? "plano" : "normal");
     line_dec("pa5_min", s.min);
     line_dec("pa5_max", s.max);
     line_dec("pa5_media", s.mean);
@@ -298,6 +301,7 @@ static void help(void)
     put("# DIAGNOSTICO RT-880G, SOLO RECEPCION. No puede transmitir.\r\n"
         "# I informe   K teclas   L pantalla   D registros BK4819   H CRC de la flash\r\n"
         "# F<Hz> recibir   S nivel   X parar   A0/A1 altavoz   Z0/Z1 audio del chip\r\n"
+        "# N0/N1 audio normal / plano (sin filtros ni desenfasis del chip)\r\n"
         "# P0/P1/P2 capturar PA5 (sin polarizar / a positivo / a masa)   q cancelar\r\n");
 }
 
@@ -324,6 +328,15 @@ static void execute(const char *s)
     case 'Z':
         if ((*arg == '0' || *arg == '1') && !arg[1] && rx_hz) {
             line_ok("audio_chip", bk_write(BK_A, 0x47, *arg == '1' ? 0x6140 : 0x6040));
+            goto fin;
+        }
+        break;
+    case 'N':
+        if ((*arg == '0' || *arg == '1') && !arg[1] && rx_hz) {
+            line_hex("audio_2B_antes", bk_read(BK_A, 0x2B), 4);
+            const bool ok = bk_audio_plano(*arg == '1');
+            if (ok) plano = *arg == '1';
+            line("audio", !ok ? "ERROR" : plano ? "plano" : "normal");
             goto fin;
         }
         break;

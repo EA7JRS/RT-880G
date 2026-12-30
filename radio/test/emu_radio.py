@@ -388,6 +388,14 @@ def main():
     m.u.hook_add(emu.UC_HOOK_CODE, oye, begin=sym["aprs_oida"], end=sym["aprs_oida"])
     corre(m, 40_000_000)
     assert m.dma_vivo(), "el anillo del ADC por DMA no está en marcha: " + " ".join(f"{a:08X}={m.regs.get(a, 0):08X}" for a in (0x40026008, 0x40026100, 0x40026104, 0x40026010, 0x40000400, 0x40000404)) + f" CTRL2={m.adc_cr2:08X}"
+    assert m.bka.reg[0x2B] == 0xC700, f"APRS sin el audio plano: 0x2B = {m.bka.reg[0x2B]:04X}"
+    sintonias = sum(w[0] == 0x38 for w in m.bka.writes)
+    assert llama(m, sym, "vfo_modo_poner", vfo, 0), "VFO en FM"
+    corre(m, 40_000_000); assert m.bka.reg[0x2B] == 0xC000, "en FM de voz el chip sigue sin su desénfasis"
+    assert llama(m, sym, "vfo_modo_poner", vfo, 5), "VFO otra vez en APRS"
+    corre(m, 40_000_000); assert m.bka.reg[0x2B] == 0xC700, "al volver a APRS no vuelve el audio plano"
+    assert sum(w[0] == 0x38 for w in m.bka.writes) == sintonias, "cambiar el audio vuelve a sintonizar"
+    print("audio del chip: plano en APRS, normal en FM, sin volver a sintonizar")
     baliza = ax25("EA7JRS-9", "APLJRT", b"!3631.80N/00617.00W>RT-880G por PA5")
     m.audio = afsk1200(baliza); n = len(m.audio)
     antes = m.dma_hechas; corre(m, 10_000 * n + 40_000_000)

@@ -239,6 +239,9 @@ Nothing is heard while it sweeps. Only from 18 MHz up. *Not tested on the radio.
 *Not tested on the radio:* the audio reaches the processor through PA5 and the emulation decodes a beacon; the air test is
 still missing.
 
+In APRS the speaker sounds brighter and hissier than in FM: the receiver runs without its voice filters so the decoder
+hears the tones better.
+
 ### Listening to APRS
 
 In VFO, `*` until **APRS**. In Europe, **144.800 MHz**. *Settings > APRS > Modem* chooses the modem:
@@ -356,6 +359,8 @@ fm 98000 kHz  dBm -66  snr 29
 (`ruido` = noise, `suelo` = learned empty-channel level, `cerrado` / `abierto` = squelch closed / open.)
 
 - `rt880_diag.py sinad`: measures sensitivity (SINAD) with a signal generator ([MEDIDA-SINAD](../MEDIDA-SINAD.md)).
+- `rt880_diag.py plano`: with the diagnostics firmware, checks the unfiltered audio used by APRS
+  ([DIAGNOSTICO](../DIAGNOSTICO.md#el-audio-plano-del-chip-aprs)).
 - `rt880_diag.py informe`: with the diagnostics firmware, the chip report of your radio.
 
 ## 16. RT-880 without GPS

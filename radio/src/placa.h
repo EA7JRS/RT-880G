@@ -14,7 +14,7 @@ void placa_dormir(void);                 /* pantalla en reposo (reposo.h) */
 void placa_despertar(void);
 void placa_envia(int x, int y, int w, int h, const color_t *px, int salto, void *ctx);
 uint32_t placa_teclas(int lateral_adc);                 /* un bit por tecla de teclas.h */
-bool placa_sintoniza(uint32_t hz, bool fm, int trim);     /* false: no se recibe ahí (modo o ruta); trim: Freq trim, décimas de ppm */
+bool placa_sintoniza(uint32_t hz, bool fm, bool plano, int trim);     /* false: no se recibe ahí (modo o ruta); plano: el audio sin los filtros del chip (APRS); trim: Freq trim, décimas de ppm */
 typedef struct { uint16_t ruido, glitch; int16_t suelo; } placa_rx_t;      /* suelo: canal vacío aprendido (dBm) */
 /* sql: el ajuste Squelch, 0 (abierto) a 9 */
 bool placa_nivel(int *dbm, bool *abierto, int sql, placa_rx_t *rx);

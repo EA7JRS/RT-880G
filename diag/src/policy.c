@@ -33,6 +33,7 @@ bool policy_bk(enum bk_chip chip, uint8_t reg, uint16_t val)
     case 0x30: return (val & 0x000E) == 0;     /* ganancia PA, micrófono y DSP de TX */
     case 0x33: return (val & ~0x0033u) == 0;   /* bits 3 y 2: alimentación TX V y U */
     case 0x36: return val == 0x007F;           /* PA deshabilitado y a cero */
+    case 0x2B: return (val & ~0x0700u) == 0xC000u;     /* filtros de audio: solo los de recepción (bits 10 a 8) */
     case 0x00: return val == 0x8000 || val == 0;
     case 0x34: case 0x35: case 0x51: case 0x70: case 0x71:
         return val == 0;                       /* GPIO simples; sin tonos */

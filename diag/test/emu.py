@@ -382,8 +382,12 @@ def main():
         assert (r[0x39] << 16 | r[0x38]) * 10 == hz and r[0x33] == r33 and m.level((F_, 0)) == relay and r[0x30] == 0xBFF1
     m.order(b"A1"); assert m.level((F_, 8)) == 1
     m.order(b"Z0"); assert m.bka.reg[0x47] == 0x6040
+    assert m.bka.reg[0x2B] == 0xC000
+    expect(values(m.order(b"N1")), audio="plano", audio_2B_antes="C000"); assert m.bka.reg[0x2B] == 0xC700
+    expect(values(m.order(b"N0")), audio="normal", audio_2B_antes="C700"); assert m.bka.reg[0x2B] == 0xC000
+    m.order(b"N1"); m.order(b"F145500000"); assert m.bka.reg[0x2B] == 0xC000, "sintonizar no repone el audio normal"
     m.order(b"X"); assert m.level((F_, 8)) == 0 and m.bka.reg[0x30] == 0
-    for bad in (b"F", b"F0", b"F99999999999", b"F700000000", b"F145.5", b"A2", b"P3", b"I1", b"x" * 40, b"\x39\x33\x05\x10\xD3"):
+    for bad in (b"F", b"F0", b"F99999999999", b"F700000000", b"F145.5", b"A2", b"N1", b"N2", b"P3", b"I1", b"x" * 40, b"\x39\x33\x05\x10\xD3"):
         assert "error=" in m.order(bad), bad
     ok("recepción en las cuatro rutas y órdenes erróneas rechazadas")
 

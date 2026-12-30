@@ -7,10 +7,14 @@
   rt880_diag.py orden PUERTO "F145500000" P0 -o tono.txt
   rt880_diag.py pa5 tono.txt [--tono 1000] [--wav tono.wav] [--psof]
   rt880_diag.py sinad PUERTO --hz 145500000 [-n 10] [--psof] [-o sinad.txt]
+  rt880_diag.py plano PUERTO --hz 145500000 [-n 8] [-o plano.txt]
   rt880_diag.py ppm --nominal 145500000 --medida 145500029      error del cristal y el Freq trim que corrige
 
 sinad: con el diagnóstico cargado y un generador con un tono de 1 kHz en la toma de antena, mide el SINAD del audio
 del BK4819 en PA5 (docs/MEDIDA-SINAD.md). --psof aplica la ponderación psofométrica de la UIT-T O.41, como pide la ETSI.
+
+plano: con el diagnóstico cargado y SIN señal en la frecuencia, compara el soplido en PA5 con el audio normal del chip y
+con el plano (orden N). El soplido trae todas las frecuencias, así que no hace falta generador.
 
 No carga firmware ni escribe en la radio: solo envía órdenes de texto al diagnóstico."""
 import argparse, cmath, math, re, struct, sys, time, wave, zlib
@@ -161,6 +165,44 @@ def sinad_meter(port, hz, n, want, psof, out):
     return media
 
 
+def spectrum(caps, f, width=100.0):
+    """Potencia media (unidades del ADC al cuadrado por raya) en f ± width, con ventana de Hann."""
+    acc = cnt = 0
+    for v in caps:
+        n = len(v); mean = sum(v) / n
+        X = fft([(a - mean) * (0.5 - 0.5 * math.cos(2 * math.pi * i / n)) for i, a in enumerate(v)])
+        for k in range(1, n // 2):
+            if abs(k * RATE / n - f) <= width: acc += abs(X[k]) ** 2; cnt += 1
+    return acc / cnt
+
+
+PLANO_HZ = (400, 800, 1200, 1700, 2200, 2800)
+
+
+def flat_result(normal, flat):
+    """Lo que cambia el soplido (dB) de normal a plano en cada frecuencia, y cuánto sube 2200 respecto a 1200."""
+    d = {f: 10 * math.log10(max(spectrum(flat, f), 1e-9) / max(spectrum(normal, f), 1e-9)) for f in PLANO_HZ}
+    return d, d[2200] - d[1200]
+
+
+def flat_meter(port, hz, n, out):
+    text = talk(port, [f"F{hz}", "N0"] + ["P0"] * n + ["N1"] + ["P0"] * n + ["N0"], out, quiet=True)
+    if "recepcion=si" not in text: sys.exit("la radio no ha sintonizado esa frecuencia: la medida no vale")
+    if "audio=plano" not in text: sys.exit("el chip no ha aceptado el audio plano (¿diagnóstico anterior, sin la orden N?)")
+    a, b = text.split("# > N1", 1)
+    a, b = parse_all(a), parse_all(b)
+    if len(a) < 2 or len(b) < 2: sys.exit("faltan capturas completas: repetir")
+    rms = lambda c: math.sqrt(sum(power([x - sum(v) / len(v) for x in v], False) for v in c) / len(c))
+    d, tilt = flat_result(a, b)
+    print(f"capturas: {len(a)} normales y {len(b)} planas; soplido {rms(a):.0f} y {rms(b):.0f} rms")
+    for f in PLANO_HZ: print(f"  {f:5} Hz: {d[f]:+.1f} dB")
+    print(f"2200 Hz respecto a 1200 Hz: {tilt:+.1f} dB con el audio plano")
+    if any(sum(x <= 4 or x >= 4091 for x in v) > 20 for v in a + b): print("RECORTE: la medida no vale; bajar el volumen")
+    elif tilt > 3: print("el desénfasis del chip se quita: el APRS gana")
+    else: print("no se nota el cambio: guardar la salida (-o) y mandarla")
+    return tilt
+
+
 def ppm_trim(nominal, medida):
     """Error del cristal en ppm (positivo: la radio va alta) y el Freq trim en décimas de ppm que lo corrige."""
     e = (medida - nominal) / nominal * 1e6
@@ -270,6 +312,18 @@ def selftest():
     e, t = ppm_trim(145500000, 145500029.1); assert abs(e - 0.2) < 1e-6 and t == -2
     e, t = ppm_trim(433500000, 433499870); assert abs(e + 0.2999) < 1e-3 and t == 3
     assert ppm_trim(145500000, 146500000)[1] == -50
+    # plano: el mismo soplido con y sin un desénfasis de 6 dB por octava: el valor esperado sale de la respuesta exacta del filtro
+    K = math.exp(-2 * math.pi * 100 / RATE)
+    def hiss(seed, deemph):
+        r = random.Random(seed); y = 0.0; v = []
+        for _ in range(2048 + 200):
+            w = r.gauss(0, 200); y = K * y + (1 - K) * w; v.append(2048 + (8 * y if deemph else w))
+        return v[200:]
+    _, tilt = flat_result([hiss(i, True) for i in range(8)], [hiss(50 + i, False) for i in range(8)])
+    want = 10 * math.log10((1 + K * K - 2 * K * math.cos(2 * math.pi * 2200 / RATE)) / (1 + K * K - 2 * K * math.cos(2 * math.pi * 1200 / RATE)))
+    assert abs(tilt - want) < 0.8 and tilt > 3, (tilt, want)
+    _, tilt = flat_result([hiss(i, False) for i in range(8)], [hiss(50 + i, False) for i in range(8)])
+    assert abs(tilt) < 0.8, tilt
     print("rt880_diag: autoprueba correcta")
 
 
@@ -287,6 +341,8 @@ def main():
     a = sub.add_parser("sinad"); a.add_argument("puerto"); a.add_argument("--hz", type=int, required=True)
     a.add_argument("-n", type=int, default=10); a.add_argument("--tono", type=float, default=1000.0)
     a.add_argument("--psof", action="store_true"); a.add_argument("-o", dest="out")
+    a = sub.add_parser("plano"); a.add_argument("puerto"); a.add_argument("--hz", type=int, required=True)
+    a.add_argument("-n", type=int, default=8); a.add_argument("-o", dest="out")
     o = p.parse_args()
     if o.c == "informe": return talk(o.puerto, ["I"], o.out)
     if o.c == "orden": return talk(o.puerto, o.ordenes, o.out)
@@ -296,6 +352,7 @@ def main():
         print(f"error: {o.medida - o.nominal:+.1f} Hz = {e:+.2f} ppm (la radio va {'alta' if e > 0 else 'baja' if e < 0 else 'justa'})")
         print(f"Freq trim: {t / 10:+.1f} ppm" + ("  (fuera de ±5 ppm: revisar la medida)" if abs(e) > 5 else ""))
         return
+    if o.c == "plano": return flat_meter(o.puerto, o.hz, max(2, o.n), o.out)
     if o.c == "sinad": return sinad_meter(o.puerto, o.hz, max(1, o.n), o.tono, o.psof, o.out)
     try: v = parse_pa5(open(o.archivo, encoding="ascii", errors="replace").read())
     except FileNotFoundError: sys.exit(f"no existe {o.archivo}: la captura con «orden ... -o {o.archivo}» no llegó a guardarse")

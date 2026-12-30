@@ -32,7 +32,22 @@
 BK4819 A → U501 (lo gobierna PC4; en bajo, a la línea) → **R500 (4,7 kΩ) y C511 (27 nF)** → C510 (100 nF) → línea **AUDIO** → potenciómetro de volumen (10 kΩ) → amplificador. PA5 cuelga de AUDIO por C583 (100 nF) y R565 (47 kΩ). Los dos están montados en la radio de Manuel: el audio llega.
 
 1. **Hay un paso bajo en la placa, además del desénfasis del chip.** Calculado con esos valores, respecto a 1 kHz: −2,6 dB a 2200 Hz, −4,3 a 3000 y −7,6 a 4800. Por abajo, −2 dB a 100 Hz y −10 a 30 Hz. **PA5 nunca tendrá audio plano**, pero es un filtro de primer orden: se puede compensar con números.
-2. **El APRS llega con doble desénfasis**, el del chip y el de la placa. Con `0x2B` (bits 10, 9 y 8 a 1) el chip deja de recortar y queda solo el de la placa: menos desnivel entre 1200 y 2200 Hz. Mejora posible, **a medir**.
+2. **El APRS llega con doble desénfasis**, el del chip y el de la placa. Con `0x2B` (bits 10, 9 y 8 a 1) el chip deja de recortar y queda solo el de la placa: menos desnivel entre 1200 y 2200 Hz. **La emisora ya lo hace en APRS 1200** (en FM de voz, no); falta medirlo en la radio (`rt880_diag.py plano`).
+
+   Simulado en el PC con un modelo del receptor (FI de 18 kHz, filtros del chip, esta placa, ADC de 12 bits a 12 kHz con 10 cuentas de ruido y el decodificador de la emisora; 300 tramas por casilla). CNR: portadora sobre ruido en 12 kHz.
+
+   | Emisor | CNR | Chip normal (`0xC000`) | Plano (`0xC700`) |
+   |---|---|---|---|
+   | sin preénfasis | 30 dB | 300 | 300 |
+   | | 9 dB | 271 | 286 |
+   | | 8 dB | 122 | 181 |
+   | | 7 dB | 2 | 5 |
+   | con preénfasis | 30 dB | 300 | 300 |
+   | | 9 dB | 223 | 237 |
+   | | 8 dB | 41 | 45 |
+   | | 7 dB | 0 | 0 |
+
+   Con señal buena no cambia nada; con señal débil saca más, sobre todo de los emisores sin preénfasis. Es **una fracción de dB**, no un salto: los siete decisores ya compensaban casi todo el desnivel. Quitar el paso bajo del chip no empeora por el plegado: dejándolo puesto sale igual o algo menos. **Es un modelo, no una medida.**
 3. **El nivel en PA5 puede depender del volumen** [H]. El cursor carga la línea con R541 (2,2 kΩ): del mínimo al máximo salen unos 8 dB menos. Las medidas de PA5 han de decir dónde estaba el mando; para decodificar, mejor bajo.
 4. **Hay camino de PA5 al modulador del chip B** [H]: AUDIO → C510 → R500 → U501 (con PC4 en bajo) → R545 → micrófono de B. Con A callado, el DAC de PA5 podría modular a B: es la vía para FSK 4800 y 9600. Al modulador de **A** no llega; el suyo sale del micrófono o de la placa hija (CMX868), según PC3. A medir con carga artificial.
 
