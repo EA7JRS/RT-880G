@@ -7,6 +7,7 @@
 #include "hal.h"
 #include "placa.h"
 #include "si_fm.h"
+#include "silen.h"
 #include "reloj.h"
 #include "ax25.h"
 #include "dsc.h"
@@ -73,7 +74,7 @@ static void pon_num(const char *k, int v)
 /* Una línea por segundo con lo que mide el receptor, para ajustar el silenciador con «rt880_diag.py escucha» */
 static void traza(uint32_t hz, int dbm, const placa_rx_t *rx, int sql, bool abierto)
 {
-	pon_num("rx ", (int)(hz / 1000u)); pon_num(" kHz  dBm ", dbm); pon_num("  ruido ", rx->ruido); pon_num("  glitch ", rx->glitch);
+	pon_num("rx ", (int)(hz / 1000u)); pon_num(" kHz  dBm ", dbm); pon_num("  ruido ", rx->ruido); pon_num("  glitch ", rx->glitch); pon_num("  suelo ", rx->suelo);
 	pon_num("  sql ", sql); pon_txt(abierto ? "  abierto\r\n" : "  cerrado\r\n");
 }
 
@@ -152,12 +153,12 @@ int main(void)
 				if (si_fm_fallo()) dice("fm: el SI4732 no contesta");
 				else if (oye) { pon_num("fm ", (int)(q.hz / 1000u)); pon_num(" kHz  dBm ", dbm); pon_num("  snr ", snr); pon_txt("\r\n"); }
 			}
-		} else if (!wfm && (nivel += ms) >= 100) {             /* nivel y silenciador cada 100 ms */
+		} else if (!wfm && (nivel += ms) >= SILEN_MS) {        /* nivel y silenciador cada 20 ms, como WAVE-X+ */
 			nivel = 0;
 			int dbm = -130; bool abierto = false;
-			placa_rx_t rx = { 0, 0 };
+			placa_rx_t rx = { 0, 0, 0 };
 			if (hay) placa_nivel(&dbm, &abierto, m.aj.son.sql, &rx);
-			if ((trazado += 100) >= 1000) { trazado = 0; if (hay) traza(q.hz, dbm, &rx, m.aj.son.sql, abierto); }
+			if ((trazado += SILEN_MS) >= 1000) { trazado = 0; if (hay) traza(q.hz, dbm, &rx, m.aj.son.sql, abierto); }
 			/* S-meter: en la radio, con el canal vacío, el RSSI del BK4819 marca −84 dBm (2026-12-30: ruido 75, glitch
 			 * ~110), que en la escala IARU es S7. Sin señal (silenciador cerrado) no hay nada que medir: S0. Con el
 			 * DM-32 al lado marca de −10 a +15 dBm, lo que cuadra con 5 W a un metro */
