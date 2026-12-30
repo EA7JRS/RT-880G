@@ -85,6 +85,8 @@ El puerto de programación es serie de 3,3 V a 115200 baudios. El accesorio mand
 
 ## Lo que hay que cambiar en el firmware
 
+> **Aplazado para el futuro** (Manuel, 2026-12-30). Cuando se retome, primero `External key` en *Practice*, sin emitir.
+
 Hoy, en CW, el manipulador son las dos laterales y la PTT solo avisa (`CW: KEY WITH SIDE 1 / 2`); en la radio, sin emisión, ni eso. **Con el firmware actual la llave no hace nada.** Hace falta:
 
 1. **`External key`** en *Ajustes > CW*: `Off` (de fábrica) / `On`. Con `On` y en modo CW, el contacto 5 es la llave, siempre como vertical, sea cual sea `Keyer`. Las laterales siguen con `Keyer`.
