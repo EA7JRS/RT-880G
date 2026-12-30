@@ -20,6 +20,7 @@ Código: [`emisora/src/baliza.c`](../emisora/src/baliza.c). Probado en el PC, **
 - Sin posición actual, o con HDOP malo, no sale: nunca con una posición vieja.
 - Si el GPS atrasa el reloj justo tras un turno, no se repite.
 - El destino es `APZ880`, del bloque experimental. Falta registrar uno propio.
+- Con **Voice Alert** activo, la baliza sale con el subtono CTCSS de la región (136,5 Hz en la 1, 100,0 en la 2, el elegido en la 3) para que a los demás con Voice Alert se les abra el altavoz: están en alcance simplex de voz. El aviso de recepción y el ajuste se cuentan en [MANEJO](MANEJO.md#avisos-de-lo-que-se-oye). Igual que en el DM-32 / WAVE-X+.
 
 ## Comparación con los demás
 
