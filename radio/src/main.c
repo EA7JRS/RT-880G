@@ -158,7 +158,10 @@ int main(void)
 			placa_rx_t rx = { 0, 0 };
 			if (hay) placa_nivel(&dbm, &abierto, m.aj.son.sql, &rx);
 			if ((trazado += 100) >= 1000) { trazado = 0; if (hay) traza(q.hz, dbm, &rx, m.aj.son.sql, abierto); }
-			mando_senal(&m, dbm, hay && abierto);
+			/* S-meter: en la radio, con el canal vacío, el RSSI del BK4819 marca −84 dBm (2026-12-30: ruido 75, glitch
+			 * ~110), que en la escala IARU es S7. Sin señal (silenciador cerrado) no hay nada que medir: S0. Con el
+			 * DM-32 al lado marca de −10 a +15 dBm, lo que cuadra con 5 W a un metro */
+			mando_senal(&m, hay && abierto ? dbm : -140, hay && abierto);
 			placa_altavoz(hay && abierto && !q.mudo);
 			senal = hay && abierto;
 		}

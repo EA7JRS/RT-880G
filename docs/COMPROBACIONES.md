@@ -64,7 +64,11 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ⬜ | Respuesta en frecuencia de PA5 (300–3000 Hz) | Con tonos conocidos |
 | ⬜ | Audio plano (sin filtro de graves ni desénfasis) | Para DSC, POCSAG, 9600 bd y VARA FM desde el PC |
 | ⬜ | Audio del SI4732 en PA5 | Para RTTY, NAVTEX y PSK31 |
-| ⬜ | La emisora recibe el DM-32 por el altavoz | Silenciador: ruido < 40 y glitch < 60 |
+| ✅ | La emisora recibe el DM-32 por el altavoz, en VHF y UHF | Traza: vacío dBm −81 a −87, ruido 73–78, glitch 92–133; con el DM-32 al lado, dBm +10 a +15, ruido 7–9, glitch 0 |
+| ✅ | Silenciador por niveles (Squelch 4) | Cierra con el canal vacío y abre con el DM-32 |
+| ✅ | Radio FM comercial (SI4732) | Busca y sintoniza: 99,9 MHz −70 dBm SNR 26; 97,8 MHz −66 dBm SNR 29; 89,4 MHz −75 dBm SNR 13; 101,1 MHz −80 dBm SNR 5 |
+| ✅ | SCAN, ARS, Backlight y laterales | Probados por Manuel el 2026-12-29 |
+| ⬜ | Niveles intermedios del silenciador y del S-meter | Con una señal fija y débil (LBE-1420 atenuado) |
 | ⬜ | RSSI calibrado (dBm reales) | Con generador |
 | ⬜ | Suelo de ruido a 8, 120 y 150 MHz de reloj | Armónicos del reloj en 2 m y 70 cm |
 
@@ -82,6 +86,6 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | | Comprobación | Requisito previo |
 |---|---|---|
 | ⬜ | Guardar ajustes en la flash (`0x3E0000`) | Protección de la calibración activa |
-| ⬜ | AM, SSB y CW en recepción; radio comercial (SI4732) | — |
+| ⬜ | AM, SSB y CW en recepción | — |
 | ⬜ | Módem CMX868 (`modem=sin_probar`) | — |
 | ⬜ | **Emisión** | Carga artificial, medidor de potencia y analizador; armónicos en 70 cm primero ([ficha 03](drivers/03-rf-rutas-calibracion.md)) |

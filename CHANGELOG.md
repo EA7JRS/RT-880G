@@ -4,6 +4,8 @@
 
 ## Sin publicar
 
+- S-meter: con el silenciador cerrado marca S0 (con el canal vacío el RSSI del BK4819 da −84 dBm, S7 en la escala IARU).
+
 - Radio FM comercial: GPO1 del SI4732 en alto tras encenderlo, como la 1.16 (sin ello no se oía).
 
 - Emisora en la RT-880G: la radio FM comercial suena, con el SI4732 (encendido con cristal, deénfasis de 50 µs, sintonía y búsqueda de emisoras, nivel en la traza). El audio pasa al SI4732 con el conmutador U501 (PC4).

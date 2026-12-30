@@ -117,7 +117,8 @@ bool placa_sintoniza(uint32_t hz, bool fm)
 }
 
 /* Silenciador por niveles, de 0 (abierto) a 9. Medido en la radio (2026-12-28): canal vacío ruido 75 y glitch ~110; con
- * señal, ruido 7-11 y glitch 0. Cada nivel pide menos ruido, menos glitch y más RSSI; para cerrar hay que pasar el umbral
+ * señal, ruido 7-11 y glitch 0. Confirmado el 2026-12-30 con la traza: vacío dBm −81 a −87, ruido 73-78, glitch 92-133;
+ * con el DM-32 al lado, dBm +10 a +15, ruido 7-9, glitch 0. Cada nivel pide menos ruido, menos glitch y más RSSI; para cerrar hay que pasar el umbral
  * con un margen, para que no corte a golpes en el límite. Tablas por ajustar con medidas de la radio. */
 static const uint8_t sq_ruido[10]  = { 127, 60, 50, 42, 35, 30, 25, 20, 16, 12 };
 static const uint8_t sq_glitch[10] = { 255, 100, 80, 60, 45, 35, 25, 18, 12, 8 };
