@@ -4,6 +4,9 @@
 
 ## Sin publicar
 
+- Emisora en la RT-880G: **recibe APRS de 1200 bd** con el decodificador de siete decisores. El audio del receptor (PA5) entra por DMA a 12 kHz (`radio/src/audio.c`: TMR3, ADC1 y DMA1 en anillo); las laterales y la batería se leen con el grupo *preempt* del ADC. Para dejarle RAM, fuera el DSC de onda media y corta y la identificación de VOR, que aún no tienen audio en esta radio, y la pila mínima de la emisora pasa a 6 KB. La emulación pasa una baliza por el DMA simulado y la decodifica. Sin probar en la radio.
+- `radio/Makefile` sigue las cabeceras (`-MMD`): tras cambiar de rama, un objeto viejo con otro `ajustes_t` dejaba la emisora rota.
+
 - Silenciador de FM con la lógica de WAVE-X+ (`radio/src/silen.c`): abre por el ruido del BK4819 (umbral 52 a 22 en los niveles 1 a 9, medido con el LBE-1420), se mantiene con margen, una señal clara sobre el canal vacío aprendido lo sostiene, 240 ms de cola y cierre inmediato cuando se va una portadora fuerte. Lectura cada 20 ms. La traza añade el suelo aprendido. `radio/test/test_silen.c` en la CI.
 
 - Silenciador: tablas de los niveles 1 a 9 ajustadas con la traza del LBE-1420 (señal fija y débil, 433,4375 MHz).

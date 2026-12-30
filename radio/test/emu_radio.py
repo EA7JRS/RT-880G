@@ -5,7 +5,7 @@
 mismos chips simulados y las mismas reglas: ninguna orden puede transmitir ni escribir la flash. Además lee la
 pantalla por el SPI de software y la guarda en PPM, y mide la pila que queda.
 Uso: emu_radio.py build/rt880g-radio.bin [pantalla.ppm]"""
-import os, re, struct, subprocess, sys
+import math, os, re, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "diag", "test"))
 import emu
 from emu import A_, B_, C_, F_, Machine, Violation
@@ -15,11 +15,36 @@ STACK_MARK = 0x880DA7A5
 
 class Radio(Machine):
     """La máquina del diagnóstico, más el PLL y las esperas de la flash que pone radio/src/reloj.c (120 MHz)."""
-    ALLOWED = Machine.ALLOWED + [(0x40023C00, 0x40023C04)]
+    ALLOWED = Machine.ALLOWED + [(0x40023C00, 0x40023C04), (0x40000400, 0x40000450), (0x40026000, 0x40026120)]
+    AUDIO_N = 512
 
     def __init__(s, *a, **k):
         super().__init__(*a, **k)
         s.psr = 0x150
+        s.dma_pos = 0; s.dma_credito = 0; s.dma_perdidas = 0; s.dma_hechas = 0; s.audio = []
+        s.u.mmio_map(0x40026000, 0x1000, s.rd, 0x40026000, s.wr, 0x40026000)          # DMA1 (con su DMAMUX)
+
+    def dma_vivo(s):
+        """El anillo de audio.c corre si están el DMA (canal 1 por el DMAMUX con el ADC1), el ADC con TMR3 y TMR3"""
+        r = s.regs.get
+        return r(0x40026008, 0) & 1 and r(0x40026104, 0) & 0xFF == 5 and r(0x40026100, 0) & 1 \
+            and s.adc_cr2 & 0x3F000301 == 0x13000301 and r(0x40000400, 0) & 1 and r(0x40000404, 0) >> 4 & 7 == 2 \
+            and r(0x40026010, 0) == 0x4001204C
+
+    def da_tiempo(s, instrucciones):
+        """Las muestras que el ADC habría convertido en ese tiempo (unas 10 000 instrucciones por muestra a 120 MHz)"""
+        if s.dma_vivo(): s.dma_credito += instrucciones / int(os.environ.get('EMU_INSTR_MUESTRA', 10000))
+
+    def dma_cuenta(s):
+        n = int(s.dma_credito)
+        if n > s.AUDIO_N: s.dma_perdidas += n - s.AUDIO_N
+        base = s.regs.get(0x40026014, 0)
+        for _ in range(min(n, s.AUDIO_N)):
+            v = s.audio.pop(0) if s.audio else 2048 + (s.dma_hechas * 7919 % 41) - 20      # sin señal: un poco de ruido
+            s.u.mem_write(base + 2 * s.dma_pos, struct.pack("<H", v & 0xFFF))
+            s.dma_pos = (s.dma_pos + 1) % s.AUDIO_N; s.dma_hechas += 1
+        s.dma_credito -= n
+        return s.AUDIO_N - s.dma_pos
 
     @emu.Machine.guard
     def rd(s, u, off, size, base):
@@ -28,6 +53,12 @@ class Radio(Machine):
             v = s.regs.get(a, 0) | 2
             return v | (1 << 25) if v & (1 << 24) else v & ~(1 << 25)
         if a == 0x40023C00: return s.psr
+        if a == 0x40012000: return 0x46                       # ADC1_STS: listo, y conversiones ordinaria y preempt hechas
+        if a == 0x40012008: return s.adc_cr2 & ~0x4040000C     # ADC1_CTRL2 tal cual, sin los bits que se borran solos
+        if a == 0x4001203C:                                   # ADC1_PDT1: la del canal del grupo preempt
+            s.adc_ch = s.regs.get(0x40012038, 0) & 31
+            return super().rd(u, 0x4001204C - base, size, base)
+        if a == 0x4002600C: return s.dma_cuenta() if s.dma_vivo() else s.regs.get(a, 0)
         return super().rd(u, off, size, base)
 
     @emu.Machine.guard
@@ -83,6 +114,77 @@ class LCD:
                 for c in row: f.write(bytes(((c >> 11) * 255 // 31, (c >> 5 & 63) * 255 // 63, (c & 31) * 255 // 31)))
 
 
+def crc_x25(b):
+    c = 0xFFFF
+    for x in b:
+        c ^= x
+        for _ in range(8): c = c >> 1 ^ 0x8408 if c & 1 else c >> 1
+    return c ^ 0xFFFF
+
+
+def ax25(origen, destino, info):
+    """Una trama UI de AX.25 (sin FCS), como la entrega el decodificador"""
+    def dir(t, ultima):
+        c, _, ssid = t.partition("-")
+        return bytes(ord(x) << 1 for x in c.ljust(6)) + bytes([0x60 | int(ssid or 0) << 1 | ultima])
+    return dir(destino, 0) + dir(origen, 1) + b"\x03\xf0" + info
+
+
+def afsk1200(trama, hz=12000, flags=40):
+    """Bell 202 con fase continua: HDLC, relleno de bits, NRZI (un 0 cambia de tono); 12 bits como los del ADC"""
+    f = trama + struct.pack("<H", crc_x25(trama))
+    bits, unos = [], 0
+    for x in f:
+        for i in range(8):
+            b = x >> i & 1; bits.append(b); unos = unos + 1 if b else 0
+            if unos == 5: bits.append(0); unos = 0
+    flag = [0, 1, 1, 1, 1, 1, 1, 0]
+    todo = flag * flags + bits + flag * 4
+    tono, fase, sal, t = 1200, 0.0, [], 0.0
+    for b in todo:
+        if not b: tono = 3400 - tono
+        t += hz / 1200
+        while len(sal) < round(t):
+            fase += 2 * math.pi * tono / hz; sal.append(int(2048 + 450 * math.sin(fase)))
+    return [2048] * 1200 + sal + [2048] * 1200
+
+
+def llama(m, sym, fn, *args, centinela=0x0803F800):
+    """Ejecuta una función de la emisora y vuelve donde estaba (registros y pila intactos)"""
+    regs = [m.u.reg_read(r) for r in range(emu.A.UC_ARM_REG_R0, emu.A.UC_ARM_REG_R12 + 1)]
+    sp, lr, xpsr = m.u.reg_read(emu.A.UC_ARM_REG_SP), m.u.reg_read(emu.A.UC_ARM_REG_LR), m.u.reg_read(emu.A.UC_ARM_REG_XPSR)
+    m.u.reg_write(emu.A.UC_ARM_REG_SP, (sp - 64) & ~7)
+    for i, v in enumerate(args): m.u.reg_write(emu.A.UC_ARM_REG_R0 + i, v)
+    m.u.reg_write(emu.A.UC_ARM_REG_LR, centinela | 1)
+    m.u.emu_start(sym[fn] | 1, centinela, count=2_000_000)
+    if m.fault: raise m.fault
+    r0 = m.u.reg_read(emu.A.UC_ARM_REG_R0)
+    for r, v in zip(range(emu.A.UC_ARM_REG_R0, emu.A.UC_ARM_REG_R12 + 1), regs): m.u.reg_write(r, v)
+    m.u.reg_write(emu.A.UC_ARM_REG_SP, sp); m.u.reg_write(emu.A.UC_ARM_REG_LR, lr); m.u.reg_write(emu.A.UC_ARM_REG_XPSR, xpsr)
+    return r0
+
+
+def desplazamiento(campo):
+    """offsetof(mando_t, campo) para el Cortex-M4, con el compilador cruzado"""
+    raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    src = f'#include <stddef.h>\n#include "mando.h"\nchar off_[offsetof(mando_t, {campo}) + 1];\n'
+    inc = [f"-I{os.path.join(raiz, d)}" for d in ("emisora/src", "emisora/gui", "core/src", "core/wavexplus/src", "core/port/src")]
+    obj = os.path.join(tempfile.mkdtemp(), "off.o")
+    subprocess.run(["arm-none-eabi-gcc", "-mcpu=cortex-m4", "-mthumb", "-fno-common", *inc, "-isystem",
+                    os.path.join(raiz, "core/port/libre"), "-x", "c", "-c", "-", "-o", obj], input=src.encode(), check=True)
+    nm = subprocess.run(["arm-none-eabi-nm", "-S", obj], capture_output=True, text=True, check=True).stdout
+    return int(nm.split()[1], 16) - 1
+
+
+def corre(m, instrucciones, trozo=2_000_000):
+    """Sigue la emisora, con el reloj del ADC al paso de las instrucciones"""
+    for _ in range(0, instrucciones, trozo):
+        try: m.u.emu_start(m.at | 1, 0xFFFFFFFF, count=trozo)
+        except emu.UcError as e: raise m.fault or Violation(f"{e} en {m.u.reg_read(emu.A.UC_ARM_REG_PC):08X}")
+        if m.fault: raise m.fault
+        m.at = m.u.reg_read(emu.A.UC_ARM_REG_PC); m.da_tiempo(trozo)
+
+
 def main():
     path = sys.argv[1]
     image = open(path, "rb").read()
@@ -99,7 +201,8 @@ def main():
     hechas = [0]
     pc = m.pc
     while "n" not in primera and hechas[0] < 200_000_000:
-        m.u.emu_start(pc | 1, 0xFFFFFFFF, count=500_000)
+        try: m.u.emu_start(pc | 1, 0xFFFFFFFF, count=500_000)
+        except emu.UcError as e: raise m.fault or Violation(f"{e} en {m.u.reg_read(emu.A.UC_ARM_REG_PC):08X}")
         if m.fault: raise m.fault
         pc = m.at = m.u.reg_read(emu.A.UC_ARM_REG_PC); hechas[0] += 500_000
     assert "n" in primera, "no llega a pintar"
@@ -158,6 +261,26 @@ def main():
     assert m.gpio[C_]["odt"] >> 4 & 1, "el audio no pasa al SI4732 (PC4)"
     assert bytes([0x80, 0x02]) in m.si.cmds and bytes([0x81, 0x02]) in m.si.cmds, "GPO1 del SI4732 sin poner en alto, como fábrica"
     print(f"radio FM comercial: SI4732 encendido y en 98,0 MHz tras {van / 1e6:.0f} millones de instrucciones")
+    # APRS por PA5: el VFO a 144,800 MHz en APRS (AFSK 1200, decodificado en el procesador), y por el anillo del DMA una
+    # baliza. Ha de llegar a aprs_oida() entera y sin perder muestras
+    m.adc_fijo = {}
+    assert "audio de PA5 por DMA" in out, out
+    vfo = sym["m"] + desplazamiento("vfo")
+    assert llama(m, sym, "vfo_poner", vfo, 144_800_000) and llama(m, sym, "vfo_modo_poner", vfo, 5), "VFO en APRS"
+    oidas = []
+    def oye(u, a, sz, _):
+        p, n = u.reg_read(emu.A.UC_ARM_REG_R1), u.reg_read(emu.A.UC_ARM_REG_R2)
+        oidas.append(bytes(u.mem_read(p, n)))
+    m.u.hook_add(emu.UC_HOOK_CODE, oye, begin=sym["aprs_oida"], end=sym["aprs_oida"])
+    corre(m, 40_000_000)
+    assert m.dma_vivo(), "el anillo del ADC por DMA no está en marcha: " + " ".join(f"{a:08X}={m.regs.get(a, 0):08X}" for a in (0x40026008, 0x40026100, 0x40026104, 0x40026010, 0x40000400, 0x40000404)) + f" CTRL2={m.adc_cr2:08X}"
+    baliza = ax25("EA7JRS-9", "APLJRT", b"!3631.80N/00617.00W>RT-880G por PA5")
+    m.audio = afsk1200(baliza); n = len(m.audio)
+    antes = m.dma_hechas; corre(m, 10_000 * n + 40_000_000)
+    assert m.dma_hechas - antes >= n, f"solo {m.dma_hechas - antes} muestras leídas de {n}"
+    assert not m.dma_perdidas, f"{m.dma_perdidas:.0f} muestras perdidas: la emisora no vacía el anillo a tiempo"
+    assert baliza in oidas, f"la baliza no llega a aprs_oida(): {oidas}"
+    print(f"APRS por PA5: baliza decodificada ({n} muestras a 12 kHz, ninguna perdida)")
     ebss, estack = sym["_ebss"], 0x2000BFF8
     ram = m.u.mem_read(ebss, estack - ebss)
     free = 0
