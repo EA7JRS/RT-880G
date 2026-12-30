@@ -213,7 +213,7 @@ void acerca(lienzo_t *l, const vista_t *v, const tema_t *t)
 	texto_c(l, &letra12, 120, 116, "GPL-3.0-or-later. No warranty.", t->tenue);
 	caja(l, 3, 140, 234, 104, 6, t->panel, t->borde);
 	texto(l, &letra12, 10, 142, "WITH WORK BY", t->tenue);
-	parrafo(l, &letra15, 10, 157, 220, 17, 5, "WAVE-X+, WaveX and Dire Wolf (GPL). APRS symbols: OH7LZB and others. Fonts: Barlow and Share Tech Mono (OFL).", t->texto);
+	parrafo(l, &letra15, 10, 157, 220, 17, 5, "WAVE-X+ and Dire Wolf (GPL). APRS symbols: OH7LZB and others. Fonts: Barlow and Share Tech Mono (OFL).", t->texto);
 	caja(l, 3, 247, 234, 36, 6, t->panel, t->borde);
 	texto_c(l, &letra12, 120, 249, "SOURCE CODE", t->tenue);
 	texto_c(l, &letra15, 120, 261, "github.com/EA7JRS/RT-880G", t->cian);
