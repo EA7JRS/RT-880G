@@ -54,6 +54,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ❌→✅ | Selector de modo en CW | Se quedaba en CW: las laterales eran el manipulador, que en solo recepción no existe. Arreglado (PR 79) |
 | ✅ | Laterales de la emisora | Central: A/B y, mantenida, BAND; inferior: radio FM comercial y, mantenida, THEME (2026-12-29) |
 | ⬜ | `*` mantenida bloquea el teclado; `#` VFO/MR | — |
+| ⬜ | Pantalla en reposo con la luz apagada (*Backlight* a 5 s) | Vuelve con la imagen bien al pulsar una tecla; con el LBE-1420 o un dongle, menos ruido cerca de la radio con la pantalla en reposo |
 | ⬜ | Pantalla con `0x3A` = `0x55` (la hoja del ST7789VW; antes `0x05`) | Los colores y la imagen, igual que antes, en el diagnóstico y en la emisora |
 | ✅ | *Backlight* y *Key light* | La pantalla se apaga sola y la primera tecla solo la enciende (2026-12-29) |
 | ⬜ | Cabecera nueva | HH:MM, 3D / 2D / FIX / --, la pila de colores |

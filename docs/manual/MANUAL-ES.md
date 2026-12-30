@@ -316,7 +316,7 @@ Theme). OK guarda y BACK deja el valor como estaba.
 | SYSTEM | About, Factory settings |
 | WATCH | guardias, MMSI, VOR |
 
-- **Backlight**: apaga la pantalla tras 5 s a 2 min (30 s de fábrica). Con ella apagada, la primera tecla solo la enciende.
+- **Backlight**: apaga la pantalla tras 5 s a 2 min (30 s de fábrica). Con ella apagada, la primera tecla solo la enciende. Apagada, la pantalla queda en reposo: mete menos ruido en el receptor y gasta menos batería.
 - **Key light**: Off, On o With screen.
 - **Hoy los ajustes no se guardan al apagar** la radio. Llegará antes de la 1.0.0.
 - Los filtros de AM, AUDIO, EQUALIZER y SSB se guardan pero aún no se oyen.

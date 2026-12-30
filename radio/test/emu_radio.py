@@ -87,6 +87,7 @@ class LCD:
     def __init__(s, m):
         s.m = m; s.fb = [[0] * 240 for _ in range(320)]; s.n = s.sh = 0; s.cmd = None; s.args = []
         s.x0 = s.x1 = s.y0 = s.y1 = 0; s.x = s.y = 0; s.hi = None; s.madctl = None; s.on = False; s.pixels = 0
+        s.dormida = False; s.en_reposo = 0; s.ordenes = []
 
     def edge(s, pin, v):
         if pin == s.CS and v: s.n = s.sh = 0
@@ -96,12 +97,16 @@ class LCD:
         b, s.n, s.sh = s.sh, 0, 0
         if not s.m.level(s.DC):
             s.cmd, s.args, s.hi = b, [], None
+            s.ordenes.append(b)
             if b == 0x29: s.on = True
+            if b == 0x28: s.on = False
+            if b == 0x10: s.dormida = True
+            if b == 0x11: s.dormida = False
             if b == 0x2C: s.x, s.y = s.x0, s.y0
             return
         if s.cmd == 0x2C:
             if s.hi is None: s.hi = b; return
-            if s.y <= s.y1 and s.y < 320 and s.x < 240: s.fb[s.y][s.x] = s.hi << 8 | b; s.pixels += 1
+            if s.y <= s.y1 and s.y < 320 and s.x < 240: s.fb[s.y][s.x] = s.hi << 8 | b; s.pixels += 1; s.en_reposo += s.dormida
             s.hi = None; s.x += 1
             if s.x > s.x1: s.x = s.x0; s.y += 1
             return
@@ -292,6 +297,21 @@ def main():
         assert "GPS: no contesta" not in out, "el GPS simulado manda NMEA y la emisora dice que no hay"
         assert "GPS: contesta" in out, "la emisora no dice que hay GPS"; print("GPS: detectado (RT-880G)")
     print(f"APRS por PA5: baliza decodificada ({n} muestras a 12 kHz, ninguna perdida)")
+    # Reposo de la pantalla (reposo.h): con Backlight a 5 s, la luz se apaga y la pantalla duerme (28h y 10h) sin que
+    # se le mande nada más; con la luz otra vez, 11h y 29h y vuelve a pintar
+    luz = sym["m"] + desplazamiento("aj.luz")
+    m.u.mem_write(luz, b"\x01")
+    lcd.ordenes = []; van = 0
+    while not lcd.dormida and van < 3_000_000_000: corre(m, 50_000_000); van += 50_000_000
+    assert lcd.dormida and lcd.ordenes[-2:] == [0x28, 0x10], f"la pantalla no duerme: {lcd.ordenes[-6:]}"
+    assert not m.level((A_, 4)), "luz de la pantalla encendida en reposo"
+    corre(m, 200_000_000)
+    assert lcd.en_reposo == 0 and lcd.ordenes[-1] == 0x10, f"tráfico con la pantalla dormida: {lcd.en_reposo} puntos, {lcd.ordenes[-4:]}"
+    m.u.mem_write(luz, b"\x00")
+    corre(m, 100_000_000)
+    assert not lcd.dormida and lcd.on and lcd.ordenes[len(lcd.ordenes) - lcd.ordenes[::-1].index(0x10):][:2] == [0x11, 0x29], f"no despierta: {lcd.ordenes[-6:]}"
+    assert m.level((A_, 4)), "la luz no vuelve"
+    print(f"pantalla: duerme con la luz apagada tras {van / 1e6:.0f} millones de instrucciones, sin tráfico, y despierta")
     ebss, estack = sym["_ebss"], 0x2000BFF8
     ram = m.u.mem_read(ebss, estack - ebss)
     free = 0

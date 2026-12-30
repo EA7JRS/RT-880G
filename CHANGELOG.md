@@ -6,6 +6,7 @@
 
 Irán en la 1.0.0: [notas en preparación](docs/releases/v1.0.0.md).
 
+- **Pantalla en reposo con la luz apagada** (`radio/src/reposo.h`, hoja del ST7789VW): SLPIN para su convertidor y su oscilador y no se le manda nada por el SPI; al encenderla, SLPOUT y la imagen al día. Menos ruido en el receptor y menos consumo. Probado en el PC (`test_reposo`) y en la emulación.
 - Contrastada la **hoja de erratas ES0010 2.0.6** del AT32F423 (ficha 01): ninguna de las 16 afecta a lo que usa la emisora; tras tocar `HICK_TO_SCLK` y `HICKDIV`, `ISB`, como pide la errata 1.9.1. PC13 (DC de la pantalla) queda vigilado por la 1.1.1.
 - HARDWARE, índice de las fichas, README y manuales al día con los documentos del fabricante: ST7789VW, W25Q32JV-IQ en la radio, PA5 medido, 120 MHz como máximo con la LDO en 1,2 V.
 - Fichas 01 y 06 contrastadas con la hoja de datos 2.03 y el manual de referencia 2.04 del AT32F423 y con la hoja del ST7789VW: la configuración de reloj, flash, ADC, DMA y TMR3 de la emisora cuadra (120 MHz es el máximo con la LDO en 1,2 V), el HICK se puede afinar con el GPS en pasos de 0,25 %, y la pantalla arranca con `0x3A` = `0x55` como pide la hoja (antes `0x05`).

@@ -19,6 +19,7 @@
 #include "memoria.h"
 #include "satelites.h"
 #include "simb.h"
+#include "reposo.h"
 
 #ifndef RADIO_VERSION
 #define RADIO_VERSION "dev"
@@ -36,6 +37,7 @@ static const memoria_t mem[] = {
 
 /* analog.c (VOX) cuenta en las unidades de WAVE-X+: 84 000 por milisegundo */
 static uint32_t ms_total;
+static reposo_t reposo_lcd;                /* reposo de la pantalla con la luz apagada (reposo.h) */
 uint32_t board_ticks(void) { return ms_total * 84000u; }      /* TICK_MS de core/port/src/board.h */
 
 /* El teclado, la PTT y el GPS se atienden también DENTRO de refrescar(), entre franja y franja: a 8 MHz pintar la
@@ -195,8 +197,13 @@ int main(void)
 		/* LED verde: fijo con señal (silenciador abierto); sin ella, un destello corto cada 2 s, como la 1.16 en espera */
 		latido = (latido + ms) % 2000u;
 		placa_led(senal || latido < 60u);
-		placa_luz(mando_luz(&m));               /* Backlight: se apaga sola; una tecla la enciende */
+		{                                       /* Backlight: se apaga sola; una tecla la enciende */
+			const bool luz = mando_luz(&m);
+			const int paso = reposo_paso(&reposo_lcd, luz, ms_total);
+			if (paso == REPOSO_DESPERTAR) { placa_despertar(); pinta = 200; }   /* y se pinta lo que cambió mientras dormía */
+			if (paso == REPOSO_DORMIR) placa_dormir(); else placa_luz(luz);
+		}
 		pin_write(P_KEY_LIGHT, mando_luz_teclas(&m));
-		if ((pinta += ms) >= 200) { pinta = 0; refrescar(&r, dibuja, &m.v, placa_envia, 0); }
+		if ((pinta += ms) >= 200 && !reposo_lcd.dormida) { pinta = 0; refrescar(&r, dibuja, &m.v, placa_envia, 0); }   /* dormida, sin tráfico por el SPI */
 	}
 }

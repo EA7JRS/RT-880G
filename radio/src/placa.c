@@ -63,6 +63,23 @@ void placa_pantalla(void)
 
 void placa_luz(bool encendida) { pin_write(P_LCD_BL, encendida); }
 
+/* Reposo del ST7789VW (reposo.h): primero la luz fuera, luego imagen apagada y SLPIN; al volver, SLPOUT, los 5 ms de la
+ * hoja, imagen y luz. La memoria de la pantalla conserva la imagen. */
+void placa_dormir(void)
+{
+	pin_write(P_LCD_BL, false);
+	lcd_cmd(0x28, 0, 0);
+	lcd_cmd(0x10, 0, 0);
+	delay_ms(5);
+}
+
+void placa_despertar(void)
+{
+	lcd_cmd(0x11, 0, 0);
+	delay_ms(5);
+	lcd_cmd(0x29, 0, 0);
+}
+
 /* refrescar() de lienzo.h: un rectángulo de puntos RGB565, fila a fila con salto */
 void placa_envia(int x, int y, int w, int h, const color_t *px, int salto, void *ctx)
 {
