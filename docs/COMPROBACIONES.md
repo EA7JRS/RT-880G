@@ -75,6 +75,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ✅ | CTCSS de 100 Hz en PA5 | No llega: el filtro de graves del chip lo corta |
 | ⬜ | Respuesta en frecuencia de PA5 (300–3000 Hz) | Con tonos conocidos |
 | ⬜ | Nivel en PA5 según el mando de volumen | El esquema dice que baja unos 8 dB del mínimo al máximo |
+| ⬜ | Conector lateral: audio por el contacto 1, el 2 es masa o nada, y 6 a masa calla el altavoz | Polímetro, antes de montar un cable ([CONECTOR-LATERAL](CONECTOR-LATERAL.md)) |
 | ⬜ | PA5 con `0x2B` = `0xC700` (sin filtros ni desénfasis del chip) | `rt880_diag.py plano COM3 --hz 145500000`, volumen bajo y sin señal: 2200 Hz ha de subir unos 5 o 6 dB respecto a 1200 ([cómo](DIAGNOSTICO.md#el-audio-plano-del-chip-aprs)) |
 | ⬜ | Audio plano (sin filtro de graves ni desénfasis) | Para DSC, POCSAG, 9600 bd y VARA FM desde el PC |
 | ⬜ | Audio del SI4732 en PA5 | Para RTTY, NAVTEX y PSK31 |
