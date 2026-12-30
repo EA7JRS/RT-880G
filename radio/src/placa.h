@@ -13,7 +13,7 @@ void placa_luz(bool encendida);
 void placa_envia(int x, int y, int w, int h, const color_t *px, int salto, void *ctx);
 uint32_t placa_teclas(int lateral_adc);                 /* un bit por tecla de teclas.h */
 bool placa_sintoniza(uint32_t hz, bool fm);             /* false: no se recibe ahí (modo o ruta) */
-typedef struct { uint16_t ruido, glitch; } placa_rx_t;
+typedef struct { uint16_t ruido, glitch; int16_t suelo; } placa_rx_t;      /* suelo: canal vacío aprendido (dBm) */
 /* sql: el ajuste Squelch, 0 (abierto) a 9 */
 bool placa_nivel(int *dbm, bool *abierto, int sql, placa_rx_t *rx);
 void placa_altavoz(bool suena);

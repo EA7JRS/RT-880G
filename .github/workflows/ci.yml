@@ -49,6 +49,7 @@ jobs:
         run: make -C instalador test all
       - name: La emisora en la radio (solo recepción), arrancada en el Cortex-M4 emulado
         run: |
+          make -C radio test
           make -C radio
           python3 radio/test/emu_radio.py radio/build/rt880g-radio.bin radio/build/pantalla.ppm
           cd radio/build && sha256sum rt880g-radio.bin | tee rt880g-radio.sha256

@@ -4,6 +4,8 @@
 
 ## Sin publicar
 
+- Silenciador de FM con la lógica de WAVE-X+ (`radio/src/silen.c`): abre por el ruido del BK4819 (umbral 52 a 22 en los niveles 1 a 9, medido con el LBE-1420), se mantiene con margen, una señal clara sobre el canal vacío aprendido lo sostiene, 240 ms de cola y cierre inmediato cuando se va una portadora fuerte. Lectura cada 20 ms. La traza añade el suelo aprendido. `radio/test/test_silen.c` en la CI.
+
 - Silenciador: tablas de los niveles 1 a 9 ajustadas con la traza del LBE-1420 (señal fija y débil, 433,4375 MHz).
 
 - S-meter: con el silenciador cerrado marca S0 (con el canal vacío el RSSI del BK4819 da −84 dBm, S7 en la escala IARU).

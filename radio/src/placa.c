@@ -4,6 +4,7 @@
  * las escrituras de pines y registros pasan por policy.c del diagnóstico, y las órdenes a la flash por la lista de
  * abajo, que no deja escribir ni borrar aunque la lógica lo pida. */
 #include "placa.h"
+#include "silen.h"
 #include "drivers.h"
 #include "hal.h"
 #include "policy.h"
@@ -116,31 +117,17 @@ bool placa_sintoniza(uint32_t hz, bool fm)
 	return true;
 }
 
-/* Silenciador por niveles, de 0 (abierto) a 9. Medido en la radio:
- * - 2026-12-28 y 12-30, con antena en casa: canal vacío dBm −81 a −87, ruido 73-78, glitch 92-133 (ruido local);
- * - 2026-12-30, sin antena, 433,4375 MHz: vacío dBm −115 a −119, ruido 55-66, glitch 27-55; con el LBE-1420 en una carga
- *   a distintas distancias: −112 ruido 43 glitch 5, −109 ruido 27-30 glitch 0-1, −105 ruido 22, −100 ruido 16-19,
- *   −96 a −89 ruido 14-17, glitch 0.
- * El ruido del BK4819 sigue a la señal y es lo que más distingue; el RSSI acompaña (con antena, el suelo de casa ya
- * pasa de todos los umbrales de dBm, y entonces deciden el ruido y el glitch). Para cerrar hay que pasar el umbral con
- * un margen, para que no corte a golpes en el límite. Nivel 1: abre con −114 dBm aprox.; 4: −109; 9: −90 */
-static const uint8_t sq_ruido[10]  = { 127, 52, 46, 40, 34, 29, 25, 21, 18, 16 };
-static const uint8_t sq_glitch[10] = { 255, 28, 20, 14, 10, 6, 4, 3, 2, 1 };
-static const int16_t sq_dbm[10]    = { -200, -118, -115, -112, -110, -107, -104, -100, -96, -90 };
-static bool sq_abierto;
+/* Silenciador: el de WAVE-X+ con los umbrales de esta radio (silen.c). El glitch solo va a la traza */
+static silen_t silen;
 
 bool placa_nivel(int *dbm, bool *abierto, int sql, placa_rx_t *rx)
 {
-	if (!rx_hz) { sq_abierto = false; return false; }
-	const uint16_t r = bk_read(BK_A, 0x67) & 0x1FFu;      /* 0,5 dB por unidad, 0 = −160 dBm; sin calibrar */
+	if (!rx_hz) { silen.abierto = false; return false; }
+	const uint16_t r = bk_read(BK_A, 0x67) & 0x1FFu;      /* 0,5 dB por unidad, 0 = −160 dBm */
 	const uint16_t ruido = bk_read(BK_A, 0x65) & 0x7Fu, glitch = bk_read(BK_A, 0x63) & 0xFFu;
 	*dbm = (int)r / 2 - 160;
-	const int n = sql < 0 ? 0 : sql > 9 ? 9 : sql;
-	if (!n) sq_abierto = true;
-	else if (!sq_abierto) sq_abierto = ruido < sq_ruido[n] && glitch < sq_glitch[n] && *dbm >= sq_dbm[n];
-	else sq_abierto = ruido < sq_ruido[n] + 6u && glitch < sq_glitch[n] + 10u && *dbm >= sq_dbm[n] - 3;
-	*abierto = sq_abierto;
-	if (rx) { rx->ruido = ruido; rx->glitch = glitch; }
+	*abierto = silen_lee(&silen, sql, rx_hz, *dbm, ruido);
+	if (rx) { rx->ruido = ruido; rx->glitch = glitch; rx->suelo = (int16_t)silen_suelo(&silen, rx_hz); }
 	return true;
 }
 
