@@ -38,9 +38,11 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 | | Criterio | Estado y cómo se comprueba |
 |---|---|---|
 | ⬜ | **La 1.0 emite** (Manuel, 2026-12-30): FM, **CW** y **SSB**, y APRS | Todo lo de abajo antes de la primera emisión con antena |
+| ⬜ | **10 m** (28,000–29,700 MHz): CW, SSB y FM (y AM) | Dentro del rango de TX de fábrica (18–32 MHz). Mismas medidas que en 2 m y 70 cm; segmentos del plan de la región |
+| ❓ | **CB-27** (26,960–27,410 MHz): según Radtel, la radio emite FM y AM | Para emitir hace falta que el equipo sea conforme con EN 300 433 (declaración de conformidad del fabricante que la incluya) y respetar sus límites: 40 canales CEPT, 4 W en FM y AM. Sin esa declaración, solo recepción ([NORMATIVA](normas/NORMATIVA.md)) |
 | ⬜ | FM y APRS | El camino de fábrica: BK4819 con su modulador; APRS por el CMX868 o por los tonos del BK4819 |
 | ⬜ | CW | Portadora manipulada con flancos suaves (sin clics: subida y bajada de 5 ms), con el manipulador de WAVE-X+; espectro de los flancos medido |
-| ⬜ | **SSB: hay que demostrar que se puede** | El BK4819 no tiene modulador de banda lateral (ningún firmware conocido emite SSB con él). La vía posible es la del uSDX: la fase de la voz moviendo el PLL y la envolvente con la polarización del amplificador (`0x36`). Antes de emitir con antena: ancho de banda, supresión de la banda opuesta y de la portadora, e intermodulación con dos tonos, medidas en carga con analizador. Si no cumple, la 1.0 sale sin SSB en emisión |
+| ⬜ | **SSB: hay que demostrar que se puede** | El BK4819 no tiene modulador de banda lateral (ningún firmware conocido emite SSB con él). Que fábrica emita AM en la CB dice que el amplificador se puede modular en amplitud, que es la mitad del problema. La vía posible es la del uSDX: la fase de la voz moviendo el PLL y la envolvente con la polarización del amplificador (`0x36`). Antes de emitir con antena: ancho de banda, supresión de la banda opuesta y de la portadora, e intermodulación con dos tonos, medidas en carga con analizador. Si no cumple, la 1.0 sale sin SSB en emisión |
 | ⬜ | Carga artificial de 10 W o más, vatímetro y analizador | Hoy: carga de 2 W, sin vatímetro ([CALIDAD](CALIDAD.md#transmisión)) |
 | ⬜ | Potencia, desviación (±3 kHz), fin de TX al soltar la PTT | En carga |
 | ⬜ | Armónicos y espurias ≤ norma y nunca peor que fábrica (en 70 cm fábrica da −28,9 dBc) | Analizador con atenuador |
