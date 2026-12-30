@@ -1,0 +1,34 @@
+/* Copyright (C) 2026 Manuel - EA7JRS
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+#include "cb27.h"
+
+/* Tabla 1 de EN 300 433: los 40 canales CEPT, en kHz. No van en orden: el 23 está entre el 25 y el 26, y faltan 26,995,
+ * 27,045, 27,095, 27,145 y 27,195, que son de radiocontrol */
+static const uint16_t canal_khz[CB_CANALES] = {
+	26965 - 26000, 26975 - 26000, 26985 - 26000, 27005 - 26000, 27015 - 26000, 27025 - 26000, 27035 - 26000, 27055 - 26000,
+	27065 - 26000, 27075 - 26000, 27085 - 26000, 27105 - 26000, 27115 - 26000, 27125 - 26000, 27135 - 26000, 27155 - 26000,
+	27165 - 26000, 27175 - 26000, 27185 - 26000, 27205 - 26000, 27215 - 26000, 27225 - 26000, 27255 - 26000, 27235 - 26000,
+	27245 - 26000, 27265 - 26000, 27275 - 26000, 27285 - 26000, 27295 - 26000, 27305 - 26000, 27315 - 26000, 27325 - 26000,
+	27335 - 26000, 27345 - 26000, 27355 - 26000, 27365 - 26000, 27375 - 26000, 27385 - 26000, 27395 - 26000, 27405 - 26000,
+};
+
+uint32_t cb_hz(int c) { return c >= 1 && c <= CB_CANALES ? (26000u + canal_khz[c - 1]) * 1000u : 0; }
+int cb_canal(uint32_t hz)
+{
+	for (int c = 1; c <= CB_CANALES; c++) if (cb_hz(c) == hz) return c;
+	return 0;
+}
+int cb_en_banda(uint32_t hz) { return hz >= 26960000u && hz <= 27410000u; }
+uint32_t cb_tope_mw(cb_mod_t m) { return m == CB_FM ? CB_FM_MW : m == CB_AM ? CB_AM_MW : m == CB_SSB ? CB_SSB_MW : 0; }
+cb_permiso_t cb_permiso(uint32_t hz, cb_mod_t m, uint32_t mw, int conforme)
+{
+	if (!cb_canal(hz)) return CB_NO_CANAL;
+	if (!cb_tope_mw(m)) return CB_NO_MODO;
+	if (mw > cb_tope_mw(m)) return CB_POTENCIA;
+	return conforme ? CB_SI : CB_SIN_CE;
+}
+const char *cb_motivo(cb_permiso_t p)
+{
+	static const char *const t[] = { "CB TX", "NO CB CH", "NO CB MODE", "CB: 4 W MAX", "CB: RX ONLY" };
+	return (unsigned)p < sizeof t / sizeof t[0] ? t[p] : "CB: RX ONLY";
+}

@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "bandas.h"
+#include "cb27.h"
 
 #include "bandplan.h"
 #include "region.h"
@@ -22,6 +23,7 @@ static const banda_t bandas[] = {
 	{ "20 m",   14000000u,  14350000u,  14200000u,  1000u,  M_USB, T },
 	{ "17 m",   18068000u,  18168000u,  18130000u,  1000u,  M_USB, T },
 	{ "15 m",   21000000u,  21450000u,  21250000u,  1000u,  M_USB, T },
+	{ "12 m",   24890000u,  24990000u,  24940000u,  1000u,  M_USB, T },
 	{ "CB",     26960000u,  27410000u,  27065000u,  10000u, M_FM, T },
 	{ "10 m",   28000000u,  29700000u,  29600000u,  10000u, M_FM, T },
 	{ "6 m",    50000000u,  52000000u,  51510000u,  10000u, M_FM, T },
@@ -36,7 +38,7 @@ static const banda_t bandas[] = {
 	{ "PMR",    446000000u, 446200000u, 446006250u, 12500u, M_FM, R1 },
 };
 const int n_bandas = sizeof bandas / sizeof bandas[0];
-enum { B_MW = 1, B_80 = 2, B_40 = 4, B_6 = 13, B_2 = 18, B_70 = 21 };
+enum { B_MW = 1, B_80 = 2, B_40 = 4, B_6 = 14, B_2 = 19, B_70 = 22 };          /* sus sitios en bandas[]: cambian si se mete una antes */
 /* Las mismas bandas en las otras regiones (planes de la IARU: R2, MF/HF de 2008 y VHF de 2016; R3-004 rev. 2, 2019) */
 static const struct { uint8_t cual; banda_t b; } otra[] = {
 	{ B_MW, { "MW",    530000u,    1700000u,   1000000u,   10000u, M_AM, R2 } },       /* canales de 10 kHz */
@@ -108,7 +110,20 @@ permiso_t tx_permiso(uint32_t hz, uint32_t ancho, tx_tipo_t que)
 			if (aqui(diez[i].donde) && (diez[i].que & k) && dentro(hz, diez[i].de * 1000u, diez[i].a * 1000u)) return TX_SI;
 		return TX_SEGMENTO;
 	}
-	if (hz < 28000000u) {           /* el transmisor empieza en 18 MHz y por debajo de 10 m no sale limpio */
+	if (cb_en_banda(hz)) {          /* CB-27: sus canales, FM y datos con sus límites; sin la conformidad, solo recepción */
+		if (que == TX_CW) return TX_SEGMENTO;
+		const cb_permiso_t c = cb_permiso(hz, CB_FM, 0, CB27_CONFORME);
+		return c == CB_SI ? TX_SI : c == CB_SIN_CE ? TX_CB : TX_SEGMENTO;
+	}
+	/* 17, 15 y 12 m, dentro del rango de emisión de fábrica (18 a 32 MHz): telegrafía en sus tramos (los comunes a las tres
+	 * regiones del plan de la IARU), tras medir. Fábrica dio ahí un segundo armónico de solo −20 a −26 dBc (DESMONTAJES.md):
+	 * puede hacer falta un filtro paso bajo. Manuel, 2026-12-30 */
+	static const struct { uint32_t de, a, cw; } hf[] = { { 18068000u, 18168000u, 18095000u }, { 21000000u, 21450000u, 21070000u }, { 24890000u, 24990000u, 24915000u } };
+	for (unsigned i = 0; i < sizeof hf / sizeof hf[0]; i++) if (dentro(hz, hf[i].de, hf[i].a)) {
+		if (que != TX_CW) return TX_SEGMENTO;
+		return hz - m >= hf[i].de && hz + m <= hf[i].cw ? TX_MEDIR : TX_SEGMENTO;
+	}
+	if (hz < 28000000u) {           /* el transmisor empieza en 18 MHz: por debajo no se emite */
 		const int b = banda_de(hz);
 		const uint8_t mo = banda(b)->modo;
 		return que == TX_CW && (mo == M_LSB || mo == M_USB || mo == M_CW) ? TX_EQUIPO : TX_FUERA;
@@ -119,7 +134,7 @@ permiso_t tx_permiso(uint32_t hz, uint32_t ancho, tx_tipo_t que)
 }
 const char *tx_motivo(permiso_t p, tx_tipo_t que)
 {
-	static const char *const t[] = { "TX BAND", "RX ONLY", "NO TX: RADIO", "NO FM HERE", "TX UNTESTED" }, *const no[] = { "NO FM HERE", "NO DATA HERE", "NO CW HERE" };
+	static const char *const t[] = { "TX BAND", "RX ONLY", "NO TX: RADIO", "NO FM HERE", "TX UNTESTED", "CB: RX ONLY" }, *const no[] = { "NO FM HERE", "NO DATA HERE", "NO CW HERE" };
 	if (p == TX_SEGMENTO && (unsigned)que < 3) return no[que];
 	return (unsigned)p < sizeof t / sizeof t[0] ? t[p] : "RX ONLY";
 }
