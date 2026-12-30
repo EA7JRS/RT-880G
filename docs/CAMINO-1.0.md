@@ -60,6 +60,6 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 | 🟡 | Carga desde el instalador web y vuelta a fábrica | Probado contra un cargador simulado |
 | ✅ | Carga con `rt880_carga.py` y vuelta a fábrica | 2026-12-29 |
 | ❓ | RT-880 sin GPS | Probada en una RT-880, o la release la marca como sin probar |
-| 🟡 | Manuales al día con lo que hace la 1.0: el [manual de usuario](manual/MANUAL-ES.md) en español e inglés, MANEJO, README, notas `v1.0.0.md` | Con cada cambio |
+| 🟡 | Manuales al día con lo que hace la 1.0: el [manual de usuario](manual/MANUAL-ES.md) en español e inglés, MANEJO, README, notas [`v1.0.0.md`](releases/v1.0.0.md) (borrador) | Con cada cambio |
 | ⬜ | El repositorio público | Decisión de Manuel; hoy es privado |
 | ⬜ | `VERSION` a 1.0.0 y la entrada del CHANGELOG | Lo prepara Claude; la etiqueta la crea Manuel |

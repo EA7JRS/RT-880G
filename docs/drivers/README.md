@@ -4,16 +4,16 @@ Una ficha por driver. Se escribe **antes** que el código y se actualiza con cad
 
 | Ficha | Contenido | Estado de los datos |
 |---|---|---|
-| [01 · MCU AT32F423](01-mcu-at32f423.md) | reloj, memoria, periféricos, mapa de pines | sólido |
+| [01 · MCU AT32F423](01-mcu-at32f423.md) | reloj, memoria, periféricos, mapa de pines | sólido; contrastado con la hoja 2.03 y el manual 2.04 |
 | [02 · BK4819](02-bk4819.md) | transceptor FM/AM: bus, registros, recepción, tonos | sólido, faltan medidas |
 | [03 · Rutas RF, TX y calibración](03-rf-rutas-calibracion.md) | relé, filtros, potencia, calibración de fábrica | sólido en estructura |
 | [04 · SI4732](04-si4732.md) | onda corta, SSB, FM comercial y RDS | sólido; falta el pin de reset |
 | [05 · CMX868](05-cmx868.md) | módem APRS por C-BUS | sólido; dos variantes de placa |
-| [06 · Pantalla ST7789](06-pantalla-st7789.md) | TFT 240×320 y ruido hacia la radio | sólido |
-| [07 · Flash W25Q32](07-flash-w25q32.md) | canales, calibración y ajustes | sólido |
+| [06 · Pantalla ST7789](06-pantalla-st7789.md) | TFT 240×320 y ruido hacia la radio | sólido; contrastado con la hoja del ST7789VW 1.0 |
+| [07 · Flash W25Q32](07-flash-w25q32.md) | canales, calibración y ajustes | sólido; W25Q32JV-IQ en la radio de Manuel |
 | [08 · GPS](08-gps.md) | UART, NMEA, validez de la posición | módulo documentado; falta confirmarlo en la placa |
 | [09 · Teclado, PTT y batería](09-teclado-ptt-bateria.md) | matriz, ADC, umbrales | sólido |
-| [10 · Audio y DSP](10-audio-dsp.md) | camino del audio, PA5 | **hipótesis por medir** |
+| [10 · Audio y DSP](10-audio-dsp.md) | camino del audio, PA5 | PA5 medido en la radio; filtros y salida **por medir** |
 | [11 · Arranque y carga](11-arranque-carga.md) | bootloader, protocolo, recuperación | sólido |
 | [12 · Alimentación y carga](12-alimentacion-carga.md) | cargador USB-C, efectos en RX y TX | hoja completa; **modelo por confirmar** |
 
@@ -30,7 +30,7 @@ Los requisitos de calidad y cómo se comprueban están en [`../CALIDAD.md`](../C
 | **[C]** | Una sola fuente, sin contrastar |
 | **[H]** | Hipótesis: no se programa nada que dependa de ella sin medirla antes |
 
-Ningún dato está medido todavía en la RT-880G de EA7JRS. Cuando lo esté se añadirá **[EA7JRS]** con fecha y método.
+Lo medido en la RT-880G de Manuel (teclas, pantalla, chips que contestan, flash, PA5, reloj de 120 MHz) está en [COMPROBACIONES](../COMPROBACIONES.md) y se marca **[EA7JRS]** con fecha y método en cada ficha.
 
 ## ¿Valen para la 880G los datos de la 880?
 
