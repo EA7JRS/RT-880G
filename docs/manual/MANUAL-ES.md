@@ -318,7 +318,7 @@ Theme). OK guarda y BACK deja el valor como estaba.
 
 - **Backlight**: apaga la pantalla tras 5 s a 2 min (30 s de fábrica). Con ella apagada, la primera tecla solo la enciende. Apagada, la pantalla queda en reposo: mete menos ruido en el receptor y gasta menos batería.
 - **Key light**: Off, On o With screen.
-- **Hoy los ajustes no se guardan al apagar** la radio. Llegará antes de la 1.0.0.
+- **Los ajustes se guardan** solos a los 2 s de cambiarlos, y siguen al volver a encender. Con la batería por debajo de 7,0 V no se escribe nada: la radio dice *NOT SAVING: LOW BATTERY* y guarda al encenderla con la batería bien.
 - Los filtros de AM, AUDIO, EQUALIZER y SSB se guardan pero aún no se oyen.
 
 Lista completa: [MANEJO](../MANEJO.md#ajustes).
@@ -366,7 +366,7 @@ instalador web, elige el modelo «RT-880 (sin GPS)».
 | El S-meter marca S0 con ruido | Es lo correcto: con el silenciador cerrado marca S0 |
 | La radio FM comercial no suena | Lateral inferior otra vez; sube el volumen. Si sigue, informe con `rt880_diag.py escucha` |
 | `TX LOCKED` al pulsar la PTT | La emisión está cerrada en esta versión |
-| Al apagar se pierden los ajustes | Esta versión aún no los guarda |
+| Al apagar se pierden los ajustes, o sale *NOT SAVING* | *LOW BATTERY*: carga la batería y vuelve a encender. *NO PROTECTION*: la flash no es Winbond o su protección no funciona; la radio no escribe nada ([GUARDADO](../GUARDADO.md)). *FLASH IN USE*: la zona tiene datos que no son nuestros |
 | En Windows se cae el puerto | Cable directo al PC sin hub; desactiva la suspensión selectiva de USB ([COPIA](../COPIA.md#si-se-cae-el-puerto)) |
 
 ## 18. Datos técnicos

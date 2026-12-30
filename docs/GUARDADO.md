@@ -1,6 +1,6 @@
 # Guardar en la flash externa
 
-Código: [`emisora/src/guarda.c`](../emisora/src/guarda.c) y [`emisora/gui/memoria.c`](../emisora/gui/memoria.c). La memoria está descrita en [07-flash-w25q32](drivers/07-flash-w25q32.md). El driver es [`nor.c`](../emisora/src/nor.c). Probado todo contra un chip simulado; **sin probar en la radio**: falta unirlo al SPI de la placa.
+Código: [`emisora/src/guarda.c`](../emisora/src/guarda.c) y [`emisora/gui/memoria.c`](../emisora/gui/memoria.c). La memoria está descrita en [07-flash-w25q32](drivers/07-flash-w25q32.md). El driver es [`nor.c`](../emisora/src/nor.c). Probado todo contra un chip simulado y en la emulación de la emisora; **unido a la placa desde el 2026-12-30, sin probar aún en la radio**.
 
 ## Dónde
 
@@ -14,6 +14,28 @@ La primera vez, el driver mira esos 128 KB enteros. Si encuentra un solo bit que
 | VFO A y B | `0x3E8000` | 4 | 2 KB | 8 |
 | Mensajes | `0x3EC000` | 8 | 4 KB | 8 |
 | Satélites, hasta 10 | `0x3F4000` | 3 | 2 KB | 6 |
+
+## La calibración, protegida por el propio chip
+
+Antes de escribir nada, cada vez que se enciende (`nor_inicio`, hoja del W25Q32JV rev. I):
+
+1. Se mira, sin escribir, que la zona sea nuestra o esté sin estrenar.
+2. Se leen los tres registros de estado: sin `SRL`, `CMP`, `WPS` ni `SRP`, y el registro 1 sin protección o con la nuestra. Si no, *NOT SAVING: NO PROTECTION*.
+3. **Se comprueba que la protección funciona**: registro 1 = `0x44` (volátil: protege el último sector, el de nuestra marca) y se intenta poner a 0 su último byte. Si cambia, se deshace (se borra ese sector y se rehace la marca) y no se guarda nada.
+4. Registro 1 = **`0x68`** (volátil: `SEC` 1, `TB` 1, `BP` 010, de `0x000000` a `0x001FFF`: la calibración y lo que la herramienta de fábrica usa en `0x1000`), releído, con los registros 2 y 3 sin cambiar.
+5. Solo entonces se estrena la zona con su marca, si hace falta, y se abre.
+
+El registro 1 se escribe **solo en volátil** (`50` y luego `01` con un byte): no se gasta y **se pierde al apagar**, así que el firmware de fábrica lo encuentra como siempre (para volver a él hay que apagar la radio). **Solo con chips Winbond** (`EF`): en otros, `01` con un byte puede borrar `QE` y `CMP` del registro 2; en una RT-880 con PUYA no se guarda hasta comprobarlo. Con la batería por debajo de **7,0 V** (3,5 V por celda) no se escribe nada, ni la prueba: *NOT SAVING: LOW BATTERY* hasta el próximo encendido.
+
+Tres barreras, independientes:
+
+| Barrera | Qué para |
+|---|---|
+| El driver (`emisora/src/nor.c`) | Escribir o borrar fuera de nuestras dos zonas, cruzar una página, tocar la marca |
+| La placa (`radio/src/placa.c`) | Cualquier programar o borrar cuya dirección no empiece en `0x0E`, `0x0F`, `0x3E` o `0x3F`; el registro 1 si no va justo tras `50`, o con un valor que no sea `0x00`, `0x44` o `0x68`; el registro 2. Sube el CS antes de que salga el byte |
+| El chip | Programar o borrar `0x000000`–`0x001FFF` |
+
+La emulación de la emisora lo comprueba: un W25Q32JV simulado con la protección de la hoja da error si se graba o se borra algo con la calibración sin proteger, fuera de nuestras zonas, o si el registro 1 se escribe de forma permanente.
 
 ## Cómo
 

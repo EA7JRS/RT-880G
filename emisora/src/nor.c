@@ -3,7 +3,13 @@
 #include "nor.h"
 #include <string.h>
 
-enum { O_ESCRIBE = 0x02, O_LEE = 0x03, O_ESTADO = 0x05, O_PERMISO = 0x06, O_BORRA4K = 0x20, O_ID = 0x9F, O_DESPIERTA = 0xAB };
+enum { O_ESCRIBE = 0x02, O_LEE = 0x03, O_ESTADO = 0x05, O_PERMISO = 0x06, O_BORRA4K = 0x20, O_ID = 0x9F, O_DESPIERTA = 0xAB,
+       O_ESTADO2 = 0x35, O_ESTADO3 = 0x15, O_VOLATIL = 0x50, O_PON_ESTADO = 0x01 };
+/* Protección por hardware del W25Q32JV (07-flash-w25q32.md), siempre volátil (50 y luego 01 con un byte): se pierde al apagar.
+ * 0x68 = SEC 1, TB 1, BP 010: 0x000000–0x001FFF, la calibración y lo que usa la herramienta de fábrica en 0x1000.
+ * 0x44 = SEC 1, TB 0, BP 001: el último sector, el de nuestra marca, para comprobar que la protección funciona. */
+#define PROT_CAL    0x68u
+#define PROT_PRUEBA 0x44u
 #define TOPE 0x400000u
 #define DIR_MARCA (GU_FIN - GU_SECTOR)  /* el último sector dice que la zona es nuestra */
 static const uint8_t marca[16] = { 'R', 'T', '8', '8', '0', 'G', ' ', 'E', 'A', '7', 'J', 'R', 'S', ' ', 'v', '1' };
@@ -58,6 +64,15 @@ static int programa(uint32_t d, const void *v, uint32_t n)
 	}
 	return 1;
 }
+/* El registro 1, de forma volátil, y releído */
+static int pon_estado(uint8_t v)
+{
+	if (!libre(50)) return 0;
+	orden(O_VOLATIL);
+	b->cs(1); b->pasa(O_PON_ESTADO); b->pasa(v); suelta();
+	b->espera_us(50);
+	return libre(50) && (estado(O_ESTADO) & 0xFCu) == v;
+}
 static int blanco(uint32_t d, uint32_t n)
 {
 	uint8_t q[64];
@@ -65,6 +80,14 @@ static int blanco(uint32_t d, uint32_t n)
 	return 1;
 }
 static int escribe(uint32_t d, const void *v, uint32_t n) { return nuestra(d, n) && vale(d) && programa(d, v, n); }
+static int borra_sector(uint32_t d)
+{
+	if (!nuestra(d, GU_SECTOR) || d % GU_SECTOR || !permiso()) return 0;
+	orden_en(O_BORRA4K, d);
+	suelta();
+	b->espera_us(100);
+	return libre(1000) && blanco(d, GU_SECTOR);
+}
 static int borra(uint32_t d)
 {
 	if (!nuestra(d, GU_SECTOR) || !vale(d) || d % GU_SECTOR || !permiso()) return 0;
@@ -97,6 +120,30 @@ static nor_estado_t estrena(uint32_t m, const uint8_t *mk, uint32_t de, uint32_t
 	if (!puede) return NOR_NO_ESCRIBE;
 	return programa(m, mk, sizeof marca) ? NOR_BIEN : NOR_NO_ESCRIBE;
 }
+/* Antes de abrir la zona: la calibración protegida por el propio chip, como segunda barrera tras la de nuestras zonas.
+ * Solo en Winbond (el de la RT-880G de Manuel): en otros, 01 con un byte podría borrar QE y CMP del registro 2.
+ * Primero se protege el último sector y se intenta poner a 0 su último byte: si cambia, la protección no funciona, se
+ * deja la marca como estaba y no se guarda. */
+static nor_estado_t protege(int con_marca)
+{
+	if ((id >> 16) != 0xEFu) return NOR_SIN_PROTECCION;
+	const uint8_t s2 = estado(O_ESTADO2), s3 = estado(O_ESTADO3), s1 = estado(O_ESTADO) & 0xFCu;
+	if (s2 & 0x41u || s3 & 0x04u) return NOR_SIN_PROTECCION;             /* SRL, CMP o WPS: no es lo esperado */
+	if (s1 != 0 && s1 != PROT_CAL && s1 != 0x64u) return NOR_SIN_PROTECCION;    /* otra protección, o SRP */
+	static const uint8_t cero = 0;
+	const uint32_t d = DIR_MARCA + GU_SECTOR - 1u;
+	uint8_t q = 0;
+	if (!pon_estado(PROT_PRUEBA) || estado(O_ESTADO2) != s2) { (void)pon_estado(0); return NOR_SIN_PROTECCION; }
+	(void)programa(d, &cero, 1);
+	const int bloquea = lee(d, &q, 1) && q == 0xFF;
+	if (!bloquea) {                                                      /* la ha escrito: se deshace */
+		(void)pon_estado(0);
+		if (borra_sector(DIR_MARCA) && con_marca) (void)programa(DIR_MARCA, marca, sizeof marca);
+		return NOR_SIN_PROTECCION;
+	}
+	if (!pon_estado(PROT_CAL) || estado(O_ESTADO2) != s2 || estado(O_ESTADO3) != s3) { (void)pon_estado(0); return NOR_SIN_PROTECCION; }
+	return NOR_BIEN;
+}
 nor_estado_t nor_inicio(const nor_bus_t *bus, int puede)
 {
 	b = bus; id = 0; abierta = datos = 0;
@@ -108,7 +155,14 @@ nor_estado_t nor_inicio(const nor_bus_t *bus, int puede)
 	if (!hay(id)) { orden(O_DESPIERTA); b->espera_us(50); if (!libre(1000)) return estado(O_ESTADO) == 0xFF ? NOR_AUSENTE : NOR_OCUPADA; id = identifica(); }
 	if (!hay(id)) return NOR_AUSENTE;
 	if ((id & 0xFFu) != 0x16u) return NOR_OTRO_TAMANO;  /* 4 MB justos: con otro tamaño nuestra zona no es la que creemos */
-	const nor_estado_t e = estrena(DIR_MARCA, marca, GU_BASE, DIR_MARCA, puede);
+	/* primero, sin escribir, si la zona es nuestra o está sin estrenar; luego la calibración protegida por el chip, y solo
+	 * entonces, si hace falta, la marca. Con la batería baja no se escribe nada, ni la prueba de la protección */
+	nor_estado_t e = estrena(DIR_MARCA, marca, GU_BASE, DIR_MARCA, 0);
+	if (e != NOR_BIEN && e != NOR_NO_ESCRIBE) return e;
+	if (!puede) return NOR_NO_ESCRIBE;
+	const int con_marca = e == NOR_BIEN;
+	if ((e = protege(con_marca)) != NOR_BIEN) return e;
+	if (!con_marca) e = programa(DIR_MARCA, marca, sizeof marca) ? NOR_BIEN : NOR_NO_ESCRIBE;   /* ya mirada en blanco arriba */
 	abierta = e == NOR_BIEN;
 	return e;
 }
@@ -121,6 +175,6 @@ nor_estado_t nor_datos(int puede)
 }
 const char *nor_motivo(nor_estado_t e)
 {
-	static const char *const t[] = { 0, "NOT SAVING: FLASH BUSY", "NOT SAVING: NO FLASH", "NOT SAVING: FLASH SIZE", "NOT SAVING: WRITE FAILED", "NOT SAVING: FLASH IN USE" };
+	static const char *const t[] = { 0, "NOT SAVING: FLASH BUSY", "NOT SAVING: NO FLASH", "NOT SAVING: FLASH SIZE", "NOT SAVING: WRITE FAILED", "NOT SAVING: FLASH IN USE", "NOT SAVING: NO PROTECTION" };
 	return t[e];
 }

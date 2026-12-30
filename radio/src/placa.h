@@ -23,4 +23,7 @@ void placa_audio_si(bool si);                          /* audio del SI4732 (true
 void placa_altavoz_si(bool suena);                      /* altavoz con el SI4732 */
 void placa_led(bool verde);                             /* el rojo, siempre apagado: no hay emisión */
 int placa_bateria(int adc);                             /* 0 a 100; −1 sin medida */
+int placa_bateria_dv(int adc);                          /* decivoltios; −1 sin medida */
+#define BATERIA_GUARDA_DV 70                            /* por debajo de 7,0 V (3,5 V por celda) no se escribe la flash */
+void placa_nor_escritura(bool si);                     /* deja pasar las órdenes de escritura de la flash (solo en nuestras zonas) */
 extern const nor_bus_t placa_nor;

@@ -15,13 +15,13 @@
 | Silenciador | la lógica de WAVE-X+ (`src/silen.c`): abre por el ruido del BK4819 (52 a 22 en los niveles 1 a 9, medido con el LBE-1420), aprende el canal vacío por tramos de 10 MHz, 240 ms de cola. El S-meter marca S0 con el silenciador cerrado |
 | Radio FM comercial | SI4732 (`src/si_fm.c`), con búsqueda de emisoras; el audio pasa por el conmutador U501 (PC4). Lateral inferior o F > FM |
 | Teclas | laterales: central A/B (mantenida, BAND), inferior radio FM comercial (mantenida, THEME); `*` modo (mantenida, bloqueo), `#` VFO/MR; ▲ ▼ mantenidas, SCAN |
-| Ajustes | ARS por región IARU, *Backlight*, *Key light* y *Freq trim* (corrección del cristal, [CALIBRACION-CRISTAL](../docs/CALIBRACION-CRISTAL.md)). **No se guardan**: al apagar vuelven a los de fábrica |
+| Ajustes | ARS por región IARU, *Backlight*, *Key light* y *Freq trim* (corrección del cristal, [CALIBRACION-CRISTAL](../docs/CALIBRACION-CRISTAL.md)). se **guardan en la flash** a los 2 s de cambiarlos ([GUARDADO](../docs/GUARDADO.md)); el VFO a los 15 s y los mensajes a los 5 s |
 | GPS | 9600 bd, al decodificador de la emisora. A los 10 s dice por el cable si contesta (`GPS: contesta (RT-880G)`) o no (`GPS: no contesta`: una RT-880 sin GPS, o el GPS no va) |
 | Batería | fórmula de fábrica, de 6,8 a 8,4 V |
-| Flash externa | **solo lectura**: `nor_inicio(…, 0)`, `memoria_tic(…, 0)`, y además la placa corta cualquier orden que no sea leer (`policy_nor`) |
+| Flash externa | **escribe solo en nuestras dos zonas** (`0x0E0000`–`0x0FFFFF` y `0x3E0000`–`0x3FFFFF`), con tres barreras: el driver (`nor.c`), la placa, que corta cualquier programar o borrar cuya dirección no empiece en esas zonas y el registro 1 si no es volátil, y **el propio chip, que protege la calibración** (registro 1 = `0x68`, volátil: `0x000000`–`0x001FFF`) tras comprobar que su protección funciona. Solo con un Winbond y con la batería por encima de 7,0 V; si no, *NOT SAVING* y solo lectura |
 | **Emisión** | **ninguna**. La PTT solo avisa. Lo que la emisora quisiera emitir se descarta, y `policy.c` del diagnóstico no deja abrir las puertas de TX ni escribir los registros de emisión del BK4819 |
 
-Sin AM, SSB ni CW por ahora (el altavoz se calla en esos modos), sin enlace con el PC, y los ajustes no se guardan.
+Sin AM, SSB ni CW por ahora (el altavoz se calla en esos modos), y sin enlace con el PC.
 Sin los decodificadores de DSC de onda media y corta ni la identificación de VOR (`src/sin_audio.c`): no tienen aún
 audio en esta radio, y su RAM (6,4 KB) es la del APRS. La pila mínima pasa de 8 a 6 KB (usa como mucho 1,3 KB).
 

@@ -27,7 +27,7 @@ static int fabrica(uint32_t i) { return i < GU_DATOS || (i >= GU_DATOS_FIN && i 
 WEB(nueva) int nueva(int ocupada_)
 {
 	memset(&c, 0, sizeof c);
-	c.id = 0x856016; c.t_pag = 2500; c.t_bor = 30000; c.vida = -1;
+	c.id = 0xEF4016; c.sr2 = 0x02; c.sr3 = 0x60; c.t_pag = 2500; c.t_bor = 30000; c.vida = -1;   /* la de la RT-880G de Manuel */
 	memset(C, 0xFF, sizeof C);
 	for (uint32_t i = 0; i < GU_BASE; i++) if (fabrica(i)) C[i] = (uint8_t)(i * 31 + (i >> 9));
 	if (ocupada_) C[GU_DATOS + 5000] = 0x11;

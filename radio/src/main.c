@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
-/* La emisora en la RT-880G. Primera versión: SOLO RECEPCIÓN (FM por el BK4819 A) y la flash SOLO LECTURA.
+/* La emisora en la RT-880G. SOLO RECEPCIÓN. Los ajustes se guardan en la flash externa, solo en nuestras zonas
+ * y con la calibración protegida por el propio chip (docs/GUARDADO.md).
  * La lógica y las pantallas son las de emisora/, las mismas que se prueban en el PC y en el navegador (sim/web.c). */
 #include <string.h>
 #include "drivers.h"
@@ -46,6 +47,7 @@ static const memoria_t mem[] = {
 /* analog.c (VOX) cuenta en las unidades de WAVE-X+: 84 000 por milisegundo */
 static uint32_t ms_total;
 static reposo_t reposo_lcd;                /* reposo de la pantalla con la luz apagada (reposo.h) */
+static bool guarda_ok, pila_bien = true;  /* la flash se puede escribir; la batería da para escribir */
 uint32_t board_ticks(void) { return ms_total * 84000u; }      /* TICK_MS de core/port/src/board.h */
 
 /* El teclado, la PTT y el GPS se atienden también DENTRO de refrescar(), entre franja y franja: a 8 MHz pintar la
@@ -126,10 +128,17 @@ int main(void)
 	dice(rapido ? "reloj 120 MHz (PLL)" : "reloj 8 MHz (el PLL no arranco)");
 	dice(con_audio ? "audio de PA5 por DMA a 12 kHz (APRS 1200)" : "sin audio en el procesador (el ADC no arranco)");
 
-	/* flash: se lee todo; puede = 0, y además placa_nor no deja pasar ninguna orden de escritura */
-	const nor_estado_t ne = nor_inicio(&placa_nor, 0);
+	/* flash (docs/GUARDADO.md): se lee todo; se guarda solo si la batería está bien, la zona es nuestra y la calibración
+	 * queda protegida por el propio chip (nor_inicio). placa_nor solo deja escribir en nuestras zonas */
+	const int dv0 = placa_bateria_dv(lee_adc(ADC_BATTERY));
+	const bool pila0 = dv0 >= BATERIA_GUARDA_DV;
+	placa_nor_escritura(pila0);
+	const nor_estado_t ne = nor_inicio(&placa_nor, pila0);
+	guarda_ok = ne == NOR_BIEN;
+	placa_nor_escritura(guarda_ok && pila0);
 	memoria_arranca(&me, &m, &nor, mem, (int)(sizeof mem / sizeof mem[0]), 1);
-	memoria_cierra(&me, &m, ne == NOR_AUSENTE ? "Flash: no contesta" : "Solo lectura: sin guardar");
+	if (!guarda_ok) memoria_cierra(&me, &m, ne == NOR_AUSENTE ? "Flash: no contesta" : !pila0 ? "NOT SAVING: LOW BATTERY" : nor_motivo(ne));
+	dice(guarda_ok ? "flash: se guarda; calibracion protegida por el chip" : !pila0 ? "flash: sin guardar, bateria baja" : nor_motivo(ne));
 	satelites_inicio(&nor); faros_inicio(&nor); simb_inicio(&nor);
 	dsc_start();
 	teclas_inicio(&t);
@@ -198,10 +207,11 @@ int main(void)
 		}
 		if ((bat += ms) >= 5000 && adc) {
 			bat = 0;
-			const int b = placa_bateria(lee_adc(ADC_BATTERY));
+			const int raw = lee_adc(ADC_BATTERY), b = placa_bateria(raw), dv = placa_bateria_dv(raw);
 			if (b >= 0) m.v.bateria = (uint8_t)b;
+			if (dv >= 0) { pila_bien = dv >= BATERIA_GUARDA_DV; placa_nor_escritura(guarda_ok && pila_bien); }
 		}
-		(void)memoria_tic(&me, &m, &nor, ms, 0);
+		(void)memoria_tic(&me, &m, &nor, ms, guarda_ok && pila_bien);   /* nunca se transmite: solo la batería lo para */
 		/* LED verde: fijo con señal (silenciador abierto); sin ella, un destello corto cada 2 s, como la 1.16 en espera */
 		latido = (latido + ms) % 2000u;
 		placa_led(senal || latido < 60u);

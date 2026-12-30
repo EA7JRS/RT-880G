@@ -86,7 +86,7 @@ El chip puede negarse a borrar o programar una zona, aunque el firmware se equiv
 | 4 KB: `0x0000`–`0x0FFF`, la calibración | `0x64` |
 | 8 KB: `0x0000`–`0x1FFF` | `0x68` |
 
-Con `50` + `01` el cambio es **volátil**: no gasta el registro y se pierde al quitar la alimentación. Plan para cuando haya escritura, como segunda barrera tras la del driver:
+Con `50` + `01` el cambio es **volátil**: no gasta el registro y se pierde al quitar la alimentación. **Hecho en la emisora el 2026-12-30** con `0x68` (8 KB), y antes una prueba con `0x44` en nuestro último sector ([GUARDADO](../GUARDADO.md#la-calibración-protegida-por-el-propio-chip)). El plan era:
 
 1. Leer los tres registros (`05`, `35`, `15`) y seguir solo si son los esperados. El diagnóstico ya los da en `flash_estado`.
 2. Activar la protección volátil de la calibración y releerla.

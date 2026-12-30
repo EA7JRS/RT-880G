@@ -1,6 +1,6 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
-/* El driver de la flash contra un chip simulado, orden a orden, según la hoja del P25Q32SH */
+/* El driver de la flash contra un chip simulado, orden a orden, según las hojas del P25Q32SH y del W25Q32JV */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,7 +16,7 @@ static int n, mal;
 static uint8_t antes[MB4];
 static void nuevo(void)
 {
-	memset(&c, 0, sizeof c); c.id = 0x856016; c.t_pag = 2500; c.t_bor = 30000; c.vida = -1;
+	memset(&c, 0, sizeof c); c.id = 0xEF4016; c.sr2 = 0x02; c.sr3 = 0x60; c.t_pag = 2500; c.t_bor = 30000; c.vida = -1;
 	for (uint32_t i = 0; i < MB4; i++) C[i] = i < GU_BASE ? (uint8_t)(i * 31 + (i >> 9)) : 0xFF;
 	C[0] = 0x9A; memcpy(antes, C, sizeof C);
 }
@@ -126,9 +126,13 @@ int main(void)
 {
 	static uint8_t a[4096], b[4096];
 	for (int i = 0; i < 4096; i++) a[i] = (uint8_t)(i * 7 + 1);
-	nuevo(); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_id() == 0x856016); V(nor.lee(0, b, 1) && b[0] == 0x9A);
-	V(!nor_motivo(NOR_BIEN)); for (int i = 1; i <= NOR_AJENA; i++) V(nor_motivo((nor_estado_t)i) && strlen(nor_motivo((nor_estado_t)i)) < 28);
-	V(nor_inicio(&bus, 1) == NOR_BIEN); V(nor_inicio(&bus, 0) == NOR_BIEN);
+	nuevo(); V(nor_inicio(&bus, 1) == NOR_BIEN && nor_id() == 0xEF4016 && (c.bp & 0xFC) == 0x68 && c.bp_nv == 0); V(nor.lee(0, b, 1) && b[0] == 0x9A);
+	V(!nor_motivo(NOR_BIEN)); for (int i = 1; i <= NOR_SIN_PROTECCION; i++) V(nor_motivo((nor_estado_t)i) && strlen(nor_motivo((nor_estado_t)i)) < 28);
+	V(nor_inicio(&bus, 1) == NOR_BIEN); V(nor_inicio(&bus, 0) == NOR_NO_ESCRIBE && !nor.borra(GU_BASE)); V(nor_inicio(&bus, 1) == NOR_BIEN);
+	/* la calibración, protegida por el chip: aunque el driver se equivocara, ni se borra ni se escribe */
+	{ const uint32_t dc[] = { 0, 0x0FFF, 0x1000, 0x1FFF }; const int bo0 = c.borrados;
+	  for (unsigned i = 0; i < 4; i++) { V(protegida(dc[i])); c.ocupada = 0; c.wel = 1; c.op = 0x20; c.dir = dc[i]; c.cs = 1; c.k = 4; cs(0); }
+	  V(intacta() && c.borrados == bo0 + 4); V(!protegida(0x2000) && !protegida(GU_BASE) && !protegida(GU_FIN - 1)); }
 	/* fuera de nuestra zona, nada: ni escribir, ni borrar, ni dar la vuelta a la página, ni tocar la marca */
 	static const uint32_t mala[] = { 0, 0x1000, 0x1FFF, 0x100000, GU_BASE - 1, GU_BASE - 256, GU_BASE - 4096, MB4, MB4 + 1, 0xFFFFFFFF, 0xFFFFF000, GU_FIN - GU_SECTOR };
 	const int bo = c.borrados;
@@ -148,6 +152,17 @@ int main(void)
 	nuevo(); c.dormida = 1; V(nor_inicio(&bus, 1) == NOR_BIEN);
 	nuevo(); c.mudo = 1; V(nor_inicio(&bus, 1) == NOR_AUSENTE && !nor.escribe(GU_BASE, a, 1));
 	nuevo(); c.id = 0xEF4016; V(nor_inicio(&bus, 1) == NOR_BIEN);
+	/* protección: solo Winbond, solo volátil, y se comprueba que funciona antes de guardar nada */
+	nuevo(); c.id = 0x856016; V(nor_inicio(&bus, 1) == NOR_SIN_PROTECCION && !c.sr_escrito && !nor.escribe(GU_BASE, a, 1) && !strcmp(nor_motivo(NOR_SIN_PROTECCION), "NOT SAVING: NO PROTECTION"));
+	nuevo(); V(nor_inicio(&bus, 1) == NOR_BIEN); enciende(); V(c.bp == 0 && nor_inicio(&bus, 1) == NOR_BIEN && c.bp == 0x68);   /* al apagar se va */
+	nuevo(); c.sin_proteccion = 1; V(nor_inicio(&bus, 1) == NOR_SIN_PROTECCION && c.bp == 0 && !nor.escribe(GU_BASE, a, 1));
+	  enciende(); c.sin_proteccion = 0; V(nor_inicio(&bus, 1) == NOR_BIEN);  /* la marca quedó como estaba: la zona sigue siendo nuestra */
+	nuevo(); c.sr2 = 0x42; V(nor_inicio(&bus, 1) == NOR_SIN_PROTECCION && !c.sr_escrito);       /* CMP */
+	nuevo(); c.sr3 = 0x64; V(nor_inicio(&bus, 1) == NOR_SIN_PROTECCION && !c.sr_escrito);       /* WPS */
+	nuevo(); c.bp = c.bp_nv = 0x80; V(nor_inicio(&bus, 1) == NOR_SIN_PROTECCION && !c.sr_escrito); /* SRP */
+	nuevo(); c.bp = c.bp_nv = 0x24; V(nor_inicio(&bus, 1) == NOR_SIN_PROTECCION);                  /* otra protección: 64 KB abajo */
+	nuevo(); c.antiguo = 1; V(nor_inicio(&bus, 1) == NOR_SIN_PROTECCION && c.bp == 0 && c.sr_escrito == 2);    /* QE borrado al escribir el 1: se ve y se deja */
+	nuevo(); V(nor_inicio(&bus, 1) == NOR_BIEN && !c.prohibidas && c.bp_nv == 0 && !c.sin_cal);   /* la marca, ya con la calibración protegida */
 	nuevo(); c.id = 0xEF4015; V(nor_inicio(&bus, 1) == NOR_OTRO_TAMANO && !nor.borra(GU_BASE)); nuevo(); c.id = 0xEF4018; V(nor_inicio(&bus, 1) == NOR_OTRO_TAMANO);
 	nuevo(); c.prot = 1; V(nor_inicio(&bus, 1) == NOR_NO_ESCRIBE && !nor.escribe(GU_BASE, a, 1));
 	nuevo(); c.bp = 0x64; V(nor_inicio(&bus, 1) == NOR_BIEN);
@@ -174,7 +189,7 @@ int main(void)
 		if (!guarda_lee(&nor, r, b, m)) { V(!habia); continue; }
 		if (!memcmp(a, b, (size_t)m)) nuevo_++; else { viejo++; V(habia && !memcmp(ant, b, (size_t)m)); }
 	}
-	V(viejo > 200 && nuevo_ > 100); V(intacta() && !c.prohibidas && !c.encima);
+	V(viejo > 200 && nuevo_ > 100); V(intacta() && !c.prohibidas && !c.encima && !c.sin_cal);
 	datos();
 	cable();
 	printf("flash: %d comprobaciones, %d fallos\n", n, mal);
