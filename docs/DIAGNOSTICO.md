@@ -76,6 +76,18 @@ python3 tools/rt880_diag.py pa5 tono1000.txt --tono 1000 --wav tono1000.wav
 
 `A1` enciende el altavoz: así se confirma de oído que el tono se recibe. Si la media cae cerca de 0 o de 4095, repetir con `P1` y `P2`, que intentan polarizar la entrada con las resistencias internas. No está confirmado que el MCU las mantenga en modo analógico.
 
+## El audio plano del chip (APRS)
+
+La orden `N1` quita en el BK4819 los filtros de audio de recepción y el desénfasis (`0x2B` = `0xC700`); `N0` los repone (`0xC000`), igual que cualquier `F`. Para ver cuánto cambia de verdad no hace falta generador: el soplido de un canal vacío trae todas las frecuencias.
+
+1. Volumen **bajo**, y sin tocarlo durante la prueba. Una frecuencia **sin señal**.
+2. ```
+   py tools\rt880_diag.py plano COM3 --hz 145500000 -o plano.txt
+   ```
+3. Da lo que sube cada frecuencia y, al final, **2200 Hz respecto a 1200 Hz**. Se esperan unos **+5 o +6 dB** (simulado). Menos de 3: el chip no hace lo que dice su manual, y hay que mandar `plano.txt`.
+
+La cifra es orientativa: a 8000 muestras por segundo, parte del soplido de más de 4 kHz se pliega sobre lo que se mide.
+
 ## Si no da señales de vida: el faro
 
 El faro (`diag/faro/faro.c`) solo enciende y apaga, alternadas, la luz del teclado (PA9) y la de la pantalla (PA4). En la radio de Manuel (2026-12-29):

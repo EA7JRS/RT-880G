@@ -24,7 +24,7 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 - El diagnóstico arranca (con la pila **por debajo** del final de la RAM: el cargador de Radtel no salta con `0x2000C000`), dibuja las barras en vertical y da el informe: los dos BK4819, el SI4732, la flash **Winbond W25Q32JV-IQ**, el GPS, la batería y las 16 teclas y las dos laterales.
 - **PA5 recibe el audio del receptor**: el procesador oye lo que suena, así que CW, SAME, APRS por software, VOR y los demás decodificadores son posibles.
 - **La emisora arranca en la radio** ([`radio/`](radio/README.md)): **solo recepción en FM**, con la emisión cerrada. Recibe en VHF y UHF con el silenciador de WAVE-X+ ajustado con el LBE-1420, la radio FM comercial suena (SI4732), y funcionan las laterales, SCAN, ARS y la luz.
-- Sin probar aún en la radio: **APRS 1200 decodificado por el procesador** (audio de PA5 por DMA; pasa en la emulación), **lo nuevo de la 0.0.3** (guardar en la flash, pantalla por SPI con DMA y en reposo, reloj afinado con el GPS) y la portadora de calibración del cristal (pasa en la emulación).
+- Sin probar aún en la radio: **APRS 1200 decodificado por el procesador** (audio de PA5 por DMA y sin los filtros del chip; pasa en la emulación), **lo nuevo de la 0.0.3** (guardar en la flash, pantalla por SPI con DMA y en reposo, reloj afinado con el GPS) y la portadora de calibración del cristal (pasa en la emulación).
 
 ## Qué hará
 

@@ -203,9 +203,13 @@ static bool rx_fm;
  * desplazada lo mismo (como WAVE-X+). La ruta y el silenciador van con la nominal */
 static uint32_t con_trim(uint32_t hz, int t) { return (uint32_t)((int64_t)hz + (int64_t)hz * t / 10000000); }
 static int rx_trim;
-bool placa_sintoniza(uint32_t hz, bool fm, int trim)
+static bool rx_plano;
+bool placa_sintoniza(uint32_t hz, bool fm, bool plano, int trim)
 {
-	if (hz == rx_hz && fm == rx_fm && trim == rx_trim) return rx_hz != 0;
+	if (hz == rx_hz && fm == rx_fm && trim == rx_trim) {
+		if (rx_hz && plano != rx_plano && bk_audio_plano(plano)) rx_plano = plano;      /* sin volver a sintonizar */
+		return rx_hz != 0;
+	}
 	pin_write(P_SPK_EN, false);
 	uint16_t r; bool relay;
 	rx_trim = trim;
@@ -216,6 +220,7 @@ bool placa_sintoniza(uint32_t hz, bool fm, int trim)
 		return false;
 	}
 	rx_hz = hz; rx_fm = fm;
+	rx_plano = plano && bk_audio_plano(true);       /* bk_receive() deja el normal; si no entra, se reintenta */
 	return true;
 }
 

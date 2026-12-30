@@ -234,6 +234,9 @@ Mientras barre no se oye nada. Solo de 18 MHz para arriba. *Sin probar en la rad
 
 *Sin probar en la radio:* el audio llega al procesador por PA5 y la emulación decodifica una baliza; falta el aire.
 
+En APRS el altavoz suena más agudo y con más soplido que en FM: el receptor va sin filtros de voz para que el
+decodificador oiga mejor los tonos.
+
 ### Escuchar APRS
 
 En VFO, `*` hasta **APRS**. En Europa, **144,800 MHz**. *Ajustes > APRS > Modem* elige el módem:
@@ -349,6 +352,8 @@ fm 98000 kHz  dBm -66  snr 29
 ```
 
 - `rt880_diag.py sinad`: mide la sensibilidad (SINAD) con un generador ([MEDIDA-SINAD](../MEDIDA-SINAD.md)).
+- `rt880_diag.py plano`: con el diagnóstico, comprueba el audio sin filtros que usa el APRS
+  ([DIAGNOSTICO](../DIAGNOSTICO.md#el-audio-plano-del-chip-aprs)).
 - `rt880_diag.py informe`: con el diagnóstico, el informe de los chips de tu radio.
 
 ## 16. RT-880 sin GPS

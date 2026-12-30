@@ -8,6 +8,7 @@
 
 void     bk_pins(void);
 bool     bk_write(enum bk_chip c, uint8_t reg, uint16_t val);
+bool     bk_audio_plano(bool plano);   /* el chip A, sin sus filtros ni su desénfasis de recepción; bk_receive() los repone */
 uint16_t bk_read(enum bk_chip c, uint8_t reg);
 bool     bk_off(enum bk_chip c);         /* apaga y comprueba leyendo */
 bool     bk_present(enum bk_chip c);     /* escribe y relee 0x38 dormido */
