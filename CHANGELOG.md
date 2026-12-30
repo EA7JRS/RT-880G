@@ -4,6 +4,8 @@
 
 ## Sin publicar
 
+- Silenciador: tablas de los niveles 1 a 9 ajustadas con la traza del LBE-1420 (señal fija y débil, 433,4375 MHz).
+
 - S-meter: con el silenciador cerrado marca S0 (con el canal vacío el RSSI del BK4819 da −84 dBm, S7 en la escala IARU).
 
 - Radio FM comercial: GPO1 del SI4732 en alto tras encenderlo, como la 1.16 (sin ello no se oía).
