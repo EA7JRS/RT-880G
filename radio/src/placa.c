@@ -197,29 +197,39 @@ uint32_t placa_teclas(int lateral_adc)
 
 /* ---- receptor: BK4819 A, solo FM, solo lo que admite la ruta de fábrica ---- */
 static uint32_t rx_hz;
-static bool rx_fm;
+static bool rx_oye;
+static bool rx_es_lineal;                       /* AM, banda lateral o telegrafía: rx_lin y rx_agc */
+static lineal_t rx_lin;
+static lineal_rx_t rx_agc;
 
 /* Freq trim: el cristal del BK4819 desviado t décimas de ppm se corrige pidiendo al sintetizador la frecuencia
  * desplazada lo mismo (como WAVE-X+). La ruta y el silenciador van con la nominal */
 static uint32_t con_trim(uint32_t hz, int t) { return (uint32_t)((int64_t)hz + (int64_t)hz * t / 10000000); }
 static int rx_trim;
 static bool rx_plano;
-bool placa_sintoniza(uint32_t hz, bool fm, bool plano, int trim)
+static bool misma(const lineal_t *l)
 {
-	if (hz == rx_hz && fm == rx_fm && trim == rx_trim) {
+	if (!l || !rx_es_lineal) return !l && !rx_es_lineal;
+	return l->lo_hz == rx_lin.lo_hz && l->r43 == rx_lin.r43 && l->r47 == rx_lin.r47;
+}
+bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int trim)
+{
+	if (hz == rx_hz && oye == rx_oye && trim == rx_trim && misma(l)) {
 		if (rx_hz && plano != rx_plano && bk_audio_plano(plano)) rx_plano = plano;      /* sin volver a sintonizar */
 		return rx_hz != 0;
 	}
 	pin_write(P_SPK_EN, false);
 	uint16_t r; bool relay;
 	rx_trim = trim;
-	if (!fm || !rx_route(hz, &r, &relay) || !bk_receive(con_trim(hz, trim))) {
+	rx_es_lineal = l != 0;
+	if (l) { rx_lin = *l; lineal_empieza(&rx_agc); }
+	if (!oye || !rx_route(hz, &r, &relay) || !bk_receive(con_trim(l ? l->lo_hz : hz, trim)) || (l && !bk_lineal(l->r43, l->r47, l->fi_cero))) {
 		bk_off(BK_A);
 		pin_write(P_ANT_RELAY, false);
-		rx_hz = 0; rx_fm = fm;
+		rx_hz = 0; rx_oye = oye;
 		return false;
 	}
-	rx_hz = hz; rx_fm = fm;
+	rx_hz = hz; rx_oye = oye;
 	rx_plano = plano && bk_audio_plano(true);       /* bk_receive() deja el normal; si no entra, se reintenta */
 	return true;
 }
@@ -232,9 +242,16 @@ bool placa_nivel(int *dbm, bool *abierto, int sql, placa_rx_t *rx)
 	if (!rx_hz) { silen.abierto = false; return false; }
 	const uint16_t r = bk_read(BK_A, 0x67) & 0x1FFu;      /* 0,5 dB por unidad, 0 = −160 dBm */
 	const uint16_t ruido = bk_read(BK_A, 0x65) & 0x7Fu, glitch = bk_read(BK_A, 0x63) & 0xFFu;
+	if (rx_es_lineal) {
+		const int i = rx_agc.i;
+		*abierto = lineal_lee(&rx_agc, rx_lin.fi_cero, sql, r, ruido, dbm);
+		if (rx) { rx->ruido = ruido; rx->glitch = glitch; rx->suelo = rx_agc.suelo; rx->ganancia = (int16_t)lineal_db(i); }
+		if (rx_agc.i != i) bk_ganancia(lineal_palabra(rx_agc.i));
+		return true;
+	}
 	*dbm = (int)r / 2 - 160;
 	*abierto = silen_lee(&silen, sql, rx_hz, *dbm, ruido);
-	if (rx) { rx->ruido = ruido; rx->glitch = glitch; rx->suelo = (int16_t)silen_suelo(&silen, rx_hz); }
+	if (rx) { rx->ruido = ruido; rx->glitch = glitch; rx->suelo = (int16_t)silen_suelo(&silen, rx_hz); rx->ganancia = 0; }
 	return true;
 }
 

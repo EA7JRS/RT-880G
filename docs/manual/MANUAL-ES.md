@@ -2,7 +2,7 @@
 
 `Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later · [English version](MANUAL-EN.md)
 
-Versión del firmware que describe: **0.0.4, preliminar, sin publicar**. La primera versión pública será la 1.0.0
+Versión del firmware que describe: **0.0.5, preliminar, sin publicar**. La primera versión pública será la 1.0.0
 ([qué le falta](../CAMINO-1.0.md)). Este manual se actualiza con cada cambio del firmware.
 
 Las marcas que verás:
@@ -42,7 +42,7 @@ Un firmware libre que sustituye al de Radtel en la RT-880G, con la interfaz tác
 con decodificador de señal débil, mensajería, mapa de estaciones, analizador de banda, radio FM con RDS y las mismas
 normas APRS que el DM-32 con WAVE-X+, la app Android y los trackers.
 
-**Hoy (0.0.4) la emisora solo recibe.** La emisión está cerrada en el propio firmware: la PTT dice `TX LOCKED` y no sale
+**Hoy (0.0.5) la emisora solo recibe.** La emisión está cerrada en el propio firmware: la PTT dice `TX LOCKED` y no sale
 nada. Se abrirá banda a banda tras medir potencia, desviación y armónicos ([sección 12](#12-emitir)).
 
 El firmware **nunca escribe** el cargador de arranque de la radio ni la calibración de fábrica. Lo comprueban sus pruebas
@@ -94,7 +94,7 @@ enciéndela**; suéltala. Desde ahí se carga de dos formas.
 ### Por la línea de órdenes
 
 ```
-py tools\rt880_carga.py cargar COM3 rt880g-radio-0.0.4.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
+py tools\rt880_carga.py cargar COM3 rt880g-radio-0.0.5.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
 py tools\rt880_carga.py cargar COM3 rt880g-radio.bin --sin-firma        # una compilación de la CI o tuya
 ```
 
@@ -163,14 +163,14 @@ batería ya debe estar cargada.
 ### Bandas y receptores
 
 - **De 18 a 620 MHz y de 840 a 1000 MHz**: el receptor principal (BK4819), por la antena de siempre.
-- **Por debajo de 30 MHz** (onda larga, media y corta): el receptor de onda corta (SI4732), por la antena 2.
+- **Por debajo de 30 MHz** (onda larga, media y corta): el receptor de onda corta (SI4732), por la antena 2. **Aún no funciona en la radio**, salvo la FM comercial.
 
 | Modo | Recibe | Emite (cuando se abra) |
 |---|---|---|
 | FM ancha y estrecha | sí | sí |
-| AM | sí | en 10 m |
-| LSB, USB | sí *(sin probar en la radio)* | en 10 m, si se demuestra que sale limpio |
-| CW | sí *(sin probar en la radio)* | sí, en los tramos de telegrafía |
+| AM | sí *(de 28 MHz arriba; sin probar en la radio)* | en 10 m |
+| LSB, USB | sí *(de 28 MHz arriba; sin probar en la radio)* | en 10 m, si se demuestra que sale limpio |
+| CW | sí *(de 28 MHz arriba; sin probar en la radio)* | sí, en los tramos de telegrafía |
 
 ### Silenciador y S-meter
 
@@ -333,7 +333,7 @@ Theme). OK guarda y BACK deja el valor como estaba.
 - **Backlight**: apaga la pantalla tras 5 s a 2 min (30 s de fábrica). Con ella apagada, la primera tecla solo la enciende. Apagada, la pantalla queda en reposo: mete menos ruido en el receptor y gasta menos batería.
 - **Key light**: Off, On o With screen.
 - **Los ajustes se guardan** solos a los 2 s de cambiarlos, y siguen al volver a encender. Con la batería por debajo de 7,0 V no se escribe nada: la radio dice *NOT SAVING: LOW BATTERY* y guarda al encenderla con la batería bien.
-- Los filtros de AM, AUDIO, EQUALIZER y SSB se guardan pero aún no se oyen.
+- *AM filter* y *SSB filter* actúan de 28 MHz arriba (el chip tiene tres filtros: 1,7, 2,5 y 3 kHz). *SW filter*, *CW filter* y los de AUDIO y EQUALIZER se guardan pero aún no se oyen.
 
 Lista completa: [MANEJO](../MANEJO.md#ajustes).
 

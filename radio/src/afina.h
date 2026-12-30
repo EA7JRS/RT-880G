@@ -22,6 +22,7 @@ typedef struct {
 	uint32_t segundos;         /* segundos del GPS entre las dos */
 	int32_t error_ppm;         /* el de la última medida, para el cable */
 	uint8_t midiendo;
+	uint8_t medidas;           /* cuenta las medidas acabadas, haya o no que corregir */
 } afina_t;
 
 /* Una ráfaga del GPS que empieza en «ahora» (ciclos), con «por_s» ciclos nominales por segundo. Devuelve los pasos de
@@ -41,7 +42,7 @@ static inline int afina_rafaga(afina_t *a, uint32_t ahora, uint32_t por_s)
 	const uint64_t esperado = (uint64_t)a->segundos * por_s;
 	const int64_t de_mas = (int64_t)a->ciclos - (int64_t)esperado;
 	a->error_ppm = (int32_t)(de_mas * 1000000 / (int64_t)esperado);
-	a->segundos = 0; a->ciclos = 0;
+	a->segundos = 0; a->ciclos = 0; a->medidas++;
 	const int32_t e = a->error_ppm;
 	if (e > -AFINA_MARGEN_PPM && e < AFINA_MARGEN_PPM) return 0;
 	int pasos = (int)((e > 0 ? e + AFINA_PASO_PPM / 2 : e - AFINA_PASO_PPM / 2) / AFINA_PASO_PPM);

@@ -111,9 +111,11 @@ static void pon_num(const char *k, int v)
 	while (n) uart_putc(b[--n]);
 }
 /* Una línea por segundo con lo que mide el receptor, para ajustar el silenciador con «rt880_diag.py escucha» */
-static void traza(uint32_t hz, int dbm, const placa_rx_t *rx, int sql, bool abierto)
+static void traza(uint32_t hz, modo_t modo, int dbm, const placa_rx_t *rx, int sql, bool abierto)
 {
-	pon_num("rx ", (int)(hz / 1000u)); pon_num(" kHz  dBm ", dbm); pon_num("  ruido ", rx->ruido); pon_num("  glitch ", rx->glitch); pon_num("  suelo ", rx->suelo);
+	static const char *const que[N_MODOS] = { "rx ", "am ", "lsb ", "usb ", "cw ", "rx ", "fm " };
+	pon_num(que[modo], (int)(hz / 1000u)); pon_num(" kHz  dBm ", dbm); pon_num("  ruido ", rx->ruido); pon_num("  glitch ", rx->glitch); pon_num("  suelo ", rx->suelo);
+	if (modo >= M_AM && modo <= M_CW) pon_num("  gan ", rx->ganancia);
 	pon_num("  sql ", sql); pon_txt(abierto ? "  abierto\r\n" : "  cerrado\r\n");
 }
 
@@ -183,8 +185,10 @@ int main(void)
 			dice(guarda_ok ? "flash: se guarda" : "flash: NO se guarda");
 			dice(gps_frases ? "GPS: contesta (RT-880G)" : "GPS: no contesta (RT-880 sin GPS, o el GPS no va)");
 		}
-		if (afina_pasos) {                      /* el HICK, retocado con el GPS: error medido (ppm) y HICKTRIM nuevo */
-			pon_num("HICK con el GPS: error ppm ", afina.error_ppm); pon_num("  HICKTRIM ", reloj_trim()); pon_txt("\r\n");
+		static uint8_t medidas;
+		if (afina_pasos || (medidas != afina.medidas && !medidas)) {      /* el HICK, retocado con el GPS: error medido (ppm) y HICKTRIM; la primera medida, también si ya estaba bien */
+			medidas = afina.medidas;
+			pon_num("HICK con el GPS: error ppm ", afina.error_ppm); pon_num("  HICKTRIM ", reloj_trim()); pon_txt(afina_pasos ? "  corregido\r\n" : "  bien\r\n");
 			afina_pasos = 0;
 		}
 		(void)mando_tic(&m, ms, trama, (int)sizeof trama);   /* lo que quisiera emitir se descarta: no hay emisión */
@@ -192,8 +196,10 @@ int main(void)
 		const sintonia_t q = mando_sintonia(&m);
 		if (q.dec != dec_ahora) { dec_ahora = q.dec; modem_audio((dec_t)q.dec, 0, 0); }      /* al cambiar, el módem desde cero */
 		escucha_audio();
-		const bool fm = q.modo == M_FM || q.modo == M_APRS, wfm = q.modo == M_WFM;
-		const bool hay = placa_sintoniza(q.hz, fm, q.modo == M_APRS && q.dec == DEC_APRS12, m.aj.trim);
+		const bool wfm = q.modo == M_WFM;
+		lineal_t lin;                           /* AM, banda lateral y telegrafía: por debajo de 28 MHz les falta el SI4732 */
+		const bool es_lin = lineal_de(q.modo, q.hz, &m.aj, &lin);
+		const bool hay = placa_sintoniza(q.hz, receptor_de(q.hz, q.modo) == RX_BK4819, es_lin ? &lin : 0, q.modo == M_APRS && q.dec == DEC_APRS12, m.aj.trim);
 		placa_audio_si(wfm);
 		if (wfm) {                              /* radio comercial: el SI4732 */
 			(void)si_fm_pon(q.hz, q.busca);
@@ -215,9 +221,9 @@ int main(void)
 		} else if (!wfm && (nivel += ms) >= SILEN_MS) {        /* nivel y silenciador cada 20 ms, como WAVE-X+ */
 			nivel = 0;
 			int dbm = -130; bool abierto = false;
-			placa_rx_t rx = { 0, 0, 0 };
+			placa_rx_t rx = { 0, 0, 0, 0 };
 			if (hay) placa_nivel(&dbm, &abierto, m.aj.son.sql, &rx);
-			if ((trazado += SILEN_MS) >= 1000) { trazado = 0; if (hay) traza(q.hz, dbm, &rx, m.aj.son.sql, abierto); }
+			if ((trazado += SILEN_MS) >= 1000) { trazado = 0; if (hay) traza(q.hz, q.modo, dbm, &rx, m.aj.son.sql, abierto); }
 			/* S-meter: en la radio, con el canal vacío, el RSSI del BK4819 marca −84 dBm (2026-12-30: ruido 75, glitch
 			 * ~110), que en la escala IARU es S7. Sin señal (silenciador cerrado) no hay nada que medir: S0. Con el
 			 * DM-32 al lado marca de −10 a +15 dBm, lo que cuadra con 5 W a un metro */

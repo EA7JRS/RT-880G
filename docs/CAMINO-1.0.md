@@ -2,7 +2,7 @@
 
 `Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later
 
-La **1.0.0** será la primera versión pública (Manuel, 2026-12-30). Hasta entonces, `VERSION` va por la 0.0.4 y no se
+La **1.0.0** será la primera versión pública (Manuel, 2026-12-30). Hasta entonces, `VERSION` va por la 0.0.5 y no se
 publica ninguna release. Esta lista dice qué tiene que cumplir. Las medidas se hacen como dice [CALIDAD](CALIDAD.md) y
 se apuntan en [COMPROBACIONES](COMPROBACIONES.md).
 
@@ -19,15 +19,15 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 | 🟡 | Error del cristal corregido (*Freq trim*) | Portadora sin PA + RSPdx-R2 con el LBE-1420; < 0,5 ppm tras el ajuste ([CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md)) |
 | ⬜ | Sensibilidad ≥ fábrica | 12 dB SINAD y 20 dB psofométrico con generador calibrado ([MEDIDA-SINAD](MEDIDA-SINAD.md)) |
 | ⬜ | Ruido propio | RSSI sin antena con la pantalla quieta y pintando: ≤ 1 dB de diferencia |
-| ⬜ | AM de banda aérea | 10 dB (S+N)/N ≥ fábrica |
-| ⬜ | **SSB y CW en recepción** (Manuel, 2026-12-30: entran en la 1.0) | BK4819 de 28 MHz arriba con la receta de WAVE-X+; SI4732 por debajo, con su parche ([ficha 02](drivers/02-bk4819.md), [ficha 10](drivers/10-audio-dsp.md)). Ruido y selectividad frente a fábrica |
+| 🟡 | AM de banda aérea (0.0.5) | 10 dB (S+N)/N ≥ fábrica |
+| 🟡 | **SSB y CW en recepción** (Manuel, 2026-12-30: entran en la 1.0) | BK4819 de 28 MHz arriba con la receta de WAVE-X+: hecho en la 0.0.5, sin probar en la radio. Falta el SI4732 por debajo, con su parche ([ficha 02](drivers/02-bk4819.md), [ficha 10](drivers/10-audio-dsp.md)). Ruido y selectividad frente a fábrica |
 | ⬜ | **Módem CMX868** (Manuel, 2026-12-30: se aprovecha) | En recepción, a la vez que el decodificador de PA5: la trama que saquen los dos entra una vez (como en el simulador). En emisión, AFSK 1200 limpio para el APRS. Hoy `modem=sin_probar`: primero que conteste por C-BUS |
 
 ## 2. Lo que se guarda y la robustez
 
 | | Criterio | Estado y cómo se comprueba |
 |---|---|---|
-| 🟡 | **Ajustes y memorias guardados en la flash** | Hecho (2026-12-30): la emisora protege la calibración con el propio chip (`50` + `01` = `0x68`, volátil, 8 KB) tras comprobar que bloquea, y solo entonces escribe. Probado en el PC y en la emulación; falta la radio ([COMPROBACIONES](COMPROBACIONES.md)) |
+| ✅ | **Ajustes y memorias guardados en la flash** | Hecho (2026-12-30): la emisora protege la calibración con el propio chip (`50` + `01` = `0x68`, volátil, 8 KB) tras comprobar que bloquea, y solo entonces escribe. Probado en la radio el 2026-12-30; falta la copia final comparada ([COMPROBACIONES](COMPROBACIONES.md)) |
 | ⬜ | Corte de batería en cualquier instante sin perder ajustes | Quitando la batería durante una escritura, varias veces |
 | ⬜ | Corrección de frecuencia de fábrica por banda, o confirmar que basta el *Freq trim* | Comparar con la portadora |
 | ⬜ | Perro guardián y registro del último fallo, legible por el cable | — |

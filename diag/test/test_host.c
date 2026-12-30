@@ -23,6 +23,9 @@ int main(void)
         if (r > 0x7F) CHECK(!p);
         if (!p) continue;
         if (r == 0x30) CHECK(!(v & 0x0E));
+        if (r == 0x3D) CHECK(!c && (v == 0 || v == 0x2AAB));
+        if (r == 0x7E) CHECK(!c && (v & 0x0FFF) == 0x002E);      /* el filtro del micrófono, como de fábrica */
+        if (r == 0x73) CHECK(!c);
         if (r == 0x2B) CHECK(!c && (v == 0xC000 || (v & 0xF8FF) == 0xC000));      /* los filtros del transmisor, como de fábrica */
         if (r == 0x33) CHECK(!(v & ~(c ? 0u : 0x33u)));
         if (r == 0x36) CHECK(v == 0x7F);

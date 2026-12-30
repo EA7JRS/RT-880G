@@ -6,7 +6,7 @@ Lo que se ha comprobado en una RT-880G real y lo que falta. Cada prueba se hace 
 terminar se vuelve a la 1.16 de fábrica (`py tools\rt880_carga.py cargar COM3 RT-880-V1.16.bin`).
 
 Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de Manuel (EA7JRS), firmware de fábrica 1.16.
-Última revisión: 2026-12-30 (pruebas de la 0.0.3, compilación `07d50ab`; versión en curso, 0.0.4).
+Última revisión: 2026-12-30 (pruebas de la 0.0.3 y la 0.0.4; versión en curso, 0.0.5).
 
 ## 1. Copia de seguridad y vuelta a fábrica
 
@@ -53,17 +53,17 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ❌→✅ | Teclas en la emisora | A 8 MHz se perdían; a 120 MHz y leídas también mientras se pinta, van bien (2026-12-29) |
 | ❌→✅ | Selector de modo en CW | Se quedaba en CW: las laterales eran el manipulador, que en solo recepción no existe. Arreglado (PR 79) |
 | ✅ | Laterales de la emisora | Central: A/B y, mantenida, BAND; inferior: radio FM comercial y, mantenida, THEME (2026-12-29) |
-| ⬜ | `*` mantenida bloquea el teclado; `#` VFO/MR | — |
+| ✅ | `*` mantenida bloquea el teclado; `#` VFO/MR | Manuel, 2026-12-30 |
 | ✅ | **Guardar los ajustes y el VFO** | 2026-12-30: *Backlight* a 5 s sigue tras apagar y encender, y la radio arranca en 144,800 MHz, donde se dejó (de fábrica, 145,500) |
 | ❌→✅ | La versión, en la pantalla About | Decía siempre `0.1.0-dev`. Arreglado (PR 118) y visto en la radio el 2026-12-30 |
 | ⬜ | Copia final de la flash, con la 1.16, comparada con la de antes | `rt880_copia.py leer`: la calibración y todo lo de fábrica, idénticos; solo puede cambiar `0x3E0000`–`0x3FFFFF` |
 | ✅ | Pantalla por el SPI3 y el DMA a 30 MHz | 2026-12-30, emisora `07d50ab`: al encender, imagen con sus colores. (Se dio por negra por error: era el apagado a los 30 s y, en la segunda prueba, el modo de carga) |
 | ✅ | Aspecto del modo de carga de Radtel | Pantalla y teclado apagados y LED verde **fijo**. Con nuestra emisora en espera, el verde da un destello cada 2 s |
 | ✅ | Pantalla en reposo con la luz apagada | 2026-12-30, emisora `07d50ab`: al pulsar una tecla vuelven la imagen y las luces. Falta comparar el ruido en el receptor |
-| ⬜ | Reloj del procesador afinado con el GPS | Con `rt880_diag.py escucha`, tras 1 o 2 minutos con el GPS puesto: `HICK con el GPS: error ppm …` (si sale), y ninguna línea más con el error dentro de ±1500. El puerto serie sigue bien |
+| ✅ | Reloj del procesador afinado con el GPS | Manuel, 2026-12-30, con la 0.0.4. No necesita posición, solo que el GPS conteste. Falta la cifra: desde la 0.0.5 el cable dice siempre la primera medida, `HICK con el GPS: error ppm …` |
 | ✅ | Pantalla con `0x3A` = `0x55` (la hoja del ST7789VW; antes `0x05`) | 2026-12-30, emisora `07d50ab`: colores normales |
 | ✅ | *Backlight* y *Key light* | La pantalla se apaga sola y la primera tecla solo la enciende (2026-12-29) |
-| ⬜ | Cabecera nueva | HH:MM, 3D / 2D / FIX / --, la pila de colores |
+| ✅ | Cabecera nueva (HH:MM, 3D / 2D / FIX / --, la pila de colores) | Manuel, 2026-12-30 |
 
 ## 5. Receptor y audio
 
@@ -107,6 +107,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 
 | | Comprobación | Resultado |
 |---|---|---|
+| ✅ | El GPS recibe dentro de casa | Manuel, 2026-12-30 |
 | ✅ | GPS | 9600 bd, 26 sentencias sin errores, GPS + BeiDou |
 | ⬜ | Fijo al aire libre | Satélites usados y calidad |
 | ✅ | Batería | ADC 1358 ≈ 8,1 V con la fórmula de fábrica |
@@ -116,7 +117,9 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 
 | | Comprobación | Requisito previo |
 |---|---|---|
-| ⬜ | AM, SSB y CW en recepción | — |
+| ⬜ | **AM** de banda aérea (0.0.5) | Una torre o un ATIS de 118 a 137 MHz: voz clara, el silenciador abre y cierra. Traza `am …`, con `gan` |
+| ⬜ | **USB, LSB y CW** de 28 MHz arriba (0.0.5) | LBE-1420 en 144,300: en USB, con el dial 1 kHz por debajo, tono de 1000 Hz, y con el dial en la portadora, casi nada; en CW, tono de 700 Hz en el dial ([orden](releases/v0.0.5.md)). Luego, una estación de verdad |
+| ⬜ | AM, SSB y CW por debajo de 28 MHz | Falta el SI4732 en onda corta, y su parche para banda lateral |
 | ⬜ | Módem CMX868 (`modem=sin_probar`) | — |
 | ⬜ | DSC de onda media y corta, identificación de VOR | Fuera de la emisora en la radio por RAM (los 6,4 KB son del APRS); necesitan AM / USB por el SI4732 |
 | ❌→✅ | Avisos APRS: *Pop-up card* | Venía en *Off* de fábrica (desde la 0.0.4, 5 s). 2026-12-30: con 5 s sale `NEW STATION` con la baliza, y no se repite con la segunda. Baliza en 144,800 MHz: de −1 a +16 dBm sin calibrar, ruido 11–14 |

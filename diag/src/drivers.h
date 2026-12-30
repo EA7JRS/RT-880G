@@ -8,6 +8,9 @@
 
 void     bk_pins(void);
 bool     bk_write(enum bk_chip c, uint8_t reg, uint16_t val);
+/* AM, banda lateral y telegrafía, después de bk_receive() con el oscilador ya en su sitio (radio/src/lineal.h) */
+bool     bk_lineal(uint16_t r43, uint16_t r47, bool fi_cero);
+bool     bk_ganancia(uint16_t r13);
 bool     bk_audio_plano(bool plano);   /* el chip A, sin sus filtros ni su desénfasis de recepción; bk_receive() los repone */
 uint16_t bk_read(enum bk_chip c, uint8_t reg);
 bool     bk_off(enum bk_chip c);         /* apaga y comprueba leyendo */

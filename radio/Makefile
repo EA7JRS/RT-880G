@@ -13,7 +13,7 @@ NUCLEO  := $(shell sed -n 's/^NUCLEO := //p' $(E)/Makefile | sed 's|\$$(W)|$(W)|
 # dschf.c y vorid.c no: aún no tienen audio en esta radio, y su RAM es para el APRS (src/sin_audio.c)
 LOGICA  := $(addprefix $(E)/,$(NUESTRO)) $(filter-out %/dschf.c %/vorid.c,$(NUCLEO)) $(W)/mini.c ../core/port/src/cadenas.c
 DIAG    := startup hal_at32 policy util bk4819 keys
-PLACA   := main placa reloj si_fm silen audio sin_audio
+PLACA   := main placa reloj si_fm silen lineal audio sin_audio
 CPU   := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
 COMUN := -std=gnu11 -Os -g -MMD -MP $(CPU) -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -fno-tree-loop-distribute-patterns
 ILOG  := -I$(E)/src -I$(E)/gui -I../core/src -I$(W) -I../core/port/src -isystem ../core/port/libre
@@ -61,5 +61,6 @@ clean:
 # el silenciador en el PC (C puro)
 test:
 	mkdir -p $(B)/log $(B)/diag && gcc -O2 -Wall -Wextra -Werror -o $(B)/test_silen test/test_silen.c src/silen.c && $(B)/test_silen
+	gcc -O2 -Wall -Wextra -Werror -I../emisora/src -I../core/src -I$(W) -I../core/port/src -o $(B)/test_lineal test/test_lineal.c src/lineal.c src/silen.c ../emisora/src/sonido.c && $(B)/test_lineal
 	gcc -O2 -Wall -Wextra -Werror -o $(B)/test_afina test/test_afina.c && $(B)/test_afina
 	gcc -O2 -Wall -Wextra -Werror -o $(B)/test_reposo test/test_reposo.c && $(B)/test_reposo
