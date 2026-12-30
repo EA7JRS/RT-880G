@@ -132,6 +132,12 @@ activa es la que se oye y la que se mueve con ▲ ▼.
 
 Por el cable, a los 10 s de arrancar, la radio dice si tiene GPS (`GPS: contesta`) o no.
 
+### Cargar la batería
+
+En la **base de carga**, con la **radio apagada**: luz roja, cargando; verde, terminado. Tarda unas 4 horas desde vacía. El
+firmware no sabe que la radio está en la base, así que no puede avisarte. Al cargar el *firmware* por el cable, la
+batería ya debe estar cargada.
+
 ## 6. Teclas
 
 | Tecla | Corta | Mantenida |

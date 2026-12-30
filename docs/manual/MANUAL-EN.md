@@ -136,6 +136,12 @@ The active one is the one you hear and the one ▲ ▼ move.
 
 Over the cable, 10 s after start-up, the radio says whether it has a GPS (`GPS: contesta`) or not (`GPS: no contesta`).
 
+### Charging the battery
+
+In the **charging base**, with the **radio switched off**: red light, charging; green, done. About 4 hours from empty. The
+firmware cannot tell that the radio is in the base, so it cannot warn you. When loading *firmware* over the cable, the
+battery must already be charged.
+
 ## 6. Keys
 
 | Key | Short | Held |
