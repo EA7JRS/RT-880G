@@ -15,7 +15,7 @@ Fábrica usa salidas *push-pull*. F2 propone **drenador abierto**, que evita un 
 | 2717–3541 | Tecla superior (medida en F2: 2987) |
 | 3542–4095 | Ninguna |
 
-Medidas tomadas en una UV-98 Plus. **En la RT-880G de Manuel (2026-12-29) [A]**: 1312 la inferior y 2454–2456 la otra; sin tecla, 4092–4095. No tiene una tercera lateral: el tramo «superior» no aparece. Las 16 teclas de la matriz, confirmadas con la orden `K` del diagnóstico: **MENU es la verde (izquierda) y EXIT la naranja (derecha)**. Dos teclas a la vez dan valores intermedios que **pueden parecer otra**: la segunda PTT exige una ventana estrecha (2300–2600).
+Medidas tomadas en una UV-98 Plus. **En la RT-880G de Manuel (2026-12-29) [A]**: 1312 la inferior y 2454–2456 la otra; sin tecla, 4092–4095. No tiene una tercera lateral: el tramo «superior» no aparece. El esquema (F35) lo clava: 10 kΩ a 3,3 V y 4,7 kΩ / 15 kΩ a masa dan **1309 y 2457**; la tercera, de 27 kΩ (2988), va en un conector aparte. Las 16 teclas de la matriz, confirmadas con la orden `K` del diagnóstico: **MENU es la verde (izquierda) y EXIT la naranja (derecha)**. Dos teclas a la vez dan valores intermedios que **pueden parecer otra**: la segunda PTT exige una ventana estrecha (2300–2600).
 
 ## PTT
 
@@ -31,7 +31,7 @@ Requisitos:
 
 ## Batería (PA7) [B]
 
-Divisor de 300 kΩ / 47 kΩ. Fórmula de fábrica: `décimas de voltio = ADC × 3 / 51 + 2`. Batería de 7,4 V nominales. Fábrica no usa los puntos de calibración para mostrarla. Cargador, en la [ficha 12](12-alimentacion-carga.md).
+Divisor de 300 kΩ / 47 kΩ [A, F35]. Con 3,3 V de referencia sale alrededor de 0,1 V menos que con la fórmula de fábrica: ajustar con una medida real. Fórmula de fábrica: `décimas de voltio = ADC × 3 / 51 + 2`. Batería de 7,4 V nominales. Fábrica no usa los puntos de calibración para mostrarla. Cargador, en la [ficha 12](12-alimentacion-carga.md).
 
 ## Qué mejoraremos
 

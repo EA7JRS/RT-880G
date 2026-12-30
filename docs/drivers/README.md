@@ -13,7 +13,7 @@ Una ficha por driver. Se escribe **antes** que el código y se actualiza con cad
 | [07 · Flash W25Q32](07-flash-w25q32.md) | canales, calibración y ajustes | sólido; W25Q32JV-IQ en la radio de Manuel |
 | [08 · GPS](08-gps.md) | UART, NMEA, validez de la posición | módulo documentado; falta confirmarlo en la placa |
 | [09 · Teclado, PTT y batería](09-teclado-ptt-bateria.md) | matriz, ADC, umbrales | sólido |
-| [10 · Audio y DSP](10-audio-dsp.md) | camino del audio, PA5 | PA5 medido en la radio; filtros y salida **por medir** |
+| [10 · Audio y DSP](10-audio-dsp.md) | camino del audio, PA5 | PA5 medido en la radio; camino completo por el esquema; filtros y salida **por medir** |
 | [11 · Arranque y carga](11-arranque-carga.md) | bootloader, protocolo, recuperación | sólido |
 | [12 · Alimentación y carga](12-alimentacion-carga.md) | cargador USB-C, efectos en RX y TX | hoja completa; **modelo por confirmar** |
 
@@ -53,6 +53,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 | Onda corta | el manual llega a 30 MHz; la hoja del SI4732 acaba en 26,1 y la AN332 de 2024 en 23 | **Seguro hasta 23 MHz**; el resto, si el chip lo acepta y la medida sale bien |
 | ¿BK4819 o BK4829? | hoja recibida del BK4829; firmwares y esquema dicen BK4819 | **BK4819 [B]**: su cobertura coincide con el selector de fábrica y la del BK4829 no |
 | Segundo BK4819 | se anuncia como doble receptor | El esquema V2 **no le da entrada de antena** (ficha 02) |
+| Orden de los GPIO en `0x33` del BK4819 | manual de Beken: bit 6 = GPIO6; fábrica y esquema: bit 0 = GPIO6 (patilla 2) | **El de fábrica [A]**: cuadra con las siete patillas del esquema |
 
 ## Fuentes
 
@@ -62,7 +63,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F4** CML Microcircuits, CMX868, D/868/9 (enero de 2004).
 - **F5** Skyworks (antes Silicon Labs), [hoja de datos SI4732-A10](https://atta.szlcsc.com/upload/public/pdf/source/20210612/48A862A402F2CEF593B5DD010C205F92.pdf) (Skyworks). La hoja de Silicon Labs del 9-10-2013 (3 páginas) es un resumen: no trae sensibilidad, tiempos ni órdenes.
 - **F6** Artery AT32F423: hoja de datos 2.02 (octubre de 2023) y **2.03**, y **manual de referencia 2.04** (junio de 2025), la **hoja de erratas ES0010 2.0.6** (diciembre de 2026), los que pasó Manuel el 2026-12-30, con la guía AN0165 2.0.3 y la tabla de selección de Artery. Públicos en arterychip.com; no se suben.
-- **F7** Esquema «RT880 V2», citado a través de F2 y F3. No lo tenemos.
+- **F7** Esquema «RT880 V2», citado a través de F2 y F3. Desde el 2026-12-30 lo tenemos: F35.
 - **F8** [ITU-R M.493-10](https://itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.493-10-200005-S!!PDF-E.pdf), llamada selectiva digital.
 - **F9** ATGM336H-5N, manual de usuario 1.3 (Hangzhou Zhongke Microelectronics).
 - **F10** IARU Región 1, *VHF Handbook* 10.03, y planes de banda de las Regiones 1 y 3.
@@ -89,11 +90,11 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F31** [Debate 73 de ats-mini](https://github.com/esp32-si4732/ats-mini/discussions/73), iniciado por G8PTN: desafinación al tocar la antena. Observaciones, casi sin medidas.
 - **F32** Injoinic IP2323, V1.20 (julio de 2024).
 - **F33** Sitronix ST7789VW, hoja de datos 1.0 (septiembre de 2017), la que pasó Manuel el 2026-12-30. No se sube.
+- **F34** Beken, *BK4819 Registers*, REG-BK4819-E02 V1.1 (5 de mayo de 2022), 28 páginas; pasado por Manuel el 2026-12-30. Propiedad de Beken: no se sube ni se reproduce. **Su orden de bits en `0x33` no vale en esta placa** (ficha 02).
+- **F35** Esquema «RT880 V2» (IDO-UV98BKLCDSCH, V2, 14-4-2025, 4 hojas: V/U, HF, control y carga); pasado por Manuel el 2026-12-30. Es de la UV-98, con la misma placa principal; la placa hija de la 880G (GPS, CMX868) y el SI4732 no salen. No se sube.
 
 Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 
 ## Documentos que faltan
 
-1. Esquema **RT880 V2** en PDF: es lo que más dudas resolvería.
-2. **Lista de registros del BK4819**, V3 (diciembre de 2020). La hoja de datos ya la tenemos, pero no los incluye.
-3. Fotos de la placa hija de una **880G**: módulo GPS, CMX868 y su cristal. De la placa principal ya hay fotos de una 880.
+1. Fotos de la placa hija de una **880G**: módulo GPS, CMX868 y su cristal. De la placa principal ya hay fotos de una 880.
