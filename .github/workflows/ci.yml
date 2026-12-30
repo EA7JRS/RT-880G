@@ -47,11 +47,18 @@ jobs:
         run: make -C emisora test tamano web
       - name: Instalador web
         run: make -C instalador test all
+      - name: Adjuntar el instalador web
+        uses: actions/upload-artifact@v6
+        with:
+          name: rt880g-instalador
+          path: instalador/build/instalador.html
+          retention-days: 30
       - name: La emisora en la radio (solo recepción), arrancada en el Cortex-M4 emulado
         run: |
           make -C radio test
           make -C radio
           python3 radio/test/emu_radio.py radio/build/rt880g-radio.bin radio/build/pantalla.ppm
+          EMU_SIN_GPS=1 python3 radio/test/emu_radio.py radio/build/rt880g-radio.bin
           cd radio/build && sha256sum rt880g-radio.bin | tee rt880g-radio.sha256
       - name: Adjuntar la emisora
         uses: actions/upload-artifact@v6

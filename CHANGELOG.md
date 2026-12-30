@@ -6,6 +6,8 @@
 
 Primera con la **emisora en la radio** (solo recepción), además del diagnóstico y la portadora de calibración. Notas: [`docs/releases/v0.0.2.md`](docs/releases/v0.0.2.md).
 
+- **Instalador web: carga el firmware** por el cargador de arranque de Radtel, como `rt880_carga.py` (mismas tramas), con la suma averiguada sola (`0x52` o `0` en UV-98 y series menores de 300), revisión de la imagen, `SHA256SUMS` y firma Ed25519 comprobadas en la página, y modelo RT-880G / RT-880 sin GPS. Probado contra un cargador simulado.
+- Emisora: a los 10 s dice por el cable si hay GPS (`GPS: no contesta` en una RT-880 sin GPS). La emulación lo prueba con y sin GPS.
 - `CI`: `make -C radio test` crea también `build/log` y `build/diag` (fallaba tras el silenciador nuevo).
 - La release adjunta también la emisora (`rt880g-radio`) y la portadora (`rt880g-portadora`), probadas en la emulación.
 - Calibración del cristal: firmware aparte `rt880g-portadora.bin` (portadora sin modular con el amplificador apagado, `0x36` = `0x0080`, solo 144–146 y 430–440 MHz, 30 s como mucho; excepción a la TX cerrada aprobada por Manuel el 2026-12-30), `rt880_diag.py ppm` y *Ajustes > RADIO > Freq trim* (±5,0 ppm en décimas) en la emisora. Procedimiento en `docs/CALIBRACION-CRISTAL.md`.

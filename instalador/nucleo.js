@@ -221,5 +221,133 @@ function vorArma(csv, aip, fecha) {
   const r = new Uint8Array(d.length + 4); r.set(d.subarray(0, 16)); new DataView(r.buffer).setUint32(16, crc32(d.subarray(0, 16)), true); r.set(d.subarray(16), 20);
   return r;
 }
+
+// ---- firmware: el cargador de arranque de Radtel (docs/drivers/11-arranque-carga.md), lo mismo que tools/rt880_carga.py ----
+// La radio apagada; se enciende con la PTT pulsada. preparar (39 33 05 10) ×3, borrar (39 33 05 55), 246 bloques
+// (57, desplazamiento de 16 bits, 1024 bytes, suma), cada uno con su 06 y 0,2 s de pausa; al final, dos 06.
+// Suma: la de los bytes + 0x52 (RT-880G y RT-880), o + 0 (UV-98 y las primeras de serie menor de 300). Se averigua sola
+// con el primer preparar, que no borra nada.
+const BLOQUE = 1024, BLOQUES = 246, ACK = 0x06, SEMILLAS = [0x52, 0];
+const TAMANO = BLOQUE * BLOQUES, APP0 = 0x08002800, RAM0 = 0x20000000, RAM1 = RAM0 + 48 * 1024;
+const FABRICA = {       // tools/rt880_copia.py FACTORY
+  "eaef215cc7084dcd94281bbffb7ab6e2dd1e79ce135f01c90e3dbc691dd16bfc": "1.16 (250915)",
+  "59f4e40989c8d28b8573a4f2a5b16defcb589a7dbb59adb1a3c628472b22696c": "1.15 (250612)",
+  "c073f3dd7fbc362520889669228a42744a84a58c0b3709daab5af8eef403db0f": "1.14 (250612), RT-880 y RT-880G",
+  "225c49e8ad7c6add8671893c5b80306ae020530dd59fe520549a33f0dcbc54d9": "1.12 (250530), RT-880G",
+  "13999523e1eb678e8f6f5f4b385f0c835fbdf91e87545e1b09b9b5f039bcffd2": "1.12A (250530), RT-880",
+};
+const hex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+const sha256 = async b => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", b)));
+// Lo mismo que imagen() de tools/verify_release.py: lista de fallos, vacía si la imagen está bien
+function revisaImagen(d) {
+  const f = [];
+  if (d.length !== TAMANO) f.push("tamaño " + d.length + " bytes; el cargador espera " + TAMANO + " (246 bloques)");
+  if (d.length < 8) return f.concat("sin tabla de vectores");
+  const sp = u32(d, 0), reset = u32(d, 4), r = (reset & ~1) >>> 0, h = x => "0x" + x.toString(16).toUpperCase().padStart(8, "0");
+  if (!(sp > RAM0 && sp < RAM1) || sp & 7) f.push("pila inicial " + h(sp) + " fuera de la RAM, sin alinear a 8, o en el final justo (con ella el cargador de Radtel no arranca la aplicación)");
+  if (!(reset & 1)) f.push("arranque " + h(reset) + " sin el bit Thumb");
+  if (r < APP0 || r - APP0 >= d.length) f.push("arranque " + h(reset) + " fuera de la imagen");
+  else if (u32(d, r - APP0) === 0xFFFFFFFF) f.push("el arranque cae en flash vacía");
+  if (d.subarray(0, 1024).every(x => x === 255)) f.push("el primer bloque está vacío");
+  return f;
+}
+// La línea de SHA256SUMS de ese archivo: null si cuadra, o el motivo
+function revisaSumas(texto, nombre, sha) {
+  for (const l of texto.split(/\r?\n/)) {
+    const p = l.trim().split(/\s+/);
+    if (p.length === 2 && p[1].replace(/^\*/, "") === nombre) return p[0].toLowerCase() === sha ? null : "el SHA-256 no coincide con el de SHA256SUMS";
+  }
+  return nombre + " no está en SHA256SUMS";
+}
+// La firma SSHSIG de ssh-keygen -Y sign (Ed25519, espacio rt880g) sobre SHA256SUMS, con la clave de keys/allowed_signers
+const sshCad = (b, o) => { const n = (b[o] << 24 | b[o + 1] << 16 | b[o + 2] << 8 | b[o + 3]) >>> 0; return [b.subarray(o + 4, o + 4 + n), o + 4 + n]; };
+const sshMete = (...partes) => { const t = partes.reduce((a, x) => a + 4 + x.length, 0), r = new Uint8Array(t); let o = 0; for (const x of partes) { r.set([x.length >>> 24, x.length >> 16 & 255, x.length >> 8 & 255, x.length & 255], o); r.set(x, o + 4); o += 4 + x.length; } return r; };
+const txt = s => new TextEncoder().encode(s), b64 = s => Uint8Array.from(atob(s.replace(/\s+/g, "")), c => c.charCodeAt(0)), igual = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+async function revisaFirma(sumas, armada, firmantes, quien = "EA7JRS", espacio = "rt880g") {
+  const clave = firmantes.split(/\r?\n/).map(l => l.trim().split(/\s+/)).find(p => p[0] === quien && p.includes("ssh-ed25519") && (!p[1].startsWith("namespaces=") || p[1].includes(espacio)));
+  if (!clave) return "no hay clave pública de " + quien + " (keys/allowed_signers)";
+  const pub = b64(clave[clave.indexOf("ssh-ed25519") + 1]);
+  const m = /-----BEGIN SSH SIGNATURE-----([\s\S]*?)-----END SSH SIGNATURE-----/.exec(armada); if (!m) return "la firma no es de ssh-keygen";
+  const b = b64(m[1]); if (new TextDecoder().decode(b.subarray(0, 6)) !== "SSHSIG") return "la firma no es de ssh-keygen";
+  let o = 10, pk, es, res, alg, sig; [pk, o] = sshCad(b, o); [es, o] = sshCad(b, o); [res, o] = sshCad(b, o); [alg, o] = sshCad(b, o); [sig, o] = sshCad(b, o);
+  if (!igual(pk, pub)) return "firmada con otra clave";
+  if (new TextDecoder().decode(es) !== espacio) return "firma de otro espacio de nombres";
+  const halg = new TextDecoder().decode(alg); if (halg !== "sha512" && halg !== "sha256") return "algoritmo " + halg + " no admitido";
+  const [tipo, o2] = sshCad(sig, 0), [s64] = sshCad(sig, o2); if (new TextDecoder().decode(tipo) !== "ssh-ed25519") return "la firma no es Ed25519";
+  const [, o3] = sshCad(pk, 0), [crudo] = sshCad(pk, o3);
+  const h = new Uint8Array(await crypto.subtle.digest(halg === "sha512" ? "SHA-512" : "SHA-256", sumas));
+  const datos = new Uint8Array([...txt("SSHSIG"), ...sshMete(es, res, alg, h)]);
+  let k; try { k = await crypto.subtle.importKey("raw", crudo, { name: "Ed25519" }, false, ["verify"]); } catch { return "este navegador no comprueba firmas Ed25519: usa Chrome o Edge al día"; }
+  return (await crypto.subtle.verify({ name: "Ed25519" }, k, s64, datos)) ? null : "firma no válida";
+}
+// Qué es la imagen y si se puede cargar: { sha, que, fallos }. sumas y firma: textos de la release, si los hay
+async function queImagen(d, nombre, { sumas = "", firma = "", firmantes = "", propia = false } = {}) {
+  const sha = await sha256(d), fallos = revisaImagen(d);
+  if (FABRICA[sha]) return { sha, que: "imagen de fábrica " + FABRICA[sha], fallos, fabrica: true };
+  if (sumas) {
+    const e = revisaSumas(sumas, nombre, sha); if (e) fallos.push(e);
+    if (firma) { const e2 = await revisaFirma(txt(sumas), firma, firmantes); if (e2) fallos.push(e2); else return { sha, que: "release de EA7JRS, firmada", fallos, firmada: true }; }
+    else if (!propia) fallos.push("falta SHA256SUMS.sig, la firma de la release; si la has compilado tú, marca «compilada por mí»");
+    return { sha, que: "release de EA7JRS" + (firma ? "" : " sin firma"), fallos };
+  }
+  if (propia) return { sha, que: "compilada por ti, sin firma", fallos };
+  return { sha, que: "imagen desconocida", fallos: fallos.concat("no es de fábrica ni de una release: si la has compilado tú, marca «compilada por mí»") };
+}
+class Cargador {
+  // enlace: { q: [], escribe(bytes), error }; semilla null: se averigua. pausa: ms tras cada 06 de un bloque
+  constructor(enlace, { semilla = null, pausa = 200, intentos = 5, reg = () => {}, avance = () => {}, espera: e = 5000 } = {}) {
+    Object.assign(this, { e: enlace, s: semilla, pausa, intentos, reg, avance, limite: e });
+  }
+  static trama(tipo, dir, datos, s) { const t = new Uint8Array(4 + datos.length); t.set([tipo, dir >> 8 & 255, dir & 255]); t.set(datos, 3); let x = s; for (let i = 0; i < t.length - 1; i++) x += t[i]; t[t.length - 1] = x & 255; return t; }
+  async #lee(ms) {
+    const q = this.e.q, t = performance.now();
+    while (performance.now() - t < ms) { const i = q.indexOf(ACK); if (i >= 0 || q.length >= 64) return Uint8Array.from(q.splice(0, i >= 0 ? i + 1 : q.length)); await espera(5); }
+    return Uint8Array.from(q.splice(0, q.length));
+  }
+  async #envia(t, que, ms = this.limite) {
+    if (this.e.error) throw new Error("se ha cerrado el puerto: ¿se ha soltado el cable?");
+    await this.e.escribe(t); const r = await this.#lee(ms);
+    if (r.length !== 1 || r[0] !== ACK) this.reg(que + ": recibido " + (hex(r) || "nada"));
+    if (r.length && r.at(-1) === ACK && r.subarray(0, -1).every(x => x === 0 || x === 255)) return;
+    const e = new Error(que + ": "); e.tipo = "fallo";
+    if (r.length && igual(r.subarray(0, 5), t.subarray(0, Math.min(5, r.length)))) { e.message += "vuelve nuestra propia orden: la radio no está en modo de carga, o el cable no hace contacto"; e.tipo = "eco"; throw e; }
+    if (r.at(-1) === 0x87) { e.message += "la radio lo rechaza (87)"; e.tipo = "rechazo"; throw e; }
+    if (que.startsWith("bloque")) { e.message += r.length ? "la radio contesta " + hex(r) + " en lugar de 06" : "la radio no contesta"; e.tipo = "rechazo"; throw e; }
+    e.message += r.length ? "respuesta " + hex(r) + " en lugar de 06" : "la radio no contesta"; e.tipo = r.length ? "fallo" : "mudo"; throw e;
+  }
+  async #prepara() {       // el primero con cada semilla posible hasta que una conteste; luego los otros dos, como el actualizador
+    for (const s of this.s === null ? SEMILLAS : [this.s]) {
+      try { await this.#envia(Cargador.trama(0x39, 0x3305, [0x10], s), "preparar", 1000); this.s = s; break; }
+      catch (e) { if (e.tipo !== "mudo" || s === (this.s === null ? SEMILLAS.at(-1) : this.s)) throw e; this.reg("sin respuesta con la suma 0x" + s.toString(16) + ": pruebo otra"); }
+    }
+    for (let k = 0; k < 2; k++) { await espera(k ? 170 : 6); await this.#envia(Cargador.trama(0x39, 0x3305, [0x10], this.s), "preparar", 1000); }
+  }
+  async #una(img) {
+    await this.#prepara();
+    await this.#envia(Cargador.trama(0x39, 0x3305, [0x55], this.s), "borrar", 15000);       // desde aquí la radio ya no tiene aplicación
+    for (let n = 0; n < BLOQUES; n++) {
+      await espera(this.pausa);
+      await this.#envia(Cargador.trama(0x57, n * BLOQUE, img.subarray(n * BLOQUE, (n + 1) * BLOQUE), this.s), "bloque " + (n + 1) + " de " + BLOQUES);
+      this.avance((n + 1) / BLOQUES);
+    }
+    const fin = await this.#lee(2000); return fin.length === 1 && fin[0] === ACK;       // el segundo 06: hecho
+  }
+  async carga(img) {
+    if (img.length !== TAMANO) throw new Error("la imagen no tiene 246 bloques");
+    for (let v = 1; ; v++) {
+      try { return await this.#una(img); }
+      catch (e) {
+        if (e.tipo !== "rechazo") throw e;
+        if (v === this.intentos) throw new Error(e.message + "; " + v + " intentos. Repite: la radio sigue en modo de carga");
+        this.reg(e.message + ": empiezo otra vez (" + (v + 1) + " de " + this.intentos + ")"); await espera(2000); this.e.q.length = 0;
+      }
+    }
+  }
+}
+// Modelos: lo que cambia es la suma de la carga (sola) y lo que el firmware sabe de la radio
+const MODELOS = {
+  "RT-880G": "con GPS y módem APRS. Probada en la radio de Manuel",
+  "RT-880": "sin GPS ni módem APRS (misma placa base). El firmware arranca, pero sin probar en una radio: carga antes el diagnóstico y guarda su informe",
+};
 //EXPORTA
-export { Radio, Practica, simbDe, SAT_LISTA, orbitas, orbitaDe, elige, listaSats, catnum, vorDe, vorFecha, vorArma, espera, MAX_SATS };
+export { Cargador, queImagen, revisaImagen, revisaSumas, revisaFirma, sha256, FABRICA, MODELOS, TAMANO, Radio, Practica, simbDe, SAT_LISTA, orbitas, orbitaDe, elige, listaSats, catnum, vorDe, vorFecha, vorArma, espera, MAX_SATS };

@@ -54,11 +54,12 @@ static void escucha_audio(void)
 }
 static pulsa_t cola[8];
 static uint8_t cola_n, ptt_vista;
+static uint32_t gps_frases;             /* '$' del GPS: sin ninguno a los 10 s, es una RT-880 sin GPS (o el GPS no va) */
 static uint32_t tecla_t0, ptt_antes = 1;
 
 static void sondea(void)
 {
-	for (int c; (c = gps_getc(0)) >= 0; ) gps_byte((char)c);
+	for (int c; (c = gps_getc(0)) >= 0; ) { gps_byte((char)c); if (c == '$') gps_frases++; }
 	escucha_audio();
 	const uint32_t ahora = cycles(), por_ms = 1000u * cycles_per_us();
 	if (ahora - tecla_t0 < 10u * por_ms) return;            /* cada 10 ms o más */
@@ -145,6 +146,8 @@ int main(void)
 		ms_total += ms;
 
 		gps_tick(ms);
+		if (ms_total >= 10000u && ms_total - ms < 10000u)
+			dice(gps_frases ? "GPS: contesta (RT-880G)" : "GPS: no contesta (RT-880 sin GPS, o el GPS no va)");
 		(void)mando_tic(&m, ms, trama, (int)sizeof trama);   /* lo que quisiera emitir se descarta: no hay emisión */
 
 		const sintonia_t q = mando_sintonia(&m);
