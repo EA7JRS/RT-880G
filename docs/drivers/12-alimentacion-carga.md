@@ -10,15 +10,15 @@ De la foto del anuncio de Radtel (aportada por Manuel, 2026-12-30), para RT-880 
 
 | Dato | Valor |
 |---|---|
-| Etiqueta | ion de litio, 7,4 V, **2400 mAh**, 17,76 Wh [A] |
-| Anuncio | **2000 mAh** [C]: se contradice con la etiqueta, y 7,4 V × 2,4 Ah sí da los 17,76 Wh |
+| Etiqueta | ion de litio, 7,4 V, **2400 mAh**, 17,76 Wh [A]. **Confirmada por Manuel** (2026-12-30) |
+| Anuncio | pone 2000 mAh en el dibujo: errata, 7,4 V × 2,4 Ah sí da los 17,76 Wh |
 | Celdas | dos en serie [B]: 8,4 V llena, como los cargadores de abajo |
 | Contactos a la radio | tres: **−, T y +** [A] |
 | Tamaño | unos 11,5 × 5,4 cm |
 
 - **T será el sensor de temperatura (NTC)** [H]. En el esquema de la UV-98 V2 nadie lo lee: la entrada `VSEN` del cargador no tiene montadas sus resistencias (R902 y R904, «NC») y al procesador no llega [A]. **Cargando por USB-C, la radio no vigilaría la temperatura de la batería.** La base de carga tiene un contacto para él.
-- La capacidad real solo se sabe descargándola con medidor. Hasta entonces, nada del firmware debe contar con 2400 mAh: ni autonomía ni porcentaje por consumo.
-- Cargar entera, desde vacía y con 2400 mAh: unas 4 h en la base (650 mA) o 5 h por USB-C con un IP2323 (0,5 A), más el tramo final.
+- 2400 mAh es la capacidad **nominal**; la que da de verdad, y la autonomía, se saben descargándola con medidor. El indicador del firmware va por tensión y no usa este dato.
+- Cargar entera, desde vacía: unas 4 h en la base (650 mA) o 5 h por USB-C con un IP2323 (0,5 A), más el tramo final.
 
 ## La base de carga
 

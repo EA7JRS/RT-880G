@@ -76,7 +76,8 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ⬜ | Respuesta en frecuencia de PA5 (300–3000 Hz) | Con tonos conocidos |
 | ⬜ | Nivel en PA5 según el mando de volumen | El esquema dice que baja unos 8 dB del mínimo al máximo |
 | ⬜ | Conector lateral: audio por el contacto 1, el 2 es masa o nada, y 6 a masa calla el altavoz | Polímetro, antes de montar un cable ([CONECTOR-LATERAL](CONECTOR-LATERAL.md)) |
-| ⬜ | Batería: etiqueta de la tuya, y resistencia entre T y − suelta de la radio | Con polímetro. Unos 10 kΩ a 25 °C que bajan al calentarla en la mano: es un NTC ([ficha 12](drivers/12-alimentacion-carga.md)) |
+| ✅ | Batería RB-6D880: 7,4 V, 2400 mAh | Dato de Manuel, 2026-12-30 |
+| ⬜ | Batería: resistencia entre T y −, suelta de la radio | Con polímetro. Unos 10 kΩ a 25 °C que bajan al calentarla en la mano: es un NTC ([ficha 12](drivers/12-alimentacion-carga.md)) |
 | ⬜ | Tensión de la batería recién sacada de la base, con luz verde | Polímetro entre − y +. Esperado, 8,3 a 8,45 V. **Más de 8,5 V: no seguir usando esa base** ([ficha 12](drivers/12-alimentacion-carga.md#la-base-de-carga)) |
 | ⬜ | Contacto 5 a masa = PTT | Diagnóstico, orden `K`: `ptt=pulsada (no transmite)`. Es la entrada de la [llave externa](LLAVE-TELEGRAFICA.md) |
 | ⬜ | PA5 con `0x2B` = `0xC700` (sin filtros ni desénfasis del chip) | `rt880_diag.py plano COM3 --hz 145500000`, volumen bajo y sin señal: 2200 Hz ha de subir unos 5 o 6 dB respecto a 1200 ([cómo](DIAGNOSTICO.md#el-audio-plano-del-chip-aprs)) |
