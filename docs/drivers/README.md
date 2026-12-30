@@ -17,7 +17,7 @@ Una ficha por driver. Se escribe **antes** que el código y se actualiza con cad
 | [11 · Arranque y carga](11-arranque-carga.md) | bootloader, protocolo, recuperación | sólido |
 | [12 · Alimentación y carga](12-alimentacion-carga.md) | cargador USB-C, efectos en RX y TX | hoja completa; **modelo por confirmar** |
 
-Normas: [toda la normativa](../normas/NORMATIVA.md), [bandas, FM y S-meter](../normas/BANDAS.md) y [NMEA 0183](../normas/NMEA-0183.md). Pruebas: [línea base APRS](../pruebas/APRS-TNC-CD.md). [Modos digitales](../MODOS-DIGITALES.md): qué cabe en la radio. [Manual de fábrica](../MANUAL-FABRICA.md): especificaciones y funciones. [Desmontajes y medidas de terceros](../DESMONTAJES.md): chips, potencia y armónicos.
+Normas: [toda la normativa](../normas/NORMATIVA.md), [bandas, FM y S-meter](../normas/BANDAS.md) [espurias y filtros externos](../normas/ESPURIAS.md) y [NMEA 0183](../normas/NMEA-0183.md). Pruebas: [línea base APRS](../pruebas/APRS-TNC-CD.md). [Modos digitales](../MODOS-DIGITALES.md): qué cabe en la radio. [Manual de fábrica](../MANUAL-FABRICA.md): especificaciones y funciones. [Desmontajes y medidas de terceros](../DESMONTAJES.md): chips, potencia y armónicos.
 
 Los requisitos de calidad y cómo se comprueban están en [`../CALIDAD.md`](../CALIDAD.md).
 
