@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // El instalador contra el código de la radio: node prueba.mjs radio.wasm vor.dat
 import { readFileSync } from "node:fs";
-import { Radio, Practica, simbDe, SAT_LISTA, orbitas, elige, listaSats, catnum, vorDe, vorArma } from "./nucleo.js";
+import { Cargador, queImagen, revisaImagen, revisaFirma, sha256, TAMANO, Radio, Practica, simbDe, SAT_LISTA, orbitas, elige, listaSats, catnum, vorDe, vorArma } from "./nucleo.js";
 const wasm = readFileSync(process.argv[2]), dat = new Uint8Array(readFileSync(process.argv[3])), simb = new Uint8Array(readFileSync(process.argv[4]));
 let n = 0, mal = 0; const V = (c, t) => { n++; if (!c) { mal++; console.log("FALLO", t); } };
 const falla = async (f, re, t) => { try { await f(); V(false, t); } catch (e) { V(re.test(e.message), t + ": " + e.message); } };
@@ -63,6 +63,57 @@ for (let i = 0; i < 12; i++) { // se va la corriente a mitad
   const roto = listaSats(sats); roto[60]++; await falla(() => r.cargaSats(roto), /no ha podido/, "lista rota"); V(p.nombres().length === 4, "queda la de antes");
   V(orbitas("<html>").length === 0, "basura"); V(elige(SAT_LISTA.map(x => x.nombre), orbitas(["SO-131 HADES", ...tle("A1101")].join("\n"))).sats.map(x => x.nombre).join() === "SO-131", "SO-131 por su número Alpha-5");
   let e = 0; try { listaSats(new Array(11).fill(sats[0])); } catch { e = 1; } V(e, "once");
+}
+{ // firmware: el cargador de arranque de Radtel, simulado con las reglas de docs/drivers/11-arranque-carga.md
+  class Arranque {       // semilla: 0x52 o 0; rechaza: bloque que contesta 87 una vez; muda: no contesta nada
+    constructor(semilla = 0x52, rechaza = -1) { Object.assign(this, { semilla, rechaza, q: [], ent: [], flash: new Uint8Array(TAMANO).fill(0xAA), borrada: false, preparada: 0, fin: 0, tramas: 0 }); }
+    async escribe(b) {
+      this.ent.push(...b);
+      for (;;) {
+        const t = this.ent[0] === 0x39 ? 5 : this.ent[0] === 0x57 ? 1028 : 0;
+        if (!t) { this.ent.length = 0; return; }
+        if (this.ent.length < t) return;
+        const f = this.ent.splice(0, t); this.tramas++;
+        let x = this.semilla; for (let i = 0; i < t - 1; i++) x += f[i];
+        if ((x & 255) !== f[t - 1]) continue;                        // suma mala: callada
+        if (f[0] === 0x39 && f[3] === 0x10) { this.preparada++; this.q.push(6); }
+        else if (f[0] === 0x39 && f[3] === 0x55) { if (this.preparada < 3) { this.q.push(0x87); continue; } this.borrada = true; this.bloque = 0; this.flash.fill(255); this.q.push(6); }
+        else if (f[0] === 0x57) {
+          const n = this.bloque++;                                          // el desplazamiento es de 16 bits: da la vuelta cada 64 bloques
+          if ((f[1] << 8 | f[2]) !== (n * 1024 & 0xFFFF)) { this.q.push(0x87); continue; }
+          if (!this.borrada) { this.q.push(0x87); continue; }
+          if (n === this.rechaza) { this.rechaza = -1; this.preparada = 0; this.borrada = false; this.q.push(0x87); continue; }
+          this.flash.set(f.slice(3, 1027), n * 1024); this.q.push(6); if (n === 245) this.q.push(6);
+        }
+      }
+    }
+  }
+  const img = new Uint8Array(TAMANO).fill(255); for (let i = 0; i < 40000; i++) img[i] = (i * 7 + 3) & 255;
+  new DataView(img.buffer).setUint32(0, 0x2000BFF8, true); new DataView(img.buffer).setUint32(4, 0x08002800 + 0x101, true);
+  V(revisaImagen(img).length === 0, "imagen buena: " + revisaImagen(img));
+  const mala = img.slice(); new DataView(mala.buffer).setUint32(0, 0x2000C000, true); V(/pila/.test(revisaImagen(mala)), "pila en el final justo");
+  V(/tamaño/.test(revisaImagen(img.subarray(0, 1000))), "tamaño");
+  let a = 0, r = new Arranque(), c = new Cargador(r, { pausa: 0, avance: x => { a = x; } });
+  V(await c.carga(img) && r.flash.every((x, i) => x === img[i]) && a === 1 && c.s === 0x52, "carga entera, suma 0x52");
+  r = new Arranque(0); c = new Cargador(r, { pausa: 0 }); V(await c.carga(img) && c.s === 0 && r.flash.every((x, i) => x === img[i]), "UV-98 o serie < 300: suma 0, averiguada sola");
+  r = new Arranque(0x52, 100); const log = []; c = new Cargador(r, { pausa: 0, reg: t => log.push(t) });
+  const t0 = performance.now(); V(await c.carga(img) && r.flash.every((x, i) => x === img[i]) && log.some(t => /empiezo otra vez/.test(t)), "un 87 a mitad: empieza otra vez y acaba");
+  await falla(() => new Cargador({ q: [], async escribe() {} }, { pausa: 0 }).carga(img), /no contesta/, "radio apagada");
+  await falla(() => new Cargador({ q: [], async escribe(b) { this.q.push(...b); } }, { pausa: 0 }).carga(img), /propia orden/, "solo eco: no está en modo de carga");
+  r = new Arranque(); c = new Cargador(r, { pausa: 0 }); await falla(() => c.carga(img.subarray(1)), /246 bloques/, "imagen corta"); V(r.tramas === 0, "no envía nada");
+  // qué imagen es: de fábrica, release con sumas y firma, compilada por uno, desconocida
+  const sha = await sha256(img), sumas = sha + "  rt880g-radio-0.0.2.bin\n";
+  let q = await queImagen(img, "x.bin"); V(q.fallos.some(f => /desconocida|compilado/.test(f)), "desconocida: no se carga");
+  q = await queImagen(img, "x.bin", { propia: true }); V(!q.fallos.length && /compilada/.test(q.que), "compilada por mí");
+  q = await queImagen(img, "rt880g-radio-0.0.2.bin", { sumas, propia: true }); V(!q.fallos.length, "release sin firma, marcada como propia");
+  q = await queImagen(img, "rt880g-radio-0.0.2.bin", { sumas: sumas.replace(/^./, "0") }); V(q.fallos.some(f => /no coincide/.test(f)), "SHA-256 distinto");
+  if (process.env.FIRMA) {         // de ssh-keygen -Y sign (lo prepara el Makefile)
+    const [sm, sg, fs] = process.env.FIRMA.split(",").map(f => readFileSync(f, "utf8"));
+    V(await revisaFirma(new TextEncoder().encode(sm), sg, fs) === null, "firma de ssh-keygen buena");
+    V(await revisaFirma(new TextEncoder().encode(sm + " "), sg, fs) === "firma no válida", "SHA256SUMS cambiado");
+    V(/otra clave/.test(await revisaFirma(new TextEncoder().encode(sm), sg, fs.replace(/AAAA\S+/, "AAAAC3NzaC1lZDI1NTE5AAAAIOhgNMRrUW9OT1fDsuNAlKXMxoyhYuqYUoJ4+FUzLxU0"))), "otra clave");
+    q = await queImagen(new TextEncoder().encode("x"), "a", { sumas: sm, firma: sg, firmantes: fs }); V(q.fallos.length, "firmada pero la imagen no es la de las sumas");
+  } else console.log("sin FIRMA: no se prueba la firma");
 }
 if (process.argv[5]) { const o = orbitas(readFileSync(process.argv[5], "utf8")), e = elige(SAT_LISTA.map(x => x.nombre), o); console.log(o.length, "órbitas; con órbita:", e.sats.map(x => x.nombre).join(", "), "· sin ella:", e.faltan.join(", ")); }
 console.log("instalador:", n, "comprobaciones,", mal, "fallos"); process.exit(mal ? 1 : 0);

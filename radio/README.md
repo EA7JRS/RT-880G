@@ -16,7 +16,7 @@
 | Radio FM comercial | SI4732 (`src/si_fm.c`), con búsqueda de emisoras; el audio pasa por el conmutador U501 (PC4). Lateral inferior o F > FM |
 | Teclas | laterales: central A/B (mantenida, BAND), inferior radio FM comercial (mantenida, THEME); `*` modo (mantenida, bloqueo), `#` VFO/MR; ▲ ▼ mantenidas, SCAN |
 | Ajustes | ARS por región IARU, *Backlight*, *Key light* y *Freq trim* (corrección del cristal, [CALIBRACION-CRISTAL](../docs/CALIBRACION-CRISTAL.md)). **No se guardan**: al apagar vuelven a los de fábrica |
-| GPS | 9600 bd, al decodificador de la emisora |
+| GPS | 9600 bd, al decodificador de la emisora. A los 10 s dice por el cable si contesta (`GPS: contesta (RT-880G)`) o no (`GPS: no contesta`: una RT-880 sin GPS, o el GPS no va) |
 | Batería | fórmula de fábrica, de 6,8 a 8,4 V |
 | Flash externa | **solo lectura**: `nor_inicio(…, 0)`, `memoria_tic(…, 0)`, y además la placa corta cualquier orden que no sea leer (`policy_nor`) |
 | **Emisión** | **ninguna**. La PTT solo avisa. Lo que la emisora quisiera emitir se descarta, y `policy.c` del diagnóstico no deja abrir las puertas de TX ni escribir los registros de emisión del BK4819 |
@@ -36,6 +36,7 @@ entera con `0x36` = `0x00`, guarda la pantalla en PPM y mide la pila que queda. 
 - el PLL pasa a 120 MHz con 3 ciclos de espera de la flash, y nunca por encima de 120 MHz con la LDO en 1,2 V;
 - la primera pantalla llega antes de 30 millones de instrucciones (a 8 MHz serían ~4 s: el perro guardián salta a los ~6,5 s);
 - ARRIBA mantenida llega a `mando_tecla()`;
+- dice que hay GPS con el GPS simulado, y que no hay sin él (`EMU_SIN_GPS=1`, la RT-880);
 - con el VFO en 144,800 MHz y APRS, una baliza AFSK 1200 por el anillo del DMA (simulado: ADC1, DMA1 y TMR3) llega
   entera a `aprs_oida()` sin perder muestras, con una muestra cada 10 000 instrucciones (también pasa con 6000:
   `EMU_INSTR_MUESTRA=6000`).
@@ -66,6 +67,8 @@ amplificador apagado, en 144–146 y 430–440 MHz y 30 s como mucho, para medir
 ([CALIBRACION-CRISTAL](../docs/CALIBRACION-CRISTAL.md)). La emisora sigue sin emitir nada.
 
 ## Cargar y volver
+
+O con el [instalador web](../instalador/README.md) (Chrome o Edge), sección *Firmware*. Por el cable:
 
 ```
 py tools\rt880_carga.py cargar COM3 rt880g-radio.bin --sin-firma

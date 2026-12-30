@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Manuel - EA7JRS
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Al publicar una release (etiqueta vX.Y.Z, la crea Manuel) o a mano con la etiqueta: compila el diagnóstico, la emisora
-# y la portadora con esa versión, pasa sus pruebas y adjunta las imágenes, sus ELF, SHA256SUMS y las notas. La firma (SHA256SUMS.sig) la añade
+# Al publicar una release (etiqueta vX.Y.Z, la crea Manuel) o a mano con la etiqueta: compila el diagnóstico, la emisora,
+# la portadora y el instalador web con esa versión, pasa sus pruebas y adjunta las imágenes, sus ELF, SHA256SUMS y las notas. La firma (SHA256SUMS.sig) la añade
 # Manuel con tools/firmar_release.sh: la clave privada no está en GitHub.
 name: Release
 on:
@@ -27,7 +27,7 @@ jobs:
       - name: Herramientas
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi clang lld
           python3 -m venv "$RUNNER_TEMP/v"
           "$RUNNER_TEMP/v/bin/pip" install unicorn==2.1.4 pyserial==3.5
           echo "$RUNNER_TEMP/v/bin" >> "$GITHUB_PATH"
@@ -46,6 +46,7 @@ jobs:
           make -C portadora clean
           make -C portadora VER="$V"
           python3 portadora/test/emu_portadora.py portadora/build/rt880g-portadora.bin
+          make -C instalador test all
       - name: Archivos
         run: |
           mkdir dist
@@ -55,8 +56,9 @@ jobs:
           cp radio/build/radio.elf "dist/rt880g-radio-$V.elf"
           cp portadora/build/rt880g-portadora.bin "dist/rt880g-portadora-$V.bin"
           cp portadora/build/portadora.elf "dist/rt880g-portadora-$V.elf"
+          cp instalador/build/instalador.html "dist/rt880g-instalador-$V.html"
           cp "docs/releases/v$V.md" "dist/NOTAS-v$V.md"
-          cd dist && sha256sum rt880g-*-"$V".bin rt880g-*-"$V".elf > SHA256SUMS && cat SHA256SUMS
+          cd dist && sha256sum rt880g-*-"$V".bin rt880g-*-"$V".elf "rt880g-instalador-$V.html" > SHA256SUMS && cat SHA256SUMS
           for i in diag radio portadora; do python3 ../tools/verify_release.py "rt880g-$i-$V.bin" --sumas SHA256SUMS; done
       - name: Adjuntar a la release
         env:

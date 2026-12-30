@@ -24,6 +24,11 @@ class Radio(Machine):
         s.dma_pos = 0; s.dma_credito = 0; s.dma_perdidas = 0; s.dma_hechas = 0; s.audio = []
         s.u.mmio_map(0x40026000, 0x1000, s.rd, 0x40026000, s.wr, 0x40026000)          # DMA1 (con su DMAMUX)
 
+    def gps_ready(s):
+        """La del diagnóstico, con el divisor de 9600 bd a 120 MHz (12 500) además del de 8 MHz (833)"""
+        ok = s.gps and s.level((B_, 9)) and s.regs.get(0x40004408) in (833, 12500) and s.regs.get(0x4000440C, 0) & 0x2004 == 0x2004
+        return ok and s.cyc >= s.gps_t
+
     def dma_vivo(s):
         """El anillo de audio.c corre si están el DMA (canal 1 por el DMAMUX con el ADC1), el ADC con TMR3 y TMR3"""
         r = s.regs.get
@@ -192,7 +197,8 @@ def main():
     elf = os.path.join(os.path.dirname(path), "radio.elf")
     nm = subprocess.run(["arm-none-eabi-nm", elf], capture_output=True, text=True, check=True).stdout
     sym = {n: int(a, 16) & ~1 for a, _, n in re.findall(r"^(\w+) (\w) (\w+)$", nm, re.M)}
-    m = Radio(image, sym, skip_lcd=False, step=6000)      # 120 MHz: 15 veces más ciclos por lectura del reloj
+    sin_gps = os.environ.get("EMU_SIN_GPS") == "1"           # una RT-880 sin GPS
+    m = Radio(image, sym, skip_lcd=False, step=6000, gps=not sin_gps)      # 120 MHz: 15 veces más ciclos por lectura del reloj
     lcd = LCD(m); m.chips.append(lcd)
     # Hasta la primera pantalla: en la radio va a 8 MHz y el perro guardián salta a los ~6 s sin alimentarlo. Con más
     # de 30 millones de instrucciones antes de pintar, la pantalla se quedaba negra (2026-12-29)
@@ -280,6 +286,11 @@ def main():
     assert m.dma_hechas - antes >= n, f"solo {m.dma_hechas - antes} muestras leídas de {n}"
     assert not m.dma_perdidas, f"{m.dma_perdidas:.0f} muestras perdidas: la emisora no vacía el anillo a tiempo"
     assert baliza in oidas, f"la baliza no llega a aprs_oida(): {oidas}"
+    out = bytes(m.out).decode("ascii", "replace")
+    if sin_gps: assert "GPS: no contesta" in out, "sin GPS, la emisora no lo dice"; print("GPS: sin él, lo dice (RT-880)")
+    else:
+        assert "GPS: no contesta" not in out, "el GPS simulado manda NMEA y la emisora dice que no hay"
+        assert "GPS: contesta" in out, "la emisora no dice que hay GPS"; print("GPS: detectado (RT-880G)")
     print(f"APRS por PA5: baliza decodificada ({n} muestras a 12 kHz, ninguna perdida)")
     ebss, estack = sym["_ebss"], 0x2000BFF8
     ram = m.u.mem_read(ebss, estack - ebss)

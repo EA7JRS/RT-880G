@@ -30,9 +30,13 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 
 Emisora completa: **FM / AM / LSB / USB / CW / APRS** (con **Voice Alert**, timbre de favoritos y de proximidad y **tarjeta emergente** coloreada por clase, al estilo Yaesu), selección de bandas, VFO/MR, satélite con Doppler, brújula GPS, banda aérea y marina, **SAME**, **EPIRB 406**, **VOR**, **DSC / LSD**, radio comercial con **RDS/EON**, y casi todo lo portable del DM-32/WAVE-X+. Interfaz táctica en tres pantallas (Operación · Menú · Receptor DSP) y un menú de ajustes agrupado y en orden alfabético con búsqueda rápida. Lleva un **SCOPE** como el del DM-32, y la radio comercial tiene su pantalla, con el RDS de la emisora y diez guardadas. Arquitectura en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
-> Los filtros y decodificadores de WAVE-X+ ya están importados y probados en PC ([núcleo](core/README.md)), sin conectar aún a la radio. También la [**lógica de la emisora y sus pantallas**](emisora/README.md), el [**instalador web**](instalador/README.md), con la [hora del GPS y las balizas APRS](docs/BALIZAS.md). Cómo se maneja, el SCOPE y los doce grupos de ajustes: [MANEJO](docs/MANEJO.md). Qué filtro lleva cada modo y el ecualizador: [SONIDO](docs/SONIDO.md).
+> Los filtros y decodificadores de WAVE-X+ ya están importados y probados en PC ([núcleo](core/README.md)), sin conectar aún a la radio. También la [**lógica de la emisora y sus pantallas**](emisora/README.md) y el [**instalador web**](instalador/README.md), que carga el firmware por el cable (Chrome o Edge) además de los VOR, los símbolos y los satélites; y la [hora del GPS y las balizas APRS](docs/BALIZAS.md). Cómo se maneja, el SCOPE y los doce grupos de ajustes: [MANEJO](docs/MANEJO.md). Qué filtro lleva cada modo y el ecualizador: [SONIDO](docs/SONIDO.md).
 >
 > LSB, USB y CW de onda corta son solo recepción. El audio llega al MCU por PA5 ([ficha 10](docs/drivers/10-audio-dsp.md)) y ya alimenta el APRS 1200; CW decodificado, SAME, EPIRB 406 y VOR irán por el mismo camino, cuando quepan en la RAM.
+
+## RT-880 sin GPS
+
+Misma placa base que la RT-880G (procesador, los dos BK4819, SI4732, cargador de Radtel), sin GPS, módem CMX868 ni ANC en la placa hija ([DESMONTAJES](docs/DESMONTAJES.md)). La emisora debería funcionar sin la posición del GPS (al arrancar dice por el cable `GPS: no contesta`), pero **no se ha probado en una RT-880**. Antes, el diagnóstico y su informe.
 
 ## Firma y verificación
 

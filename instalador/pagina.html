@@ -35,7 +35,7 @@ footer{margin-top:28px;color:var(--suave);font-size:14px}a{color:var(--cian)}
 @media(max-width:480px){dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}section{padding:16px}}
 </style></head><body><main>
 <h1>Instalador RT-880G</h1>
-<p class="suave">Carga por el cable USB-C los datos que usa el firmware de EA7JRS. No transmite ni toca tus ajustes, tus mensajes o la calibración.</p>
+<p class="suave">Carga por el cable USB-C el firmware de EA7JRS y los datos que usa. No transmite ni toca tus ajustes, tus mensajes o la calibración.</p>
 
 <section aria-labelledby="t1"><h2 id="t1">Radio</h2>
 <p id="ayuda">Enciende la radio, enchufa el cable y pulsa el botón. Chrome te pedirá que elijas el puerto.</p>
@@ -58,7 +58,19 @@ footer{margin-top:28px;color:var(--suave);font-size:14px}a{color:var(--cian)}
 <div class="fila"><button class="uno" id="sats" disabled>Cargar en la radio</button><label class="boton">…o con las órbitas de un archivo TLE<input type="file" id="arch" accept=".txt,.tle,.3le" style="position:absolute;opacity:0;width:1px;height:1px"></label></div></section>
 
 <section aria-labelledby="t4"><h2 id="t4">Firmware</h2>
-<p>Todavía no hay ninguno para instalar. Cuando exista, se instalará desde aquí.</p></section>
+<p>Carga el firmware de EA7JRS, el diagnóstico, la portadora de calibración o el de fábrica de Radtel, por el cargador de arranque de la radio. Antes, haz la <a href="https://github.com/EA7JRS/RT-880G/blob/main/docs/COPIA.md" target="_blank" rel="noopener">copia de seguridad</a> de la flash y guarda el firmware de fábrica.</p>
+<div class="fila" role="radiogroup" aria-label="Modelo"><label class="boton"><input type="radio" name="modelo" value="RT-880G" checked>&nbsp;RT-880G</label><label class="boton"><input type="radio" name="modelo" value="RT-880">&nbsp;RT-880 (sin GPS)</label></div>
+<p class="suave" id="fwModelo"></p>
+<div class="fila"><label class="boton">Abrir el firmware (.bin)<input type="file" id="fwBin" accept=".bin" style="position:absolute;opacity:0;width:1px;height:1px"></label><label class="boton">SHA256SUMS<input type="file" id="fwSumas" style="position:absolute;opacity:0;width:1px;height:1px"></label><label class="boton">SHA256SUMS.sig<input type="file" id="fwFirma" accept=".sig" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+<div class="fila"><label><input type="checkbox" id="fwPropia"> Compilada por mí (sin firma: la de la CI o la tuya)</label></div>
+<dl id="fwDatos" hidden><dt>Archivo</dt><dd id="fwNom"></dd><dt>SHA-256</dt><dd id="fwSha" style="font:14px var(--mono);overflow-wrap:anywhere"></dd><dt>Qué es</dt><dd id="fwQue"></dd></dl>
+<p class="estado" id="stF" role="status"></p>
+<div id="fwPasos" hidden>
+<p><b>La radio en modo de carga:</b> apagada y con el cable puesto, mantén la <b>PTT pulsada</b> y enciéndela; suéltala. Tarda unos 85 s: no la toques ni muevas el cable. Si se corta, la radio no arranca, pero el cargador sigue: apágala, vuelve a entrar en modo de carga y repite.</p>
+<p><label>Escribe <b>CARGAR</b> para seguir: <input id="fwSi" autocomplete="off" style="font:16px var(--mono);width:9em;background:#0d1319;color:var(--tinta);border:1px solid var(--linea);border-radius:6px;padding:6px"></label></p>
+<div class="fila"><button class="uno" id="fwCarga" disabled>Cargar el firmware</button></div>
+<progress id="pbF" max="1" value="0" hidden aria-label="Carga del firmware"></progress></div>
+</section>
 
 <details><summary>Registro del cable</summary><pre id="log"></pre></details>
 <footer><p>© 2026 Manuel - EA7JRS · GPL-3.0-or-later · <a href="https://paypal.me/ea7jrs" target="_blank" rel="noopener">Donar con PayPal</a></p>
@@ -102,7 +114,7 @@ class Cable {
 function pinta(q) {
   ultima = q; $("datos").hidden = !q; $("conecta").hidden = $("practica").hidden = $("ayuda").hidden = !!q; $("suelta").hidden = !q;
   const libre = q && !ocupado; $("vor").disabled = !libre; $("suelta").disabled = ocupado; $("conecta").disabled = $("practica").disabled = ocupado;
-  cuenta(); if (!q) return;
+  cuenta(); try { listoFw(); } catch {} if (!q) return;
   $("dFw").textContent = q.nombre;
   const bien = q.ajustes === 0; $("dAj").textContent = bien ? "bien" : q.ajustes === 5 ? "ocupada por otros datos: la radio no puede guardar" : "la radio no puede guardar (" + q.ajustes + ")"; $("dAj").className = bien ? "" : "ambar";
   $("dVor").textContent = q.vor ? miles(q.vor) + ", del " + vorFecha(q.fecha) + (q.crc === DV.crc ? "" : " (los de esta página son otros)") : "sin cargar"; $("dSat").textContent = q.sats || "sin cargar"; $("dSim").textContent = q.simb ? q.simb + (q.simbCrc === DS.crc ? "" : " (los de esta página son otros)") : "sin cargar";
@@ -197,6 +209,46 @@ $("sats").onclick = () => con(async () => {
   await cargaSats(orb, de.join(" y "));
 }, "stS");
 $("arch").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (f) { const t = await f.text(); con(() => cargaSats(orbitas(t), f.name), "stS"); } };
+
+// ---- firmware, por el cargador de arranque ----
+const FIRMANTES = @FIRMANTES@;
+const fw = { bin: null, nombre: "", sumas: "", firma: "", ok: false };
+const modelo = () => document.querySelector("input[name=modelo]:checked").value;
+function pintaModelo() { $("fwModelo").textContent = modelo() + ": " + MODELOS[modelo()] + "."; $("fwModelo").className = modelo() === "RT-880G" ? "suave" : "ambar"; }
+for (const x of document.querySelectorAll("input[name=modelo]")) x.onchange = () => { pintaModelo(); revisaFw(); };
+async function revisaFw() {
+  fw.ok = false; $("fwCarga").disabled = true;
+  if (!fw.bin) return;
+  const q = await queImagen(fw.bin, fw.nombre, { sumas: fw.sumas, firma: fw.firma, firmantes: FIRMANTES, propia: $("fwPropia").checked });
+  $("fwDatos").hidden = false; $("fwNom").textContent = fw.nombre + " (" + miles(fw.bin.length) + " bytes)"; $("fwSha").textContent = q.sha; $("fwQue").textContent = q.que;
+  reg("firmware " + fw.nombre + ": " + q.sha + ", " + q.que + (q.fallos.length ? "; " + q.fallos.join("; ") : ""));
+  if (q.fallos.length) { di("stF", "No se carga: " + q.fallos.join("; ") + ".", "mal"); $("fwPasos").hidden = true; return; }
+  const aviso = modelo() === "RT-880" && !q.fabrica ? " Ojo: en la RT-880 sin GPS no se ha probado." : "";
+  di("stF", "Se puede cargar." + aviso, aviso ? "" : "bien"); fw.ok = true; $("fwPasos").hidden = false; listoFw();
+}
+function listoFw() { $("fwCarga").disabled = !fw.ok || ocupado || !!radio || !("serial" in navigator) || $("fwSi").value.trim() !== "CARGAR"; }
+$("fwSi").oninput = listoFw;
+$("fwPropia").onchange = revisaFw;
+$("fwBin").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; fw.bin = new Uint8Array(await f.arrayBuffer()); fw.nombre = f.name; revisaFw(); };
+$("fwSumas").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; fw.sumas = await f.text(); revisaFw(); };
+$("fwFirma").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; fw.firma = await f.text(); revisaFw(); };
+$("fwCarga").onclick = () => con(async () => {
+  if (radio) throw new Error("desconecta antes la radio de arriba");
+  let p; try { p = await navigator.serial.requestPort(); } catch (e) { if (e.name === "NotFoundError") { di("stF", "No has elegido ningún puerto."); return; } throw e; }
+  const k = new Cable(p); try { await k.abre(); } catch (e) { throw new Error(e.name === "NetworkError" ? "el puerto lo tiene abierto otro programa: ciérralo y repite" : e.message); }
+  $("pbF").hidden = false; $("pbF").value = 0; const t = performance.now();
+  try {
+    const c = new Cargador(k, { reg, avance: x => { $("pbF").value = x; di("stF", "Cargando: " + Math.round(100 * x) + " %. No toques la radio ni el cable.", "va"); } });
+    di("stF", "Llamando al cargador de la radio…", "va");
+    const fin = await c.carga(fw.bin);
+    reg("firmware cargado en " + ((performance.now() - t) / 1000).toFixed(0) + " s, suma 0x" + c.s.toString(16) + (c.s === 0 ? " (UV-98 o serie menor de 300)" : ""));
+    di("stF", "Cargado en " + ((performance.now() - t) / 1000).toFixed(0) + " s" + (fin ? "" : " (sin confirmación final: si no arranca, repite)") + ". Apaga la radio y enciéndela normal.", "bien");
+    $("fwSi").value = "";
+  } catch (e) {
+    throw new Error(/no contesta/.test(e.message) && !/bloque/.test(e.message) ? "la radio no contesta: ¿está en modo de carga (encendida con la PTT pulsada)? ¿Es su puerto?" : e.message);
+  } finally { $("pbF").hidden = true; await k.cierra(); listoFw(); }
+}, "stF");
+pintaModelo();
 
 $("vn").textContent = miles(DV.vor);
 if (!("serial" in navigator)) { $("conecta").disabled = true; $("conecta").hidden = true; $("ayuda").textContent = "Para conectar la radio hace falta Chrome o Edge en un ordenador. Aquí puedes practicar."; $("practica").classList.add("uno"); }
