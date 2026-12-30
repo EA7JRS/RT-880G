@@ -151,7 +151,7 @@ int main(void)
 		if (q.dec != dec_ahora) { dec_ahora = q.dec; modem_audio((dec_t)q.dec, 0, 0); }      /* al cambiar, el módem desde cero */
 		escucha_audio();
 		const bool fm = q.modo == M_FM || q.modo == M_APRS, wfm = q.modo == M_WFM;
-		const bool hay = placa_sintoniza(q.hz, fm);
+		const bool hay = placa_sintoniza(q.hz, fm, m.aj.trim);
 		placa_audio_si(wfm);
 		if (wfm) {                              /* radio comercial: el SI4732 */
 			(void)si_fm_pon(q.hz, q.busca);

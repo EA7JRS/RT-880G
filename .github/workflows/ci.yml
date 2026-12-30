@@ -62,3 +62,15 @@ jobs:
             radio/build/rt880g-radio.sha256
             radio/build/pantalla.ppm
           retention-days: 30
+      - name: Portadora de calibración del cristal (PA apagado), en el Cortex-M4 emulado
+        run: |
+          make -C portadora test
+          cd portadora/build && sha256sum rt880g-portadora.bin | tee rt880g-portadora.sha256
+      - name: Adjuntar la portadora
+        uses: actions/upload-artifact@v6
+        with:
+          name: rt880g-portadora
+          path: |
+            portadora/build/rt880g-portadora.bin
+            portadora/build/rt880g-portadora.sha256
+          retention-days: 30

@@ -102,12 +102,17 @@ uint32_t placa_teclas(int lateral_adc)
 static uint32_t rx_hz;
 static bool rx_fm;
 
-bool placa_sintoniza(uint32_t hz, bool fm)
+/* Freq trim: el cristal del BK4819 desviado t décimas de ppm se corrige pidiendo al sintetizador la frecuencia
+ * desplazada lo mismo (como WAVE-X+). La ruta y el silenciador van con la nominal */
+static uint32_t con_trim(uint32_t hz, int t) { return (uint32_t)((int64_t)hz + (int64_t)hz * t / 10000000); }
+static int rx_trim;
+bool placa_sintoniza(uint32_t hz, bool fm, int trim)
 {
-	if (hz == rx_hz && fm == rx_fm) return rx_hz != 0;
+	if (hz == rx_hz && fm == rx_fm && trim == rx_trim) return rx_hz != 0;
 	pin_write(P_SPK_EN, false);
 	uint16_t r; bool relay;
-	if (!fm || !rx_route(hz, &r, &relay) || !bk_receive(hz)) {
+	rx_trim = trim;
+	if (!fm || !rx_route(hz, &r, &relay) || !bk_receive(con_trim(hz, trim))) {
 		bk_off(BK_A);
 		pin_write(P_ANT_RELAY, false);
 		rx_hz = 0; rx_fm = fm;

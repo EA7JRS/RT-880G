@@ -1534,7 +1534,13 @@ static void telegrafia(void)
 	  V(vfo_poner(&M.vfo, 28030000u) && vfo_modo_poner(&M.vfo, M_CW)); c = vfo_ahora(&M.vfo); c->paso = 100; vfo_girar(&M.vfo, 3); V(c->hz == 28030300u); vfo_girar(&M.vfo, -5); V(c->hz == 28029800u);
 	  /* guardados: los de la versión anterior no valen (cambia el tamaño); los nuevos, sí */
 	  ajustes_t g = M.aj; ajustes_sella(&g); V(ajustes_buenos(&g)); g.version = 5; ajustes_sella(&g); V(!ajustes_buenos(&g));
-	  V(sizeof(ajustes_t) == 240); }
+	  /* Freq trim: décimas de ppm, de −5,0 a +5,0 */
+	  { const ajuste_t *jt = 0; for (int i = 0; i < n_ajustes; i++) if (ajuste[i].id == AJ_TRIM) jt = &ajuste[i];
+	    V(jt && jt->grupo == GR_RADIO); aj_pon(&M.aj, c, AJ_TRIM, -2); aj_valor(&M.aj, c, jt, o, sizeof o); V(!strcmp(o, "-0.2 ppm"));
+	    aj_pon(&M.aj, c, AJ_TRIM, 13); aj_valor(&M.aj, c, jt, o, sizeof o); V(!strcmp(o, "+1.3 ppm"));
+	    aj_pon(&M.aj, c, AJ_TRIM, 0); aj_valor(&M.aj, c, jt, o, sizeof o); V(!strcmp(o, "0.0 ppm"));
+	    aj_pon(&M.aj, c, AJ_TRIM, 50); V(M.aj.trim == 50); aj_pon(&M.aj, c, AJ_TRIM, 0); }
+	  V(sizeof(ajustes_t) == 244); }
 	mando_inicio(&M, 0, mem, 1, 3);
 }
 /* Ganancia (dB) del filtro de CW de adsp.c para un tono de f Hz a 8 kHz, ya asentado */

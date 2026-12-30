@@ -7,6 +7,7 @@
   rt880_diag.py orden PUERTO "F145500000" P0 -o tono.txt
   rt880_diag.py pa5 tono.txt [--tono 1000] [--wav tono.wav] [--psof]
   rt880_diag.py sinad PUERTO --hz 145500000 [-n 10] [--psof] [-o sinad.txt]
+  rt880_diag.py ppm --nominal 145500000 --medida 145500029      error del cristal y el Freq trim que corrige
 
 sinad: con el diagnóstico cargado y un generador con un tono de 1 kHz en la toma de antena, mide el SINAD del audio
 del BK4819 en PA5 (docs/MEDIDA-SINAD.md). --psof aplica la ponderación psofométrica de la UIT-T O.41, como pide la ETSI.
@@ -160,6 +161,12 @@ def sinad_meter(port, hz, n, want, psof, out):
     return media
 
 
+def ppm_trim(nominal, medida):
+    """Error del cristal en ppm (positivo: la radio va alta) y el Freq trim en décimas de ppm que lo corrige."""
+    e = (medida - nominal) / nominal * 1e6
+    return e, max(-50, min(50, round(-e * 10)))
+
+
 def verdict(r):
     if r["recortadas"] > 20:
         return "RECORTE: la señal choca con 0 o con el máximo; repetir con P1 y P2 y comparar la media"
@@ -260,6 +267,9 @@ def selftest():
     assert abs(o41_db(3000) + 5.6) < 1e-9 and o41_db(10) == -85.0
     two = "".join(sheet(sig(1000, 300)).replace("pa5_modo=0", "pa5_modo=0", 1) for _ in range(2))
     assert len(parse_all(two)) == 2
+    e, t = ppm_trim(145500000, 145500029.1); assert abs(e - 0.2) < 1e-6 and t == -2
+    e, t = ppm_trim(433500000, 433499870); assert abs(e + 0.2999) < 1e-3 and t == 3
+    assert ppm_trim(145500000, 146500000)[1] == -50
     print("rt880_diag: autoprueba correcta")
 
 
@@ -273,6 +283,7 @@ def main():
     a = sub.add_parser("escucha"); a.add_argument("puerto"); a.add_argument("-s", dest="segundos", type=int, default=30)
     a = sub.add_parser("pa5"); a.add_argument("archivo"); a.add_argument("--tono", type=float); a.add_argument("--wav")
     a.add_argument("--psof", action="store_true")
+    a = sub.add_parser("ppm"); a.add_argument("--nominal", type=float, required=True); a.add_argument("--medida", type=float, required=True)
     a = sub.add_parser("sinad"); a.add_argument("puerto"); a.add_argument("--hz", type=int, required=True)
     a.add_argument("-n", type=int, default=10); a.add_argument("--tono", type=float, default=1000.0)
     a.add_argument("--psof", action="store_true"); a.add_argument("-o", dest="out")
@@ -280,6 +291,11 @@ def main():
     if o.c == "informe": return talk(o.puerto, ["I"], o.out)
     if o.c == "orden": return talk(o.puerto, o.ordenes, o.out)
     if o.c == "escucha": return listen(o.puerto, o.segundos)
+    if o.c == "ppm":
+        e, t = ppm_trim(o.nominal, o.medida)
+        print(f"error: {o.medida - o.nominal:+.1f} Hz = {e:+.2f} ppm (la radio va {'alta' if e > 0 else 'baja' if e < 0 else 'justa'})")
+        print(f"Freq trim: {t / 10:+.1f} ppm" + ("  (fuera de ±5 ppm: revisar la medida)" if abs(e) > 5 else ""))
+        return
     if o.c == "sinad": return sinad_meter(o.puerto, o.hz, max(1, o.n), o.tono, o.psof, o.out)
     try: v = parse_pa5(open(o.archivo, encoding="ascii", errors="replace").read())
     except FileNotFoundError: sys.exit(f"no existe {o.archivo}: la captura con «orden ... -o {o.archivo}» no llegó a guardarse")
