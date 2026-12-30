@@ -68,7 +68,9 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ✅ | Silenciador por niveles (Squelch 4) | Cierra con el canal vacío y abre con el DM-32 |
 | ✅ | Radio FM comercial (SI4732) | Busca y sintoniza: 99,9 MHz −70 dBm SNR 26; 97,8 MHz −66 dBm SNR 29; 89,4 MHz −75 dBm SNR 13; 101,1 MHz −80 dBm SNR 5 |
 | ✅ | SCAN, ARS, Backlight y laterales | Probados por Manuel el 2026-12-29 |
-| ⬜ | Niveles intermedios del silenciador y del S-meter | Con una señal fija y débil (LBE-1420 atenuado) |
+| ✅ | Señal débil con el LBE-1420 en una carga (433,4375 MHz, sin antena) | Vacío sin antena: dBm −115 a −119, ruido 55–66, glitch 27–55. Con señal: −112 a −89 dBm, ruido 43 a 14, glitch 5 a 0 |
+| ✅ | Tablas del silenciador | Con esa traza: el vacío no abre en ningún nivel; el nivel 1 abre hacia −114 dBm, el 4 hacia −109 y el 9 solo con más de −90 |
+| ⬜ | Suelo de ruido con antena (−84 dBm, 30 dB por encima del de sin antena) | Ruido local: PC, cable USB, cargadores; probar lejos del PC |
 | ⬜ | RSSI calibrado (dBm reales) | Con generador |
 | ⬜ | Suelo de ruido a 8, 120 y 150 MHz de reloj | Armónicos del reloj en 2 m y 70 cm |
 

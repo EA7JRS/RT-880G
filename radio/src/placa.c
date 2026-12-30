@@ -116,13 +116,17 @@ bool placa_sintoniza(uint32_t hz, bool fm)
 	return true;
 }
 
-/* Silenciador por niveles, de 0 (abierto) a 9. Medido en la radio (2026-12-28): canal vacío ruido 75 y glitch ~110; con
- * señal, ruido 7-11 y glitch 0. Confirmado el 2026-12-30 con la traza: vacío dBm −81 a −87, ruido 73-78, glitch 92-133;
- * con el DM-32 al lado, dBm +10 a +15, ruido 7-9, glitch 0. Cada nivel pide menos ruido, menos glitch y más RSSI; para cerrar hay que pasar el umbral
- * con un margen, para que no corte a golpes en el límite. Tablas por ajustar con medidas de la radio. */
-static const uint8_t sq_ruido[10]  = { 127, 60, 50, 42, 35, 30, 25, 20, 16, 12 };
-static const uint8_t sq_glitch[10] = { 255, 100, 80, 60, 45, 35, 25, 18, 12, 8 };
-static const int16_t sq_dbm[10]    = { -200, -130, -124, -118, -112, -106, -100, -94, -88, -82 };
+/* Silenciador por niveles, de 0 (abierto) a 9. Medido en la radio:
+ * - 2026-12-28 y 12-30, con antena en casa: canal vacío dBm −81 a −87, ruido 73-78, glitch 92-133 (ruido local);
+ * - 2026-12-30, sin antena, 433,4375 MHz: vacío dBm −115 a −119, ruido 55-66, glitch 27-55; con el LBE-1420 en una carga
+ *   a distintas distancias: −112 ruido 43 glitch 5, −109 ruido 27-30 glitch 0-1, −105 ruido 22, −100 ruido 16-19,
+ *   −96 a −89 ruido 14-17, glitch 0.
+ * El ruido del BK4819 sigue a la señal y es lo que más distingue; el RSSI acompaña (con antena, el suelo de casa ya
+ * pasa de todos los umbrales de dBm, y entonces deciden el ruido y el glitch). Para cerrar hay que pasar el umbral con
+ * un margen, para que no corte a golpes en el límite. Nivel 1: abre con −114 dBm aprox.; 4: −109; 9: −90 */
+static const uint8_t sq_ruido[10]  = { 127, 52, 46, 40, 34, 29, 25, 21, 18, 16 };
+static const uint8_t sq_glitch[10] = { 255, 28, 20, 14, 10, 6, 4, 3, 2, 1 };
+static const int16_t sq_dbm[10]    = { -200, -118, -115, -112, -110, -107, -104, -100, -96, -90 };
 static bool sq_abierto;
 
 bool placa_nivel(int *dbm, bool *abierto, int sql, placa_rx_t *rx)
@@ -134,7 +138,7 @@ bool placa_nivel(int *dbm, bool *abierto, int sql, placa_rx_t *rx)
 	const int n = sql < 0 ? 0 : sql > 9 ? 9 : sql;
 	if (!n) sq_abierto = true;
 	else if (!sq_abierto) sq_abierto = ruido < sq_ruido[n] && glitch < sq_glitch[n] && *dbm >= sq_dbm[n];
-	else sq_abierto = ruido < sq_ruido[n] + 8u && glitch < sq_glitch[n] + 15u && *dbm >= sq_dbm[n] - 3;
+	else sq_abierto = ruido < sq_ruido[n] + 6u && glitch < sq_glitch[n] + 10u && *dbm >= sq_dbm[n] - 3;
 	*abierto = sq_abierto;
 	if (rx) { rx->ruido = ruido; rx->glitch = glitch; }
 	return true;
