@@ -374,6 +374,16 @@ def main():
     assert sint and sint[0][2:4] == bytes([0x26, 0x48]), f"no sintoniza 98 MHz: {sint[:2]}"
     assert m.gpio[C_]["odt"] >> 4 & 1, "el audio no pasa al SI4732 (PC4)"
     assert bytes([0x80, 0x02]) in m.si.cmds and bytes([0x81, 0x02]) in m.si.cmds, "GPO1 del SI4732 sin poner en alto, como fábrica"
+    # y suena seguido: el altavoz no se vuelve a callar ni se toca el BK4819 en cada vuelta (picotazos, 2026-12-31)
+    corre(m, 60_000_000)
+    calla = []
+    ap = m.u.hook_add(emu.UC_HOOK_CODE, lambda *_: calla.append(m.level((F_, 8))), begin=sym["bk_off"], end=sym["bk_off"])
+    nivel = []
+    for _ in range(100): corre(m, 1_000_000, 1_000_000); nivel.append(m.level((F_, 8)))
+    m.u.hook_del(ap)
+    assert not calla, f"el BK4819 se apaga {len(calla)} veces mientras suena la radio comercial"
+    assert all(nivel), f"altavoz callado {nivel.count(0)} de {len(nivel)} veces en la radio comercial"
+    print("radio FM comercial: el altavoz sigue encendido, sin cortes")
     print(f"radio FM comercial: SI4732 encendido y en 98,0 MHz tras {van / 1e6:.0f} millones de instrucciones")
     # APRS por PA5: el VFO a 144,800 MHz en APRS (AFSK 1200, decodificado en el procesador), y por el anillo del DMA una
     # baliza. Ha de llegar a aprs_oida() entera y sin perder muestras

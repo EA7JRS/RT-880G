@@ -207,6 +207,7 @@ static lineal_rx_t rx_agc;
 static uint32_t con_trim(uint32_t hz, int t) { return (uint32_t)((int64_t)hz + (int64_t)hz * t / 10000000); }
 static int rx_trim;
 static bool rx_plano;
+static uint32_t ped_hz;                         /* lo último que se pidió, se reciba o no */
 static bool misma(const lineal_t *l)
 {
 	if (!l || !rx_es_lineal) return !l && !rx_es_lineal;
@@ -214,12 +215,15 @@ static bool misma(const lineal_t *l)
 }
 bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int trim)
 {
-	if (hz == rx_hz && oye == rx_oye && trim == rx_trim && misma(l)) {
+	/* con lo que no va por el BK4819 (la radio comercial) también: apagarlo una vez, no en cada vuelta. Hasta la 0.0.5 se
+	 * callaba el altavoz cientos de veces por segundo y de la FM comercial solo salían picotazos (Manuel, 2026-12-31) */
+	if (hz == ped_hz && oye == rx_oye && trim == rx_trim && misma(l)) {
 		if (rx_hz && plano != rx_plano && bk_audio_plano(plano)) rx_plano = plano;      /* sin volver a sintonizar */
 		return rx_hz != 0;
 	}
 	pin_write(P_SPK_EN, false);
 	uint16_t r; bool relay;
+	ped_hz = hz;
 	rx_trim = trim;
 	rx_es_lineal = l != 0;
 	if (l) { rx_lin = *l; lineal_empieza(&rx_agc); }
@@ -227,6 +231,7 @@ bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int t
 		bk_off(BK_A);
 		pin_write(P_ANT_RELAY, false);
 		rx_hz = 0; rx_oye = oye;
+		if (oye) ped_hz = 0;            /* debía recibir y no ha podido: otra vez en la próxima vuelta */
 		return false;
 	}
 	rx_hz = hz; rx_oye = oye;
