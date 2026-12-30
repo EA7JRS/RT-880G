@@ -7,6 +7,8 @@
 #include "hal.h"
 #include "placa.h"
 #include "si_fm.h"
+#include "audio.h"
+#include "modem.h"
 #include "silen.h"
 #include "reloj.h"
 #include "ax25.h"
@@ -39,7 +41,17 @@ uint32_t board_ticks(void) { return ms_total * 84000u; }      /* TICK_MS de core
 /* El teclado, la PTT y el GPS se atienden también DENTRO de refrescar(), entre franja y franja: a 8 MHz pintar la
  * pantalla lleva unos 0,6 s, y leyendo el teclado solo en el bucle se perdían las pulsaciones (2026-12-29). Aquí solo
  * se apuntan los gestos; mando_tecla() se llama en el bucle, con la pantalla ya pintada. */
-static bool adc;
+static bool adc, con_audio;
+static uint8_t dec_ahora;               /* el decodificador que pide la emisora (escucha.h): con DEC_APRS12, el audio va al módem */
+static int lee_adc(unsigned canal) { return con_audio ? audio_canal(canal) : adc ? adc_read(canal) : -1; }
+/* El audio de PA5 que ha dejado el DMA, al decodificador de APRS de 1200 bd (modem.c). mando_tic() saca las tramas.
+ * Se llama en cada vuelta y entre las bandas de la pantalla, para que el anillo de 43 ms no se llene */
+static void escucha_audio(void)
+{
+	static int16_t x[128];
+	for (int n; (n = audio_lee(x, (int)(sizeof x / sizeof x[0]))) > 0; )
+		if (dec_ahora == DEC_APRS12) modem_audio(DEC_APRS12, x, n);
+}
 static pulsa_t cola[8];
 static uint8_t cola_n, ptt_vista;
 static uint32_t tecla_t0, ptt_antes = 1;
@@ -47,12 +59,13 @@ static uint32_t tecla_t0, ptt_antes = 1;
 static void sondea(void)
 {
 	for (int c; (c = gps_getc(0)) >= 0; ) gps_byte((char)c);
+	escucha_audio();
 	const uint32_t ahora = cycles(), por_ms = 1000u * cycles_per_us();
 	if (ahora - tecla_t0 < 10u * por_ms) return;            /* cada 10 ms o más */
 	const uint32_t ms = (ahora - tecla_t0) / por_ms;
 	tecla_t0 = ahora;
 	wdt_feed();
-	const int lat = adc ? adc_read(ADC_SIDE) : -1;
+	const int lat = lee_adc(ADC_SIDE);
 	const pulsa_t p = teclas_lee(&t, placa_teclas(lat), ms > 60u ? 60u : ms);
 	if (p.gesto && cola_n < sizeof cola / sizeof cola[0]) cola[cola_n++] = p;
 	const uint32_t ptt = pin_read(P_PTT);
@@ -95,10 +108,12 @@ int main(void)
 	pin_analog(P_BATTERY, PULL_NONE);
 	pin_analog(P_SIDE_KEYS, PULL_NONE);
 	adc = adc_init();
+	con_audio = adc && audio_inicio(rapido ? 120u : 8u);
 	placa_inicio();
 	placa_pantalla();
 	dice("RT-880G emisora " RADIO_VERSION " (solo recepcion)");
 	dice(rapido ? "reloj 120 MHz (PLL)" : "reloj 8 MHz (el PLL no arranco)");
+	dice(con_audio ? "audio de PA5 por DMA a 12 kHz (APRS 1200)" : "sin audio en el procesador (el ADC no arranco)");
 
 	/* flash: se lee todo; puede = 0, y además placa_nor no deja pasar ninguna orden de escritura */
 	const nor_estado_t ne = nor_inicio(&placa_nor, 0);
@@ -133,6 +148,8 @@ int main(void)
 		(void)mando_tic(&m, ms, trama, (int)sizeof trama);   /* lo que quisiera emitir se descarta: no hay emisión */
 
 		const sintonia_t q = mando_sintonia(&m);
+		if (q.dec != dec_ahora) { dec_ahora = q.dec; modem_audio((dec_t)q.dec, 0, 0); }      /* al cambiar, el módem desde cero */
+		escucha_audio();
 		const bool fm = q.modo == M_FM || q.modo == M_APRS, wfm = q.modo == M_WFM;
 		const bool hay = placa_sintoniza(q.hz, fm);
 		placa_audio_si(wfm);
@@ -168,7 +185,7 @@ int main(void)
 		}
 		if ((bat += ms) >= 5000 && adc) {
 			bat = 0;
-			const int b = placa_bateria(adc_read(ADC_BATTERY));
+			const int b = placa_bateria(lee_adc(ADC_BATTERY));
 			if (b >= 0) m.v.bateria = (uint8_t)b;
 		}
 		(void)memoria_tic(&me, &m, &nor, ms, 0);

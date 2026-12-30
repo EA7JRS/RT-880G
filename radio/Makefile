@@ -10,11 +10,12 @@ W     := ../core/wavexplus/src
 # lo que la emisora lleva, como en emisora/Makefile (tamano)
 NUESTRO := $(shell sed -n 's/^NUESTRO := //p' $(E)/Makefile)
 NUCLEO  := $(shell sed -n 's/^NUCLEO := //p' $(E)/Makefile | sed 's|\$$(W)|$(W)|g; s|\.\./core|../core|g')
-LOGICA  := $(addprefix $(E)/,$(NUESTRO)) $(NUCLEO) $(W)/mini.c ../core/port/src/cadenas.c
+# dschf.c y vorid.c no: aún no tienen audio en esta radio, y su RAM es para el APRS (src/sin_audio.c)
+LOGICA  := $(addprefix $(E)/,$(NUESTRO)) $(filter-out %/dschf.c %/vorid.c,$(NUCLEO)) $(W)/mini.c ../core/port/src/cadenas.c
 DIAG    := startup hal_at32 policy util bk4819 keys
-PLACA   := main placa reloj si_fm silen
+PLACA   := main placa reloj si_fm silen audio sin_audio
 CPU   := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
-COMUN := -std=gnu11 -Os -g $(CPU) -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -fno-tree-loop-distribute-patterns
+COMUN := -std=gnu11 -Os -g -MMD -MP $(CPU) -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -fno-tree-loop-distribute-patterns
 ILOG  := -I$(E)/src -I$(E)/gui -I../core/src -I$(W) -I../core/port/src -isystem ../core/port/libre
 INC   := -Isrc -I../diag/src -I$(E)/src -I$(E)/gui -I../core/src -I$(W) -I../core/port/src -isystem ../core/port/libre
 WARN  := -Wall -Wextra -Werror -Wshadow -Wno-sign-conversion -Wstrict-prototypes
@@ -23,7 +24,12 @@ O_DIAG:= $(DIAG:%=$(B)/diag/%.o)
 O_PL  := $(PLACA:%=$(B)/%.o)
 vpath %.c $(sort $(dir $(LOGICA)))
 
+# Pila: 6 KB como mínimo (el diagnóstico, 8). Medido en la emulación: como mucho 1,3 KB, con el APRS de PA5 en marcha
 all: $(B)/rt880g-radio.bin
+
+# Con -MMD cada objeto se rehace si cambia una cabecera que usa: al cambiar de rama, un mando.o viejo con otro
+# ajustes_t dejaba la emisora rota (2026-12-30)
+-include $(O_PL:.o=.d) $(O_DIAG:.o=.d) $(O_LOG:.o=.d)
 
 $(B)/log/%.o: %.c | $(B)
 	$(CROSS)gcc $(COMUN) $(ILOG) -w -Werror=implicit-function-declaration -c $< -o $@
@@ -32,8 +38,8 @@ $(B)/diag/%.o: ../diag/src/%.c | $(B)
 $(B)/%.o: src/%.c $(wildcard src/*.h) Makefile | $(B)
 	$(CROSS)gcc $(COMUN) $(INC) $(WARN) $(if $(filter main,$*),-DRADIO_VERSION='"$(VER)"') -c $< -o $@
 
-$(B)/radio.elf: $(O_PL) $(O_DIAG) $(O_LOG) ../diag/diag.ld
-	$(CROSS)gcc $(CPU) -nostdlib -Wl,--gc-sections,--fatal-warnings -T ../diag/diag.ld -Wl,-Map=$(B)/radio.map $(O_PL) $(O_DIAG) $(O_LOG) -lgcc -o $@
+$(B)/radio.elf: $(O_PL) $(O_DIAG) $(O_LOG) ../diag/diag.ld Makefile
+	$(CROSS)gcc $(CPU) -nostdlib -Wl,--gc-sections,--fatal-warnings -T ../diag/diag.ld -Wl,--defsym=PILA_MIN=6144 -Wl,-Map=$(B)/radio.map $(O_PL) $(O_DIAG) $(O_LOG) -lgcc -o $@
 	$(CROSS)size $@
 
 # Imagen completa, 246 bloques, rellena con FF: es lo que espera el cargador de Radtel

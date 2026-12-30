@@ -10,15 +10,17 @@
 | Reloj | **120 MHz** con el PLL desde el HICK (`src/reloj.c`; sin cristal externo, como la 1.16). Si el PLL no arranca, sigue a 8 MHz y lo dice por el cable |
 | Pantalla | ST7789 vertical, 240 × 320, RGB; solo se envían las casillas que cambian. SCK y MOSI directos al registro |
 | Teclado | la matriz y las dos laterales, confirmadas con la orden `K` del diagnóstico: MENU es la verde, EXIT la naranja. Se lee cada 10 ms también mientras se pinta la pantalla, y las pulsaciones se aplican al terminar |
-| Receptor | BK4819 A en FM (también el modo APRS), por las rutas de fábrica; RSSI y silenciador cada 100 ms |
+| Receptor | BK4819 A en FM (también el modo APRS), por las rutas de fábrica; RSSI y silenciador cada 20 ms |
+| APRS 1200 | el audio del receptor por PA5: TMR3 dispara el ADC1 12 000 veces por segundo y el DMA1 lo deja en un anillo de 512 muestras (43 ms; `src/audio.c`). En el modo APRS con *Modem* en AFSK 1200 va al decodificador de siete decisores de la emisora (`modem.c`), y las tramas a la lista de estaciones y a los mensajes. Las laterales y la batería se leen entre medias con el grupo *preempt* del ADC |
 | Altavoz | solo con el silenciador abierto: ruido < 40 y glitch < 60, lo medido en la radio |
 | GPS | 9600 bd, al decodificador de la emisora |
 | Batería | fórmula de fábrica, de 6,8 a 8,4 V |
 | Flash externa | **solo lectura**: `nor_inicio(…, 0)`, `memoria_tic(…, 0)`, y además la placa corta cualquier orden que no sea leer (`policy_nor`) |
 | **Emisión** | **ninguna**. La PTT solo avisa. Lo que la emisora quisiera emitir se descarta, y `policy.c` del diagnóstico no deja abrir las puertas de TX ni escribir los registros de emisión del BK4819 |
 
-Sin AM, SSB ni CW por ahora (el altavoz se calla en esos modos), sin radio comercial (SI4732), sin enlace con el PC, y
-los ajustes no se guardan.
+Sin AM, SSB ni CW por ahora (el altavoz se calla en esos modos), sin enlace con el PC, y los ajustes no se guardan.
+Sin los decodificadores de DSC de onda media y corta ni la identificación de VOR (`src/sin_audio.c`): no tienen aún
+audio en esta radio, y su RAM (6,4 KB) es la del APRS. La pila mínima pasa de 8 a 6 KB (usa como mucho 1,3 KB).
 
 ## Pruebas
 
@@ -30,7 +32,10 @@ entera con `0x36` = `0x00`, guarda la pantalla en PPM y mide la pila que queda. 
 
 - el PLL pasa a 120 MHz con 3 ciclos de espera de la flash, y nunca por encima de 120 MHz con la LDO en 1,2 V;
 - la primera pantalla llega antes de 30 millones de instrucciones (a 8 MHz serían ~4 s: el perro guardián salta a los ~6,5 s);
-- ARRIBA mantenida llega a `mando_tecla()`.
+- ARRIBA mantenida llega a `mando_tecla()`;
+- con el VFO en 144,800 MHz y APRS, una baliza AFSK 1200 por el anillo del DMA (simulado: ADC1, DMA1 y TMR3) llega
+  entera a `aprs_oida()` sin perder muestras, con una muestra cada 10 000 instrucciones (también pasa con 6000:
+  `EMU_INSTR_MUESTRA=6000`).
 
 ## Qué dice por el cable
 

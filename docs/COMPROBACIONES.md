@@ -64,6 +64,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ⬜ | Respuesta en frecuencia de PA5 (300–3000 Hz) | Con tonos conocidos |
 | ⬜ | Audio plano (sin filtro de graves ni desénfasis) | Para DSC, POCSAG, 9600 bd y VARA FM desde el PC |
 | ⬜ | Audio del SI4732 en PA5 | Para RTTY, NAVTEX y PSK31 |
+| ⬜ | **APRS 1200 por PA5** (DMA a 12 kHz) | VFO en 144,800 MHz, `*` hasta APRS, *Modem* AFSK 1200; una baliza del DM-32 o de un tracker ha de salir en la lista de estaciones. Pasa en la emulación |
 | ✅ | La emisora recibe el DM-32 por el altavoz, en VHF y UHF | Traza: vacío dBm −81 a −87, ruido 73–78, glitch 92–133; con el DM-32 al lado, dBm +10 a +15, ruido 7–9, glitch 0 |
 | ✅ | Silenciador por niveles (Squelch 4) | Cierra con el canal vacío y abre con el DM-32 |
 | ✅ | Radio FM comercial (SI4732) | Busca y sintoniza: 99,9 MHz −70 dBm SNR 26; 97,8 MHz −66 dBm SNR 29; 89,4 MHz −75 dBm SNR 13; 101,1 MHz −80 dBm SNR 5 |
