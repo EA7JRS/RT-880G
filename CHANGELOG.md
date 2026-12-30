@@ -6,6 +6,8 @@
 
 Irán en la 1.0.0: [notas en preparación](docs/releases/v1.0.0.md).
 
+- **Memorias de APRS en onda corta** (`radio/src/main.c`): 30, 40, 20, 17, 15 y 12 m como memorias de fábrica (modo APRS; por debajo de 28 MHz el receptor SI4732 las oye a 300 bd en USB). Frecuencias de dial del plan canónico del ecosistema (`aprs-core` `docs/HF_APRS.md`): 30 m 10,1476 (principal), 40 m 7,0476, 20 m 14,0996 (= 14,103 LSB); 17-12 m experimentales. Tonos 1600/1800.
+
 - **Pantalla por el SPI3 por hardware y DMA** (`radio/src/placa.c`): 30 MHz en modo 0, AF6 como fábrica, los puntos en tramas de 16 bits por el canal 2 del DMA1. Unas 3,5 veces más rápida que los bits a mano; la misma imagen en la emulación, que ahora modela el SPI3 y el DMA. `-DPANTALLA_SPI=0` vuelve a los bits a mano.
 - **Pantalla en reposo con la luz apagada** (`radio/src/reposo.h`, hoja del ST7789VW): SLPIN para su convertidor y su oscilador y no se le manda nada por el SPI; al encenderla, SLPOUT y la imagen al día. Menos ruido en el receptor y menos consumo. Probado en el PC (`test_reposo`) y en la emulación.
 - Contrastada la **hoja de erratas ES0010 2.0.6** del AT32F423 (ficha 01): ninguna de las 16 afecta a lo que usa la emisora; tras tocar `HICK_TO_SCLK` y `HICKDIV`, `ISB`, como pide la errata 1.9.1. PC13 (DC de la pantalla) queda vigilado por la 1.1.1.

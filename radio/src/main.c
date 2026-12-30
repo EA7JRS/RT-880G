@@ -32,6 +32,14 @@ static memoria_estado_t me;
 static uint8_t trama[1];                /* sin emisión: aprs_tic() no escribe con la TX cerrada, y en 1 byte no cabe ninguna trama */
 static const memoria_t mem[] = {
 	{ "APRS R1", { 144800000u, 0, 0, M_APRS, 0, 12500u } },
+	/* APRS de onda corta (300 bd, USB, por el receptor SI4732): frecuencias de DIAL con tonos 1600/1800, del plan
+	 * canonico del ecosistema (aprs-core docs/HF_APRS.md). 30 m es el canal principal; 17-12 m, experimentales. */
+	{ "APRS 30m", {  10147600u, 0, 0, M_APRS, 0, 100u } },
+	{ "APRS 40m", {   7047600u, 0, 0, M_APRS, 0, 100u } },
+	{ "APRS 20m", {  14099600u, 0, 0, M_APRS, 0, 100u } },
+	{ "APRS 17m", {  18104300u, 0, 0, M_APRS, 0, 100u } },
+	{ "APRS 15m", {  21104300u, 0, 0, M_APRS, 0, 100u } },
+	{ "APRS 12m", {  24924300u, 0, 0, M_APRS, 0, 100u } },
 	{ "ISS VOICE", { 145800000u, 0, 0, M_FM, 0, 12500u } },
 };
 
