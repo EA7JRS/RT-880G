@@ -15,7 +15,7 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 | ✅ | FM en VHF y UHF con altavoz, silenciador por niveles y S-meter | Con el DM-32 y el LBE-1420 (2026-12-29 y 30) |
 | 🟡 | Silenciador con la lógica de WAVE-X+ | Repetir la prueba del LBE-1420 con la traza (`suelo`) |
 | ✅ | Radio FM comercial (SI4732) | Suena y busca emisoras |
-| 🟡 | APRS 1200 por PA5 | Una baliza real en la lista de estaciones; luego el [TNC Test CD](pruebas/APRS-TNC-CD.md) por audio: ≥ fábrica |
+| 🟡 | APRS 1200 por PA5 | ~~Una baliza real en la lista de estaciones~~ (hecho, 2026-12-30); falta el [TNC Test CD](pruebas/APRS-TNC-CD.md) por audio: ≥ fábrica |
 | 🟡 | Error del cristal corregido (*Freq trim*) | Portadora sin PA + RSPdx-R2 con el LBE-1420; < 0,5 ppm tras el ajuste ([CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md)) |
 | ⬜ | Sensibilidad ≥ fábrica | 12 dB SINAD y 20 dB psofométrico con generador calibrado ([MEDIDA-SINAD](MEDIDA-SINAD.md)) |
 | ⬜ | Ruido propio | RSSI sin antena con la pantalla quieta y pintando: ≤ 1 dB de diferencia |

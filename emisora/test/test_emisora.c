@@ -26,8 +26,9 @@
 #include "smeter.h"
 #include "../sim/aire.h"
 /* La pantalla que se apaga sola no deja ver nada en las pruebas: siempre encendida, salvo donde se prueba */
-#define mando_inicio(m, ...) (mando_inicio((m), __VA_ARGS__), (m)->aj.luz = 0)
-#define memoria_arranca(e, m, ...) (memoria_arranca((e), (m), __VA_ARGS__), (m)->aj.luz = 0)
+/* ...y sin tarjeta emergente: se quedaría la primera tecla. Tiene su prueba aparte */
+#define mando_inicio(m, ...) (mando_inicio((m), __VA_ARGS__), (m)->aprs.bcn.cfg.popup = 0, (m)->aj.bcn.popup = 0, (m)->aj.luz = 0)
+#define memoria_arranca(e, m, ...) (memoria_arranca((e), (m), __VA_ARGS__), (m)->aprs.bcn.cfg.popup = 0, (m)->aj.bcn.popup = 0, (m)->aj.luz = 0)
 
 static int n, mal;
 #define V(c) do { n++; if (!(c)) { mal++; printf("FALLO %s:%d  %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -1011,6 +1012,7 @@ static void socorro(void)
 	  int ni = est_busca(&M.aprs.est, "EA1NT-7"); V(ni >= 0 && !(M.aprs.est.e[ni].fl & EST_VA));
 	  M.aprs.bcn.cfg.voice_alert = 0; M.al.n = 0; }
 	/* tarjeta emergente de RX coloreada por clase: estación de posición (verde), WX (cian), objeto (ámbar); caduca sola */
+	{ ajustes_t d; ajustes_fabrica(&d); V(d.bcn.popup == 2); }              /* de fábrica, encendida */
 	{ M.aprs.bcn.cfg.popup = 2; M.v.pop.ms = 0; uint8_t f[256]; int k;
 	  mando_tic(&M, 3000, 0, 0);
 	  k = ax25_from_tnc2("EA1PP-7>APRS:!3641.10N/00608.00W>casa", f, sizeof f); mando_oida(&M, f, k);
@@ -1022,6 +1024,11 @@ static void socorro(void)
 	  k = ax25_from_tnc2("EA1OB-7>APRS:;LEADER   *111111z3641.30N/00608.00W>obj", f, sizeof f); mando_oida(&M, f, k);
 	  V(M.v.pop.ms && M.v.pop.cls == POP_OBJ);
 	  mando_tic(&M, 6000, 0, 0); V(!M.v.pop.ms);                    /* 5 s: la tarjeta caduca sola */
+	  k = ax25_from_tnc2("EA1PP-7>APRS:!3641.10N/00608.00W>casa", f, sizeof f); mando_oida(&M, f, k); V(!M.v.pop.ms);      /* ya oída: sin tarjeta */
+	  if (!M.aprs.yo[0]) strcpy(M.aprs.yo, "EA7JRS-7");                /* sin indicativo propio no hay mensajes */
+	  { const uint8_t antes_ = M.aj.luz; M.aj.luz = 1; M.luz_ms = 9000; V(!mando_luz(&M));       /* con la pantalla apagada: la estación nueva no la enciende, el mensaje sí */
+	    k = ax25_from_tnc2("EA1PQ-7>APRS:!3641.10N/00608.00W>casa", f, sizeof f); mando_oida(&M, f, k); V(M.v.pop.ms && !mando_luz(&M));
+	    k = ax25_from_tnc2("EA1PQ-7>APRS::BLN1     :prueba de luz", f, sizeof f); mando_oida(&M, f, k); V(M.v.pop.ms && M.v.pop.cls == POP_MSG && mando_luz(&M)); M.aj.luz = antes_; }
 	  M.aprs.bcn.cfg.popup = 0; M.v.pop.ms = 0; }
 	/* SAME */
 	{ static int16_t o[40000]; static const char *h = "ZCZC-WXR-TOR-036047+0030-3591405-KOKX/NWS-"; for (int v = 0; v < 3; v++) { memset(o, 0, sizeof o); const int k = same_modulate(h, 9000, o, 30000); same_samples(o, k + 8000); } for (int k = 0; k < 12; k++) { memset(o, 0, 16000); same_samples(o, 8000); mando_tic(&M, 1000, 0, 0); }

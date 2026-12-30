@@ -56,9 +56,9 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ⬜ | `*` mantenida bloquea el teclado; `#` VFO/MR | — |
 | ⬜ | **Guardar los ajustes** (antes: copia de la flash al día) | El cable dice `flash: se guarda; calibracion protegida por el chip`. Cambiar *Backlight*, esperar 3 s, apagar y encender: sigue. Después, `rt880_copia.py`: la calibración y todo lo de fábrica, idénticos a la copia; solo cambian `0x3E0000`–`0x3FFFFF` |
 | ✅ | Pantalla por el SPI3 y el DMA a 30 MHz | 2026-12-30, emisora `07d50ab`: al encender, imagen con sus colores. (Se dio por negra por error: era el apagado a los 30 s y, en la segunda prueba, el modo de carga) |
-| ✅ | La flash se deja escribir con la calibración protegida | Arranque del 2026-12-30: `flash: se guarda; calibracion protegida por el chip`. Falta comprobar que un ajuste sigue tras apagar |
+| ✅ | La flash se deja escribir con la calibración protegida | Arranque del 2026-12-30: `flash: se guarda; calibracion protegida por el chip`. *Backlight* a 5 s **sigue tras apagar y encender** |
 | ✅ | Aspecto del modo de carga de Radtel | Pantalla y teclado apagados y LED verde **fijo**. Con nuestra emisora en espera, el verde da un destello cada 2 s |
-| ⬜ | Pantalla en reposo con la luz apagada (*Backlight* a 5 s) | Vuelve con la imagen bien al pulsar una tecla; con el LBE-1420 o un dongle, menos ruido cerca de la radio con la pantalla en reposo |
+| ✅ | Pantalla en reposo con la luz apagada | 2026-12-30, emisora `07d50ab`: al pulsar una tecla vuelven la imagen y las luces. Falta comparar el ruido en el receptor |
 | ⬜ | Reloj del procesador afinado con el GPS | Con `rt880_diag.py escucha`, tras 1 o 2 minutos con el GPS puesto: `HICK con el GPS: error ppm …` (si sale), y ninguna línea más con el error dentro de ±1500. El puerto serie sigue bien |
 | ⬜ | Pantalla con `0x3A` = `0x55` (la hoja del ST7789VW; antes `0x05`) | Los colores y la imagen, igual que antes, en el diagnóstico y en la emisora |
 | ✅ | *Backlight* y *Key light* | La pantalla se apaga sola y la primera tecla solo la enciende (2026-12-29) |
@@ -86,7 +86,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ✅ | PA5 con `0x2B` = `0xC700` (sin filtros ni desénfasis del chip) | 2026-12-30, diagnóstico `07d50ab`: 2200 Hz sube **5,7 dB** respecto a 1200 (el modelo daba 5,5 a 6). Soplido 222 y 174 rms ([cómo](DIAGNOSTICO.md#el-audio-plano-del-chip-aprs)) |
 | ⬜ | Audio plano (sin filtro de graves ni desénfasis) | Para DSC, POCSAG, 9600 bd y VARA FM desde el PC |
 | ⬜ | Audio del SI4732 en PA5 | Para RTTY, NAVTEX y PSK31 |
-| ⬜ | **APRS 1200 por PA5** (DMA a 12 kHz) | VFO en 144,800 MHz, `*` hasta APRS, *Modem* AFSK 1200; una baliza del DM-32 o de un tracker ha de salir en la lista de estaciones. Pasa en la emulación |
+| ✅ | **APRS 1200 por PA5** (DMA a 12 kHz), con el audio plano del chip | 2026-12-30, emisora `07d50ab`: **la baliza se decodifica y sale en la lista de estaciones**. Falta medir con señal débil |
 | ✅ | La emisora recibe el DM-32 por el altavoz, en VHF y UHF | Traza: vacío dBm −81 a −87, ruido 73–78, glitch 92–133; con el DM-32 al lado, dBm +10 a +15, ruido 7–9, glitch 0 |
 | ✅ | Silenciador por niveles (Squelch 4) | Cierra con el canal vacío y abre con el DM-32 |
 | ❌→✅ | S-meter con el canal vacío | Marcaba S7 con solo ruido (−84 dBm); ahora S0 con el silenciador cerrado (PR 83) |
@@ -118,6 +118,6 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ⬜ | AM, SSB y CW en recepción | — |
 | ⬜ | Módem CMX868 (`modem=sin_probar`) | — |
 | ⬜ | DSC de onda media y corta, identificación de VOR | Fuera de la emisora en la radio por RAM (los 6,4 KB son del APRS); necesitan AM / USB por el SI4732 |
-| ⬜ | Avisos APRS: Favourite ringer, Range ringer, Voice Alert y Pop-up card | Probados solo en el PC; necesitan el APRS por PA5 |
+| ⬜ | Avisos APRS: Favourite ringer, Range ringer, Voice Alert y Pop-up card | Probados solo en el PC. La tarjeta no salió el 2026-12-30: venía en *Off* de fábrica; desde ahora, 5 s |
 | ⬜ | Corrección de frecuencia de fábrica por banda | Está en la calibración; aún no se aplica |
 | ⬜ | **Emisión** | Carga artificial, medidor de potencia y analizador; armónicos en 70 cm primero ([ficha 03](drivers/03-rf-rutas-calibracion.md)) |

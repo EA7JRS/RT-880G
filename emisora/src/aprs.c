@@ -37,7 +37,7 @@ int aprs_oida(aprs_t *a, const uint8_t *f, int len)
 	const int antes = est_busca(&a->est, p.src), era = antes >= 0 && a->est.e[antes].fl & EST_EMERG;
 	const estacion_t *e = est_oida(&a->est, &p, huella(f, len), a->s);
 	a->nueva[0] = 0;
-	if (e && e->veces == 1) { strncpy(a->nueva, e->call, sizeof a->nueva - 1); a->nueva[sizeof a->nueva - 1] = 0; }   /* veces 1: primera vez que se oye (estación u objeto) */
+	if (e && a->est.nueva) { strncpy(a->nueva, e->call, sizeof a->nueva - 1); a->nueva[sizeof a->nueva - 1] = 0; }   /* primera vez que se oye (estación u objeto) */
 	if (a->yo[0] && msj_recibe(&a->msj, a->yo, &p, a->s, gps.tod_ok ? gps.hour : 255, gps.minute)) return APRS_MENSAJE;
 	if (e && e->fl & EST_EMERG && !era) return APRS_EMERGENCIA;
 	return e ? APRS_ESTACION : APRS_NADA;

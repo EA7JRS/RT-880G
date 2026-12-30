@@ -406,6 +406,7 @@ static void pop_rx(mando_t *m, int r)
 		copia(m->v.pop.l1, grupo && g->autor[0] ? g->autor : g->con, sizeof m->v.pop.l1);
 		copia(m->v.pop.l2, g->texto, sizeof m->v.pop.l2);
 		m->v.pop.cls = POP_MSG; m->v.pop.ms = ms;
+		m->luz_ms = 0;                  /* un mensaje enciende la pantalla; una estación nueva, no: en un sitio con tráfico no se apagaría nunca */
 		return;
 	}
 	if (r == APRS_EMERGENCIA || !m->aprs.nueva[0]) return;          /* la emergencia, por su alerta; si no hay estación nueva, nada */
