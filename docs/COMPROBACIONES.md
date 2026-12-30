@@ -72,6 +72,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ✅ | Tablas del silenciador | Con esa traza: el vacío no abre en ningún nivel; el nivel 1 abre hacia −114 dBm, el 4 hacia −109 y el 9 solo con más de −90 |
 | ⬜ | Suelo de ruido con antena (−84 dBm, 30 dB por encima del de sin antena) | Ruido local: PC, cable USB, cargadores; probar lejos del PC |
 | ⬜ | RSSI calibrado (dBm reales) | Con generador |
+| ⬜ | Sensibilidad a 12 dB SINAD (fábrica: 0,22 µV en ancha) y a 20 dB psofométrico (ETSI) | Con generador calibrado: [MEDIDA-SINAD](MEDIDA-SINAD.md) |
 | ⬜ | Suelo de ruido a 8, 120 y 150 MHz de reloj | Armónicos del reloj en 2 m y 70 cm |
 
 ## 6. GPS y batería
