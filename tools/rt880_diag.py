@@ -223,23 +223,35 @@ def verdict(r):
 
 def listen(port, seconds):
     """Solo escucha: lo que la radio escriba al arrancar (la emisora dice su versión y el reloj). Lanzar con la radio
-    apagada y encenderla después."""
+    apagada y encenderla después. Si el puerto no está o se cae (el CH340 a veces se suelta), lo espera y sigue."""
     try:
         import serial
     except ImportError:
         sys.exit("falta pyserial: pip install pyserial")
-    s = serial.Serial(); s.port, s.baudrate, s.timeout = port, 115200, 0.5
-    s.dtr, s.rts = True, False
-    s.open(); s.reset_input_buffer()
-    print(f"escuchando {port} durante {seconds} s: enciende ahora la radio (Ctrl+C para salir)", flush=True)
-    t0 = time.monotonic(); line = b""
+    s = None; line = b""; aviso = False; t0 = time.monotonic()
+    def di():
+        if line.strip(b"\xff\x00 "): print(line.decode("ascii", "replace"), flush=True)
     while time.monotonic() - t0 < seconds:
-        for b in s.read(256):
-            if b in (10, 13):
-                if line.strip(b"\xff\x00 "): print(line.decode("ascii", "replace"), flush=True)
-                line = b""
+        if s is None:
+            s = serial.Serial(); s.port, s.baudrate, s.timeout = port, 115200, 0.5
+            s.dtr, s.rts = True, False
+            try: s.open(); s.reset_input_buffer()
+            except (serial.SerialException, OSError):
+                s = None
+                if not aviso: print(f"no encuentro {port} o lo usa otro programa: desenchufa y enchufa el cable USB; sigo esperando", flush=True)
+                aviso = True; time.sleep(0.5); continue
+            aviso = False; t0 = time.monotonic()          # el tiempo cuenta desde que hay puerto
+            print(f"escuchando {port} durante {seconds} s: enciende ahora la radio (Ctrl+C para salir)", flush=True)
+        try: got = s.read(256)
+        except (serial.SerialException, OSError):
+            try: s.close()
+            except Exception: pass
+            di(); line = b""; s = None; print("(el puerto se ha caído)", flush=True); continue
+        for b in got:
+            if b in (10, 13): di(); line = b""
             else: line += bytes([b])
-    if line.strip(b"\xff\x00 "): print(line.decode("ascii", "replace"))
+    di()
+    if s is None: sys.exit(f"{port} no ha aparecido: mira qué puerto es con rt880_copia.py puertos")
 
 
 def talk(port, orders, out, quiet=False):
@@ -324,6 +336,27 @@ def selftest():
     assert abs(tilt - want) < 0.8 and tilt > 3, (tilt, want)
     _, tilt = flat_result([hiss(i, False) for i in range(8)], [hiss(50 + i, False) for i in range(8)])
     assert abs(tilt) < 0.8, tilt
+    # escucha: el puerto no está, aparece, se cae y vuelve, sin perder las líneas de después
+    import contextlib, io, types
+    guion = [OSError(), None, b"uno\r\nd", OSError(), None, b"dos\r\n"]
+    class Puerto:
+        def _sig(self):
+            v = guion.pop(0) if guion else b""
+            if isinstance(v, Exception): raise v
+            return v
+        def open(self): self._sig()
+        def read(self, n): return self._sig()
+        def reset_input_buffer(self): pass
+        def close(self): pass
+    viejo = sys.modules.get("serial")
+    sys.modules["serial"] = types.SimpleNamespace(Serial=Puerto, SerialException=OSError)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()) as o: listen("COM9", 0.2)
+    finally:
+        if viejo: sys.modules["serial"] = viejo
+        else: del sys.modules["serial"]
+    t = o.getvalue().splitlines()
+    assert "uno" in t and "dos" in t and "(el puerto se ha caído)" in t and "no encuentro COM9" in t[0], t
     print("rt880_diag: autoprueba correcta")
 
 
