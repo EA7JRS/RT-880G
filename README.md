@@ -50,3 +50,5 @@ Si este trabajo te resulta útil: [paypal.me/ea7jrs](https://paypal.me/ea7jrs)
 ## Licencia
 
 GPL-3.0-or-later. `Copyright (C) 2026 Manuel - EA7JRS`. Véase [`LICENSE`](LICENSE).
+
+El núcleo compartido viene de [WAVE-X+](https://github.com/EA7JRS/wavexplus), también de Manuel - EA7JRS. Conserva partes de WaveX, el firmware del que partió WAVE-X+, y de Dire Wolf; cada archivo lleva su aviso.
