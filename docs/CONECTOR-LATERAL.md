@@ -41,6 +41,10 @@ Hay adaptadores GP328 con cinco hilos, sin el contacto 6 (uno del mismo hilo): h
 3. Tensión en 4, 5 y 6 al aire: deben rondar 3,3 V.
 4. Unir 6 con 7: el altavoz interno calla.
 
+## Llave telegráfica
+
+Vertical por el contacto 5, o palas iámbicas con un manipulador en el accesorio: [LLAVE-TELEGRAFICA](LLAVE-TELEGRAFICA.md).
+
 ## Con nuestro firmware
 
 - **Recepción**: el audio sale por el contacto 1, con el nivel del mando de volumen y solo con el silenciador abierto. Para un decodificador del PC, *Squelch* a 0. En modo APRS sale sin los filtros del chip.
