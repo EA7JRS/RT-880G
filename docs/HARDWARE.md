@@ -19,7 +19,7 @@ Resumen. El detalle, con fuentes y grado de confianza, está en [`drivers/`](dri
 
 Contrastados con el firmware el 2026-12-30 ([fichas 01 y 06](drivers/README.md#fuentes)); los PDF no se suben:
 
-- Artery AT32F423: hoja de datos **2.03**, manual de referencia **2.04**, guía de inicio AN0165 2.0.3 y tabla de selección.
+- Artery AT32F423: hoja de datos **2.03**, manual de referencia **2.04**, hoja de erratas **ES0010 2.0.6** (ninguna errata afecta a lo que usa la emisora), guía de inicio AN0165 2.0.3 y tabla de selección.
 - Sitronix ST7789VW: hoja de datos **1.0** (2017).
 - Winbond W25Q32JV: hoja rev. I (2021).
 

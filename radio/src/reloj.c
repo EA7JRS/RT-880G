@@ -28,6 +28,8 @@ bool reloj_120mhz(void)
 	CRM_CTRL &= ~(1u << 24);                                 /* PLL apagado para configurarlo */
 	if (!espera(&CRM_CTRL, 1u << 25, 0)) return false;
 	CRM_MISC1 |= 1u << 12;                                   /* hickdiv como en crm_pll_config() del SDK con el HICK */
+	__asm volatile ("isb" ::: "memory");                   /* erratas ES0010: HICKDIV solo con el PLL apagado (1.9.2) y
+	                                                          * nunca en la misma escritura que HICK_TO_SCLK (1.9.1) */
 	CRM_PLLCFG = (0u << 22) | (2u << 16) | (120u << 6) | 1u; /* HICK, FR /4, NS 120, MS 1 */
 	CRM_CTRL |= 1u << 24;
 	if (!espera(&CRM_CTRL, 1u << 25, 1u << 25)) { CRM_CTRL &= ~(1u << 24); FLASH_PSR = 0x150u; return false; }

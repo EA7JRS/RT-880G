@@ -4,7 +4,7 @@ Una ficha por driver. Se escribe **antes** que el código y se actualiza con cad
 
 | Ficha | Contenido | Estado de los datos |
 |---|---|---|
-| [01 · MCU AT32F423](01-mcu-at32f423.md) | reloj, memoria, periféricos, mapa de pines | sólido; contrastado con la hoja 2.03 y el manual 2.04 |
+| [01 · MCU AT32F423](01-mcu-at32f423.md) | reloj, memoria, periféricos, mapa de pines | sólido; contrastado con la hoja 2.03, el manual 2.04 y las erratas 2.0.6 |
 | [02 · BK4819](02-bk4819.md) | transceptor FM/AM: bus, registros, recepción, tonos | sólido, faltan medidas |
 | [03 · Rutas RF, TX y calibración](03-rf-rutas-calibracion.md) | relé, filtros, potencia, calibración de fábrica | sólido en estructura |
 | [04 · SI4732](04-si4732.md) | onda corta, SSB, FM comercial y RDS | sólido; falta el pin de reset |
@@ -61,7 +61,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F3** [fagci/rt880-fw](https://github.com/fagci/rt880-fw), commit `1ad12da`. **Sin licencia visible: se consultan hechos, no se copia código.**
 - **F4** CML Microcircuits, CMX868, D/868/9 (enero de 2004).
 - **F5** Skyworks (antes Silicon Labs), [hoja de datos SI4732-A10](https://atta.szlcsc.com/upload/public/pdf/source/20210612/48A862A402F2CEF593B5DD010C205F92.pdf) (Skyworks). La hoja de Silicon Labs del 9-10-2013 (3 páginas) es un resumen: no trae sensibilidad, tiempos ni órdenes.
-- **F6** Artery AT32F423: hoja de datos 2.02 (octubre de 2023) y **2.03**, y **manual de referencia 2.04** (junio de 2025), los que pasó Manuel el 2026-12-30, con la guía AN0165 2.0.3 y la tabla de selección de Artery. Públicos en arterychip.com; no se suben.
+- **F6** Artery AT32F423: hoja de datos 2.02 (octubre de 2023) y **2.03**, y **manual de referencia 2.04** (junio de 2025), la **hoja de erratas ES0010 2.0.6** (diciembre de 2026), los que pasó Manuel el 2026-12-30, con la guía AN0165 2.0.3 y la tabla de selección de Artery. Públicos en arterychip.com; no se suben.
 - **F7** Esquema «RT880 V2», citado a través de F2 y F3. No lo tenemos.
 - **F8** [ITU-R M.493-10](https://itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.493-10-200005-S!!PDF-E.pdf), llamada selectiva digital.
 - **F9** ATGM336H-5N, manual de usuario 1.3 (Hangzhou Zhongke Microelectronics).
@@ -96,5 +96,4 @@ Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al reposit
 
 1. Esquema **RT880 V2** en PDF: es lo que más dudas resolvería.
 2. **Lista de registros del BK4819**, V3 (diciembre de 2020). La hoja de datos ya la tenemos, pero no los incluye.
-3. La hoja de erratas del **AT32F423** (el manual de referencia 2.04 ya lo tenemos, F6).
-4. Fotos de la placa hija de una **880G**: módulo GPS, CMX868 y su cristal. De la placa principal ya hay fotos de una 880.
+3. Fotos de la placa hija de una **880G**: módulo GPS, CMX868 y su cristal. De la placa principal ya hay fotos de una 880.
