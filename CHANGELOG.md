@@ -6,6 +6,7 @@
 
 Irán en la 1.0.0: [notas en preparación](docs/releases/v1.0.0.md).
 
+- **Pantalla por el SPI3 por hardware y DMA** (`radio/src/placa.c`): 30 MHz en modo 0, AF6 como fábrica, los puntos en tramas de 16 bits por el canal 2 del DMA1. Unas 3,5 veces más rápida que los bits a mano; la misma imagen en la emulación, que ahora modela el SPI3 y el DMA. `-DPANTALLA_SPI=0` vuelve a los bits a mano.
 - **Pantalla en reposo con la luz apagada** (`radio/src/reposo.h`, hoja del ST7789VW): SLPIN para su convertidor y su oscilador y no se le manda nada por el SPI; al encenderla, SLPOUT y la imagen al día. Menos ruido en el receptor y menos consumo. Probado en el PC (`test_reposo`) y en la emulación.
 - Contrastada la **hoja de erratas ES0010 2.0.6** del AT32F423 (ficha 01): ninguna de las 16 afecta a lo que usa la emisora; tras tocar `HICK_TO_SCLK` y `HICKDIV`, `ISB`, como pide la errata 1.9.1. PC13 (DC de la pantalla) queda vigilado por la 1.1.1.
 - HARDWARE, índice de las fichas, README y manuales al día con los documentos del fabricante: ST7789VW, W25Q32JV-IQ en la radio, PA5 medido, 120 MHz como máximo con la LDO en 1,2 V.
