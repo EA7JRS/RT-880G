@@ -2,15 +2,17 @@
 
 `Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later
 
-## Sin publicar
+## 0.0.3 (preliminar, sin publicar)
 
-Irán en la 1.0.0: [notas en preparación](docs/releases/v1.0.0.md).
+Notas y orden de pruebas: [`docs/releases/v0.0.3.md`](docs/releases/v0.0.3.md). La primera versión pública será la 1.0.0 ([notas en preparación](docs/releases/v1.0.0.md)).
+
+**La emisora escribe en la flash por primera vez**: copia de seguridad antes de cargarla.
 
 - **Límite de espurias de aficionado en el firmware** (`emisora/src/espurias.c`, apéndice 3 del Reglamento de la UIT: 43 + 10·log P o 50 dB bajo 30 MHz, o 70 dBc desde 30) y cuánto filtro hace falta con una medida. **Con las medidas de fábrica, 17, 15, 12 y 10 m y 70 cm necesitan un filtro paso bajo externo** (13 a 29 dB más): tabla y filtros en [ESPURIAS](docs/normas/ESPURIAS.md).
 - **CB-27 contrastada con el texto completo de EN 300 433 V2.1.1** ([CB27](docs/CB27.md)): límites de espurias de las tablas 2 a 4 y 6 en el firmware (`cb_espuria_ddbm`, `cb_armonico_ddbc`), y los requisitos de PTT, mandos, entradas, canales de prueba y condiciones extremas. Hallazgo: el 2.º y el 4.º armónico caen en radiodifusión (−54 dBm, 90 dB bajo 4 W) y la radio da −32 dBc en 27 MHz: **sin un filtro paso bajo externo la CB no puede ser conforme**.
 - **Reloj del procesador afinado con el GPS** (`radio/src/afina.h`): cada 60 s, las ráfagas de NMEA de cada segundo miden el error del HICK y `HICKTRIM` (0,25 % por paso) lo corrige; de ±2 % a unos ±0,15 %. Afina el audio de 12 kHz de PA5, el puerto serie y los tiempos. Probado en el PC con errores de ±2 %, retrasos y ráfagas perdidas (`test_afina`).
 - **La emisora guarda sus ajustes, el VFO y los mensajes en la flash.** Antes de escribir, protege la calibración con el propio chip (registro 1 = `0x68`, volátil, de `0x000000` a `0x001FFF`) tras comprobar con `0x44` en nuestro último sector que la protección bloquea; solo con Winbond y con la batería por encima de 7,0 V. La placa corta además cualquier programar o borrar fuera de nuestras zonas. Probado con el chip simulado (`test_nor`, protección incluida) y en la emulación: guarda, sobrevive al apagado y con la batería baja no escribe nada.
-- **Memorias de APRS en onda corta** (`radio/src/main.c`): 30, 40, 20, 17, 15 y 12 m como memorias de fábrica (modo APRS; por debajo de 28 MHz el receptor SI4732 las oye a 300 bd en USB). Frecuencias de dial del plan canónico del ecosistema (`aprs-core` `docs/HF_APRS.md`): 30 m 10,1476 (principal), 40 m 7,0476, 20 m 14,0996 (= 14,103 LSB); 17-12 m experimentales. Tonos 1600/1800.
+- **Memorias de APRS en onda corta** (`radio/src/main.c`): 30, 40, 20, 17, 15 y 12 m como memorias de fábrica (modo APRS, 300 bd en USB). **Aún no reciben en la radio**: por debajo de 28 MHz falta la banda lateral del SI4732. Frecuencias de dial del plan canónico del ecosistema (`aprs-core` `docs/HF_APRS.md`): 30 m 10,1476 (principal), 40 m 7,0476, 20 m 14,0996 (= 14,103 LSB); 17-12 m experimentales. Tonos 1600/1800.
 
 - **Pantalla por el SPI3 por hardware y DMA** (`radio/src/placa.c`): 30 MHz en modo 0, AF6 como fábrica, los puntos en tramas de 16 bits por el canal 2 del DMA1. Unas 3,5 veces más rápida que los bits a mano; la misma imagen en la emulación, que ahora modela el SPI3 y el DMA. `-DPANTALLA_SPI=0` vuelve a los bits a mano.
 - **Pantalla en reposo con la luz apagada** (`radio/src/reposo.h`, hoja del ST7789VW): SLPIN para su convertidor y su oscilador y no se le manda nada por el SPI; al encenderla, SLPOUT y la imagen al día. Menos ruido en el receptor y menos consumo. Probado en el PC (`test_reposo`) y en la emulación.

@@ -102,11 +102,11 @@ for (let i = 0; i < 12; i++) { // se va la corriente a mitad
   await falla(() => new Cargador({ q: [], async escribe(b) { this.q.push(...b); } }, { pausa: 0 }).carga(img), /propia orden/, "solo eco: no está en modo de carga");
   r = new Arranque(); c = new Cargador(r, { pausa: 0 }); await falla(() => c.carga(img.subarray(1)), /246 bloques/, "imagen corta"); V(r.tramas === 0, "no envía nada");
   // qué imagen es: de fábrica, release con sumas y firma, compilada por uno, desconocida
-  const sha = await sha256(img), sumas = sha + "  rt880g-radio-0.0.2.bin\n";
+  const sha = await sha256(img), sumas = sha + "  rt880g-radio-0.0.3.bin\n";
   let q = await queImagen(img, "x.bin"); V(q.fallos.some(f => /desconocida|compilado/.test(f)), "desconocida: no se carga");
   q = await queImagen(img, "x.bin", { propia: true }); V(!q.fallos.length && /compilada/.test(q.que), "compilada por mí");
-  q = await queImagen(img, "rt880g-radio-0.0.2.bin", { sumas, propia: true }); V(!q.fallos.length, "release sin firma, marcada como propia");
-  q = await queImagen(img, "rt880g-radio-0.0.2.bin", { sumas: sumas.replace(/^./, "0") }); V(q.fallos.some(f => /no coincide/.test(f)), "SHA-256 distinto");
+  q = await queImagen(img, "rt880g-radio-0.0.3.bin", { sumas, propia: true }); V(!q.fallos.length, "release sin firma, marcada como propia");
+  q = await queImagen(img, "rt880g-radio-0.0.3.bin", { sumas: sumas.replace(/^./, "0") }); V(q.fallos.some(f => /no coincide/.test(f)), "SHA-256 distinto");
   if (process.env.FIRMA) {         // de ssh-keygen -Y sign (lo prepara el Makefile)
     const [sm, sg, fs] = process.env.FIRMA.split(",").map(f => readFileSync(f, "utf8"));
     V(await revisaFirma(new TextEncoder().encode(sm), sg, fs) === null, "firma de ssh-keygen buena");

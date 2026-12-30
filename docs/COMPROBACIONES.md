@@ -6,7 +6,7 @@ Lo que se ha comprobado en una RT-880G real y lo que falta. Cada prueba se hace 
 terminar se vuelve a la 1.16 de fábrica (`py tools\rt880_carga.py cargar COM3 RT-880-V1.16.bin`).
 
 Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de Manuel (EA7JRS), firmware de fábrica 1.16.
-Última revisión: 2026-12-30 (versión 0.0.2).
+Última revisión: 2026-12-30 (versión 0.0.3).
 
 ## 1. Copia de seguridad y vuelta a fábrica
 
@@ -40,7 +40,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ✅ | Zona de datos `0x0E0000`–`0x0FFFFF` | Vacía en fábrica |
 | ✅ | Calibración | Marca `9A` y CRC leídos; nunca se escribe |
 | ✅ | Zonas de seguridad de la flash | Vacías |
-| ⬜ | Protección volátil de la calibración (`50` + `01` = `0x64`) | Antes de la primera escritura en la flash |
+| ⬜ | Protección volátil de la calibración (`50` + `01` = `0x68`) | La hace la emisora sola antes de escribir; el cable lo dice |
 
 ## 4. Pantalla y teclado
 
@@ -61,7 +61,6 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ⬜ | Pantalla con `0x3A` = `0x55` (la hoja del ST7789VW; antes `0x05`) | Los colores y la imagen, igual que antes, en el diagnóstico y en la emisora |
 | ✅ | *Backlight* y *Key light* | La pantalla se apaga sola y la primera tecla solo la enciende (2026-12-29) |
 | ⬜ | Cabecera nueva | HH:MM, 3D / 2D / FIX / --, la pila de colores |
-| ⬜ | Pantalla por SPI3 de hardware | Pendiente de hacer |
 
 ## 5. Receptor y audio
 
@@ -89,7 +88,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ⬜ | Suelo de ruido con antena (−84 dBm, 30 dB por encima del de sin antena) | Ruido local: PC, cable USB, cargadores; probar lejos del PC |
 | ⬜ | RSSI calibrado (dBm reales) | Con generador |
 | ⬜ | Portadora de calibración (`rt880g-portadora.bin`) | Que salga sin PA (`pa=apagado`), solo en 144–146 / 430–440 MHz, que se pare a los 30 s y con cualquier tecla. Pasa en la emulación |
-| ⬜ | Error del cristal en 145,5 y 433,5 MHz y *Freq trim* | Portadora sin PA + RSPdx-R2 con el LBE-1420: [CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md). El *Freq trim* no se guarda al apagar |
+| ⬜ | Error del cristal en 145,5 y 433,5 MHz y *Freq trim* | Portadora sin PA + RSPdx-R2 con el LBE-1420: [CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md). |
 | ⬜ | Sensibilidad a 12 dB SINAD (fábrica: 0,22 µV en ancha) y a 20 dB psofométrico (ETSI) | Con generador calibrado: [MEDIDA-SINAD](MEDIDA-SINAD.md) |
 | ⬜ | Suelo de ruido a 8, 120 y 150 MHz de reloj | Armónicos del reloj en 2 m y 70 cm |
 
@@ -106,7 +105,6 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 
 | | Comprobación | Requisito previo |
 |---|---|---|
-| ⬜ | Guardar ajustes en la flash (`0x3E0000`) | Protección de la calibración activa |
 | ⬜ | AM, SSB y CW en recepción | — |
 | ⬜ | Módem CMX868 (`modem=sin_probar`) | — |
 | ⬜ | DSC de onda media y corta, identificación de VOR | Fuera de la emisora en la radio por RAM (los 6,4 KB son del APRS); necesitan AM / USB por el SI4732 |

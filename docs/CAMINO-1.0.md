@@ -2,7 +2,7 @@
 
 `Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later
 
-La **1.0.0** será la primera versión pública (Manuel, 2026-12-30). Hasta entonces, `VERSION` sigue en 0.0.2 y no se
+La **1.0.0** será la primera versión pública (Manuel, 2026-12-30). Hasta entonces, `VERSION` va por la 0.0.3 y no se
 publica ninguna release. Esta lista dice qué tiene que cumplir. Las medidas se hacen como dice [CALIDAD](CALIDAD.md) y
 se apuntan en [COMPROBACIONES](COMPROBACIONES.md).
 

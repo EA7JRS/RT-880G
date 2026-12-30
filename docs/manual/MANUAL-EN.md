@@ -2,7 +2,7 @@
 
 `Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later · [Versión en español](MANUAL-ES.md)
 
-Firmware version described: **0.0.2, preliminary, not released**. The first public version will be 1.0.0
+Firmware version described: **0.0.3, preliminary, not released**. The first public version will be 1.0.0
 ([what it still needs](../CAMINO-1.0.md), in Spanish). This manual is updated with every firmware change.
 
 The project's technical documents are in Spanish; the on-screen texts of the radio are in English.
@@ -44,7 +44,7 @@ A free firmware that replaces Radtel's on the RT-880G, with the tactical interfa
 a weak-signal decoder, messaging, station map, band scope, broadcast FM with RDS, and the same APRS rules as the DM-32
 with WAVE-X+, the Android app and the trackers.
 
-**Today (0.0.2) the radio only receives.** Transmission is locked in the firmware itself: the PTT shows `TX LOCKED` and
+**Today (0.0.3) the radio only receives.** Transmission is locked in the firmware itself: the PTT shows `TX LOCKED` and
 nothing goes out. It will be opened band by band after measuring power, deviation and harmonics ([section 12](#12-transmitting)).
 
 The firmware **never writes** the radio's bootloader or the factory calibration. Its tests check this on every build.
@@ -97,7 +97,7 @@ it. From there you can load in two ways.
 ### From the command line
 
 ```
-py tools\rt880_carga.py cargar COM3 rt880g-radio-0.0.2.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
+py tools\rt880_carga.py cargar COM3 rt880g-radio-0.0.3.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
 py tools\rt880_carga.py cargar COM3 rt880g-radio.bin --sin-firma        # a CI build or your own
 ```
 
@@ -119,6 +119,8 @@ Same as loading, with Radtel's image:
 ```
 py tools\rt880_carga.py cargar COM3 RT-880-V1.16.bin
 ```
+
+After going back, **switch the radio off and on**: the firmware protects the calibration inside the flash chip, and only removing power clears that.
 
 The web installer accepts it too: it recognises factory images 1.12 to 1.16. *Tested on the radio.*
 
@@ -246,7 +248,7 @@ In VFO, `*` until **APRS**. In Europe, **144.800 MHz**. *Settings > APRS > Modem
 | AFSK 1200 (default) | classic APRS, with the weak-signal decoder (seven slicers, more frames than Dire Wolf) |
 | FSK 4800 | APRS FSK of the APRS LoRa+ trackers (Region 1: 432.500 MHz) |
 | FSK 9600 | G3RUH 9600, from 400 MHz up |
-| below 28 MHz | HF APRS, 300 bd on USB (receive only) |
+| below 28 MHz | HF APRS, 300 bd on USB (receive only). **Does not work on the radio yet**: the SI4732 sideband is missing |
 
 AX.25, FX.25 and IL2P are always received; *APRS > FEC* only says how it will transmit.
 
