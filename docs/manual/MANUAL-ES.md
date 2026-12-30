@@ -1,0 +1,389 @@
+# Manual de usuario · firmware EA7JRS para Radtel RT-880G
+
+`Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later · [English version](MANUAL-EN.md)
+
+Versión del firmware que describe: **0.0.2, preliminar, sin publicar**. La primera versión pública será la 1.0.0
+([qué le falta](../CAMINO-1.0.md)). Este manual se actualiza con cada cambio del firmware.
+
+Las marcas que verás:
+
+- **Probado en la radio**: comprobado en una RT-880G de verdad ([COMPROBACIONES](../COMPROBACIONES.md)).
+- **Sin probar en la radio**: funciona en el PC y en la emulación, aún no en el aire.
+
+---
+
+## Índice
+
+1. [Qué es y qué no es](#1-qué-es-y-qué-no-es)
+2. [Antes de empezar: copia de seguridad](#2-antes-de-empezar-copia-de-seguridad)
+3. [Cargar el firmware](#3-cargar-el-firmware)
+4. [Volver al firmware de fábrica](#4-volver-al-firmware-de-fábrica)
+5. [Primeros pasos](#5-primeros-pasos)
+6. [Teclas](#6-teclas)
+7. [Recibir](#7-recibir)
+8. [Radio FM comercial](#8-radio-fm-comercial)
+9. [SCOPE, el analizador de banda](#9-scope-el-analizador-de-banda)
+10. [APRS](#10-aprs)
+11. [GPS, mapa y hombre al agua](#11-gps-mapa-y-hombre-al-agua)
+12. [Emitir](#12-emitir)
+13. [Ajustes](#13-ajustes)
+14. [Calibrar el cristal](#14-calibrar-el-cristal)
+15. [La radio por el cable](#15-la-radio-por-el-cable)
+16. [RT-880 sin GPS](#16-rt-880-sin-gps)
+17. [Problemas y soluciones](#17-problemas-y-soluciones)
+18. [Datos técnicos](#18-datos-técnicos)
+19. [Licencia, garantía y apoyo](#19-licencia-garantía-y-apoyo)
+
+---
+
+## 1. Qué es y qué no es
+
+Un firmware libre que sustituye al de Radtel en la RT-880G, con la interfaz táctica del ecosistema APRS LoRa+: APRS
+con decodificador de señal débil, mensajería, mapa de estaciones, analizador de banda, radio FM con RDS y las mismas
+normas APRS que el DM-32 con WAVE-X+, la app Android y los trackers.
+
+**Hoy (0.0.2) la emisora solo recibe.** La emisión está cerrada en el propio firmware: la PTT dice `TX LOCKED` y no sale
+nada. Se abrirá banda a banda tras medir potencia, desviación y armónicos ([sección 12](#12-emitir)).
+
+El firmware **nunca escribe** el cargador de arranque de la radio ni la calibración de fábrica. Lo comprueban sus pruebas
+en cada compilación.
+
+> **Importante.** Cambiar el firmware puede dejar sin efecto la garantía y la declaración de conformidad del fabricante.
+> El uso de la radio lo rige tu licencia y la normativa de tu país ([NORMATIVA](../normas/NORMATIVA.md)).
+
+## 2. Antes de empezar: copia de seguridad
+
+La flash externa de la radio guarda la **calibración de fábrica**, única de cada equipo. Si se pierde, no se puede bajar
+de ningún sitio. Haz la copia con el firmware de fábrica puesto, **antes** de cargar nada:
+
+```
+pip install pyserial
+python3 tools/rt880_copia.py puertos
+python3 tools/rt880_copia.py leer PUERTO mi-radio
+```
+
+- `PUERTO`: `COM3` en Windows, `/dev/ttyUSB0` en Linux. Cable de **3,3 V**.
+- Radio encendida normal, **sin** la PTT, en la pantalla de frecuencias. Tarda unos 15 minutos: no la toques.
+- Solo vale si termina en **`COPIA VÁLIDA`**. Guarda la carpeta en dos sitios. Contiene datos personales: no la publiques.
+
+Guarda también el firmware de fábrica (1.16) para poder volver:
+
+```
+python3 tools/rt880_copia.py radtel RT-880_Upgrade_V1_16_250915.zip RT-880-V1.16.bin
+```
+
+Detalle y mensajes de error: [COPIA](../COPIA.md).
+
+## 3. Cargar el firmware
+
+La radio tiene un cargador de arranque de Radtel. Para entrar en él: **radio apagada, cable puesto, mantén la PTT y
+enciéndela**; suéltala. Desde ahí se carga de dos formas.
+
+### Con el instalador web (Chrome o Edge)
+
+1. Abre en Chrome o Edge el instalador: `rt880g-instalador-<versión>.html` de la release, o `instalador.html` del
+   artefacto `rt880g-instalador` de la CI.
+2. Sección **Firmware**: elige el modelo (RT-880G o RT-880 sin GPS) y el archivo `.bin`. De una release, añade también
+   `SHA256SUMS` y `SHA256SUMS.sig`; la página comprueba la imagen y la firma antes de enviar nada. Una compilación tuya,
+   márcala como «compilada por mí».
+3. Escribe **CARGAR**, pulsa *Cargar el firmware* y elige el puerto. Tarda unos 85 s. No toques la radio ni el cable.
+4. Al acabar, apaga la radio y enciéndela normal.
+
+*Sin probar en la radio* (probado contra un cargador simulado). La primera vez, mejor por la línea de órdenes.
+
+### Por la línea de órdenes
+
+```
+py tools\rt880_carga.py cargar COM3 rt880g-radio-0.0.2.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
+py tools\rt880_carga.py cargar COM3 rt880g-radio.bin --sin-firma        # una compilación de la CI o tuya
+```
+
+*Probado en la radio.* Si se corta a mitad, la radio no arranca pero el cargador sigue ahí: vuelve a entrar en él y repite.
+
+### Las tres imágenes
+
+| Imagen | Para qué |
+|---|---|
+| `rt880g-radio` | La emisora (este manual) |
+| `rt880g-diag` | Diagnóstico: identifica los chips y escucha en FM ([DIAGNOSTICO](../DIAGNOSTICO.md)) |
+| `rt880g-portadora` | Portadora de calibración del cristal ([sección 14](#14-calibrar-el-cristal)) |
+
+## 4. Volver al firmware de fábrica
+
+Igual que al cargar, con la imagen de Radtel:
+
+```
+py tools\rt880_carga.py cargar COM3 RT-880-V1.16.bin
+```
+
+El instalador web también la acepta: reconoce las imágenes de fábrica 1.12 a 1.16. *Probado en la radio.*
+
+## 5. Primeros pasos
+
+Al encender, la radio va a **Operación**: dos bandas, **A** (arriba) y **B**, con su frecuencia, modo y S-meter. La
+activa es la que se oye y la que se mueve con ▲ ▼.
+
+- **BACK** cambia entre A y B. **`#`** cambia entre VFO (frecuencia libre) y MR (memorias).
+- **`*`** cambia de modo: FM, AM, LSB, USB, CW, APRS…, solo los que valen en esa frecuencia.
+- **OK** abre el **menú F** (las funciones); **OK mantenida**, los **ajustes**.
+- Para escribir una frecuencia: seis cifras (`145500` = 145,500 MHz), o con punto: `7` `#` `1` OK = 7,1 MHz.
+
+Por el cable, a los 10 s de arrancar, la radio dice si tiene GPS (`GPS: contesta`) o no.
+
+## 6. Teclas
+
+| Tecla | Corta | Mantenida |
+|---|---|---|
+| OK | elige o acepta; en Operación, menú F | ajustes (en lo demás, menú F) |
+| BACK | vuelve; en Operación, A/B | a Operación, desde donde sea |
+| ▲ ▼ | sintoniza, mueve la lista o cambia el valor | lo mismo, cada vez más deprisa; en Operación, **SCAN** |
+| `*` `#` | izquierda y derecha; en Operación, modo y VFO/MR; al escribir, borrar y Aa1 | `*` bloquea y desbloquea el teclado |
+| 1 a 4 | cifra | las cuatro funciones de debajo de la pantalla |
+| Lateral central | A/B | BAND |
+| Lateral inferior | abre y cierra la radio FM comercial | THEME (tema de color) |
+| Alarma | la función elegida en KEYS | **hombre al agua** |
+| PTT | hoy, `TX LOCKED` | — |
+
+- Pulsación larga: 600 ms. Lo que esté pulsado al encender no cuenta.
+- Las laterales y la alarma se cambian en *Ajustes > KEYS*. *Probado en la radio.*
+
+## 7. Recibir
+
+*Probado en la radio:* FM en VHF y UHF, silenciador, S-meter, SCAN, ARS.
+
+### Bandas y receptores
+
+- **De 18 a 620 MHz y de 840 a 1000 MHz**: el receptor principal (BK4819), por la antena de siempre.
+- **Por debajo de 30 MHz** (onda larga, media y corta): el receptor de onda corta (SI4732), por la antena 2.
+
+| Modo | Recibe | Emite (cuando se abra) |
+|---|---|---|
+| FM ancha y estrecha | sí | sí |
+| AM | sí | en 10 m |
+| LSB, USB | sí *(sin probar en la radio)* | en 10 m, si se demuestra que sale limpio |
+| CW | sí *(sin probar en la radio)* | sí, en los tramos de telegrafía |
+
+### Silenciador y S-meter
+
+*Ajustes > RADIO > Squelch*: 0 (abierto) a 9. Es la lógica del DM-32 con WAVE-X+: abre por el ruido que mide el receptor,
+aprende el nivel del canal vacío y cierra 240 ms después de irse la señal. Los niveles se han ajustado con un generador
+de referencia (LBE-1420). Con el silenciador cerrado, el S-meter marca S0.
+
+### VFO, memorias y paso
+
+- *Ajustes > RADIO > Step*: el paso de sintonía, desde 100 Hz.
+- En MR, ▲ ▼ recorren las memorias.
+
+### SCAN
+
+En Operación, **▲ o ▼ mantenida** empieza a escuchar hacia arriba o hacia abajo: en VFO, por pasos dentro de la banda; en
+MR, por las memorias. Para cuando se abre el silenciador y sigue 2 s después de irse la señal. Cualquier tecla lo para.
+Con *Squelch* a 0 avisa y no empieza.
+
+### ARS, desplazamiento automático de repetidores
+
+En FM y VFO, al sintonizar una salida de repetidor de tu región IARU, pone sola el desplazamiento:
+
+| Región | 2 m | 70 cm | 6 m | 10 m |
+|---|---|---|---|---|
+| 1 (Europa, África) | −0,6 MHz (145,600–145,7875) | −7,6 MHz (438,650–439,425) | −0,6 MHz | −0,1 MHz |
+| 2 (América) | ±0,6 MHz, como el ARRL | ±5 MHz | | |
+| 3 (Asia, Oceanía) | como Australia | −5 MHz | | |
+
+Solo al cambiar de frecuencia: lo que pongas a mano se respeta. Se apaga en *Ajustes > FM > ARS*.
+
+### Región IARU
+
+*Ajustes > RADIO > Region*: **Auto**, 1, 2 o 3. Auto toma la de la posición del GPS (o la fija) y, sin ninguna, la del huso
+horario. De la región salen los bordes de las bandas, lo que se puede emitir y el ARS.
+
+## 8. Radio FM comercial
+
+**Lateral inferior** (o menú F > FM). *Probado en la radio:* suena y busca emisoras.
+
+| Tecla | Hace |
+|---|---|
+| ▲ ▼ | 0,1 MHz |
+| OK | busca la emisora siguiente |
+| cifras | la frecuencia: `999` o `1011` |
+| `#` | guarda la emisora (hasta 10) |
+| `*` | las guardadas |
+| BACK | sale; el VFO vuelve a donde estaba |
+
+Con RDS enseña el nombre, el tipo de programa, el texto y las emisoras de la misma cadena. *Ajustes > FM > FM traffic*:
+avisa de los avisos de tráfico o cambia sola a la emisora que lo da. El RDS en la radio está *sin probar*.
+
+## 9. SCOPE, el analizador de banda
+
+Menú F, cuarta página, `#`. La banda alrededor del VFO en 101 puntos, con cascada, picos, suelo de ruido y una marca.
+
+| Tecla | Hace |
+|---|---|
+| ▲ ▼ | mueve la ventana |
+| `*` `#` | mueve la marca |
+| 1 · 3 | más estrecho · más ancho (±50 kHz a ±2 MHz) |
+| 2 | escucha en la marca |
+| 4 · 6 | marca a la señal anterior · siguiente |
+| OK | la frecuencia de la marca, al VFO |
+
+Mientras barre no se oye nada. Solo de 18 MHz para arriba. *Sin probar en la radio.*
+
+## 10. APRS
+
+*Sin probar en la radio:* el audio llega al procesador por PA5 y la emulación decodifica una baliza; falta el aire.
+
+### Escuchar APRS
+
+En VFO, `*` hasta **APRS**. En Europa, **144,800 MHz**. *Ajustes > APRS > Modem* elige el módem:
+
+| Ajuste | Qué recibe |
+|---|---|
+| AFSK 1200 (de fábrica) | el APRS de siempre, con el decodificador de señal débil (siete decisores, más tramas que Dire Wolf) |
+| FSK 4800 | el APRS FSK de los trackers APRS LoRa+ (Región 1: 432,500 MHz) |
+| FSK 9600 | G3RUH 9600, de 400 MHz arriba |
+| por debajo de 28 MHz | APRS de onda corta, 300 bd en USB (solo recibe) |
+
+Se reciben siempre AX.25, FX.25 e IL2P; *APRS > FEC* solo dice cómo se emitirá.
+
+### Estaciones
+
+Hasta 24, la más reciente arriba; una emergencia, siempre la primera y en rojo. Cada una con distancia, rumbo, velocidad,
+símbolo y por dónde ha llegado (DIRECT, por un digipeater, INET). OK abre su ficha; desde ella, GO TO.
+
+### Mensajes
+
+Se escriben a una estación, a un grupo o a un boletín (BLN, ALL, QST, CQ…). Cinco envíos (0, 30, 90, 210 y 510 s) hasta el
+acuse. Hasta 67 caracteres. Hoy esperan en `WAITING TX`, sin gastar intentos, porque la emisión está cerrada.
+
+### Balizas
+
+*APRS > Beacon*: OFF, FIXED (cada N minutos), SMART (SmartBeaconing, según la velocidad y los giros) o SLOT (siempre al
+mismo segundo de la hora UTC). Solo con posición del GPS buena y nunca con una vieja. Detalle: [BALIZAS](../BALIZAS.md).
+
+### Avisos
+
+- **Favourite ringer**: al oír una estación favorita.
+- **Range ringer**: cuando cualquier estación entra en un radio que fijes, en km.
+- **Voice Alert**: avisa de las estaciones que balizan con el subtono de tu región (136,5 Hz en la 1, 100,0 en la 2):
+  están a alcance de voz en símplex.
+- **Pop-up card**: tarjeta sobre cualquier pantalla al oír una estación nueva o llegar un mensaje.
+
+## 11. GPS, mapa y hombre al agua
+
+- **Mapa** (cuarta tecla de abajo): tú en el centro y las estaciones a escala, de 500 m a 500 km (`*` `#`). ▲ ▼ eligen
+  estación y OK abre su ficha. Línea verde: por dónde has ido.
+- **Hombre al agua**: **mantén la alarma**. Marca el sitio y abre la brújula con demora, distancia y minutos pasados.
+  Para acabarlo, mantenla otra vez y confirma. Sigue activo aunque la radio se apague. **No avisa a nadie**: es una ayuda
+  para volver al sitio, no una llamada de socorro.
+- La hora del GPS es la única que vale para las balizas.
+
+## 12. Emitir
+
+**Hoy la emisión está cerrada** en todo el firmware: `TX LOCKED`. La 1.0.0 emitirá FM, APRS, CW y SSB tras medir en carga,
+banda a banda. Lo que dirá la radio en cada sitio:
+
+| Dónde | Qué dirá |
+|---|---|
+| 2 m, en el plan de la región | se emite |
+| 70 cm | `TX UNTESTED` hasta medir los armónicos |
+| 10 m (28,000–29,700 MHz) | CW en 28,000–28,070; FM en sus tramos |
+| 17, 15 y 12 m | CW en 18,068–18,095, 21,000–21,070 y 24,890–24,915: `TX UNTESTED` hasta medir |
+| CB-27 (26,960–27,410) | `CB: RX ONLY` hasta la conformidad con EN 300 433 ([CB27](../CB27.md)) |
+| 6 m y 4 m | `NO TX: RADIO`: la radio no emite limpio ahí |
+| fuera de las bandas de aficionado | `RX ONLY` |
+| donde el plan no pone ese modo | `NO FM HERE`, `NO CW HERE`, `NO DATA HERE` |
+
+**Telegrafía:** las dos laterales son el manipulador (vertical o yámbico A/B, de 10 a 30 palabras por minuto). Con
+*CW > Practice* suena y no sale nada. Flancos suaves de 5 ms para no dar chasquidos.
+
+## 13. Ajustes
+
+**OK mantenida.** Doce grupos en orden alfabético. Para buscar, una pulsación por letra como en un teléfono (8-4-3-6 =
+Theme). OK guarda y BACK deja el valor como estaba.
+
+| Grupo | Ajustes |
+|---|---|
+| AM | AM filter (banda aérea), SW filter (onda corta) |
+| APRS | baliza, indicativo, formato, FEC, módem, ruta, símbolo, avisos |
+| AUDIO | AGC, Blanker, Noise reduction, Notch |
+| CW | Auto space, Break-in, CW filter, CW offset, CW pitch, Keyer, Paddles, Practice, Sidetone, Speed, Weight |
+| DISPLAY | Backlight, Compass, Key light, Theme, Time zone |
+| EQUALIZER | Bass, Treble |
+| FM | ARS, FM traffic, RPT shift, Tone, Width |
+| KEYS | laterales, alarma y las cuatro de abajo |
+| RADIO | Freq trim, Region, Squelch, Step |
+| SSB | SSB filter |
+| SYSTEM | About, Factory settings |
+| WATCH | guardias, MMSI, VOR |
+
+- **Backlight**: apaga la pantalla tras 5 s a 2 min (30 s de fábrica). Con ella apagada, la primera tecla solo la enciende.
+- **Key light**: Off, On o With screen.
+- **Hoy los ajustes no se guardan al apagar** la radio. Llegará antes de la 1.0.0.
+- Los filtros de AM, AUDIO, EQUALIZER y SSB se guardan pero aún no se oyen.
+
+Lista completa: [MANEJO](../MANEJO.md#ajustes).
+
+## 14. Calibrar el cristal
+
+El cristal de la radio se va hasta ±2,5 ppm (±360 Hz en 145 MHz). Se corrige con *Ajustes > RADIO > Freq trim*, en
+décimas de ppm.
+
+1. Carga `rt880g-portadora`: un firmware aparte que solo emite una portadora sin modular **con el amplificador apagado**,
+   en 144–146 o 430–440 MHz, 30 s como mucho.
+2. `py tools\rt880_diag.py orden COM3 T145500000` y mide la frecuencia con un SDR enganchado a un GPSDO.
+3. `py tools\rt880_diag.py ppm --nominal 145500000 --medida 145500029` te da el *Freq trim*.
+4. Vuelve a cargar la emisora y pon ese valor.
+
+Paso a paso: [CALIBRACION-CRISTAL](../CALIBRACION-CRISTAL.md). *Sin probar en la radio.*
+
+## 15. La radio por el cable
+
+Con la emisora cargada, la radio cuenta por el cable lo que oye:
+
+```
+py tools\rt880_diag.py escucha COM3
+rx 145500 kHz  dBm -83  ruido 75  glitch 110  suelo -84  sql 4  cerrado
+fm 98000 kHz  dBm -66  snr 29
+```
+
+- `rt880_diag.py sinad`: mide la sensibilidad (SINAD) con un generador ([MEDIDA-SINAD](../MEDIDA-SINAD.md)).
+- `rt880_diag.py informe`: con el diagnóstico, el informe de los chips de tu radio.
+
+## 16. RT-880 sin GPS
+
+Misma placa base que la RT-880G, sin GPS ni módem en la placa hija. El firmware debería funcionar sin posición (la radio
+dice `GPS: no contesta`) pero **no se ha probado en una RT-880**. Antes, carga el diagnóstico y guarda su informe. En el
+instalador web, elige el modelo «RT-880 (sin GPS)».
+
+## 17. Problemas y soluciones
+
+| Qué pasa | Qué hacer |
+|---|---|
+| La carga se para con `87` o «no contesta» | Batería cargada; quítala 10 s; vuelve a poner el cable; reinicia el PC; repite en modo de carga |
+| «Vuelve nuestra propia orden» | La radio no está en modo de carga: apágala y enciéndela con la PTT pulsada |
+| La radio no arranca tras una carga cortada | Normal: el cargador sigue. Entra en modo de carga y repite |
+| No se oye nada en un canal | Mira el modo (`*`) y el Squelch; con una señal fuerte el S-meter debe subir |
+| El S-meter marca S0 con ruido | Es lo correcto: con el silenciador cerrado marca S0 |
+| La radio FM comercial no suena | Lateral inferior otra vez; sube el volumen. Si sigue, informe con `rt880_diag.py escucha` |
+| `TX LOCKED` al pulsar la PTT | La emisión está cerrada en esta versión |
+| Al apagar se pierden los ajustes | Esta versión aún no los guarda |
+| En Windows se cae el puerto | Cable directo al PC sin hub; desactiva la suspensión selectiva de USB ([COPIA](../COPIA.md#si-se-cae-el-puerto)) |
+
+## 18. Datos técnicos
+
+| | |
+|---|---|
+| Procesador | Artery AT32F423, a 120 MHz |
+| Receptor principal | BK4819: 18–620 y 840–1000 MHz |
+| Onda corta y radio FM | SI4732: 153 kHz–30 MHz y 64–108 MHz |
+| Emisión de fábrica | 18–32, 136–174 y 400–520 MHz, ≤ 10 W (hoy cerrada) |
+| Estabilidad de fábrica | ±2,5 ppm |
+| Audio para APRS | PA5 a 12 kHz por DMA |
+| Flash externa | 4 MB (W25Q32JV o P25Q32SH); la calibración de fábrica nunca se escribe |
+
+## 19. Licencia, garantía y apoyo
+
+- Licencia **GPL-3.0-or-later**. Si das el firmware compilado a alguien, dale también acceso al código fuente.
+- **Sin garantía.** Úsalo bajo tu responsabilidad.
+- Errores y sugerencias: las *issues* del repositorio, sin adjuntar copias de la flash.
+- Si te resulta útil: [paypal.me/ea7jrs](https://paypal.me/ea7jrs).
