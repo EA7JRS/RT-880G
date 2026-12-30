@@ -290,9 +290,9 @@ after measurements into a load, band by band. What the radio will show in each p
 | Where | What it will show |
 |---|---|
 | 2 m, within the region's band plan | transmits |
-| 70 cm | `TX UNTESTED` until the harmonics are measured |
+| 70 cm | `TX UNTESTED` until the harmonics are measured; with the factory figures it will need an external low-pass filter |
 | 10 m (28.000–29.700 MHz) | CW in 28.000–28.070; FM in its segments |
-| 17, 15 and 12 m | CW in 18.068–18.095, 21.000–21.070 and 24.890–24.915: `TX UNTESTED` until measured |
+| 17, 15 and 12 m | CW in 18.068–18.095, 21.000–21.070 and 24.890–24.915: `TX UNTESTED` until measured. They will need an **external low-pass filter** per band ([ESPURIAS](../normas/ESPURIAS.md)) |
 | CB-27 (26.960–27.410) | `CB: RX ONLY` until conformity with EN 300 433 ([CB27](../CB27.md)) |
 | 6 m and 4 m | `NO TX: RADIO`: the radio does not transmit cleanly there |
 | outside the amateur bands | `RX ONLY` |

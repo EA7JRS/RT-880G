@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include "cb27.h"
+#include "espurias.h"
 #include "afsk12.h"
 #include "aprs.h"
 #include "cwkeyer.h"
@@ -86,6 +87,13 @@ static void bandas_y_tx(void)
 	V(cb_espuria_ddbm(26990000u, 26965000u, 1) == 0 && cb_espuria_ddbm(26991000u, 26965000u, 1) == -360);
 	V(cb_armonico_ddbc(26965000u, 2, 4000) == -901 && cb_armonico_ddbc(26965000u, 3, 4000) == -721 && cb_armonico_ddbc(27405000u, 4, 4000) == -901);   /* 4 W = 36,02 dBm, hacia arriba */
 	V(cb_armonico_ddbc(27205000u, 2, 12000) == -948 && cb_armonico_ddbc(27205000u, 2, 1000) == -840 && cb_armonico_ddbc(27205000u, 2, 5) == -610 && !cb_armonico_ddbc(27205000u, 1, 4000));
+	/* aficionados, apéndice 3 de la UIT: bajo 30 MHz, 43 + 10·log P o 50 dB; desde 30, o 70. Con 10 W en HF piden 50 dB, y el
+	 * 2.º armónico de fábrica (DESMONTAJES) se queda a 29,3 dB en 17 m, 28 en 15 m, 23,8 en 12 m y 13,8 en 10 m */
+	V(db10_mw(10000) == 400 && db10_mw(1000) == 300 && db10_mw(4000) == 361 && db10_mw(1) == 0 && db10_mw(0) == 0 && db10_mw(5) == 70);
+	V(af_atenuacion_ddb(18080000u, 10000) == 500 && af_atenuacion_ddb(18080000u, 1000) == 430 && af_atenuacion_ddb(29000000u, 5000) == 500);
+	V(af_atenuacion_ddb(145000000u, 5000) == 500 && af_atenuacion_ddb(145000000u, 25000) == 570 && af_atenuacion_ddb(435000000u, 200000) == 661 && af_atenuacion_ddb(435000000u, 1000000) == 700);
+	V(af_filtro_ddb(18080000u, 10000, -207) == 293 && af_filtro_ddb(21030000u, 10000, -220) == 280 && af_filtro_ddb(24900000u, 10000, -262) == 238 && af_filtro_ddb(28050000u, 10000, -362) == 138);
+	V(af_filtro_ddb(435000000u, 5000, -289) == 211 && af_filtro_ddb(28050000u, 10000, -620) == 0);
 	V(!cb_en_banda(26959999u) && cb_en_banda(26960000u) && cb_en_banda(27410000u) && !cb_en_banda(27410001u) && !strcmp(cb_motivo(CB_SIN_CE), "CB: RX ONLY"));
 	/* Región 1. La portadora, en un tramo que lo admita; y la señal entera, dentro de la banda */
 	#define P(hz, an, q) tx_permiso(hz, an, q)

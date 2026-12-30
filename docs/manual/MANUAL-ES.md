@@ -285,9 +285,9 @@ banda a banda. Lo que dirá la radio en cada sitio:
 | Dónde | Qué dirá |
 |---|---|
 | 2 m, en el plan de la región | se emite |
-| 70 cm | `TX UNTESTED` hasta medir los armónicos |
+| 70 cm | `TX UNTESTED` hasta medir los armónicos; con las medidas de fábrica hará falta un filtro paso bajo externo |
 | 10 m (28,000–29,700 MHz) | CW en 28,000–28,070; FM en sus tramos |
-| 17, 15 y 12 m | CW en 18,068–18,095, 21,000–21,070 y 24,890–24,915: `TX UNTESTED` hasta medir |
+| 17, 15 y 12 m | CW en 18,068–18,095, 21,000–21,070 y 24,890–24,915: `TX UNTESTED` hasta medir. Necesitarán un **filtro paso bajo externo** por banda ([ESPURIAS](../normas/ESPURIAS.md)) |
 | CB-27 (26,960–27,410) | `CB: RX ONLY` hasta la conformidad con EN 300 433 ([CB27](../CB27.md)) |
 | 6 m y 4 m | `NO TX: RADIO`: la radio no emite limpio ahí |
 | fuera de las bandas de aficionado | `RX ONLY` |

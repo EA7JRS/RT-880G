@@ -31,7 +31,7 @@ Medido con tinySA, a potencia alta y con un atenuador de 41 dB comprobado en un 
 2. **2 m es la banda buena**: el APRS en 144,800 MHz tiene la mejor base posible.
 3. **70 cm es el punto débil.** Con 6,3 W, −28,9 dBc son unos 8 mW en 840 MHz. El autor midió a 420 MHz, fuera de nuestra banda: hay que repetirlo en 430, 435 y 440 MHz y a las tres potencias.
 4. **El firmware no puede añadir un filtro.** Sí puede elegir la ruta correcta, no excitar el PA más de lo calibrado y limitar la potencia donde se mida mal. Si 70 cm no cumple en ninguna, hará falta un filtro paso bajo externo.
-5. El límite legal de emisiones no esenciales está **por contrastar** con la norma aplicable. El autor usa −40 dBc como referencia de la FCC.
+5. El límite: el apéndice 3 del Reglamento de la UIT pide a los aficionados por debajo de 30 MHz 43 + 10·log(P) o 50 dB, y desde 30 MHz 43 + 10·log(P) o 70 dBc (el autor usa −40 dBc, de la FCC). **Ninguna banda de HF ni 70 cm lo cumplen sin filtro externo**: tabla y filtros en [ESPURIAS](normas/ESPURIAS.md).
 
 ## Placa principal (EB016)
 
