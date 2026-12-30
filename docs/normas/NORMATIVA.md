@@ -15,7 +15,7 @@ Estado: **nada está probado en una radio**. La transmisión está cerrada en el
 
 - Un firmware propio **no homologa** el equipo y no puede declarar su conformidad.
 - El anexo I de la RED deja fuera los equipos que los radioaficionados construyen o modifican para su uso y no ponen en el mercado. Que eso cubra una radio comercial con firmware cambiado por su dueño es una interpretación **sin confirmar**.
-- Lo que no es de aficionado (CB, PMR-446, marina, aérea, radiodifusión) solo se **recibe**. Tener MMSI o licencia de CB no homologa el equipo para transmitir en esas bandas.
+- Lo que no es de aficionado (CB, PMR-446, marina, aérea, radiodifusión) solo se **recibe**. La CB se deja preparada para emitir según EN 300 433, cerrada hasta tener la conformidad del equipo modificado ([CB27](../CB27.md)). Tener MMSI o licencia de CB no homologa el equipo para transmitir en esas bandas.
 
 ## 2. Leyes y órdenes de España
 
@@ -24,7 +24,7 @@ Estado: **nada está probado en una radio**. La transmisión está cerrada en el
 | [Orden TDF/732/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-15661), CNAF, en vigor desde el 18-7-2026 (deroga la ETD/1449/2021) | Atribución de frecuencias y notas UN | Transmisión solo en los segmentos de aficionado; detalle en [BANDAS](BANDAS.md) | leído |
 | [Orden IET/1311/2013](https://www.boe.es/buscar/act.php?id=BOE-A-2013-7624), Reglamento de radioaficionados | Indicativo, codificación, estaciones automáticas, equipos propios | Véase el apartado 5 | leído el texto de 2013; **falta el consolidado de 10-4-2015** |
 | [Real Decreto 188/2016](https://www.boe.es/buscar/act.php?id=BOE-A-2016-4444) (transpone la RED) | Comercialización y uso de equipos radioeléctricos | Responsabilidad de Radtel (apartado 1) | consultado |
-| Reglamento de CB-27, Orden ITC/4096/2006 | Equipos y uso de la CB | Solo recepción: la radio no es un equipo CB homologado | sin leer |
+| Reglamento de CB-27, Orden ITC/4096/2006 | Equipos y uso de la CB | Solo recepción hasta que el equipo con este firmware sea conforme con EN 300 433: el firmware lo deja preparado ([CB27](../CB27.md)) | sin leer |
 
 ## 3. Normas armonizadas del equipo (las del fabricante)
 

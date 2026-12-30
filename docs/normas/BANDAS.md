@@ -8,6 +8,9 @@ La radio sabe en qué región está (*RADIO > Region*: la de la posición, o la 
 |---|---|---|---|---|
 | 80 m | 3,5–3,8 MHz | 3,5–4,0 | 3,5–3,9 | no: el transmisor empieza en 18 MHz |
 | 40 m | 7,0–7,2 | 7,0–7,3 | 7,0–7,2 | no |
+| 17 m | 18,068–18,168 | igual | igual | telegrafía en 18,068–18,095, **tras medir** (fábrica: 2.º armónico −20,7 dBc) |
+| 15 m | 21,0–21,45 | igual | igual | telegrafía en 21,000–21,070, **tras medir** (−22 dBc) |
+| 12 m | 24,89–24,99 | igual | igual | telegrafía en 24,890–24,915, **tras medir** (−26,2 dBc) |
 | 10 m | 28,0–29,7 | igual | igual | sí, en los tramos de la tabla siguiente |
 | 6 m | 50–52 | 50–54 | 50–54 | **bloqueada** |
 | 4 m | 70,15–70,25 (España) | no hay | no hay | **bloqueada** |
@@ -64,7 +67,7 @@ La TX queda **bloqueada fuera de estos segmentos**.
 
 | Banda | Motivo |
 |---|---|
-| CB, 26,960–27,410 MHz | exige equipo conforme con EN 300 433 y 4 W en FM/AM (UN-3). El manual de fábrica da emisión de 18 a 32 MHz solo en FM (F3E) y un marcado CE genérico (RED, sin normas); falta la declaración completa de radtel.com con EN 300 433. Hasta entonces, solo recepción |
+| CB, 26,960–27,410 MHz | exige equipo conforme con EN 300 433: 40 canales, 4 W en FM y AM, 12 W de cresta en banda lateral (UN-3). El manual de fábrica da emisión de 18 a 32 MHz solo en FM y un CE sin normas. El firmware lo deja preparado y cerrado (`CB: RX ONLY`) hasta la conformidad del equipo modificado: [CB27](../CB27.md) |
 | PMR-446, 446,0–446,2 MHz | exige antena incorporada y 500 mW p.r.a. (UN-110) |
 | Marina, 156–162 MHz | servicio móvil marítimo. Tener MMSI o licencia no homologa el equipo |
 | Aérea, 117,975–137 MHz | servicio aeronáutico |

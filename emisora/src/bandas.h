@@ -39,6 +39,7 @@ typedef enum {
 	TX_EQUIPO,      /* la radio no puede hacerlo limpio (6 m y 4 m), o no llega (telegrafía por debajo de 10 m) */
 	TX_SEGMENTO,    /* dentro de la banda, pero el plan de la región no pone eso ahí */
 	TX_MEDIR,       /* 70 cm y 1,25 m: falta medir los armónicos de esta radio */
+	TX_CB,          /* CB-27: canal y modulación válidos, pero el equipo aún no es conforme con EN 300 433 (cb27.h) */
 } permiso_t;
 typedef enum { TX_FM, TX_DATOS, TX_CW } tx_tipo_t;      /* voz en FM; APRS, que sale solo; telegrafía A1A */
 permiso_t tx_permiso(uint32_t hz, uint32_t ancho_hz, tx_tipo_t que);

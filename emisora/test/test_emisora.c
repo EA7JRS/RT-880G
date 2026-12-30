@@ -5,6 +5,7 @@
 #include <strings.h>
 #include <stdlib.h>
 #include <math.h>
+#include "cb27.h"
 #include "afsk12.h"
 #include "aprs.h"
 #include "cwkeyer.h"
@@ -70,6 +71,14 @@ static void bandas_y_tx(void)
 	V(receptor_de(7100000, M_LSB) == RX_SI4732); V(receptor_de(145500000, M_FM) == RX_BK4819);
 	V(receptor_de(145500000, M_USB) == RX_BK4819 && receptor_de(144050000, M_CW) == RX_BK4819 && receptor_de(28030000, M_CW) == RX_BK4819 && receptor_de(27999999, M_CW) == RX_SI4732 && receptor_de(14200000, M_USB) == RX_SI4732 && receptor_de(700000000, M_USB) == RX_NINGUNO && receptor_de(1296000000, M_CW) == RX_NINGUNO); V(receptor_de(98000000, M_WFM) == RX_SI4732);
 	V(receptor_de(121500000, M_AM) == RX_BK4819); V(receptor_de(700000000, M_FM) == RX_NINGUNO);
+	/* CB-27 (EN 300 433): los 40 canales CEPT, sus límites, y cerrada sin la conformidad */
+	V(cb_hz(1) == 26965000u && cb_hz(9) == 27065000u && cb_hz(19) == 27185000u && cb_hz(22) == 27225000u && cb_hz(23) == 27255000u && cb_hz(24) == 27235000u && cb_hz(40) == 27405000u && !cb_hz(0) && !cb_hz(41));
+	{ int dist = 1; for (int a = 1; a <= CB_CANALES; a++) { V(cb_canal(cb_hz(a)) == a && cb_en_banda(cb_hz(a)) && cb_hz(a) % CB_SEP_HZ == 5000u); for (int b = a + 1; b <= CB_CANALES; b++) dist &= cb_hz(a) != cb_hz(b); } V(dist); }
+	V(!cb_canal(26995000u) && !cb_canal(27045000u) && !cb_canal(27095000u) && !cb_canal(27145000u) && !cb_canal(27195000u) && !cb_canal(27066000u));
+	V(cb_permiso(27065000u, CB_FM, 4000, 1) == CB_SI && cb_permiso(27065000u, CB_FM, 4001, 1) == CB_POTENCIA && cb_permiso(27065000u, CB_AM, 4000, 1) == CB_SI);
+	V(cb_permiso(27065000u, CB_SSB, 12000, 1) == CB_SI && cb_permiso(27065000u, CB_SSB, 12001, 1) == CB_POTENCIA && cb_permiso(27065000u, CB_OTRA, 100, 1) == CB_NO_MODO);
+	V(cb_permiso(27065000u, CB_FM, 1000, 0) == CB_SIN_CE && cb_permiso(27045000u, CB_FM, 1000, 1) == CB_NO_CANAL && !CB27_CONFORME);
+	V(!cb_en_banda(26959999u) && cb_en_banda(26960000u) && cb_en_banda(27410000u) && !cb_en_banda(27410001u) && !strcmp(cb_motivo(CB_SIN_CE), "CB: RX ONLY"));
 	/* Región 1. La portadora, en un tramo que lo admita; y la señal entera, dentro de la banda */
 	#define P(hz, an, q) tx_permiso(hz, an, q)
 	V(P(145500000, 12000, TX_FM) == TX_SI); V(P(144500000, 12000, TX_FM) == TX_SI); V(P(144499999, 12000, TX_FM) == TX_SEGMENTO);
@@ -78,7 +87,7 @@ static void bandas_y_tx(void)
 	V(P(29600000, 6000, TX_FM) == TX_SI); V(P(29400000, 6000, TX_FM) == TX_SEGMENTO); V(P(29150000, 6000, TX_FM) == TX_SI); V(P(29515000, 6000, TX_FM) == TX_SEGMENTO);
 	V(P(51510000, 12000, TX_FM) == TX_EQUIPO); V(P(70200000, 12000, TX_FM) == TX_EQUIPO); V(P(433500000, 12000, TX_FM) == TX_MEDIR);
 	V(P(432200000, 12000, TX_FM) == TX_SEGMENTO); V(P(223500000, 12000, TX_FM) == TX_FUERA); V(P(53000000, 12000, TX_FM) == TX_FUERA);
-	V(P(156800000, 12000, TX_FM) == TX_FUERA); V(P(446006250, 12000, TX_FM) == TX_FUERA); V(P(27065000, 6000, TX_FM) == TX_FUERA);
+	V(P(156800000, 12000, TX_FM) == TX_FUERA); V(P(446006250, 12000, TX_FM) == TX_FUERA); V(P(27065000, 6000, TX_FM) == TX_CB); V(P(27060000, 6000, TX_FM) == TX_SEGMENTO); V(!strcmp(tx_motivo(TX_CB, TX_FM), "CB: RX ONLY"));
 	V(P(0, 12000, TX_FM) == TX_FUERA); V(P(0xFFFFFFFFu, 12000, TX_FM) == TX_FUERA); V(P(5, 12000, TX_FM) == TX_FUERA);
 	/* APRS, que sale solo: donde el plan pone datos y deja estaciones sin operador */
 	V(P(144800000, 12000, TX_DATOS) == TX_SI); V(P(144600000, 12000, TX_DATOS) == TX_SEGMENTO); V(P(145500000, 12000, TX_DATOS) == TX_SEGMENTO);
@@ -87,8 +96,12 @@ static void bandas_y_tx(void)
 	V(P(28030000, CW_ANCHO, TX_CW) == TX_SI); V(P(28000100, CW_ANCHO, TX_CW) == TX_SI); V(P(28000099, CW_ANCHO, TX_CW) == TX_SEGMENTO); V(P(28070000, CW_ANCHO, TX_CW) == TX_SI);
 	V(P(28070001, CW_ANCHO, TX_CW) == TX_SEGMENTO); V(P(28200000, CW_ANCHO, TX_CW) == TX_SEGMENTO); V(P(29600000, CW_ANCHO, TX_CW) == TX_SEGMENTO);
 	V(P(144050000, CW_ANCHO, TX_CW) == TX_SI); V(P(144450000, CW_ANCHO, TX_CW) == TX_SEGMENTO); V(P(145500000, CW_ANCHO, TX_CW) == TX_SEGMENTO); V(P(432050000, CW_ANCHO, TX_CW) == TX_MEDIR);
-	V(P(14050000, CW_ANCHO, TX_CW) == TX_EQUIPO); V(P(21050000, CW_ANCHO, TX_CW) == TX_EQUIPO); V(P(10110000, CW_ANCHO, TX_CW) == TX_EQUIPO);
-	V(P(6000000, CW_ANCHO, TX_CW) == TX_FUERA); V(P(27065000, CW_ANCHO, TX_CW) == TX_FUERA); V(P(14050000, 6000, TX_FM) == TX_FUERA);
+	V(P(14050000, CW_ANCHO, TX_CW) == TX_EQUIPO); V(P(10110000, CW_ANCHO, TX_CW) == TX_EQUIPO);
+	/* 17, 15 y 12 m: telegrafía en sus tramos, tras medir */
+	V(P(18070000, CW_ANCHO, TX_CW) == TX_MEDIR && P(18095000, CW_ANCHO, TX_CW) == TX_SEGMENTO && P(18120000, CW_ANCHO, TX_CW) == TX_SEGMENTO && P(18068000, CW_ANCHO, TX_CW) == TX_SEGMENTO);
+	V(P(21050000, CW_ANCHO, TX_CW) == TX_MEDIR && P(21000100, CW_ANCHO, TX_CW) == TX_MEDIR && P(21200000, CW_ANCHO, TX_CW) == TX_SEGMENTO && P(21300000, 6000, TX_FM) == TX_SEGMENTO);
+	V(P(24900000, CW_ANCHO, TX_CW) == TX_MEDIR && P(24950000, CW_ANCHO, TX_CW) == TX_SEGMENTO && P(25000000, CW_ANCHO, TX_CW) == TX_FUERA && receptor_de(24900000u, M_CW) == RX_SI4732);
+	V(P(6000000, CW_ANCHO, TX_CW) == TX_FUERA); V(P(27065000, CW_ANCHO, TX_CW) == TX_SEGMENTO); V(P(14050000, 6000, TX_FM) == TX_FUERA);
 	V(!strcmp(tx_motivo(TX_SEGMENTO, TX_CW), "NO CW HERE") && !strcmp(tx_motivo(TX_SEGMENTO, TX_DATOS), "NO DATA HERE") && !strcmp(tx_motivo(TX_SEGMENTO, TX_FM), "NO FM HERE"));
 	V(!strcmp(tx_motivo(TX_SI, TX_CW), "TX BAND") && !strcmp(tx_motivo((permiso_t)99, TX_FM), "RX ONLY"));
 	/* Región 2: 2 m hasta 148, 1,25 m, 70 cm de 420 a 450, 6 m hasta 54 y sin 4 m; APRS en 144,390 */
