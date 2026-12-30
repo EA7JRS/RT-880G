@@ -93,6 +93,8 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ❌→✅ | S-meter con el canal vacío | Marcaba S7 con solo ruido (−84 dBm); ahora S0 con el silenciador cerrado (PR 83) |
 | ⬜ | Silenciador con la lógica de WAVE-X+ (`silen.c`, PR 86) | Umbrales 52 a 22, suelo aprendido por tramos de 10 MHz: repetir la prueba del LBE-1420 con la traza (`suelo`) |
 | ❌→✅ | Radio FM comercial (SI4732) | Sintonizaba pero no sonaba: faltaba poner en alto GPO1 del SI4732, como la 1.16 (PR 82). Ahora busca, sintoniza y suena: 99,9 MHz −70 dBm SNR 26; 97,8 MHz −66 dBm SNR 29; 89,4 MHz −75 dBm SNR 13; 101,1 MHz −80 dBm SNR 5 |
+| ❌ | Radio FM comercial, otra vez | 2026-12-31, 0.0.5: **muda, solo picotazos**. El altavoz se callaba en cada vuelta del programa; el fallo venía de antes y lo tapaba la pantalla lenta. Arreglado y vigilado en la emulación; por probar en la radio |
+| ✅ | FM y APRS, con la 0.0.5 | Manuel, 2026-12-31: igual que antes |
 | ✅ | SCAN (▲ ▼ mantenidas) y ARS | Probados por Manuel el 2026-12-29 |
 | ✅ | Señal débil con el LBE-1420 en una carga (433,4375 MHz, sin antena, 2026-12-30) | Vacío sin antena: dBm −115 a −119, ruido 55–66, glitch 27–55. Con señal: −112 a −89 dBm, ruido 43 a 14, glitch 5 a 0 |
 | ✅ | Tablas del silenciador | Con esa traza: el vacío no abre en ningún nivel; el nivel 1 abre hacia −114 dBm, el 4 hacia −109 y el 9 solo con más de −90 |
