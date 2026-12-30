@@ -4,6 +4,39 @@
 
 **El esquema de la UV-98 V2 (F35) lleva un CS5090EA** (U900), con R903 de 1,5 kΩ en ICHG. No cuadra con la fórmula de la hoja del CS5090E (daría 6,7 A): el «EA» debe de ser otra variante. Apunta al CS5090, pero hay que verlo en la nuestra.
 
+## La batería: RB-6D880
+
+De la foto del anuncio de Radtel (aportada por Manuel, 2026-12-30), para RT-880 y RT-880G:
+
+| Dato | Valor |
+|---|---|
+| Etiqueta | ion de litio, 7,4 V, **2400 mAh**, 17,76 Wh [A]. **Confirmada por Manuel** (2026-12-30) |
+| Anuncio | pone 2000 mAh en el dibujo: errata, 7,4 V × 2,4 Ah sí da los 17,76 Wh |
+| Celdas | dos en serie [B]: 8,4 V llena, como los cargadores de abajo |
+| Contactos a la radio | tres: **−, T y +** [A] |
+| Tamaño | unos 11,5 × 5,4 cm |
+
+- **T será el sensor de temperatura (NTC)** [H]. En el esquema de la UV-98 V2 nadie lo lee: la entrada `VSEN` del cargador no tiene montadas sus resistencias (R902 y R904, «NC») y al procesador no llega [A]. **Cargando por USB-C, la radio no vigilaría la temperatura de la batería.** La base de carga tiene un contacto para él.
+- 2400 mAh es la capacidad **nominal**; la que da de verdad, y la autonomía, se saben descargándola con medidor. El indicador del firmware va por tensión y no usa este dato.
+- Cargar entera, desde vacía: unas 4 h en la base (650 mA) o 5 h por USB-C con un IP2323 (0,5 A), más el tramo final.
+
+## La base de carga
+
+Es como Manuel carga la batería, y la única vía que admite el manual de fábrica. De las fotos que aportó (2026-12-30):
+
+| Dato | Valor |
+|---|---|
+| Entrada | 5 V, 2 A [A, etiqueta] |
+| Salida | **8,7 V**, 650 mA [A, etiqueta] |
+| Contactos | tres: −, otro en medio y +, en el mismo orden que la batería: el del medio será T [B] |
+| Luz | roja, cargando; verde, terminado. El paso a verde con la carga completa, **confirmado por Manuel** (2026-12-30) |
+| Avisos | solo para ion de litio; **la radio, apagada durante la carga** |
+
+- **8,7 V no cuadra con dos celdas de 4,2 V (8,4 V):** serían 4,35 V por celda. Puede ser la tensión en vacío, una etiqueta descuidada (pone «CHARGAR») o que cargue de más [H]. **Hay que medirlo.** Mientras tanto, no se cuenta con 8,4 V al salir de la base para ajustar la lectura de PA7.
+- Que la base tenga el contacto T no prueba que lo use.
+- **El firmware no puede saber que está en la base.** PA10 solo mira el cargador interno, el del USB-C. El bloqueo de TX al cargar **no cubre la base**: por eso la radio va apagada.
+- La base es un convertidor conmutado: puede meter ruido en onda media y corta aunque la radio no esté en ella [H].
+
 ## Cómo distinguirlos
 
 | | CS5090E | IP2323 |
@@ -51,7 +84,7 @@ Elevador de 5 V a dos celdas en serie, con el transistor de potencia dentro. El 
 | Tiempo máximo | 12 h en carga lenta y 20 h en el resto |
 | Protección térmica | reduce hacia 115 °C y corta a 140 °C |
 | Conmutación | **500 kHz** |
-| Temperatura de batería | admite sensor (NTC); sin saber si la radio lo usa |
+| Temperatura de batería | admite sensor (NTC); en el esquema de la UV-98 V2 no está conectado |
 
 El indicador `STAT` luce fijo al cargar, se apaga al terminar y parpadea a 1,6 Hz ante un fallo.
 

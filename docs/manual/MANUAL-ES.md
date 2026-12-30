@@ -132,6 +132,12 @@ activa es la que se oye y la que se mueve con ▲ ▼.
 
 Por el cable, a los 10 s de arrancar, la radio dice si tiene GPS (`GPS: contesta`) o no.
 
+### Cargar la batería
+
+En la **base de carga**, con la **radio apagada**: luz roja, cargando; verde, terminado. Tarda unas 4 horas desde vacía. El
+firmware no sabe que la radio está en la base, así que no puede avisarte. Al cargar el *firmware* por el cable, la
+batería ya debe estar cargada.
+
 ## 6. Teclas
 
 | Tecla | Corta | Mantenida |
@@ -386,6 +392,7 @@ instalador web, elige el modelo «RT-880 (sin GPS)».
 | Emisión de fábrica | 18–32, 136–174 y 400–520 MHz, ≤ 10 W (hoy cerrada) |
 | Estabilidad de fábrica | ±2,5 ppm |
 | Reloj del procesador | oscilador interno, afinado solo con el GPS a unos ±0,15 % (sin GPS, ±2 %) |
+| Batería | RB-6D880, ion de litio, 7,4 V, 2400 mAh (17,76 Wh) |
 | Pantalla | ST7789VW, 240×320 |
 | Audio para APRS | PA5 a 12 kHz por DMA |
 | Flash externa | 4 MB (W25Q32JV-IQ en la RT-880G; P25Q32SH en alguna RT-880); la calibración de fábrica nunca se escribe |
