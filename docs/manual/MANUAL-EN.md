@@ -134,7 +134,8 @@ The active one is the one you hear and the one ▲ ▼ move.
 - **OK** opens the **F menu** (functions); **OK held**, the **settings**.
 - To type a frequency: six digits (`145500` = 145.500 MHz), or with a dot: `7` `#` `1` OK = 7.1 MHz.
 
-Over the cable, 10 s after start-up, the radio says whether it has a GPS (`GPS: contesta`) or not (`GPS: no contesta`).
+The version is in the F menu, *SYSTEM > ABOUT*. Over the cable, 10 s after start-up, the radio also says its version,
+whether it saves to flash, and whether it has a GPS (`GPS: contesta`) or not (`GPS: no contesta`).
 
 ### Charging the battery
 

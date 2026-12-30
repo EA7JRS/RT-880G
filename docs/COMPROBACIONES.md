@@ -54,7 +54,8 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ❌→✅ | Selector de modo en CW | Se quedaba en CW: las laterales eran el manipulador, que en solo recepción no existe. Arreglado (PR 79) |
 | ✅ | Laterales de la emisora | Central: A/B y, mantenida, BAND; inferior: radio FM comercial y, mantenida, THEME (2026-12-29) |
 | ⬜ | `*` mantenida bloquea el teclado; `#` VFO/MR | — |
-| ✅ | **Guardar los ajustes** | 2026-12-30, emisora `07d50ab`: *Backlight* a 5 s sigue tras apagar y encender |
+| ✅ | **Guardar los ajustes y el VFO** | 2026-12-30: *Backlight* a 5 s sigue tras apagar y encender, y la radio arranca en 144,800 MHz, donde se dejó (de fábrica, 145,500) |
+| ❌ | La versión, en la pantalla About | Decía siempre `0.1.0-dev`. Arreglado en la 0.0.4; por ver en la radio |
 | ⬜ | Copia final de la flash, con la 1.16, comparada con la de antes | `rt880_copia.py leer`: la calibración y todo lo de fábrica, idénticos; solo puede cambiar `0x3E0000`–`0x3FFFFF` |
 | ✅ | Pantalla por el SPI3 y el DMA a 30 MHz | 2026-12-30, emisora `07d50ab`: al encender, imagen con sus colores. (Se dio por negra por error: era el apagado a los 30 s y, en la segunda prueba, el modo de carga) |
 | ✅ | Aspecto del modo de carga de Radtel | Pantalla y teclado apagados y LED verde **fijo**. Con nuestra emisora en espera, el verde da un destello cada 2 s |
@@ -118,7 +119,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ⬜ | AM, SSB y CW en recepción | — |
 | ⬜ | Módem CMX868 (`modem=sin_probar`) | — |
 | ⬜ | DSC de onda media y corta, identificación de VOR | Fuera de la emisora en la radio por RAM (los 6,4 KB son del APRS); necesitan AM / USB por el SI4732 |
-| ❌ | Avisos APRS: *Pop-up card* | 2026-12-30: no salió, porque venía en *Off* de fábrica. Arreglado en la 0.0.4 (5 s); por probar |
+| ❌→✅ | Avisos APRS: *Pop-up card* | Venía en *Off* de fábrica (desde la 0.0.4, 5 s). 2026-12-30: con 5 s sale `NEW STATION` con la baliza, y no se repite con la segunda. Baliza en 144,800 MHz: de −1 a +16 dBm sin calibrar, ruido 11–14 |
 | ⬜ | Avisos APRS: Favourite ringer, Range ringer y Voice Alert | Probados solo en el PC |
 | ⬜ | Corrección de frecuencia de fábrica por banda | Está en la calibración; aún no se aplica |
 | ⬜ | **Emisión** | Carga artificial, medidor de potencia y analizador; armónicos en 70 cm primero ([ficha 03](drivers/03-rf-rutas-calibracion.md)) |

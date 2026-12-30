@@ -130,7 +130,8 @@ activa es la que se oye y la que se mueve con ▲ ▼.
 - **OK** abre el **menú F** (las funciones); **OK mantenida**, los **ajustes**.
 - Para escribir una frecuencia: seis cifras (`145500` = 145,500 MHz), o con punto: `7` `#` `1` OK = 7,1 MHz.
 
-Por el cable, a los 10 s de arrancar, la radio dice si tiene GPS (`GPS: contesta`) o no.
+Por el cable, a los 10 s de arrancar, la radio dice su versión, si guarda en la flash y si tiene GPS (`GPS: contesta`) o
+no. La versión está también en el menú F, *SYSTEM > ABOUT*.
 
 ### Cargar la batería
 

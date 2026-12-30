@@ -4,8 +4,9 @@
 #include <string.h>
 #include "gps.h"
 #include "piezas.h"
+/* La versión la pone radio/Makefile, la misma que dice el cable. Sin ella (simulador), esta */
 #ifndef VERSION_FW
-#define VERSION_FW "0.1.0-dev"
+#define VERSION_FW "PC"
 #endif
 
 static const char *pie(const vista_t *v, int f, txt_t *o)       /* la segunda línea de cada tecla del menú F */
@@ -52,7 +53,7 @@ static const char *pie(const vista_t *v, int f, txt_t *o)       /* la segunda l�
 	case FN_SETTINGS: num(o, n_ajustes, 1); mas(o, " ITEMS"); break;
 	case FN_SETAPRS: mas(o, "APRS"); break;
 	case FN_KEYS: mas(o, "ASSIGN"); break;
-	case FN_ABOUT: mas(o, VERSION_FW); break;
+	case FN_ABOUT: { char ver[8]; int n = 0; while (n < 7 && VERSION_FW[n] && VERSION_FW[n] != '-') { ver[n] = VERSION_FW[n]; n++; } ver[n] = 0; mas(o, ver); break; }      /* sin el commit: no cabe */
 	default: break;
 	}
 	return o->t;
@@ -207,7 +208,7 @@ void acerca(lienzo_t *l, const vista_t *v, const tema_t *t)
 	texto(l, &letra18, 6, 20, "ABOUT", t->texto);
 	caja(l, 3, 45, 234, 92, 6, t->panel, t->verde);
 	texto_c(l, &letra18, 120, 51, "RT-880G", t->verde);
-	texto_c(l, &mono18, 120, 72, VERSION_FW, t->texto);
+	texto_c(l, texto_ancho(&mono18, VERSION_FW) <= 224 ? &mono18 : &mono13, 120, 72, VERSION_FW, t->texto);
 	texto_c(l, &letra15, 120, 96, "(C) 2026 Manuel - EA7JRS", t->texto);
 	texto_c(l, &letra12, 120, 116, "GPL-3.0-or-later. No warranty.", t->tenue);
 	caja(l, 3, 140, 234, 104, 6, t->panel, t->borde);

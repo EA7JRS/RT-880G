@@ -403,6 +403,9 @@ def main():
     assert not m.dma_perdidas, f"{m.dma_perdidas:.0f} muestras perdidas: la emisora no vacía el anillo a tiempo"
     assert baliza in oidas, f"la baliza no llega a aprs_oida(): {oidas}"
     out = bytes(m.out).decode("ascii", "replace")
+    ver = re.search(r"RT-880G emisora (\S+) ", out)[1]
+    assert out.count("RT-880G emisora " + ver) == 2, "la versión no se repite a los 10 s"
+    assert image.count(ver.encode() + b"\0") >= 1 and b"0.1.0-dev" not in image, "About no lleva la versión de la compilación"
     if sin_gps: assert "GPS: no contesta" in out, "sin GPS, la emisora no lo dice"; print("GPS: sin él, lo dice (RT-880)")
     else:
         assert "GPS: no contesta" not in out, "el GPS simulado manda NMEA y la emisora dice que no hay"

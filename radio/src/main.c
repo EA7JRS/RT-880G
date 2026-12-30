@@ -178,8 +178,11 @@ int main(void)
 		ms_total += ms;
 
 		gps_tick(ms);
-		if (ms_total >= 10000u && ms_total - ms < 10000u)
+		if (ms_total >= 10000u && ms_total - ms < 10000u) {      /* con la versión y la flash otra vez: si el puerto aparece tarde, lo del arranque se pierde */
+			dice("RT-880G emisora " RADIO_VERSION " (solo recepcion)");
+			dice(guarda_ok ? "flash: se guarda" : "flash: NO se guarda");
 			dice(gps_frases ? "GPS: contesta (RT-880G)" : "GPS: no contesta (RT-880 sin GPS, o el GPS no va)");
+		}
 		if (afina_pasos) {                      /* el HICK, retocado con el GPS: error medido (ppm) y HICKTRIM nuevo */
 			pon_num("HICK con el GPS: error ppm ", afina.error_ppm); pon_num("  HICKTRIM ", reloj_trim()); pon_txt("\r\n");
 			afina_pasos = 0;
