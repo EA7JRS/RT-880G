@@ -20,8 +20,8 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 | ⬜ | Sensibilidad ≥ fábrica | 12 dB SINAD y 20 dB psofométrico con generador calibrado ([MEDIDA-SINAD](MEDIDA-SINAD.md)) |
 | ⬜ | Ruido propio | RSSI sin antena con la pantalla quieta y pintando: ≤ 1 dB de diferencia |
 | ⬜ | AM de banda aérea | 10 dB (S+N)/N ≥ fábrica |
-| ❓ | SSB y CW en recepción (BK4819 por encima de 28 MHz, SI4732 por debajo) | ¿Entran en la 1.0 o después? |
-| ❓ | Módem CMX868 | ¿Hace falta, si el APRS por PA5 da más que el chip? |
+| ⬜ | **SSB y CW en recepción** (Manuel, 2026-12-30: entran en la 1.0) | BK4819 de 28 MHz arriba con la receta de WAVE-X+; SI4732 por debajo, con su parche ([ficha 02](drivers/02-bk4819.md), [ficha 10](drivers/10-audio-dsp.md)). Ruido y selectividad frente a fábrica |
+| ⬜ | **Módem CMX868** (Manuel, 2026-12-30: se aprovecha) | En recepción, a la vez que el decodificador de PA5: la trama que saquen los dos entra una vez (como en el simulador). En emisión, AFSK 1200 limpio para el APRS. Hoy `modem=sin_probar`: primero que conteste por C-BUS |
 
 ## 2. Lo que se guarda y la robustez
 
@@ -37,11 +37,15 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 
 | | Criterio | Estado y cómo se comprueba |
 |---|---|---|
-| ❓ | **¿La 1.0 emite?** | Si no, sale como receptor y la emisión llega en una 1.x. Si sí, todo lo de abajo antes |
+| ⬜ | **La 1.0 emite** (Manuel, 2026-12-30): FM, **CW** y **SSB**, y APRS | Todo lo de abajo antes de la primera emisión con antena |
+| ⬜ | FM y APRS | El camino de fábrica: BK4819 con su modulador; APRS por el CMX868 o por los tonos del BK4819 |
+| ⬜ | CW | Portadora manipulada con flancos suaves (sin clics: subida y bajada de 5 ms), con el manipulador de WAVE-X+; espectro de los flancos medido |
+| ⬜ | **SSB: hay que demostrar que se puede** | El BK4819 no tiene modulador de banda lateral (ningún firmware conocido emite SSB con él). La vía posible es la del uSDX: la fase de la voz moviendo el PLL y la envolvente con la polarización del amplificador (`0x36`). Antes de emitir con antena: ancho de banda, supresión de la banda opuesta y de la portadora, e intermodulación con dos tonos, medidas en carga con analizador. Si no cumple, la 1.0 sale sin SSB en emisión |
 | ⬜ | Carga artificial de 10 W o más, vatímetro y analizador | Hoy: carga de 2 W, sin vatímetro ([CALIDAD](CALIDAD.md#transmisión)) |
 | ⬜ | Potencia, desviación (±3 kHz), fin de TX al soltar la PTT | En carga |
 | ⬜ | Armónicos y espurias ≤ norma y nunca peor que fábrica (en 70 cm fábrica da −28,9 dBc) | Analizador con atenuador |
 | ⬜ | Desviación de APRS uniforme con 1200 y 2200 Hz | — |
+| ⬜ | En CW y SSB: potencia, espurias y armónicos por banda (HF desde 18 MHz, 6 m, 2 m, 70 cm) | El transmisor de HF no sale limpio por debajo de 18 MHz: ahí no se emite |
 | ⬜ | Ante cualquier fallo, primero se apaga el PA | Pruebas en la emulación |
 | ⬜ | Solo en segmentos autorizados, por región IARU | Pruebas en el PC |
 
