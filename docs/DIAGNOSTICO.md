@@ -1,6 +1,6 @@
 # Diagnóstico solo de recepción
 
-> **Versión 0.0.1, preliminar** ([notas](releases/v0.0.1.md)). No cargar hasta completar la lista de abajo. Solo se ha ejecutado en un procesador **emulado**, nunca en una radio.
+> Desde la **0.0.1** ([notas](releases/v0.0.1.md)); sigue en la 0.0.2. **Probado en la radio de Manuel el 2026-12-29** ([COMPROBACIONES](COMPROBACIONES.md)). No cargar hasta completar la lista de abajo.
 
 Programa pequeño (`diag/`, 13 KB) que sustituye temporalmente al firmware de fábrica, dice qué lleva dentro la radio y **no puede transmitir**. Es la puerta P1 de [CALIDAD](CALIDAD.md).
 

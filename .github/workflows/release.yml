@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Manuel - EA7JRS
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Al publicar una release (etiqueta vX.Y.Z, la crea Manuel) o a mano con la etiqueta: compila el diagnóstico con esa
-# versión, pasa sus pruebas y adjunta la imagen, su ELF, SHA256SUMS y las notas. La firma (SHA256SUMS.sig) la añade
+# Al publicar una release (etiqueta vX.Y.Z, la crea Manuel) o a mano con la etiqueta: compila el diagnóstico, la emisora
+# y la portadora con esa versión, pasa sus pruebas y adjunta las imágenes, sus ELF, SHA256SUMS y las notas. La firma (SHA256SUMS.sig) la añade
 # Manuel con tools/firmar_release.sh: la clave privada no está en GitHub.
 name: Release
 on:
@@ -40,14 +40,24 @@ jobs:
         run: |
           make -C diag clean test VER="$V"
           python3 tools/test_verify_release.py
+          make -C radio clean test
+          make -C radio VER="$V"
+          python3 radio/test/emu_radio.py radio/build/rt880g-radio.bin
+          make -C portadora clean
+          make -C portadora VER="$V"
+          python3 portadora/test/emu_portadora.py portadora/build/rt880g-portadora.bin
       - name: Archivos
         run: |
           mkdir dist
           cp diag/build/rt880g-diag.bin "dist/rt880g-diag-$V.bin"
           cp diag/build/diag.elf "dist/rt880g-diag-$V.elf"
+          cp radio/build/rt880g-radio.bin "dist/rt880g-radio-$V.bin"
+          cp radio/build/radio.elf "dist/rt880g-radio-$V.elf"
+          cp portadora/build/rt880g-portadora.bin "dist/rt880g-portadora-$V.bin"
+          cp portadora/build/portadora.elf "dist/rt880g-portadora-$V.elf"
           cp "docs/releases/v$V.md" "dist/NOTAS-v$V.md"
-          cd dist && sha256sum "rt880g-diag-$V.bin" "rt880g-diag-$V.elf" > SHA256SUMS && cat SHA256SUMS
-          python3 ../tools/verify_release.py "rt880g-diag-$V.bin" --sumas SHA256SUMS
+          cd dist && sha256sum rt880g-*-"$V".bin rt880g-*-"$V".elf > SHA256SUMS && cat SHA256SUMS
+          for i in diag radio portadora; do python3 ../tools/verify_release.py "rt880g-$i-$V.bin" --sumas SHA256SUMS; done
       - name: Adjuntar a la release
         env:
           GH_TOKEN: ${{ github.token }}
