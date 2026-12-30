@@ -4,6 +4,22 @@
 
 **El esquema de la UV-98 V2 (F35) lleva un CS5090EA** (U900), con R903 de 1,5 kΩ en ICHG. No cuadra con la fórmula de la hoja del CS5090E (daría 6,7 A): el «EA» debe de ser otra variante. Apunta al CS5090, pero hay que verlo en la nuestra.
 
+## La batería: RB-6D880
+
+De la foto del anuncio de Radtel (aportada por Manuel, 2026-12-30), para RT-880 y RT-880G:
+
+| Dato | Valor |
+|---|---|
+| Etiqueta | ion de litio, 7,4 V, **2400 mAh**, 17,76 Wh [A] |
+| Anuncio | **2000 mAh** [C]: se contradice con la etiqueta, y 7,4 V × 2,4 Ah sí da los 17,76 Wh |
+| Celdas | dos en serie [B]: 8,4 V llena, como los cargadores de abajo |
+| Contactos a la radio | tres: **−, T y +** [A] |
+| Tamaño | unos 11,5 × 5,4 cm |
+
+- **T será el sensor de temperatura (NTC)** [H]. En el esquema de la UV-98 V2 nadie lo lee: la entrada `VSEN` del cargador no tiene montadas sus resistencias (R902 y R904, «NC») y al procesador no llega [A]. **Cargando por USB-C, la radio no vigilaría la temperatura de la batería.** Quizá lo use la base de carga [H].
+- La capacidad real solo se sabe descargándola con medidor. Hasta entonces, nada del firmware debe contar con 2400 mAh: ni autonomía ni porcentaje por consumo.
+- Cargar entera, desde vacía: unas 5 h a 0,5 A (IP2323) o 2,5 a 3 h a 1 A, más el tramo final.
+
 ## Cómo distinguirlos
 
 | | CS5090E | IP2323 |
@@ -51,7 +67,7 @@ Elevador de 5 V a dos celdas en serie, con el transistor de potencia dentro. El 
 | Tiempo máximo | 12 h en carga lenta y 20 h en el resto |
 | Protección térmica | reduce hacia 115 °C y corta a 140 °C |
 | Conmutación | **500 kHz** |
-| Temperatura de batería | admite sensor (NTC); sin saber si la radio lo usa |
+| Temperatura de batería | admite sensor (NTC); en el esquema de la UV-98 V2 no está conectado |
 
 El indicador `STAT` luce fijo al cargar, se apaga al terminar y parpadea a 1,6 Hz ante un fallo.
 
