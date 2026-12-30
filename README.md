@@ -16,9 +16,9 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 
 ## Estado
 
-**Versión 0.0.3, preliminar, sin publicar** ([notas](docs/releases/v0.0.3.md), [cambios](CHANGELOG.md)). La primera pública será la **1.0.0**: [qué le falta](docs/CAMINO-1.0.md) y [notas en preparación](docs/releases/v1.0.0.md). **Manual de usuario:** [español](docs/manual/MANUAL-ES.md) · [English](docs/manual/MANUAL-EN.md). Hoy: la [**emisora en solo recepción**](radio/README.md), el [diagnóstico](docs/DIAGNOSTICO.md) y la [portadora de calibración](docs/CALIBRACION-CRISTAL.md). **La emisora no transmite**; guarda sus ajustes en la flash, solo en sus zonas y con la calibración protegida por el propio chip ([GUARDADO](docs/GUARDADO.md)). Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
+**Versión 0.0.4, preliminar, sin publicar** ([notas](docs/releases/v0.0.4.md), [cambios](CHANGELOG.md)). La primera pública será la **1.0.0**: [qué le falta](docs/CAMINO-1.0.md) y [notas en preparación](docs/releases/v1.0.0.md). **Manual de usuario:** [español](docs/manual/MANUAL-ES.md) · [English](docs/manual/MANUAL-EN.md). Hoy: la [**emisora en solo recepción**](radio/README.md), el [diagnóstico](docs/DIAGNOSTICO.md) y la [portadora de calibración](docs/CALIBRACION-CRISTAL.md). **La emisora no transmite**; guarda sus ajustes en la flash, solo en sus zonas y con la calibración protegida por el propio chip ([GUARDADO](docs/GUARDADO.md)). Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
 
-**Probado en la radio de Manuel (2026-12-29)** — lista completa en [**COMPROBACIONES**](docs/COMPROBACIONES.md):
+**Probado en la radio de Manuel (2026-12-29 y 30)** — lista completa en [**COMPROBACIONES**](docs/COMPROBACIONES.md):
 
 - Copia de la flash y vuelta a fábrica con nuestra herramienta de carga (`tools/rt880_carga.py`, la secuencia del actualizador de Radtel capturada por USB).
 - El diagnóstico arranca (con la pila **por debajo** del final de la RAM: el cargador de Radtel no salta con `0x2000C000`), dibuja las barras en vertical y da el informe: los dos BK4819, el SI4732, la flash **Winbond W25Q32JV-IQ**, el GPS, la batería y las 16 teclas y las dos laterales.
@@ -41,7 +41,7 @@ Misma placa base que la RT-880G (procesador, los dos BK4819, SI4732, cargador de
 
 ## Firma y verificación
 
-Cada *release* lleva `SHA256SUMS` y la firma **Ed25519** de EA7JRS (`SHA256SUMS.sig`, con [`tools/firmar_release.sh`](tools/firmar_release.sh)). Antes de cargar: `python3 tools/verify_release.py rt880g-radio-0.0.3.bin --sumas SHA256SUMS --firma SHA256SUMS.sig` comprueba la imagen, el SHA-256 y la firma (clave pública en [`keys/`](keys/README.md)). La compilación es reproducible. El gestor de arranque de Radtel no comprueba firmas: la verificación la hace la herramienta antes de cargar. El *About* en pantalla **no** incluye QR de donativo (decisión de Manuel, 2026-12-24).
+Cada *release* lleva `SHA256SUMS` y la firma **Ed25519** de EA7JRS (`SHA256SUMS.sig`, con [`tools/firmar_release.sh`](tools/firmar_release.sh)). Antes de cargar: `python3 tools/verify_release.py rt880g-radio-0.0.4.bin --sumas SHA256SUMS --firma SHA256SUMS.sig` comprueba la imagen, el SHA-256 y la firma (clave pública en [`keys/`](keys/README.md)). La compilación es reproducible. El gestor de arranque de Radtel no comprueba firmas: la verificación la hace la herramienta antes de cargar. El *About* en pantalla **no** incluye QR de donativo (decisión de Manuel, 2026-12-24).
 
 ## Donativos
 

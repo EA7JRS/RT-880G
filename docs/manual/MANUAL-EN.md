@@ -2,7 +2,7 @@
 
 `Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later · [Versión en español](MANUAL-ES.md)
 
-Firmware version described: **0.0.3, preliminary, not released**. The first public version will be 1.0.0
+Firmware version described: **0.0.4, preliminary, not released**. The first public version will be 1.0.0
 ([what it still needs](../CAMINO-1.0.md), in Spanish). This manual is updated with every firmware change.
 
 The project's technical documents are in Spanish; the on-screen texts of the radio are in English.
@@ -44,7 +44,7 @@ A free firmware that replaces Radtel's on the RT-880G, with the tactical interfa
 a weak-signal decoder, messaging, station map, band scope, broadcast FM with RDS, and the same APRS rules as the DM-32
 with WAVE-X+, the Android app and the trackers.
 
-**Today (0.0.3) the radio only receives.** Transmission is locked in the firmware itself: the PTT shows `TX LOCKED` and
+**Today (0.0.4) the radio only receives.** Transmission is locked in the firmware itself: the PTT shows `TX LOCKED` and
 nothing goes out. It will be opened band by band after measuring power, deviation and harmonics ([section 12](#12-transmitting)).
 
 The firmware **never writes** the radio's bootloader or the factory calibration. Its tests check this on every build.
@@ -97,7 +97,7 @@ it. From there you can load in two ways.
 ### From the command line
 
 ```
-py tools\rt880_carga.py cargar COM3 rt880g-radio-0.0.3.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
+py tools\rt880_carga.py cargar COM3 rt880g-radio-0.0.4.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
 py tools\rt880_carga.py cargar COM3 rt880g-radio.bin --sin-firma        # a CI build or your own
 ```
 
