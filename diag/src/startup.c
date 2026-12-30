@@ -48,6 +48,7 @@ ALWAYS bool clock_hick8(void)
     CRM_MISC2 = (CRM_MISC2 & ~0x70000u) | 0x40000u;      /* HICK / 16 */
     for (volatile int i = 0; i < 40; i++) { }
     CRM_MISC1 &= ~0x4000u;                               /* HICK directo de 8 MHz */
+    __asm volatile ("isb" ::: "memory");              /* hoja de erratas ES0010, 1.9.1 */
     CRM_CFG &= ~3u;
     if (!wait_bits(&CRM_CFG, 0xCu, 0u)) return false;
     CRM_CFG &= ~0xFCF0u;                                 /* AHB, APB1 y APB2 sin dividir */
