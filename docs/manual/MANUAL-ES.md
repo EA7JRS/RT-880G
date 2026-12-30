@@ -378,8 +378,9 @@ instalador web, elige el modelo «RT-880 (sin GPS)».
 | Onda corta y radio FM | SI4732: 153 kHz–30 MHz y 64–108 MHz |
 | Emisión de fábrica | 18–32, 136–174 y 400–520 MHz, ≤ 10 W (hoy cerrada) |
 | Estabilidad de fábrica | ±2,5 ppm |
+| Pantalla | ST7789VW, 240×320 |
 | Audio para APRS | PA5 a 12 kHz por DMA |
-| Flash externa | 4 MB (W25Q32JV o P25Q32SH); la calibración de fábrica nunca se escribe |
+| Flash externa | 4 MB (W25Q32JV-IQ en la RT-880G; P25Q32SH en alguna RT-880); la calibración de fábrica nunca se escribe |
 
 ## 19. Licencia, garantía y apoyo
 

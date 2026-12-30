@@ -6,17 +6,17 @@ Firmware alternativo de código abierto (**GPL-3.0-or-later**) para el transcept
 
 ## Hardware
 
-- **MCU**: Artery **AT32F423** (ARM Cortex-M4 hasta 150 MHz; el firmware va a 120 MHz con el PLL; toolchain GCC).
+- **MCU**: Artery **AT32F423** (ARM Cortex-M4 hasta 150 MHz; el firmware va a 120 MHz con el PLL, el máximo con la LDO en 1,2 V; toolchain GCC).
 - **Radio FM**: Beken **BK4819** (TX/RX analógico; también AM de banda aérea en RX). La placa monta dos, pero solo uno tiene entrada de antena en el esquema conocido.
 - **Receptor DSP**: Silicon Labs **SI4732** (solo RX: onda larga, media y corta, SSB, y FM comercial con RDS/EON).
-- **Pantalla**: TFT color 2,4″ ST7789 (240×320, SPI).
+- **Pantalla**: TFT color 2,4″ Sitronix ST7789VW (240×320, SPI).
 - **Más**: GPS por UART y módem APRS CMX868 por C-BUS, 10 W VHF/UHF, carga USB-C, bootloader que acepta `.bin` por el cable (sin abrir la radio).
 
 Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driver** en [`docs/drivers/`](docs/drivers/README.md) requisitos en [`docs/CALIDAD.md`](docs/CALIDAD.md), [**normativa**](docs/normas/NORMATIVA.md) a la que se sujeta y [lecciones de nicFW880](docs/NICFW.md).
 
 ## Estado
 
-**Versión 0.0.2, preliminar, sin publicar** ([notas](docs/releases/v0.0.2.md), [cambios](CHANGELOG.md)). La primera pública será la **1.0.0**: [qué le falta](docs/CAMINO-1.0.md). **Manual de usuario:** [español](docs/manual/MANUAL-ES.md) · [English](docs/manual/MANUAL-EN.md). Hoy: la [**emisora en solo recepción**](radio/README.md), el [diagnóstico](docs/DIAGNOSTICO.md) y la [portadora de calibración](docs/CALIBRACION-CRISTAL.md). **La emisora no transmite** ni escribe la flash. Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
+**Versión 0.0.2, preliminar, sin publicar** ([notas](docs/releases/v0.0.2.md), [cambios](CHANGELOG.md)). La primera pública será la **1.0.0**: [qué le falta](docs/CAMINO-1.0.md) y [notas en preparación](docs/releases/v1.0.0.md). **Manual de usuario:** [español](docs/manual/MANUAL-ES.md) · [English](docs/manual/MANUAL-EN.md). Hoy: la [**emisora en solo recepción**](radio/README.md), el [diagnóstico](docs/DIAGNOSTICO.md) y la [portadora de calibración](docs/CALIBRACION-CRISTAL.md). **La emisora no transmite** ni escribe la flash. Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
 
 **Probado en la radio de Manuel (2026-12-29)** — lista completa en [**COMPROBACIONES**](docs/COMPROBACIONES.md):
 
