@@ -55,7 +55,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ✅ | Laterales de la emisora | Central: A/B y, mantenida, BAND; inferior: radio FM comercial y, mantenida, THEME (2026-12-29) |
 | ⬜ | `*` mantenida bloquea el teclado; `#` VFO/MR | — |
 | ✅ | **Guardar los ajustes y el VFO** | 2026-12-30: *Backlight* a 5 s sigue tras apagar y encender, y la radio arranca en 144,800 MHz, donde se dejó (de fábrica, 145,500) |
-| ❌ | La versión, en la pantalla About | Decía siempre `0.1.0-dev`. Arreglado en la 0.0.4; por ver en la radio |
+| ❌→✅ | La versión, en la pantalla About | Decía siempre `0.1.0-dev`. Arreglado (PR 118) y visto en la radio el 2026-12-30 |
 | ⬜ | Copia final de la flash, con la 1.16, comparada con la de antes | `rt880_copia.py leer`: la calibración y todo lo de fábrica, idénticos; solo puede cambiar `0x3E0000`–`0x3FFFFF` |
 | ✅ | Pantalla por el SPI3 y el DMA a 30 MHz | 2026-12-30, emisora `07d50ab`: al encender, imagen con sus colores. (Se dio por negra por error: era el apagado a los 30 s y, en la segunda prueba, el modo de carga) |
 | ✅ | Aspecto del modo de carga de Radtel | Pantalla y teclado apagados y LED verde **fijo**. Con nuestra emisora en espera, el verde da un destello cada 2 s |
