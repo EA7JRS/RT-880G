@@ -81,7 +81,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ✅ | La base pasa a luz verde con la carga completa | Dato de Manuel, 2026-12-30. No dice a qué tensión corta |
 | ⬜ | Tensión de la batería recién sacada de la base, con luz verde | Polímetro entre − y +. Esperado, 8,3 a 8,45 V. **Más de 8,5 V: no seguir usando esa base** ([ficha 12](drivers/12-alimentacion-carga.md#la-base-de-carga)) |
 | ⬜ | Contacto 5 a masa = PTT | Diagnóstico, orden `K`: `ptt=pulsada (no transmite)`. Es la entrada de la [llave externa](LLAVE-TELEGRAFICA.md) |
-| ⬜ | PA5 con `0x2B` = `0xC700` (sin filtros ni desénfasis del chip) | `rt880_diag.py plano COM3 --hz 145500000`, volumen bajo y sin señal: 2200 Hz ha de subir unos 5 o 6 dB respecto a 1200 ([cómo](DIAGNOSTICO.md#el-audio-plano-del-chip-aprs)) |
+| ✅ | PA5 con `0x2B` = `0xC700` (sin filtros ni desénfasis del chip) | 2026-12-30, diagnóstico `07d50ab`: 2200 Hz sube **5,7 dB** respecto a 1200 (el modelo daba 5,5 a 6). Soplido 222 y 174 rms ([cómo](DIAGNOSTICO.md#el-audio-plano-del-chip-aprs)) |
 | ⬜ | Audio plano (sin filtro de graves ni desénfasis) | Para DSC, POCSAG, 9600 bd y VARA FM desde el PC |
 | ⬜ | Audio del SI4732 en PA5 | Para RTTY, NAVTEX y PSK31 |
 | ⬜ | **APRS 1200 por PA5** (DMA a 12 kHz) | VFO en 144,800 MHz, `*` hasta APRS, *Modem* AFSK 1200; una baliza del DM-32 o de un tracker ha de salir en la lista de estaciones. Pasa en la emulación |

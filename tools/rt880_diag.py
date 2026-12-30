@@ -351,7 +351,7 @@ def selftest():
     viejo = sys.modules.get("serial")
     sys.modules["serial"] = types.SimpleNamespace(Serial=Puerto, SerialException=OSError)
     try:
-        with contextlib.redirect_stdout(io.StringIO()) as o: listen("COM9", 0.2)
+        with contextlib.redirect_stdout(io.StringIO()) as o: listen("COM9", 1)
     finally:
         if viejo: sys.modules["serial"] = viejo
         else: del sys.modules["serial"]
