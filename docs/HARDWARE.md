@@ -8,7 +8,7 @@ Resumen. El detalle, con fuentes y grado de confianza, está en [`drivers/`](dri
 | Radio | Beken BK4819 ×2 (solo uno con antena de recepción; los dos pueden emitir) | 3 hilos | [02](drivers/02-bk4819.md), [03](drivers/03-rf-rutas-calibracion.md) |
 | Receptor DSP | Skyworks SI4732-A10, solo RX, hasta 23 MHz seguros (26,1 según su hoja) y 64–108 MHz | I2C1 | [04](drivers/04-si4732.md) |
 | Módem APRS | CML CMX868 (hay una segunda variante de placa) | C-BUS | [05](drivers/05-cmx868.md) |
-| Pantalla | Sitronix ST7789VW, 240×320, RGB565 (`0x3A` = `0x55`) | SPI3 por hardware a 30 MHz con DMA | [06](drivers/06-pantalla-st7789.md) |
+| Pantalla | Sitronix ST7789VW, 240×320, RGB565 (`0x3A` = `0x55`) | SPI por programa (PB3, PB5); el SPI3 con DMA, apagado: dejó la pantalla en negro | [06](drivers/06-pantalla-st7789.md) |
 | Flash externa | 4 MB: **Winbond W25Q32JV-IQ** en la RT-880G de Manuel; PUYA P25Q32SH en una RT-880 | SPI2 | [07](drivers/07-flash-w25q32.md) |
 | GPS | módulo NMEA | USART2, solo RX | [08](drivers/08-gps.md) |
 | Teclado, PTT y batería | matriz 4×4, PTT digital, laterales por ADC | GPIO / ADC1 | [09](drivers/09-teclado-ptt-bateria.md) |

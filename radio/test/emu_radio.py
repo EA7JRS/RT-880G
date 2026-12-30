@@ -431,7 +431,8 @@ def main():
     assert free >= 1024, "menos de 1 KB de margen en la pila"
     bk = [w for w in m.bka.writes if w[0] == 0x38]
     assert m.mode((F_, 8)) == 1, "PF8 (amplificador de audio) no es salida: el altavoz no puede sonar"
-    assert os.environ.get("EMU_PANTALLA_BITS") or getattr(m, "spi_puntos", 0) >= 240 * 320, "la pantalla no va por el SPI3 y el DMA"
+    if os.environ.get("EMU_PANTALLA_SPI"): assert getattr(m, "spi_puntos", 0) >= 240 * 320, "la pantalla no va por el SPI3 y el DMA"
+    else: assert not getattr(m, "spi_puntos", 0) and lcd.pixels >= 240 * 320, "la pantalla no va con los bits a mano"
     print(f"pantalla: {lcd.pixels} puntos enviados ({getattr(m, 'spi_puntos', 0)} por el SPI3 y el DMA); BK4819 A sintonizado {len(bk)} veces")
     if len(sys.argv) > 2: lcd.ppm(sys.argv[2]); print("pantalla guardada en", sys.argv[2])
     # Guardado (docs/GUARDADO.md): con la batería bien, la calibración queda protegida por el chip (registro 1 = 0x68),

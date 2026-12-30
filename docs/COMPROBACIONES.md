@@ -55,7 +55,8 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ✅ | Laterales de la emisora | Central: A/B y, mantenida, BAND; inferior: radio FM comercial y, mantenida, THEME (2026-12-29) |
 | ⬜ | `*` mantenida bloquea el teclado; `#` VFO/MR | — |
 | ⬜ | **Guardar los ajustes** (antes: copia de la flash al día) | El cable dice `flash: se guarda; calibracion protegida por el chip`. Cambiar *Backlight*, esperar 3 s, apagar y encender: sigue. Después, `rt880_copia.py`: la calibración y todo lo de fábrica, idénticos a la copia; solo cambian `0x3E0000`–`0x3FFFFF` |
-| ⬜ | Pantalla por el SPI3 y el DMA a 30 MHz | La imagen igual que antes, sin rayas ni colores cambiados; se pinta más rápido al cambiar de pantalla. Si sale en negro o con basura, avisar: se vuelve a los bits a mano |
+| ❌ | Pantalla por el SPI3 y el DMA a 30 MHz | **En negro**, 2026-12-30, emisora `07d50ab`; el resto arranca y recibe bien (cable, GPS, silenciador). Vuelta a los bits a mano; causa sin confirmar ([ficha 06](drivers/06-pantalla-st7789.md)) |
+| ✅ | La flash se deja escribir con la calibración protegida | Arranque del 2026-12-30: `flash: se guarda; calibracion protegida por el chip`. Falta comprobar que un ajuste sigue tras apagar |
 | ⬜ | Pantalla en reposo con la luz apagada (*Backlight* a 5 s) | Vuelve con la imagen bien al pulsar una tecla; con el LBE-1420 o un dongle, menos ruido cerca de la radio con la pantalla en reposo |
 | ⬜ | Reloj del procesador afinado con el GPS | Con `rt880_diag.py escucha`, tras 1 o 2 minutos con el GPS puesto: `HICK con el GPS: error ppm …` (si sale), y ninguna línea más con el error dentro de ±1500. El puerto serie sigue bien |
 | ⬜ | Pantalla con `0x3A` = `0x55` (la hoja del ST7789VW; antes `0x05`) | Los colores y la imagen, igual que antes, en el diagnóstico y en la emisora |
