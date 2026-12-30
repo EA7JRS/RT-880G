@@ -18,7 +18,7 @@ test: $(O)/radio.wasm
 	python3 ../tools/navaids/vor_flash.py prueba/navaids.csv $(O)/prueba_vor.dat 2026-12-28
 	rm -f $(O)/prueba_clave $(O)/prueba_clave.pub && ssh-keygen -q -t ed25519 -N "" -C prueba -f $(O)/prueba_clave
 	echo "EA7JRS namespaces=\"rt880g\" $$(cat $(O)/prueba_clave.pub)" > $(O)/prueba_firmantes
-	printf 'aa  rt880g-radio-0.0.3.bin\n' > $(O)/prueba_sumas && rm -f $(O)/prueba_sumas.sig && ssh-keygen -q -Y sign -f $(O)/prueba_clave -n rt880g $(O)/prueba_sumas
+	printf 'aa  rt880g-radio-0.0.4.bin\n' > $(O)/prueba_sumas && rm -f $(O)/prueba_sumas.sig && ssh-keygen -q -Y sign -f $(O)/prueba_clave -n rt880g $(O)/prueba_sumas
 	FIRMA=$(O)/prueba_sumas,$(O)/prueba_sumas.sig,$(O)/prueba_firmantes VOR_PY=$(O)/prueba_vor.dat node prueba.mjs $< $(E)/datos/vor.dat $(E)/datos/simbolos.dat $(SATS)
 clean:
 	rm -rf $(O)

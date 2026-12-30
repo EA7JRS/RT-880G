@@ -2,16 +2,24 @@
 
 `Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later
 
+## 0.0.4 (preliminar, sin publicar)
+
+Corrección tras las pruebas de la 0.0.3 en la radio. Notas y pruebas que quedan: [`docs/releases/v0.0.4.md`](docs/releases/v0.0.4.md). La primera versión pública será la 1.0.0 ([notas en preparación](docs/releases/v1.0.0.md)).
+
+- **Tarjeta emergente de APRS** (*Pop-up card*): de fábrica en 5 s (antes, *Off*); un mensaje enciende además la pantalla; y una baliza repetida por un digipeater ya no vuelve a salir como `NEW STATION`.
+- `rt880_diag.py escucha` espera al puerto si no está o si el CH340 se suelta, en vez de acabar con un error de Python.
+- Manual: cómo distinguir una pantalla apagada (destello verde cada 2 s) del modo de carga (verde fijo).
+
 ## 0.0.3 (preliminar, sin publicar)
 
-Notas y orden de pruebas: [`docs/releases/v0.0.3.md`](docs/releases/v0.0.3.md). La primera versión pública será la 1.0.0 ([notas en preparación](docs/releases/v1.0.0.md)).
+**Probada en la radio el 2026-12-30** (compilación `07d50ab`): pantalla, guardado en la flash, reposo, audio plano y APRS ([COMPROBACIONES](docs/COMPROBACIONES.md)).
+
+Notas y orden de pruebas: [`docs/releases/v0.0.3.md`](docs/releases/v0.0.3.md).
 
 **La emisora escribe en la flash por primera vez**: copia de seguridad antes de cargarla.
 
 - **Conector lateral de accesorios** documentado con el esquema: contactos, qué hace el de detección y cable para Digirig ([CONECTOR-LATERAL](docs/CONECTOR-LATERAL.md)).
-- `rt880_diag.py escucha` espera al puerto si no está o si el CH340 se suelta, en vez de acabar con un error de Python.
 - Batería RB-6D880 en la ficha 12: 7,4 V, 2400 mAh según la etiqueta, y contacto T que la placa no parece leer. Base de carga: su etiqueta pone 8,7 V, por medir.
-- **Tarjeta emergente de APRS** (*Pop-up card*): de fábrica en 5 s (antes, *Off*); un mensaje enciende además la pantalla; y una baliza repetida por un digipeater ya no vuelve a salir como `NEW STATION`.
 - **Llave telegráfica externa**, vertical o iámbica: diseño del accesorio y lo que falta en el firmware ([LLAVE-TELEGRAFICA](docs/LLAVE-TELEGRAFICA.md)). Solo documentación.
 - **APRS 1200 con el audio plano del BK4819** (`0x2B` = `0xC700`: sin paso alto, paso bajo ni desénfasis de recepción; en FM de voz, `0xC000`). La placa ya tiene su desénfasis y con el del chip iban dos. En la simulación, más tramas con señal débil e igual con señal buena ([ficha 10](docs/drivers/10-audio-dsp.md)). Diagnóstico: órdenes `N0` / `N1` y `rt880_diag.py plano`, que lo mide en la radio con el soplido, sin generador. Sin probar en la radio.
 - **Fichas 02, 03, 10 y 12 contrastadas con el esquema V2 y el manual de registros del BK4819.** Lo que escribe el firmware cuadra; el orden de bits de `0x33` del manual es el contrario al de la placa. Por qué HF sale sucia (un solo filtro para 18–32 MHz), el paso bajo que recorta el audio de PA5, y que PA10 mira la salida de estado del cargador.

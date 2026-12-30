@@ -6,7 +6,7 @@ Lo que se ha comprobado en una RT-880G real y lo que falta. Cada prueba se hace 
 terminar se vuelve a la 1.16 de fábrica (`py tools\rt880_carga.py cargar COM3 RT-880-V1.16.bin`).
 
 Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de Manuel (EA7JRS), firmware de fábrica 1.16.
-Última revisión: 2026-12-30 (versión 0.0.3).
+Última revisión: 2026-12-30 (pruebas de la 0.0.3, compilación `07d50ab`; versión en curso, 0.0.4).
 
 ## 1. Copia de seguridad y vuelta a fábrica
 
@@ -40,7 +40,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ✅ | Zona de datos `0x0E0000`–`0x0FFFFF` | Vacía en fábrica |
 | ✅ | Calibración | Marca `9A` y CRC leídos; nunca se escribe |
 | ✅ | Zonas de seguridad de la flash | Vacías |
-| ⬜ | Protección volátil de la calibración (`50` + `01` = `0x68`) | La hace la emisora sola antes de escribir; el cable lo dice |
+| ✅ | Protección volátil de la calibración (`50` + `01` = `0x68`) | 2026-12-30: la emisora la comprueba y la pone antes de escribir; el cable dijo `flash: se guarda; calibracion protegida por el chip`. Falta la copia final para ver que solo cambió nuestra zona |
 
 ## 4. Pantalla y teclado
 
@@ -54,13 +54,13 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ❌→✅ | Selector de modo en CW | Se quedaba en CW: las laterales eran el manipulador, que en solo recepción no existe. Arreglado (PR 79) |
 | ✅ | Laterales de la emisora | Central: A/B y, mantenida, BAND; inferior: radio FM comercial y, mantenida, THEME (2026-12-29) |
 | ⬜ | `*` mantenida bloquea el teclado; `#` VFO/MR | — |
-| ⬜ | **Guardar los ajustes** (antes: copia de la flash al día) | El cable dice `flash: se guarda; calibracion protegida por el chip`. Cambiar *Backlight*, esperar 3 s, apagar y encender: sigue. Después, `rt880_copia.py`: la calibración y todo lo de fábrica, idénticos a la copia; solo cambian `0x3E0000`–`0x3FFFFF` |
+| ✅ | **Guardar los ajustes** | 2026-12-30, emisora `07d50ab`: *Backlight* a 5 s sigue tras apagar y encender |
+| ⬜ | Copia final de la flash, con la 1.16, comparada con la de antes | `rt880_copia.py leer`: la calibración y todo lo de fábrica, idénticos; solo puede cambiar `0x3E0000`–`0x3FFFFF` |
 | ✅ | Pantalla por el SPI3 y el DMA a 30 MHz | 2026-12-30, emisora `07d50ab`: al encender, imagen con sus colores. (Se dio por negra por error: era el apagado a los 30 s y, en la segunda prueba, el modo de carga) |
-| ✅ | La flash se deja escribir con la calibración protegida | Arranque del 2026-12-30: `flash: se guarda; calibracion protegida por el chip`. *Backlight* a 5 s **sigue tras apagar y encender** |
 | ✅ | Aspecto del modo de carga de Radtel | Pantalla y teclado apagados y LED verde **fijo**. Con nuestra emisora en espera, el verde da un destello cada 2 s |
 | ✅ | Pantalla en reposo con la luz apagada | 2026-12-30, emisora `07d50ab`: al pulsar una tecla vuelven la imagen y las luces. Falta comparar el ruido en el receptor |
 | ⬜ | Reloj del procesador afinado con el GPS | Con `rt880_diag.py escucha`, tras 1 o 2 minutos con el GPS puesto: `HICK con el GPS: error ppm …` (si sale), y ninguna línea más con el error dentro de ±1500. El puerto serie sigue bien |
-| ⬜ | Pantalla con `0x3A` = `0x55` (la hoja del ST7789VW; antes `0x05`) | Los colores y la imagen, igual que antes, en el diagnóstico y en la emisora |
+| ✅ | Pantalla con `0x3A` = `0x55` (la hoja del ST7789VW; antes `0x05`) | 2026-12-30, emisora `07d50ab`: colores normales |
 | ✅ | *Backlight* y *Key light* | La pantalla se apaga sola y la primera tecla solo la enciende (2026-12-29) |
 | ⬜ | Cabecera nueva | HH:MM, 3D / 2D / FIX / --, la pila de colores |
 
@@ -118,6 +118,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ⬜ | AM, SSB y CW en recepción | — |
 | ⬜ | Módem CMX868 (`modem=sin_probar`) | — |
 | ⬜ | DSC de onda media y corta, identificación de VOR | Fuera de la emisora en la radio por RAM (los 6,4 KB son del APRS); necesitan AM / USB por el SI4732 |
-| ⬜ | Avisos APRS: Favourite ringer, Range ringer, Voice Alert y Pop-up card | Probados solo en el PC. La tarjeta no salió el 2026-12-30: venía en *Off* de fábrica; desde ahora, 5 s |
+| ❌ | Avisos APRS: *Pop-up card* | 2026-12-30: no salió, porque venía en *Off* de fábrica. Arreglado en la 0.0.4 (5 s); por probar |
+| ⬜ | Avisos APRS: Favourite ringer, Range ringer y Voice Alert | Probados solo en el PC |
 | ⬜ | Corrección de frecuencia de fábrica por banda | Está en la calibración; aún no se aplica |
 | ⬜ | **Emisión** | Carga artificial, medidor de potencia y analizador; armónicos en 70 cm primero ([ficha 03](drivers/03-rf-rutas-calibracion.md)) |
