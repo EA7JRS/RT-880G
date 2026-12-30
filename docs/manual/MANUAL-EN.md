@@ -381,6 +381,8 @@ report. In the web installer, choose the model «RT-880 (sin GPS)».
 |---|---|
 | Loading stops with `87` or «no contesta» (no answer) | Charged battery; remove it for 10 s; reconnect the cable; restart the PC; repeat in bootloader mode |
 | «Vuelve nuestra propia orden» (our own command comes back) | The radio is not in bootloader mode: switch it off and on with the PTT held |
+| Black screen, **steady** green LED and dead keys | It is in loading mode (switched on with the PTT held): switch off and on again without touching it |
+| Black screen and a green flash every 2 s | It is on, with the screen off to save power: press a key (*Backlight* sets the time) |
 | The radio does not start after an interrupted load | Normal: the bootloader is still there. Enter it and repeat |
 | Nothing is heard on a channel | Check the mode (`*`) and the Squelch; with a strong signal the S-meter must rise |
 | The S-meter shows S0 on noise | Correct: with the squelch closed it shows S0 |
