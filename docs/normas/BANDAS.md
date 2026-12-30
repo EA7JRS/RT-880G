@@ -64,7 +64,7 @@ La TX queda **bloqueada fuera de estos segmentos**.
 
 | Banda | Motivo |
 |---|---|
-| CB, 26,960–27,410 MHz | exige equipo conforme con EN 300 433 y 4 W en FM/AM (UN-3). Según Radtel la radio emite FM y AM en la CB; falta ver si su declaración de conformidad incluye EN 300 433. Hasta entonces, solo recepción |
+| CB, 26,960–27,410 MHz | exige equipo conforme con EN 300 433 y 4 W en FM/AM (UN-3). El manual de fábrica da emisión de 18 a 32 MHz solo en FM (F3E) y un marcado CE genérico (RED, sin normas); falta la declaración completa de radtel.com con EN 300 433. Hasta entonces, solo recepción |
 | PMR-446, 446,0–446,2 MHz | exige antena incorporada y 500 mW p.r.a. (UN-110) |
 | Marina, 156–162 MHz | servicio móvil marítimo. Tener MMSI o licencia no homologa el equipo |
 | Aérea, 117,975–137 MHz | servicio aeronáutico |
