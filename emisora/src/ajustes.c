@@ -7,7 +7,7 @@
 #include "sonido.h"
 
 #define MARCA 0x52383830u       /* "R880" */
-#define VERSION 14      /* 14: luz de la pantalla y del teclado, ARS. 13: tarjeta emergente RX (bcn.popup). 12: Voice Alert (voice_alert, va_r3_tono10). 11: RNG ringer */
+#define VERSION 15      /* 15: Freq trim. 14: luz de la pantalla y del teclado, ARS. 13: tarjeta emergente RX (bcn.popup). 12: Voice Alert (voice_alert, va_r3_tono10). 11: RNG ringer */
 
 const char *const aj_grupo[N_GRUPOS] = { "AM", "APRS", "AUDIO", "CW", "DISPLAY", "EQUALIZER", "FM", "KEYS", "RADIO", "SSB", "SYSTEM", "WATCH" };
 const char *const aj_grupo_que[N_GRUPOS] = { "Airband and shortwave filters", "Beacon, callsign, format", "AGC, blanker, noise, notch", "Keyer, speed, filter, pitch", "Theme, compass, clock",
@@ -117,6 +117,7 @@ const ajuste_t ajuste[] = {
 	{ "Soft key 2", "Hold 2", GR_TECLAS, AJ_LISTA, AJ_P2, 0, N_FN - 1 },
 	{ "Soft key 3", "Hold 3", GR_TECLAS, AJ_LISTA, AJ_P3, 0, N_FN - 1 },
 	{ "Soft key 4", "Hold 4", GR_TECLAS, AJ_LISTA, AJ_P4, 0, N_FN - 1 },
+	{ "Freq trim", "Crystal correction (ppm), from the carrier test", GR_RADIO, AJ_NUMERO, AJ_TRIM, -50, 50 },
 	{ "Region", "IARU band plan. Auto: by position", GR_RADIO, AJ_LISTA, AJ_REGION, 0, N(regiones) },
 	{ "Squelch", "0 is open. Higher: stronger signals only", GR_RADIO, AJ_NUMERO, AJ_SQL, 0, 9 },
 	{ "Step", "Tuning step", GR_RADIO, AJ_LISTA, AJ_PASO, 0, N(pasos) },
@@ -219,6 +220,7 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	case AJ_FM_TRAF: return a->fm_trafico;
 	case AJ_LUZ: return a->luz;
 	case AJ_ARS: return a->ars;
+	case AJ_TRIM: return a->trim;
 	case AJ_LUZ_TECLAS: return a->luz_teclas;
 	case AJ_VOR: return a->vor_aj;
 	case AJ_GRAVES: return a->son.graves;
@@ -275,6 +277,7 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	case AJ_FM_TRAF: a->fm_trafico = (uint8_t)v; break;
 	case AJ_LUZ: a->luz = (uint8_t)v; break;
 	case AJ_ARS: a->ars = (uint8_t)(v != 0); break;
+	case AJ_TRIM: a->trim = (int8_t)(v < -50 ? -50 : v > 50 ? 50 : v); break;
 	case AJ_LUZ_TECLAS: a->luz_teclas = (uint8_t)v; break;
 	case AJ_VOR: a->vor_aj = (int16_t)v; break;
 	case AJ_GRAVES: a->son.graves = (int8_t)v; break;
@@ -323,6 +326,15 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_CW_DESP: if (v) cifra(o, max, v * 50, " Hz", 1); else pon(o, max, "0 Hz"); break;
 	case AJ_SSB: pon(o, max, ssb[v % (N(ssb) + 1)]); break;
 	case AJ_SQL: if (v) cifra(o, max, v, "", 0); else pon(o, max, "Open"); break;
+	case AJ_TRIM: {                         /* décimas: −0.2 ppm */
+		char b[12]; int n = 0; unsigned x = (unsigned)(v < 0 ? -v : v);
+		b[n++] = v < 0 ? '-' : v > 0 ? '+' : ' ';
+		if (x >= 10) b[n++] = (char)('0' + x / 10); else b[n++] = '0';
+		b[n++] = '.'; b[n++] = (char)('0' + x % 10); b[n] = 0;
+		char t[20]; int k = 0; for (int i = (v == 0); b[i]; i++) t[k++] = b[i];
+		const char *u = " ppm"; while (*u) t[k++] = *u++; t[k] = 0;
+		pon(o, max, t); break;
+	}
 	case AJ_FEC: pon(o, max, fecs[v >= 0 && v <= N(fecs) ? v : 0]); break;
 	case AJ_FM_TRAF: pon(o, max, traficos[v >= 0 && v <= N(traficos) ? v : 0]); break;
 	case AJ_LUZ: pon(o, max, luces[v >= 0 && v <= N(luces) ? v : 0]); break;

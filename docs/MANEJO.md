@@ -189,7 +189,7 @@ Las bandas y lo que se puede emitir dependen de la región. *RADIO > Region*: **
 | EQUALIZER | Bass, Treble: de −12 a +12 dB, de 3 en 3 |
 | FM | ARS; RPT shift, Tone, Width: del canal que se tiene delante |
 | KEYS | laterales, alarma y las cuatro de abajo |
-| RADIO | Region (Auto, 1, 2, 3), Squelch (0 abierto, hasta 9), Step (desde 100 Hz) |
+| RADIO | Freq trim (±5,0 ppm, del cristal: [CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md)), Region (Auto, 1, 2, 3), Squelch (0 abierto, hasta 9), Step (desde 100 Hz) |
 | SSB | SSB filter (de 0,5 a 4 kHz) |
 | SYSTEM | About, Factory settings |
 | WATCH | guardias, MMSI, condado, VOR |

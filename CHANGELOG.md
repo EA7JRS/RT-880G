@@ -4,6 +4,7 @@
 
 ## Sin publicar
 
+- Calibración del cristal: firmware aparte `rt880g-portadora.bin` (portadora sin modular con el amplificador apagado, `0x36` = `0x0080`, solo 144–146 y 430–440 MHz, 30 s como mucho; excepción a la TX cerrada aprobada por Manuel el 2026-12-30), `rt880_diag.py ppm` y *Ajustes > RADIO > Freq trim* (±5,0 ppm en décimas) en la emisora. Procedimiento en `docs/CALIBRACION-CRISTAL.md`.
 - Emisora en la RT-880G: **recibe APRS de 1200 bd** con el decodificador de siete decisores. El audio del receptor (PA5) entra por DMA a 12 kHz (`radio/src/audio.c`: TMR3, ADC1 y DMA1 en anillo); las laterales y la batería se leen con el grupo *preempt* del ADC. Para dejarle RAM, fuera el DSC de onda media y corta y la identificación de VOR, que aún no tienen audio en esta radio, y la pila mínima de la emisora pasa a 6 KB. La emulación pasa una baliza por el DMA simulado y la decodifica. Sin probar en la radio.
 - `radio/Makefile` sigue las cabeceras (`-MMD`): tras cambiar de rama, un objeto viejo con otro `ajustes_t` dejaba la emisora rota.
 
