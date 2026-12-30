@@ -385,6 +385,7 @@ report. In the web installer, choose the model «RT-880 (sin GPS)».
 | Shortwave and FM broadcast | SI4732: 153 kHz–30 MHz and 64–108 MHz |
 | Factory transmit ranges | 18–32, 136–174 and 400–520 MHz, ≤ 10 W (locked today) |
 | Factory stability | ±2.5 ppm |
+| Processor clock | internal oscillator, trimmed by itself with the GPS to about ±0.15 % (±2 % without GPS) |
 | Display | ST7789VW, 240×320 |
 | Audio for APRS | PA5 at 12 kHz by DMA |
 | External flash | 4 MB (W25Q32JV-IQ in the RT-880G; P25Q32SH in some RT-880); the factory calibration is never written |

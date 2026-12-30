@@ -21,6 +21,7 @@
 #include "satelites.h"
 #include "simb.h"
 #include "reposo.h"
+#include "afina.h"
 
 #ifndef RADIO_VERSION
 #define RADIO_VERSION "dev"
@@ -68,10 +69,22 @@ static pulsa_t cola[8];
 static uint8_t cola_n, ptt_vista;
 static uint32_t gps_frases;             /* '$' del GPS: sin ninguno a los 10 s, es una RT-880 sin GPS (o el GPS no va) */
 static uint32_t tecla_t0, ptt_antes = 1;
+static afina_t afina;                   /* el HICK afinado con el GPS (afina.h) */
+static uint32_t gps_ultimo;             /* ciclos del último byte del GPS */
+static int afina_pasos;                 /* lo que ha cambiado: el cable lo dice en el bucle */
 
 static void sondea(void)
 {
-	for (int c; (c = gps_getc(0)) >= 0; ) { gps_byte((char)c); if (c == '$') gps_frases++; }
+	for (int c; (c = gps_getc(0)) >= 0; ) {
+		const uint32_t ahora = cycles();
+		if (c == '$' && ahora - gps_ultimo > AFINA_HUECO_MS * 1000u * cycles_per_us()) {   /* empieza la ráfaga del segundo */
+			const int p = afina_rafaga(&afina, ahora, 1000000u * cycles_per_us());
+			if (p && reloj_retoca(p) >= 0) afina_pasos += p;
+		}
+		gps_ultimo = ahora;
+		gps_byte((char)c);
+		if (c == '$') gps_frases++;
+	}
 	escucha_audio();
 	const uint32_t ahora = cycles(), por_ms = 1000u * cycles_per_us();
 	if (ahora - tecla_t0 < 10u * por_ms) return;            /* cada 10 ms o más */
@@ -167,6 +180,10 @@ int main(void)
 		gps_tick(ms);
 		if (ms_total >= 10000u && ms_total - ms < 10000u)
 			dice(gps_frases ? "GPS: contesta (RT-880G)" : "GPS: no contesta (RT-880 sin GPS, o el GPS no va)");
+		if (afina_pasos) {                      /* el HICK, retocado con el GPS: error medido (ppm) y HICKTRIM nuevo */
+			pon_num("HICK con el GPS: error ppm ", afina.error_ppm); pon_num("  HICKTRIM ", reloj_trim()); pon_txt("\r\n");
+			afina_pasos = 0;
+		}
 		(void)mando_tic(&m, ms, trama, (int)sizeof trama);   /* lo que quisiera emitir se descarta: no hay emisión */
 
 		const sintonia_t q = mando_sintonia(&m);

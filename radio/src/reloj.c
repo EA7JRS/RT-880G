@@ -20,6 +20,20 @@ static bool espera(volatile uint32_t *r, uint32_t mascara, uint32_t quiero)
 	return false;
 }
 
+int reloj_trim(void) { return (int)(CRM_CTRL >> 2 & 63u); }
+
+int reloj_retoca(int pasos)
+{
+	static int fabrica = -1;
+	const int ahora = reloj_trim();
+	if (fabrica < 0) fabrica = ahora;
+	const int nuevo = ahora + pasos;
+	if (nuevo < 0 || nuevo > 63 || nuevo < fabrica - 12 || nuevo > fabrica + 12) return -1;
+	/* solo HICKTRIM; HICKCAL (con su clave) no se toca. El PLL sigue al HICK, como con el ACC de Artery */
+	CRM_CTRL = (CRM_CTRL & ~(63u << 2)) | ((uint32_t)nuevo << 2);
+	return nuevo;
+}
+
 bool reloj_120mhz(void)
 {
 	if ((CRM_CFG & 0xCu) != 0) return false;                /* solo desde el HICK de 8 MHz del arranque */
