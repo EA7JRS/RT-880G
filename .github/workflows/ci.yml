@@ -31,6 +31,7 @@ jobs:
         run: cd diag/build && sha256sum rt880g-diag.bin rt880g-faro.bin rt880g-faro-pila.bin | tee rt880g-diag.sha256
       - name: Adjuntar el diagnóstico
         uses: actions/upload-artifact@v6
+        continue-on-error: true         # sin sitio para artefactos (cuota de la cuenta), que sigan las pruebas
         with:
           name: rt880g-diag
           path: |
@@ -38,7 +39,7 @@ jobs:
             diag/build/rt880g-faro.bin
             diag/build/rt880g-faro-pila.bin
             diag/build/rt880g-diag.sha256
-          retention-days: 30
+          retention-days: 7
       - name: Núcleo de señal (filtros, decodificadores y reloj)
         run: make -C core test
       - name: Tamaño y carga en el Cortex-M4
@@ -49,10 +50,11 @@ jobs:
         run: make -C instalador test all
       - name: Adjuntar el instalador web
         uses: actions/upload-artifact@v6
+        continue-on-error: true         # sin sitio para artefactos (cuota de la cuenta), que sigan las pruebas
         with:
           name: rt880g-instalador
           path: instalador/build/instalador.html
-          retention-days: 30
+          retention-days: 7
       - name: La emisora en la radio (solo recepción), arrancada en el Cortex-M4 emulado
         run: |
           make -C radio test
@@ -62,22 +64,24 @@ jobs:
           cd radio/build && sha256sum rt880g-radio.bin | tee rt880g-radio.sha256
       - name: Adjuntar la emisora
         uses: actions/upload-artifact@v6
+        continue-on-error: true         # sin sitio para artefactos (cuota de la cuenta), que sigan las pruebas
         with:
           name: rt880g-radio
           path: |
             radio/build/rt880g-radio.bin
             radio/build/rt880g-radio.sha256
             radio/build/pantalla.ppm
-          retention-days: 30
+          retention-days: 7
       - name: Portadora de calibración del cristal (PA apagado), en el Cortex-M4 emulado
         run: |
           make -C portadora test
           cd portadora/build && sha256sum rt880g-portadora.bin | tee rt880g-portadora.sha256
       - name: Adjuntar la portadora
         uses: actions/upload-artifact@v6
+        continue-on-error: true         # sin sitio para artefactos (cuota de la cuenta), que sigan las pruebas
         with:
           name: rt880g-portadora
           path: |
             portadora/build/rt880g-portadora.bin
             portadora/build/rt880g-portadora.sha256
-          retention-days: 30
+          retention-days: 7
