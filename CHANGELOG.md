@@ -4,6 +4,7 @@
 
 ## Sin publicar
 
+- Fichas 01 y 06 contrastadas con la hoja de datos 2.03 y el manual de referencia 2.04 del AT32F423 y con la hoja del ST7789VW: la configuración de reloj, flash, ADC, DMA y TMR3 de la emisora cuadra (120 MHz es el máximo con la LDO en 1,2 V), el HICK se puede afinar con el GPS en pasos de 0,25 %, y la pantalla arranca con `0x3A` = `0x55` como pide la hoja (antes `0x05`).
 - **Manual de usuario** completo en español e inglés: [`docs/manual/`](docs/manual/MANUAL-ES.md), de la copia de seguridad y la carga a la recepción, APRS, ajustes, calibración y problemas.
 - **CB-27 preparada para EN 300 433** (`emisora/src/cb27.c`): los 40 canales CEPT, FM, AM y banda lateral con 4 W y 12 W de cresta, desviación de ±2 kHz, error de 0,6 kHz. La emisión en la CB sigue cerrada (`CB: RX ONLY`) hasta la conformidad del equipo modificado ([CB27](docs/CB27.md)).
 - Telegrafía en **17, 15 y 12 m**, en los tramos de la IARU, como `TX UNTESTED` hasta medir los armónicos. Banda de 12 m en la lista.

@@ -61,7 +61,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F3** [fagci/rt880-fw](https://github.com/fagci/rt880-fw), commit `1ad12da`. **Sin licencia visible: se consultan hechos, no se copia código.**
 - **F4** CML Microcircuits, CMX868, D/868/9 (enero de 2004).
 - **F5** Skyworks (antes Silicon Labs), [hoja de datos SI4732-A10](https://atta.szlcsc.com/upload/public/pdf/source/20210612/48A862A402F2CEF593B5DD010C205F92.pdf) (Skyworks). La hoja de Silicon Labs del 9-10-2013 (3 páginas) es un resumen: no trae sensibilidad, tiempos ni órdenes.
-- **F6** Artery AT32F423, hoja de datos 2.02 (octubre de 2023). El manual de referencia, a través de F2 y F3.
+- **F6** Artery AT32F423: hoja de datos 2.02 (octubre de 2023) y **2.03**, y **manual de referencia 2.04** (junio de 2025), los que pasó Manuel el 2026-12-30, con la guía AN0165 2.0.3 y la tabla de selección de Artery. Públicos en arterychip.com; no se suben.
 - **F7** Esquema «RT880 V2», citado a través de F2 y F3. No lo tenemos.
 - **F8** [ITU-R M.493-10](https://itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.493-10-200005-S!!PDF-E.pdf), llamada selectiva digital.
 - **F9** ATGM336H-5N, manual de usuario 1.3 (Hangzhou Zhongke Microelectronics).
@@ -88,6 +88,7 @@ Esto no descarta diferencias de montaje (módulo GPS, variante de módem). Esas 
 - **F30** [esp32-si4732/ats-mini](https://github.com/esp32-si4732/ats-mini), commit `a8c3fda`, MIT salvo los parches SSB.
 - **F31** [Debate 73 de ats-mini](https://github.com/esp32-si4732/ats-mini/discussions/73), iniciado por G8PTN: desafinación al tocar la antena. Observaciones, casi sin medidas.
 - **F32** Injoinic IP2323, V1.20 (julio de 2024).
+- **F33** Sitronix ST7789VW, hoja de datos 1.0 (septiembre de 2017), la que pasó Manuel el 2026-12-30. No se sube.
 
 Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al repositorio: tienen su propio copyright.
 
@@ -95,6 +96,5 @@ Los PDF, el audio de pruebas y los binarios de Radtel **no** se suben al reposit
 
 1. Esquema **RT880 V2** en PDF: es lo que más dudas resolvería.
 2. **Lista de registros del BK4819**, V3 (diciembre de 2020). La hoja de datos ya la tenemos, pero no los incluye.
-3. Manual de referencia **RM_AT32F423** y la hoja de erratas.
-4. Hoja de datos **ST7789VW**.
-5. Fotos de la placa hija de una **880G**: módulo GPS, CMX868 y su cristal. De la placa principal ya hay fotos de una 880.
+3. La hoja de erratas del **AT32F423** (el manual de referencia 2.04 ya lo tenemos, F6).
+4. Fotos de la placa hija de una **880G**: módulo GPS, CMX868 y su cristal. De la placa principal ya hay fotos de una 880.
