@@ -12,7 +12,10 @@
 | Teclado | la matriz y las dos laterales, confirmadas con la orden `K` del diagnóstico: MENU es la verde, EXIT la naranja. Se lee cada 10 ms también mientras se pinta la pantalla, y las pulsaciones se aplican al terminar |
 | Receptor | BK4819 A en FM (también el modo APRS), por las rutas de fábrica; RSSI y silenciador cada 20 ms |
 | APRS 1200 | el audio del receptor por PA5: TMR3 dispara el ADC1 12 000 veces por segundo y el DMA1 lo deja en un anillo de 512 muestras (43 ms; `src/audio.c`). En el modo APRS con *Modem* en AFSK 1200 va al decodificador de siete decisores de la emisora (`modem.c`), y las tramas a la lista de estaciones y a los mensajes. Las laterales y la batería se leen entre medias con el grupo *preempt* del ADC |
-| Altavoz | solo con el silenciador abierto: ruido < 40 y glitch < 60, lo medido en la radio |
+| Silenciador | la lógica de WAVE-X+ (`src/silen.c`): abre por el ruido del BK4819 (52 a 22 en los niveles 1 a 9, medido con el LBE-1420), aprende el canal vacío por tramos de 10 MHz, 240 ms de cola. El S-meter marca S0 con el silenciador cerrado |
+| Radio FM comercial | SI4732 (`src/si_fm.c`), con búsqueda de emisoras; el audio pasa por el conmutador U501 (PC4). Lateral inferior o F > FM |
+| Teclas | laterales: central A/B (mantenida, BAND), inferior radio FM comercial (mantenida, THEME); `*` modo (mantenida, bloqueo), `#` VFO/MR; ▲ ▼ mantenidas, SCAN |
+| Ajustes | ARS por región IARU, *Backlight*, *Key light* y *Freq trim* (corrección del cristal, [CALIBRACION-CRISTAL](../docs/CALIBRACION-CRISTAL.md)). **No se guardan**: al apagar vuelven a los de fábrica |
 | GPS | 9600 bd, al decodificador de la emisora |
 | Batería | fórmula de fábrica, de 6,8 a 8,4 V |
 | Flash externa | **solo lectura**: `nor_inicio(…, 0)`, `memoria_tic(…, 0)`, y además la placa corta cualquier orden que no sea leer (`policy_nor`) |
@@ -49,10 +52,18 @@ py tools\rt880_diag.py escucha COM3
 Mientras recibe, una línea por segundo:
 
 ```
-rx 145500 kHz  dBm -83  ruido 75  glitch 110  sql 4  cerrado
+rx 145500 kHz  dBm -83  ruido 75  glitch 110  suelo -84  sql 4  cerrado
+fm 98000 kHz  dBm -66  snr 29
 ```
 
-Con ella se ajustan las tablas del silenciador (`sq_ruido`, `sq_glitch` y `sq_dbm` de `src/placa.c`).
+Con ella se ajustan los umbrales del silenciador (`src/silen.c`). Con generador, el SINAD se mide con
+`rt880_diag.py sinad` ([MEDIDA-SINAD](../docs/MEDIDA-SINAD.md)).
+
+## Portadora de calibración
+
+`../portadora/` es un firmware aparte, `rt880g-portadora.bin`, que solo emite una portadora sin modular con el
+amplificador apagado, en 144–146 y 430–440 MHz y 30 s como mucho, para medir el error del cristal con un SDR
+([CALIBRACION-CRISTAL](../docs/CALIBRACION-CRISTAL.md)). La emisora sigue sin emitir nada.
 
 ## Cargar y volver
 

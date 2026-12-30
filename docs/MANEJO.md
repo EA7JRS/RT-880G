@@ -1,6 +1,6 @@
 # Manejo: teclas, menú F y ajustes
 
-Código: [`emisora/gui/mando.c`](../emisora/gui/mando.c). Se prueba en el PC y en el navegador (`make -C emisora web` → `emisora/build/radio.html`). **Sin probar en la radio.** No va en la 0.0.1, que solo lleva el [diagnóstico](DIAGNOSTICO.md).
+Código: [`emisora/gui/mando.c`](../emisora/gui/mando.c). Se prueba en el PC y en el navegador (`make -C emisora web` → `emisora/build/radio.html`). En la radio va desde la 0.0.2 ([`radio/`](../radio/README.md)), **solo en recepción**: lo probado allí está en [COMPROBACIONES](COMPROBACIONES.md); el resto, solo en el PC.
 
 ## Teclas
 
@@ -107,7 +107,7 @@ El modo APRS del VFO (`*` en Operación) escucha con un módem u otro según la 
 | *Modem* en **Off** | MODEM OFF | se oye como FM y no se decodifica ni sale nada |
 
 - En onda corta se sintoniza la frecuencia de dial en USB: 10,1476 MHz en 30 m (la de todo el mundo), 7,0476 en 40 m y 14,0996 en 20 m (Europa; es la misma que 14,103 en LSB).
-- **AFSK 1200 con señal débil.** El procesador escucha el mismo audio que el chip con siete decisores a la vez y, cuando una trama no cuadra, prueba a cambiar sus bits menos fiables. Con el [TNC Test CD de WA8LMF](pruebas/APRS-SENAL-DEBIL.md) saca más tramas que Dire Wolf en su mejor ajuste, limpio y con ruido, y con ruido fuerte hasta cuatro veces lo que un decisor solo, que es lo que da un chip. Depende de que la placa pueda llevar ese audio al procesador: **está por medir en la radio**.
+- **AFSK 1200 con señal débil.** El procesador escucha el mismo audio que el chip con siete decisores a la vez y, cuando una trama no cuadra, prueba a cambiar sus bits menos fiables. Con el [TNC Test CD de WA8LMF](pruebas/APRS-SENAL-DEBIL.md) saca más tramas que Dire Wolf en su mejor ajuste, limpio y con ruido, y con ruido fuerte hasta cuatro veces lo que un decisor solo, que es lo que da un chip. En la radio el audio llega al procesador por PA5 a 12 kHz (DMA); pasa en la emulación con una baliza, **falta probarlo en el aire**.
 - **Los dos FSK reciben y emiten**, a cinco muestras por bit: 24 000 por segundo a 4800 y 48 000 a 9600. Los recibe el mismo motor de señal débil del AFSK 1200, con tres decisores y arreglo de los bits dudosos. El de 300 bd solo recibe; su decodificador es propio desde que WAVE-X+ retiró el suyo, y aguanta el ruido de fondo de la onda corta, que al de antes le hacía perder casi todo ([medidas](../core/README.md#qué-no-se-ha-traído)).
 - **Corrección de errores** (*APRS > FEC*): AX.25 a secas (de fábrica), FX.25 con 16, 32 o 64 bytes de control, o IL2P+CRC. Son los mismos cinco, con los mismos nombres y el mismo orden, que en el DM-32 y en los trackers. Vale para AFSK 1200 y para los dos FSK. **Se reciben todos siempre**, sin elegir; el ajuste solo dice cómo se emite. Una trama que no cabe con corrección sale como AX.25: caben hasta 234, 218 y 186 bytes en FX.25 (16, 32 y 64) y hasta 249 en IL2P.
 - **Para que te oigan con señal débil**, FX.25 con 64 bytes es lo que más aguanta: en la [prueba](pruebas/APRS-SENAL-DEBIL.md) llegan 198 tramas de 200 donde en AX.25 a secas llegan 35. Lo lee también quien no conoce FX.25, y cuesta el doble de tiempo en el aire. IL2P+CRC, que sale con su corrección al máximo (16 bytes de control por bloque, como Dire Wolf de fábrica), queda entre FX.25 con 32 y con 64 bytes a 1200 y ocupa menos tiempo; **a 4800 y a 9600 es lo que más aguanta**. Solo lo lee quien tiene IL2P. De fábrica sigue AX.25.
@@ -194,7 +194,7 @@ Las bandas y lo que se puede emitir dependen de la región. *RADIO > Region*: **
 | SYSTEM | About, Factory settings |
 | WATCH | guardias, MMSI, condado, VOR |
 
-Los de AM, AUDIO, EQUALIZER y SSB, *CW filter*, *CW offset* y Squelch **se guardan pero aún no se oyen**: dicen qué filtro lleva cada modo ([SONIDO.md](SONIDO.md)), y sonarán cuando el audio pase por el procesador. El resto ya hace algo.
+Los de AM, AUDIO, EQUALIZER y SSB, *CW filter* y *CW offset* **se guardan pero aún no se oyen**: dicen qué filtro lleva cada modo ([SONIDO.md](SONIDO.md)), y sonarán cuando el audio pase por el procesador. El resto ya hace algo.
 
 - **Búsqueda:** una pulsación por letra, como en un teléfono. 8-4-3-6 encuentra Theme.
 - El valor se ve mientras se elige. OK lo guarda y BACK lo deja como estaba.

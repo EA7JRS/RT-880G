@@ -6,7 +6,7 @@ Firmware alternativo de código abierto (**GPL-3.0-or-later**) para el transcept
 
 ## Hardware
 
-- **MCU**: Artery **AT32F423** (ARM Cortex-M4 @ 150 MHz; toolchain tipo STM32 / GCC).
+- **MCU**: Artery **AT32F423** (ARM Cortex-M4 hasta 150 MHz; el firmware va a 120 MHz con el PLL; toolchain GCC).
 - **Radio FM**: Beken **BK4819** (TX/RX analógico; también AM de banda aérea en RX). La placa monta dos, pero solo uno tiene entrada de antena en el esquema conocido.
 - **Receptor DSP**: Silicon Labs **SI4732** (solo RX: onda larga, media y corta, SSB, y FM comercial con RDS/EON).
 - **Pantalla**: TFT color 2,4″ ST7789 (240×320, SPI).
@@ -16,14 +16,15 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 
 ## Estado
 
-**Versión 0.0.1, preliminar** ([notas](docs/releases/v0.0.1.md), [cambios](CHANGELOG.md)): el [**diagnóstico solo de recepción**](docs/DIAGNOSTICO.md). Identifica los chips, dibuja barras de colores, escucha en FM y captura el audio para la prueba de PA5. **No transmite** ni escribe la flash. Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
+**Versión 0.0.2, preliminar** ([notas](docs/releases/v0.0.2.md), [cambios](CHANGELOG.md)): la [**emisora en solo recepción**](radio/README.md), el [diagnóstico](docs/DIAGNOSTICO.md) y la [portadora de calibración](docs/CALIBRACION-CRISTAL.md). **La emisora no transmite** ni escribe la flash. Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
 
 **Probado en la radio de Manuel (2026-12-29)** — lista completa en [**COMPROBACIONES**](docs/COMPROBACIONES.md):
 
 - Copia de la flash y vuelta a fábrica con nuestra herramienta de carga (`tools/rt880_carga.py`, la secuencia del actualizador de Radtel capturada por USB).
 - El diagnóstico arranca (con la pila **por debajo** del final de la RAM: el cargador de Radtel no salta con `0x2000C000`), dibuja las barras en vertical y da el informe: los dos BK4819, el SI4732, la flash **Winbond W25Q32JV-IQ**, el GPS, la batería y las 16 teclas y las dos laterales.
 - **PA5 recibe el audio del receptor**: el procesador oye lo que suena, así que CW, SAME, APRS por software, VOR y los demás decodificadores son posibles.
-- **La emisora arranca en la radio** ([`radio/`](radio/README.md)): **solo recepción en FM**, sin guardar nada en la flash, con la emisión cerrada.
+- **La emisora arranca en la radio** ([`radio/`](radio/README.md)): **solo recepción en FM**, sin guardar nada en la flash, con la emisión cerrada. Recibe en VHF y UHF con el silenciador de WAVE-X+ ajustado con el LBE-1420, la radio FM comercial suena (SI4732), y funcionan las laterales, SCAN, ARS y la luz.
+- Sin probar aún en la radio: **APRS 1200 decodificado por el procesador** (audio de PA5 por DMA; pasa en la emulación) y la portadora de calibración del cristal (pasa en la emulación).
 
 ## Qué hará
 
@@ -31,11 +32,11 @@ Emisora completa: **FM / AM / LSB / USB / CW / APRS**, selección de bandas, VFO
 
 > Los filtros y decodificadores de WAVE-X+ ya están importados y probados en PC ([núcleo](core/README.md)), sin conectar aún a la radio. También la [**lógica de la emisora y sus pantallas**](emisora/README.md), el [**instalador web**](instalador/README.md), con la [hora del GPS y las balizas APRS](docs/BALIZAS.md). Cómo se maneja, el SCOPE y los doce grupos de ajustes: [MANEJO](docs/MANEJO.md). Qué filtro lleva cada modo y el ecualizador: [SONIDO](docs/SONIDO.md).
 >
-> LSB, USB y CW de onda corta son solo recepción. CW decodificado, SAME, EPIRB 406 y VOR dependen de poder llevar el audio al MCU, aún sin confirmar ([ficha 10](docs/drivers/10-audio-dsp.md)).
+> LSB, USB y CW de onda corta son solo recepción. El audio llega al MCU por PA5 ([ficha 10](docs/drivers/10-audio-dsp.md)) y ya alimenta el APRS 1200; CW decodificado, SAME, EPIRB 406 y VOR irán por el mismo camino, cuando quepan en la RAM.
 
 ## Firma y verificación
 
-Cada *release* lleva `SHA256SUMS` y la firma **Ed25519** de EA7JRS (`SHA256SUMS.sig`, con [`tools/firmar_release.sh`](tools/firmar_release.sh)). Antes de cargar: `python3 tools/verify_release.py rt880g-diag-0.0.1.bin --sumas SHA256SUMS --firma SHA256SUMS.sig` comprueba la imagen, el SHA-256 y la firma (clave pública en [`keys/`](keys/README.md)). La compilación es reproducible. El gestor de arranque de Radtel no comprueba firmas: la verificación la hace la herramienta antes de cargar. El *About* en pantalla **no** incluye QR de donativo (decisión de Manuel, 2026-12-24).
+Cada *release* lleva `SHA256SUMS` y la firma **Ed25519** de EA7JRS (`SHA256SUMS.sig`, con [`tools/firmar_release.sh`](tools/firmar_release.sh)). Antes de cargar: `python3 tools/verify_release.py rt880g-radio-0.0.2.bin --sumas SHA256SUMS --firma SHA256SUMS.sig` comprueba la imagen, el SHA-256 y la firma (clave pública en [`keys/`](keys/README.md)). La compilación es reproducible. El gestor de arranque de Radtel no comprueba firmas: la verificación la hace la herramienta antes de cargar. El *About* en pantalla **no** incluye QR de donativo (decisión de Manuel, 2026-12-24).
 
 ## Donativos
 
