@@ -29,7 +29,7 @@ Es como Manuel carga la batería, y la única vía que admite el manual de fábr
 | Entrada | 5 V, 2 A [A, etiqueta] |
 | Salida | **8,7 V**, 650 mA [A, etiqueta] |
 | Contactos | tres: −, otro en medio y +, en el mismo orden que la batería: el del medio será T [B] |
-| Luz | roja, cargando; verde, terminado |
+| Luz | roja, cargando; verde, terminado. El paso a verde con la carga completa, **confirmado por Manuel** (2026-12-30) |
 | Avisos | solo para ion de litio; **la radio, apagada durante la carga** |
 
 - **8,7 V no cuadra con dos celdas de 4,2 V (8,4 V):** serían 4,35 V por celda. Puede ser la tensión en vacío, una etiqueta descuidada (pone «CHARGAR») o que cargue de más [H]. **Hay que medirlo.** Mientras tanto, no se cuenta con 8,4 V al salir de la base para ajustar la lectura de PA7.
