@@ -58,7 +58,7 @@ Muchos generadores muestran la tensión en la carga (`pd`), no la f.e.m.: hay qu
 | 1 MHz | 125 | −78 dBm |
 | 200 kHz | 625 | −92 dBm |
 
-Son cuentas de una onda cuadrada ideal; la real cae algo más arriba en frecuencia, así que **se mide antes con el RSPdx-R2** (sin atenuadores: en el armónico llega de sobra). En 145,500 y 433,500 MHz vale 500 kHz (armónicos 291 y 867). Por debajo de unos −90 dBm, lo que se escapa por el aire empieza a contar: comprobar que, con el cable suelto, la radio no oye nada.
+Son cuentas de una onda cuadrada ideal; la real cae algo más arriba en frecuencia, así que **se mide antes con el RSPdx-R2** (con 10 dB: el fundamental entra a la vez, y el RSPdx-R2 no admite más de 0 dBm). En 145,500 y 433,500 MHz vale 500 kHz (armónicos 291 y 867). Por debajo de unos −90 dBm, lo que se escapa por el aire empieza a contar: comprobar que, con el cable suelto, la radio no oye nada.
 
 **¿Se satura el receptor?** Un atenuador de 10 dB entre la antena y la radio. Con saturación, los productos falsos bajan más que la señal (los de tercer orden, unos 30 dB): el ruido baja y la estación se oye **mejor**. Sin saturación, se oye peor. Vale donde no llega el Flamingo+, como en los VOR.
 
