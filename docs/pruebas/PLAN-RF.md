@@ -41,7 +41,7 @@ Muchos generadores muestran la tensión en la carga (`pd`), no la f.e.m.: hay qu
 | Qué | Datos del fabricante | Sirve para |
 |---|---|---|
 | *(por comprar)* **Atenuadores Nooelec** (juego 100815), SMA en línea de 50 Ω | 1, 2, 3, 6, 10 y 20 dB: de 1 a 42 dB en pasos de 1. ±0,1 dB hasta 3 GHz, ±0,4 dB hasta 6 GHz; ROE menor de 1,2; **2 W como máximo** | la linealidad del S-meter y la tabla de ganancia; saber si el receptor se satura |
-| *(por comprar)* **PE4302**, atenuador por pasos | de 0 a 31,5 dB en pasos de 0,5; ±(0,10 + 3 %) hasta 1 GHz; 1,5 dB de pérdida fija; chip de 3 V, sin continua en la RF, a 1 MHz o más | barrer el nivel sin tocar conectores; **detrás** de los fijos, con 75 dB entre todos |
+| *(por llegar)* **tinySA Ultra+ ZS406**, en lugar del PE4302 | generador senoidal de 0,1 a 800 MHz, de **−115 a −19 dBm** de 1 en 1, ±2 dB hasta −72 y menos exacto por debajo; AM y FM con tono; se maneja por USB. De analizador: 0 dBm como máximo aconsejado, +6 absoluto, ±5 V, y mejor por debajo de −25 dBm. No hace las dos cosas a la vez, ni tiene entrada de modulación (APRS y DSC, no) | barrido automático con `tools/barrido.py`; potencia y armónicos al transmitir, con unos 70 dB de atenuadores |
 | *(llega hacia el 8-1-2027)* **Atenuador de potencia BECEN BC-AT50-01** | 50 W, continua a 3 GHz, conectores N macho y hembra, ±0,5 dB hasta 10 dB y ±1 dB desde 15 dB; valor en dB por confirmar en la etiqueta | medir potencia y armónicos al transmitir, siempre con otro atenuador detrás: con 30 dB, 10 W salen a +10 dBm y el RSPdx-R2 admite 0 dBm |
 | **Dos atenuadores de 3 dB** y *DC block* | — | lo que hay hoy: 6 dB, para la prueba de saturación |
 | **Flamingo+ FM** (Nooelec 100813) | supresor de 88–108 MHz, **+18 dBm (63 mW) como máximo**. Pérdida, leída de su gráfica: 70 dB de 90 a 102 MHz, 32 en 108, 23 en 110, 13 en 113, 9 en 115, 5 en 118, de 3 a 4 en 120, 2 o menos desde 125 | banda aérea por encima de 120 MHz; **no** en los VOR |
@@ -71,6 +71,25 @@ Son cuentas de una onda cuadrada ideal; la real cae algo más arriba en frecuenc
 **Lo que llega por la antena.** La misma antena en el RSPdx-R2, con el supresor de FM **apagado** (también quita de 108 a 115 MHz): nivel del ATIS, de los VOR y de la emisora de FM más fuerte. Dice si hay señal de sobra y si la radio comercial puede saturar la RT-880G.
 
 **Tabla de ganancia y S-meter.** Por cable, 125,000 MHz en AM, *Squelch* a 0, `tools/traza.py` con una nota por paso. Dos tandas, de 42 a 20 dB quitando de 2 en 2: con el generador en 125 MHz (de −36 a −14 dBm, escalones de ganancia de −60 para abajo) y en 1 MHz (de unos −78 a −56 dBm, de −18 a −40). `dBm` ha de subir lo mismo que se quita, sin saltos, mientras `gain` baja.
+
+### Barrido automático con el tinySA Ultra
+
+`tools/barrido.py` manda al tinySA por USB, lee la radio (o las dos) y hace la tabla sola. *Sin probar con el aparato: las órdenes están sacadas de su código fuente.*
+
+1. **PTT bloqueada.** tinySA (toma de RF) → **BECEN de 30 dB** → cable → antena de la radio, toma 1 en la RT-880G. Con las dos a la vez haría falta un divisor (su pérdida se suma); si no, una y después la otra.
+2. La radio, en la frecuencia y el modo de la prueba. Para el SINAD, en FM y con DIAG abierta (RT-880G) o el medidor de SINAD (DM-32). *Squelch* 1 o más si se quiere saber dónde abre.
+3. La tinySA-App, **cerrada**. Los puertos, en el Administrador de dispositivos.
+4. Una de estas:
+
+| Prueba | Orden |
+|---|---|
+| AM: S-meter, ganancia y silenciador | `py tools\barrido.py COM3 --gen COM7 --perdida 30 --mhz 125 --modo am` |
+| FM ancha: sensibilidad | `py tools\barrido.py COM3 --gen COM7 --perdida 30 --mhz 145.5 --modo fm --desv 3000` |
+| FM estrecha | lo mismo con `--desv 1500` |
+
+Son unos 4 minutos por barrido, de −49 a −130 dBm de 3 en 3. **La parte fina, solo la buena:** `--de -110 --a -128 --paso 1`.
+
+Los pasos con `*` usan el tinySA por debajo de −72 dBm, donde es menos exacto. Para la sensibilidad conviene más atenuador (30 + 20 dB, `--perdida 50`): así el tinySA trabaja más arriba. La pérdida del montaje se mide antes con el LBE-1420 y el RSPdx-R2.
 
 ## 1 · Sensibilidad de FM (EN 300 086, 8.1)
 

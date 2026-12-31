@@ -390,6 +390,14 @@ It is the same line the DM-32 with WAVE-X+ gives (*Cable = Debug log*), so `traz
 - **Notes:** type something and press Enter to start a new stretch.
 - **At the end** (Ctrl+C), a summary for each stretch; everything is saved in `traza-DATE-TIME.txt`.
 
+**Measuring with a tinySA Ultra** (as generator, over USB): `tools\barrido.py` steps the level down by itself and gives the dBm correction, where the squelch opens and the sensitivity at 12 and 20 dB SINAD.
+
+```
+py tools\barrido.py COM3 --gen COM7 --perdida 30 --mhz 125 --modo am
+```
+
+`--perdida` is the loss in between, attenuators and cable, in dB. **PTT locked and a power attenuator of 30 dB or more**: a transmitting radio destroys the tinySA. Step by step (in Spanish): [PLAN-RF](../pruebas/PLAN-RF.md). *Tested only with a simulated tinySA.*
+
 ### DIAG: the radio's own readings
 
 F menu, fourth page, `0`. The same numbers without a cable, plus battery, clock, GPS, whether settings are saved, free stack and

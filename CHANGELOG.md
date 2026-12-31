@@ -20,6 +20,7 @@ Notas y pruebas: [`docs/releases/v0.0.5.md`](docs/releases/v0.0.5.md). La primer
 - **Medidor de SINAD en la emisora**: con DIAG abierta en FM y un generador con un tono de 1 kHz. Es el de WAVE-X+, con el reloj corregido con el GPS.
 - **La traza por el cable es la misma línea que la de WAVE-X+**: `am 125.000000 dBm -67 noise 17 glitch 0 snr 20 quiet 0 gain -34 sq 4 open`.
 - **`tools/traza.py`**: lee la RT-880G y la DM-32 a la vez, guarda la traza, separa tramos con notas y hace el resumen. El mismo archivo en los dos repositorios.
+- **`tools/barrido.py`**: barrido de nivel automático con un tinySA Ultra de generador: corrección del dBm, apertura del silenciador y sensibilidad por SINAD de la RT-880G y la DM-32. Probado solo con un tinySA simulado.
 - Copias de WAVE-X+ al día (2.1.39): decodificador de CW a baja velocidad, EON y SINAD.
 - El cable dice el modo en la traza (`am`, `usb`, `lsb`, `cw`) y la ganancia, y siempre la primera medida del reloj con el GPS, también si no hay nada que corregir.
 
