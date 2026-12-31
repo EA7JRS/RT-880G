@@ -389,6 +389,14 @@ Es la misma línea que da la DM-32 con WAVE-X+ (*Cable = Debug log*), así que `
 - **Al acabar** (Ctrl+C), un resumen por tramo, y todo guardado en `traza-FECHA-HORA.txt`.
 - **Resumen de una guardada:** `py tools\traza.py --lee traza.txt`.
 
+**Medir con un tinySA Ultra** (de generador, por USB): `tools\barrido.py` baja el nivel solo y da la corrección del dBm, dónde abre el silenciador y la sensibilidad a 12 y 20 dB de SINAD.
+
+```
+py tools\barrido.py COM3 --gen COM7 --perdida 30 --mhz 125 --modo am
+```
+
+`--perdida` son los dB que hay en medio, atenuadores y cable. **PTT bloqueada y 30 dB o más de atenuador de potencia**: una radio transmitiendo quema el tinySA. Paso a paso: [PLAN-RF](../pruebas/PLAN-RF.md). *Probado solo con un tinySA simulado.*
+
 ### DIAG: las medidas de la radio
 
 Menú F, cuarta página, `0`. Los mismos números sin cable, y además batería, reloj, GPS, si se guarda en la flash, pila libre y
