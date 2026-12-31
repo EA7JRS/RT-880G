@@ -249,6 +249,12 @@ int main(int argc, char **argv)
 	m = antes; m.aviso_ms = 0; }
 	teclea("!**"); foto("bloqueo"); teclea("!* ");
 	teclea("!OuuOdO"); foto("ajustes_fabrica"); teclea("BuO"); foto("acerca"); teclea("!B");
+	{ const mando_t antes = m;             /* DIAG, con una portadora de AM en banda aérea */
+	vfo_poner(&m.vfo, 125000000u); mando_funcion(&m, FN_DIAG); mando_tic(&m, 100, 0, 0);
+	m.v.diag = (diag_t){ .hay = 1, .rec = 1, .ruido = 17, .glitch = 0, .snr = 22, .sql = 4, .ganancia = -34, .dbm = -67, .pila_dv = 82, .reloj120 = 1, .guarda = 1, .gps = 1, .arranque = ARR_ENCENDIDA, .hick = 1, .hick_ppm = 420, .libre = 5064, .s = 754 };
+	m.v.abierto = 1; foto("diag");
+	vfo_poner(&m.vfo, 145500000u); mando_tic(&m, 100, 0, 0); m.v.diag.ganancia = 0; m.v.diag.dbm = -118; m.v.diag.ruido = 38; m.v.diag.glitch = 1; m.v.diag.snr = 9; m.v.diag.vacio = -122;
+	m.v.diag.hay_sinad = 1; m.v.diag.sinad10 = 123; m.v.diag.psof10 = 151; foto("diag_sinad"); m = antes; }
 	socorro();
 	scope();
 	radio_fm(); modems(); telegrafia();

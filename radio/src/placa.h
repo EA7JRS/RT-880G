@@ -17,7 +17,7 @@ void placa_envia(int x, int y, int w, int h, const color_t *px, int salto, void 
 uint32_t placa_teclas(int lateral_adc);                 /* un bit por tecla de teclas.h */
 /* oye: ese modo va por el BK4819; l: AM, banda lateral o telegrafía (0, FM) */
 bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int trim);     /* false: no se recibe ahí (modo o ruta); plano: el audio sin los filtros del chip (APRS); trim: Freq trim, décimas de ppm */
-typedef struct { uint16_t ruido, glitch; int16_t suelo, ganancia; } placa_rx_t;      /* suelo: canal vacío aprendido (dBm) */
+typedef struct { uint16_t ruido, glitch, snr; int16_t suelo, ganancia; } placa_rx_t;      /* suelo: canal vacío aprendido (dBm) */
 /* sql: el ajuste Squelch, 0 (abierto) a 9 */
 bool placa_nivel(int *dbm, bool *abierto, int sql, placa_rx_t *rx);
 void placa_altavoz(bool suena);

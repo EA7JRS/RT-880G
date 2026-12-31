@@ -156,6 +156,14 @@ int main(void)
 	{ char t[40], a2[40]; int okt = rds_rtplus(1, t, sizeof t), oka = rds_rtplus(4, a2, sizeof a2);
 	  CHECK(okt && oka && !strcmp(t, "HELLO") && !strcmp(a2, "ADELE"), "RT+: '%s' '%s'", okt ? t : "-", oka ? a2 : "-"); }
 
+	// 13b. EON as a station sends it: the pieces in turn, never the same one twice running, between other groups
+	rds_reset(); for (int i = 0; i < 4; i++) rds_group(0, 0xE214, (uint16_t)(0x0000 | i % 2), 0x4141, 0x4142);
+	for (int pass = 0; pass < 2; pass++) {
+		const char *n5 = "RNE 5   ";
+		for (int v = 0; v < 4; v++) { rds_group(0, 0xE214, (uint16_t)(0xE000 | v), (uint16_t)(n5[v * 2] << 8 | n5[v * 2 + 1]), 0xE215); rds_group(0, 0xE214, (uint16_t)(0x0000 | v), 0x4141, 0x4142); }
+		if (!pass) CHECK(!rds_on(0), "EON: once is not enough");
+	}
+	{ const rds_on_t *o = rds_on(0); CHECK(o && !memcmp(o->ps, "RNE 5   ", 8), "EON in turn: the other network's name"); }
 	// 14. EON (14A): another network's name and its mapped frequency; 14B: its traffic comes on
 	rds_reset();
 	for (int s = 0; s < 4; s++) g0(0, pi1, s, "SER     ");

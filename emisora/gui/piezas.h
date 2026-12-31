@@ -52,6 +52,7 @@ void altitud(lienzo_t *l, const vista_t *v, const tema_t *t);
 void menu_f(lienzo_t *l, const vista_t *v, const tema_t *t);
 void ajustes_grupos(lienzo_t *l, const vista_t *v, const tema_t *t);
 void ajustes_lista(lienzo_t *l, const vista_t *v, const tema_t *t);
+void diagnostico(lienzo_t *l, const vista_t *v, const tema_t *t);
 void acerca(lienzo_t *l, const vista_t *v, const tema_t *t);
 void estaciones(lienzo_t *l, const vista_t *v, const tema_t *t);
 void ficha(lienzo_t *l, const vista_t *v, const tema_t *t);

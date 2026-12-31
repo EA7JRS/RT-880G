@@ -14,6 +14,8 @@
 #include "vorid.h"
 #include "rds.h"
 #include "baja.h"
+#include "paso8k.h"
+#include "sinad.h"
 #include "silen.h"
 #include "reloj.h"
 #include "ax25.h"
@@ -61,6 +63,21 @@ uint32_t board_ticks(void) { return ms_total * 84000u; }      /* TICK_MS de core
 static bool adc, con_audio;
 static uint8_t dec_ahora;               /* el decodificador que pide la emisora (escucha.h): con DEC_APRS12, el audio va al módem */
 static int lee_adc(unsigned canal) { return con_audio ? audio_canal(canal) : adc ? adc_read(canal) : -1; }
+static afina_t afina;                   /* el HICK afinado con el GPS (afina.h) */
+static bool sinad_nueva, sinad_va;
+static paso8k_t sinad_paso;
+static void turno_limpio(void);
+/* El medidor de SINAD de WAVE-X+ (sinad.h) con el audio de PA5, mientras se ve DIAG en FM. Quita justo 1000 Hz durante un
+ * segundo, así que el error del reloj cuenta: con 400 ppm, medio hercio, se comería la medida. Lo corrige lo medido con el GPS */
+static void mide_sinad(const int16_t *x, int n)
+{
+	int16_t y[128];
+	sinad_res_t s;
+	if (!sinad_feed(y, paso_8k(&sinad_paso, afina.medidas ? afina.error_ppm : 0, x, n, y), &s)) return;
+	diag_t *d = &m.v.diag;
+	d->hay_sinad = s.tone_pct >= 20; d->sinad10 = (int16_t)s.sinad10; d->psof10 = (int16_t)s.psof10;
+	sinad_nueva = true;
+}
 /* El audio de PA5 que ha dejado el DMA, al decodificador de APRS de 1200 bd (modem.c). mando_tic() saca las tramas.
  * Se llama en cada vuelta y entre las bandas de la pantalla, para que el anillo de 43 ms no se llene */
 static void escucha_audio(void)
@@ -69,8 +86,12 @@ static void escucha_audio(void)
 	for (int n; (n = audio_lee(x, (int)(sizeof x / sizeof x[0]))) > 0; )
 		if (dec_ahora == DEC_APRS12) modem_audio(DEC_APRS12, x, n);
 		else if (dec_ahora == DEC_VOR) { static baja_t b; int16_t y[128]; vorid_muestras(y, baja_8k(&b, x, n, y)); }
+		else if (m.v.cual == P_DIAG && dec_ahora == DEC_NADA) {
+			if (!sinad_va) { turno_limpio(); sinad_va = true; }
+			mide_sinad(x, n);
+		}
 }
-/* La RAM que se turnan el de APRS y el de VOR (radio.ld): a cero antes de que empiece el otro */
+/* La RAM que se turnan el de APRS, el de VOR y el SINAD (radio.ld): a cero antes de que empiece el otro */
 static void turno_limpio(void)
 {
 	extern uint32_t __start_turno[], __stop_turno[];
@@ -80,7 +101,6 @@ static pulsa_t cola[8];
 static uint8_t cola_n, ptt_vista;
 static uint32_t gps_frases;             /* '$' del GPS: sin ninguno a los 10 s, es una RT-880 sin GPS (o el GPS no va) */
 static uint32_t tecla_t0, ptt_antes = 1;
-static afina_t afina;                   /* el HICK afinado con el GPS (afina.h) */
 static uint32_t gps_ultimo;             /* ciclos del último byte del GPS */
 static int afina_pasos;                 /* lo que ha cambiado: el cable lo dice en el bucle */
 
@@ -122,20 +142,39 @@ static void pon_num(const char *k, int v)
 	while (n) uart_putc(b[--n]);
 }
 /* Por qué ha arrancado: encendida a mano, o un reinicio que hay que investigar. Se borra para que el siguiente sea verdad */
-static void dice_arranque(void)
+static void pon_mhz(uint32_t hz)
+{
+	pon_num("", (int)(hz / 1000000u)); uart_putc('.');
+	for (uint32_t d = 100000u, f = hz % 1000000u; d; d /= 10u) uart_putc((char)('0' + f / d % 10u));
+}
+static void pon_deci(const char *k, int v) { pon_txt(k); if (v < 0) { uart_putc('-'); v = -v; } pon_num("", v / 10); uart_putc('.'); uart_putc((char)('0' + v % 10)); }
+static void traza_sinad(uint32_t hz)    /* también como la de WAVE-X+ */
+{
+	const diag_t *d = &m.v.diag;
+	pon_txt("sinad "); pon_mhz(hz);
+	if (d->hay_sinad) { pon_deci(" ", d->sinad10); pon_deci(" dB  psof ", d->psof10); pon_num(" dB  dBm ", d->dbm); pon_txt("\r\n"); }
+	else pon_txt(" no 1 kHz tone\r\n");
+}
+static int arranque(void)
 {
 	const uint32_t c = boot_info.crm_ctrlsts;
-	dice(c & 0x60000000u ? "arranque: PERRO GUARDIAN (se colgo)" : c & 0x08000000u ? "arranque: encendida" : c & 0x10000000u ? "arranque: reinicio del programa" : c & 0x04000000u ? "arranque: patilla de reset" : "arranque: sin causa (la borra el cargador)");
+	return c & 0x60000000u ? ARR_CUELGUE : c & 0x08000000u ? ARR_ENCENDIDA : c & 0x10000000u ? ARR_PROGRAMA : ARR_OTRO;
+}
+static void dice_arranque(void)
+{
+	static const char *const por[] = { "arranque: sin causa conocida", "arranque: encendida", "arranque: PERRO GUARDIAN (se colgo)", "arranque: reinicio del programa" };
+	dice(por[arranque()]);
 	CRM_CTRLSTS |= 1u << 24;
 }
-/* Una línea por segundo con lo que mide el receptor, para ajustar el silenciador con «rt880_diag.py escucha» */
+/* Una línea por segundo con lo que mide el receptor. La misma, palabra por palabra, que la de WAVE-X+ con Cable = Debug log
+ * (src/radio.c, rx_trace): tools/traza.py lee las dos radios */
 static void traza(uint32_t hz, modo_t modo, int dbm, const placa_rx_t *rx, int sql, bool abierto)
 {
-	static const char *const que[N_MODOS] = { "rx ", "am ", "lsb ", "usb ", "cw ", "rx ", "fm " };
-	pon_num(que[modo], (int)(hz / 1000u)); pon_num(" kHz  dBm ", dbm); pon_num("  ruido ", rx->ruido); pon_num("  glitch ", rx->glitch); pon_num("  suelo ", rx->suelo);
-	if (modo >= M_AM && modo <= M_CW) pon_num("  gan ", rx->ganancia);
-	if (dec_ahora == DEC_VOR) { pon_txt("  ident "); pon_txt(vorid.id[0] ? vorid.id : "-"); pon_num(" x", vorid.veces); }
-	pon_num("  sql ", sql); pon_txt(abierto ? "  abierto\r\n" : "  cerrado\r\n");
+	static const char *const que[N_MODOS] = { "fm ", "am ", "lsb ", "usb ", "cw ", "fm ", "bc " };
+	pon_txt(que[modo]); pon_mhz(hz); pon_num(" dBm ", dbm); pon_num(" noise ", rx->ruido); pon_num(" glitch ", rx->glitch); pon_num(" snr ", rx->snr);
+	pon_num(" quiet ", rx->suelo); pon_num(" gain ", rx->ganancia); pon_num(" sq ", sql); pon_txt(abierto ? " open" : " shut");
+	if (dec_ahora == DEC_VOR) { pon_txt(" ident "); pon_txt(vorid.id[0] ? vorid.id : "-"); }
+	pon_txt("\r\n");
 }
 
 int main(void)
@@ -219,6 +258,7 @@ int main(void)
 		if (q.dec != dec_ahora) {              /* al cambiar, el decodificador desde cero */
 			dec_ahora = q.dec;
 			modem_audio(DEC_NADA, 0, 0);
+			sinad_va = false;
 			if (q.dec == DEC_APRS12 || q.dec == DEC_VOR) turno_limpio();
 			if (q.dec == DEC_VOR) vorid_inicio(); else modem_audio((dec_t)q.dec, 0, 0);
 		}
@@ -237,23 +277,25 @@ int main(void)
 			nivel = 0;
 			int dbm = -130, snr = 0;
 			const bool oye = si_fm_nivel(&dbm, &snr);
+			m.v.diag.snr = (uint8_t)(snr < 0 ? 0 : snr);
 			mando_senal(&m, dbm, oye);
 			placa_altavoz_si(oye && !q.mudo);
 			senal = oye;
 			if ((trazado += 100) >= 1000) {
 				trazado = 0;
 				if (si_fm_fallo()) dice("fm: el SI4732 no contesta");
-				else if (oye) { pon_num("fm ", (int)(q.hz / 1000u)); pon_num(" kHz  dBm ", dbm); pon_num("  snr ", snr); uint16_t gr, li; rds_counts(&gr, &li); pon_num("  rds ", gr); pon_num(" bien ", li); pon_txt("\r\n"); }
+				else if (oye) { pon_txt("bc "); pon_mhz(q.hz); pon_num(" dBm ", dbm); pon_num(" snr ", snr); uint16_t gr, li; rds_counts(&gr, &li); pon_num(" rds ", gr); pon_num(" ok ", li); pon_txt("\r\n"); }
 			}
 		} else if (!wfm && (nivel += ms) >= SILEN_MS) {        /* nivel y silenciador cada 20 ms, como WAVE-X+ */
 			nivel = 0;
 			int dbm = -130; bool abierto = false;
-			placa_rx_t rx = { 0, 0, 0, 0 };
+			placa_rx_t rx = { 0, 0, 0, 0, 0 };
 			if (hay) placa_nivel(&dbm, &abierto, m.aj.son.sql, &rx);
 			if ((trazado += SILEN_MS) >= 1000) { trazado = 0; if (hay) traza(q.hz, q.modo, dbm, &rx, m.aj.son.sql, abierto); }
 			/* S-meter: en la radio, con el canal vacío, el RSSI del BK4819 marca −84 dBm (2026-12-30: ruido 75, glitch
 			 * ~110), que en la escala IARU es S7. Sin señal (silenciador cerrado) no hay nada que medir: S0. Con el
 			 * DM-32 al lado marca de −10 a +15 dBm, lo que cuadra con 5 W a un metro */
+			m.v.diag.ruido = (uint8_t)rx.ruido; m.v.diag.glitch = (uint8_t)rx.glitch; m.v.diag.snr = (uint8_t)rx.snr; m.v.diag.vacio = rx.suelo; m.v.diag.ganancia = rx.ganancia; m.v.diag.dbm = (int16_t)dbm;
 			mando_senal(&m, hay && abierto ? dbm : -140, hay && abierto);
 			placa_altavoz(hay && abierto && !q.mudo);
 			senal = hay && abierto;
@@ -262,7 +304,16 @@ int main(void)
 			bat = 0;
 			const int raw = lee_adc(ADC_BATTERY), b = placa_bateria(raw), dv = placa_bateria_dv(raw);
 			if (b >= 0) m.v.bateria = (uint8_t)b;
+			m.v.diag.pila_dv = (uint8_t)(dv < 0 ? 0 : dv); m.v.diag.libre = (uint16_t)stack_free();
 			if (dv >= 0) { pila_bien = dv >= BATERIA_GUARDA_DV; placa_nor_escritura(guarda_ok && pila_bien); }
+		}
+		if (sinad_nueva) { sinad_nueva = false; traza_sinad(q.hz); }
+		if (m.v.cual != P_DIAG || q.modo != M_FM) { m.v.diag.hay_sinad = 0; if (m.v.cual != P_DIAG) sinad_va = false; }
+		{                                       /* lo que enseña DIAG */
+			diag_t *d = &m.v.diag;
+			d->hay = 1; d->rec = wfm ? 2 : hay; d->sql = (uint8_t)m.aj.son.sql; d->reloj120 = rapido; d->guarda = guarda_ok && pila_bien;
+			d->gps = gps_frases != 0; d->arranque = (uint8_t)arranque(); d->hick = afina.medidas != 0; d->hick_ppm = (int16_t)(afina.error_ppm > 32767 ? 32767 : afina.error_ppm < -32767 ? -32767 : afina.error_ppm);
+			d->s = ms_total / 1000u;
 		}
 		(void)memoria_tic(&me, &m, &nor, ms, guarda_ok && pila_bien);   /* nunca se transmite: solo la batería lo para */
 		/* LED verde: fijo con señal (silenciador abierto); sin ella, un destello corto cada 2 s, como la 1.16 en espera */

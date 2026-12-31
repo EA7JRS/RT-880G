@@ -20,7 +20,7 @@
 #include "b406.h"
 #include "dsc.h"
 
-enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, P_GUARDIA, P_DSC, P_DSC1, P_EPIRB, P_EPIRB1, P_BUSCAR, P_SAME, P_SAT, P_SAT1, P_SCOPE, P_FM, N_PANTALLAS };
+enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, P_GUARDIA, P_DSC, P_DSC1, P_EPIRB, P_EPIRB1, P_BUSCAR, P_SAME, P_SAT, P_SAT1, P_SCOPE, P_FM, P_DIAG, N_PANTALLAS };
 enum { TEMA_OSCURO, TEMA_CLARO, TEMA_NOCHE, N_TEMAS };
 
 /* Búsqueda de una baliza por su señal: el último minuto, y dónde se ha oído más fuerte */
@@ -32,8 +32,22 @@ typedef struct { same_msg_t m; uint32_t s; uint8_t mia; } same_oida_t;
 /* Radio comercial: lo que se está tecleando, la lista de guardadas y la búsqueda en marcha */
 typedef struct { char tec[5]; uint8_t n_tec, lista, sel; int8_t busca; uint8_t salto; } fm_radio_t;   /* salto: en la emisora de otra red que da tráfico (EON) */
 
+/* DIAG: lo que mide la radio, como «Radio check» de WAVE-X+. Lo rellena la placa; «hay» a 0, sin placa (el simulador) */
+typedef struct {
+	uint8_t hay, rec;               /* quién recibe: 1 el BK4819, 2 el SI4732, 0 nadie */
+	uint8_t ruido, glitch, snr, sql;
+	int16_t dbm, ganancia, vacio;        /* dB del receptor (AM, SSB y CW); canal vacío aprendido, dBm (0: aún no) */
+	uint8_t pila_dv, reloj120, guarda, gps, arranque;       /* batería, décimas de voltio; arranque: ARR_* */
+	uint8_t hick; int16_t hick_ppm; /* reloj frente al GPS: medido, y cuánto */
+	uint16_t libre;                 /* pila del programa sin tocar nunca, bytes */
+	uint8_t hay_sinad; int16_t sinad10, psof10;     /* SINAD con un tono de 1 kHz, normal y psofométrico, décimas de dB */
+	uint32_t s;                     /* encendida desde hace */
+} diag_t;
+enum { ARR_OTRO, ARR_ENCENDIDA, ARR_CUELGUE, ARR_PROGRAMA };
+
 typedef struct {
 	uint8_t cual, tema;
+	diag_t diag;
 	const vfo_t *vfo;
 	const aprs_t *aprs;
 	int dbm;                /* del VFO activo */

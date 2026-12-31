@@ -260,13 +260,13 @@ bool placa_nivel(int *dbm, bool *abierto, int sql, placa_rx_t *rx)
 	if (rx_es_lineal) {
 		const int i = rx_agc.i;
 		*abierto = lineal_lee(&rx_agc, rx_lin.fi_cero, sql, r, ruido, dbm);
-		if (rx) { rx->ruido = ruido; rx->glitch = glitch; rx->suelo = rx_agc.suelo; rx->ganancia = (int16_t)lineal_db(i); }
+		if (rx) { rx->ruido = ruido; rx->snr = bk_read(BK_A, 0x61) >> 8; rx->glitch = glitch; rx->suelo = rx_agc.suelo; rx->ganancia = (int16_t)lineal_db(i); }
 		if (rx_agc.i != i) bk_ganancia(lineal_palabra(rx_agc.i));
 		return true;
 	}
 	*dbm = (int)r / 2 - 160;
 	*abierto = silen_lee(&silen, sql, rx_hz, *dbm, ruido);
-	if (rx) { rx->ruido = ruido; rx->glitch = glitch; rx->suelo = (int16_t)silen_suelo(&silen, rx_hz); rx->ganancia = 0; }
+	if (rx) { rx->ruido = ruido; rx->snr = bk_read(BK_A, 0x61) >> 8; rx->glitch = glitch; rx->suelo = (int16_t)silen_suelo(&silen, rx_hz); rx->ganancia = 0; }
 	return true;
 }
 

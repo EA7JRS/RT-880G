@@ -20,7 +20,7 @@ static uint32_t ct_prev; static uint8_t ct_new; static uint32_t ct_mjd; static u
 static uint8_t af[RDS_NAF], n_af; static uint16_t af_cand[8]; static uint8_t af_ci;	// (the last 8 pairs seen: a station sends its list in turn, a pair a group)
 static uint8_t rtp_grp; static uint16_t rtp_c, rtp_d; static uint8_t rtp_tag[2][3];	// the RT+ group type; [type, start, length] x2
 static uint16_t pi_now;			// the last PI read clean since the last retune (an AF's check)
-static rds_on_t on[RDS_NON]; static uint8_t on_ta_i, on_ta_new; static uint16_t eon_c[2];
+static rds_on_t on[RDS_NON]; static uint8_t on_ta_i, on_ta_new; static uint16_t eon_c[RDS_NON][7];	// the pieces of each other network as they last came: 4 of its name, AF, mapped frequency, PTY / TA
 
 void rds_reset(void)
 {
@@ -31,7 +31,7 @@ void rds_reset(void)
 	pi = pi_cand = 0; pi_n = 0; g_have = 0; call[0] = 0; n_groups = n_clean = 0;
 	pty = 0; pty_cand = 0; tp = ta = tp_cand = ta_cand = 0; ct_prev = 0; ct_new = 0;
 	n_af = 0; memset(af_cand, 0, sizeof af_cand); af_ci = 0; rtp_grp = 0; rtp_c = rtp_d = 0; memset(rtp_tag, 0, sizeof rtp_tag); pi_now = 0;
-	memset(on, 0, sizeof on); on_ta_i = 0; on_ta_new = 0; eon_c[0] = eon_c[1] = 0;
+	memset(on, 0, sizeof on); on_ta_i = 0; on_ta_new = 0; memset(eon_c, 0, sizeof eon_c);
 }
 void rds_retuned(void) { g_have = 0; pi_now = 0; rds_have = 0; }	// EA7JRS: an AF tried: the same station, its name and lists kept
 uint16_t rds_pi_now(void) { return pi_now; }
@@ -55,7 +55,12 @@ static void eon(int ver_b, uint16_t B, uint16_t C, uint16_t D)
 		o->ta = t; return;
 	}
 	int v = B & 15;
-	if (eon_c[0] != (uint16_t)(v << 12 ^ C) || eon_c[1] != D) { eon_c[0] = (uint16_t)(v << 12 ^ C); eon_c[1] = D; return; }	// twice alike
+	// Twice alike, each piece on its own. (EA7JRS: only the last piece was kept, and a station sends them in turn, a
+	// different one each time: two running alike never came, so no other network was ever shown)
+	int k = v <= 4 ? v : v <= 8 ? 5 : v == 13 ? 6 : -1;
+	if (k < 0) return;
+	uint16_t *c = &eon_c[o - on][k];
+	if (*c != C) { *c = C; return; }
 	if (v <= 3) { o->ps[v * 2] = plain(printable(C >> 8)); o->ps[v * 2 + 1] = plain(printable(C & 0xFF)); o->have |= (uint8_t)(1 << v); }
 	else if (v == 4) { if (!o->af) o->af = (uint8_t)((C >> 8) >= 1 && (C >> 8) <= 204 ? C >> 8 : (C & 0xFF) >= 1 && (C & 0xFF) <= 204 ? C & 0xFF : 0); }
 	else if (v >= 5 && v <= 8) { if ((C & 0xFF) >= 1 && (C & 0xFF) <= 204) { o->mapped = (uint8_t)(C & 0xFF); o->tn = (uint8_t)(C >> 8); } }

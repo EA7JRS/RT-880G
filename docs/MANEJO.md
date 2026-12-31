@@ -72,6 +72,10 @@ FM, en la segunda página del menú F (o en cualquier tecla), abre su pantalla, 
 - El decodificador es el de WAVE-X+ (`rds.c`). Los grupos y la búsqueda los da el SI4732 (`radio/src/si_fm.c`); el RDS, desde la 0.0.5, **por probar en la radio**. En el simulador hay una emisora inventada en 98,0 MHz.
 - Pendiente: el nombre junto a cada emisora guardada, cambiar sola a una frecuencia alternativa, y las bandas de América y Japón.
 
+## DIAG
+
+Menú F, cuarta página, `0`. Lo que mide el receptor (señal, ruido, *glitch*, SNR, ganancia o SINAD, canal vacío y silenciador) y el estado de la radio (batería, reloj frente al GPS, GPS, guardado, pila sin usar y por qué ha arrancado). Es el *Radio check* de WAVE-X+, con los mismos nombres. Mientras se ve no hay guardias: se mide solo la frecuencia del VFO. BACK sale.
+
 ## SCOPE
 
 Menú F, cuarta página, `#` (o en cualquier tecla). La banda alrededor de la frecuencia del VFO: 101 puntos, barras con las unidades S, suelo de ruido, picos, cascada de las últimas 56 pasadas y una marca. Las memorias que caen en la ventana llevan una raya verde arriba, y su nombre sale al poner la marca encima.

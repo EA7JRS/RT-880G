@@ -3,7 +3,10 @@
 #include <stdint.h>
 #include "sgp4.h"
 #define MAXSATS 10
-typedef struct { const char *name, *l1, *l2; uint32_t down, up; uint16_t tone; const char *note; } satdef_t;
+// EA7JRS: type = transponder kind, set from the satellite's NORAD number (sat.c, sat_transponder_type): 0 FM / RX trim,
+// 1 inverting linear, 2 non-inverting linear. The SAT app starts the uplink trim on this so a linear bird tracks the
+// right way without pressing 1 each time; the user can still change it.
+typedef struct { const char *name, *l1, *l2; uint32_t down, up; uint16_t tone; const char *note; uint8_t type; } satdef_t;
 extern int nsats;
 #define NSATS nsats
 typedef struct { int state; double rise_jd, max_jd, set_jd; double max_el; int16_t rise_az, max_az, set_az; } pass_t;
@@ -12,6 +15,7 @@ typedef struct { const sat_t *s; pass_t *p; double t, lo, hi, limit, best; int16
 void pass_begin(psearch_t *q, const sat_t *s, pass_t *p, double from_jd);
 int pass_step(psearch_t *q, double lat, double lon);	// 1: done (p->state 2 found, 3 none in a day)
 int sats_age_days(int i, double jd_now);			// how old the orbit data of a satellite is
+uint8_t sat_transponder_type(const char *l1);		// EA7JRS: 0 FM, 1 inverting linear, 2 non-inverting linear, from the NORAD number
 extern satdef_t satdefs[MAXSATS];
 extern sat_t sats[MAXSATS];
 extern pass_t passes[MAXSATS];

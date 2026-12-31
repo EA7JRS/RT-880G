@@ -11,7 +11,7 @@ W     := ../core/wavexplus/src
 NUESTRO := $(shell sed -n 's/^NUESTRO := //p' $(E)/Makefile)
 NUCLEO  := $(shell sed -n 's/^NUCLEO := //p' $(E)/Makefile | sed 's|\$$(W)|$(W)|g; s|\.\./core|../core|g')
 # dschf.c no: aún no tiene audio en esta radio (src/sin_audio.c). vorid.c comparte la RAM con el de APRS (radio.ld)
-LOGICA  := $(addprefix $(E)/,$(NUESTRO)) $(filter-out %/dschf.c,$(NUCLEO)) $(W)/mini.c ../core/port/src/cadenas.c
+LOGICA  := $(addprefix $(E)/,$(NUESTRO)) $(filter-out %/dschf.c,$(NUCLEO)) $(W)/mini.c $(W)/sinad.c ../core/port/src/cadenas.c
 DIAG    := startup hal_at32 policy util bk4819 keys
 PLACA   := main placa reloj si_fm silen lineal audio sin_audio
 CPU   := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
@@ -65,3 +65,5 @@ test:
 	gcc -O2 -Wall -Wextra -Werror -I../core/src -o $(B)/test_vorid test/test_vorid.c ../core/src/vorid.c -lm && $(B)/test_vorid
 	gcc -O2 -Wall -Wextra -Werror -o $(B)/test_afina test/test_afina.c && $(B)/test_afina
 	gcc -O2 -Wall -Wextra -Werror -o $(B)/test_reposo test/test_reposo.c && $(B)/test_reposo
+	gcc -O2 -Wall -Wextra -Werror -I$(W) -o $(B)/test_paso8k test/test_paso8k.c $(W)/sinad.c -lm && $(B)/test_paso8k
+	python3 ../tools/traza.py --autoprueba

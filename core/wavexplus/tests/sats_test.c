@@ -40,6 +40,12 @@ int main(void)
 {
 	sats_load_builtin();	// EA7JRS: the test fixture; the app (sats_init) shows only downloaded satellites, no factory ones
 	CHECK(nsats == 8 && !sats_from_web() && !strcmp(satdefs[0].name, "ISS") && !strcmp(satdefs[2].name, "SO-50"), "the built-in list");
+	// EA7JRS: the transponder kind per satellite -- FM birds trim RX only, linear birds set the uplink trim the right way
+	CHECK(satdefs[0].type == 0 && satdefs[2].type == 0 && satdefs[4].type == 0, "FM satellites (ISS, SO-50, AO-91) stay FM");
+	CHECK(sat_transponder_type("1 24278U 90046B   26339.00000000  .00000000  00000-0  00000-0 0  0001") == 1, "FO-29 inverting");
+	CHECK(sat_transponder_type("1 07530U 74089B   26339.00000000  .00000000  00000-0  00000-0 0  0002") == 1, "AO-7 inverting");
+	CHECK(sat_transponder_type("1 44909U 19097E   26339.00000000  .00000000  00000-0  00000-0 0  0003") == 1, "RS-44 inverting");
+	CHECK(sat_transponder_type("1 25544U 98067A   26339.00000000  .00000000  00000-0  00000-0 0  0004") == 0, "ISS is not linear");
 	// look angles against the reference propagator, below the horizon and in a pass
 	ref(0, 2461385.5, 111.518, -35.389, 8067.80, -0.5123, "ISS 1");
 	ref(0, 2461386.27, 88.131, -66.695, 12170.17, 0.5500, "ISS 2");

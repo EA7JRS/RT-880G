@@ -38,6 +38,7 @@ originales: | $(O)
 	$(CC) $(HF) -Dpager_add=pocsag_pager_add -c -o $(O)/flex_pocsag.o $(S)/pocsag.c
 	$(CC) -O1 -w -Iport/src -I$(S) -DFLEX_DEDUP=0 -o $(O)/flex $(T)/flex_test.c $(O)/flex_pocsag.o && ./$(O)/flex $(O)/flex_casos
 	$(CC) $(HF) -w -o $(O)/sstv $(T)/sstv_test.c $(S)/sstv.c -lm && ./$(O)/sstv
+	$(CC) $(HF) -o $(O)/sinad $(T)/sinad_test.c $(S)/sinad.c -lm && ./$(O)/sinad
 	$(CC) $(HF) -DSATS_TEST -o $(O)/sats $(T)/sats_test.c $(S)/sats.c $(S)/sgp4.c -lm && ./$(O)/sats
 	$(CC) $(HF) -o $(O)/tle $(T)/tle_blob_test.c $(S)/sats.c $(S)/sgp4.c -lm && ./$(O)/tle
 	$(CC) $(HF) -o $(O)/ssdv $(T)/ssdv_test.c $(S)/ssdv.c $(S)/rs8.c -lm && ./$(O)/ssdv
