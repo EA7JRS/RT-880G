@@ -40,8 +40,9 @@ Muchos generadores muestran la tensión en la carga (`pd`), no la f.e.m.: hay qu
 
 | Qué | Datos del fabricante | Sirve para |
 |---|---|---|
-| **Atenuadores Nooelec** (juego 100815), SMA en línea de 50 Ω | 1, 2, 3, 6, 10 y 20 dB: de 1 a 42 dB en pasos de 1. ±0,1 dB hasta 3 GHz, ±0,4 dB hasta 6 GHz; ROE menor de 1,2; **2 W como máximo** | la linealidad del S-meter y la tabla de ganancia; saber si el receptor se satura |
-| Atenuador de 3 dB, aparte, y *DC block* | — | proteger la salida del generador |
+| *(por comprar)* **Atenuadores Nooelec** (juego 100815), SMA en línea de 50 Ω | 1, 2, 3, 6, 10 y 20 dB: de 1 a 42 dB en pasos de 1. ±0,1 dB hasta 3 GHz, ±0,4 dB hasta 6 GHz; ROE menor de 1,2; **2 W como máximo** | la linealidad del S-meter y la tabla de ganancia; saber si el receptor se satura |
+| *(por comprar)* **PE4302**, atenuador por pasos | de 0 a 31,5 dB en pasos de 0,5; ±(0,10 + 3 %) hasta 1 GHz; 1,5 dB de pérdida fija; chip de 3 V, sin continua en la RF, a 1 MHz o más | barrer el nivel sin tocar conectores; **detrás** de los fijos, con 75 dB entre todos |
+| **Dos atenuadores de 3 dB** y *DC block* | — | lo que hay hoy: 6 dB, para la prueba de saturación |
 | **Flamingo+ FM** (Nooelec 100813) | supresor de 88–108 MHz, **+18 dBm (63 mW) como máximo**. Pérdida, leída de su gráfica: 70 dB de 90 a 102 MHz, 32 en 108, 23 en 110, 13 en 113, 9 en 115, 5 en 118, de 3 a 4 en 120, 2 o menos desde 125 | banda aérea por encima de 120 MHz; **no** en los VOR |
 | BPF433 | paso banda de 433 MHz; sin hoja de datos | 70 cm |
 | **LBE-1420** (Leo Bodnar), con GPS | onda cuadrada CMOS de 3,3 V y 50 Ω, de 1 Hz a 1,4 GHz. **+11 dBm** hasta 400 MHz y +10 hasta 1 GHz; en *Low Power*, **+6** y +5 dBm. Lleva continua: el *DC block*, lo primero | frecuencia exacta y nivel conocido, con los atenuadores |
@@ -60,7 +61,9 @@ Muchos generadores muestran la tensión en la carga (`pd`), no la f.e.m.: hay qu
 
 Son cuentas de una onda cuadrada ideal; la real cae algo más arriba en frecuencia, así que **se mide antes con el RSPdx-R2** (con 10 dB: el fundamental entra a la vez, y el RSPdx-R2 no admite más de 0 dBm). En 145,500 y 433,500 MHz vale 500 kHz (armónicos 291 y 867). Por debajo de unos −90 dBm, lo que se escapa por el aire empieza a contar: comprobar que, con el cable suelto, la radio no oye nada.
 
-**¿Se satura el receptor?** Un atenuador de 10 dB entre la antena y la radio. Con saturación, los productos falsos bajan más que la señal (los de tercer orden, unos 30 dB): el ruido baja y la estación se oye **mejor**. Sin saturación, se oye peor. Vale donde no llega el Flamingo+, como en los VOR.
+**Con solo 6 dB, el generador no se une a nada por cable**: en *Low Power* saldrían 0 dBm, el máximo del RSPdx-R2 y de las radios. La excepción es 70 cm con el BPF433 en medio, que para el fundamental: generador en 1 MHz y armónico 433.
+
+**¿Se satura el receptor?** Un atenuador de 10 dB (o los dos de 3) entre la antena y la radio. Con saturación, los productos falsos bajan más que la señal (los de tercer orden, el triple de dB): el ruido baja y la estación se oye **mejor**. Sin saturación, se oye peor. Vale donde no llega el Flamingo+, como en los VOR.
 
 **Nivel conocido, con el RSPdx-R2.** LBE-1420 → **30 dB** de atenuadores → RSPdx-R2 (así no se pasa de 0 dBm). En SDRconnect, el nivel de la portadora; más 30 dB, es la salida del LBE-1420. Después, el mismo cable y los mismos atenuadores a la RT-880G: lo que marque de más o de menos es la corrección de su `dBm`. Repetir en 125, 145,5 y 433,5 MHz: la salida cambia con la frecuencia.
 
