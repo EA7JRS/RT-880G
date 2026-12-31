@@ -40,6 +40,14 @@ int main(void)
 	a.son.cw_desp = -6; a.son.cw_tono = 0; V(lineal_de(M_CW, 144050000, &a, &l) && l.lo_hz == 144050000);
 	/* la tabla: de menos a más ganancia, sin repetir palabra */
 	for (int i = 1; i < lineal_pasos; i++) V(lineal_db(i) > lineal_db(i - 1) && lineal_palabra(i) != lineal_palabra(i - 1));
+	/* los dB de cada escalón, los de sus cuatro etapas; escalones de 5 dB como mucho; y con señal floja, el LNA corto entero */
+	for (int i = 0; i < lineal_pasos; i++) {
+		static const int corto[4] = { -33, -30, -24, 0 }, lna[8] = { -24, -19, -14, -9, -6, -4, -2, 0 }, mez[4] = { -8, -6, -3, 0 }, pga[8] = { -33, -27, -21, -15, -9, -6, -3, 0 };
+		const unsigned w = lineal_palabra(i);
+		V(w < 0x400 && lineal_db(i) == corto[w >> 8] + lna[w >> 5 & 7] + mez[w >> 3 & 3] + pga[w & 7]);
+		V((lineal_db(i) < -30) == (w >> 8 != 3));
+		if (i) V(lineal_db(i) - lineal_db(i - 1) <= 5);
+	}
 	V(lineal_palabra(lineal_pasos - 1) == 0x3FF && lineal_db(-5) == lineal_db(0) && lineal_db(999) == 0);
 
 	/* la ganancia baja con señal fuerte hasta dejarla en su sitio, y el nivel que se enseña no cambia con ella */

@@ -6,6 +6,7 @@
 #include <string.h>
 #include "drivers.h"
 #include "hal.h"
+#include "regs.h"
 #include "placa.h"
 #include "si_fm.h"
 #include "audio.h"
@@ -120,6 +121,13 @@ static void pon_num(const char *k, int v)
 	pon_txt(k); if (v < 0) uart_putc('-');
 	while (n) uart_putc(b[--n]);
 }
+/* Por qué ha arrancado: encendida a mano, o un reinicio que hay que investigar. Se borra para que el siguiente sea verdad */
+static void dice_arranque(void)
+{
+	const uint32_t c = boot_info.crm_ctrlsts;
+	dice(c & 0x60000000u ? "arranque: PERRO GUARDIAN (se colgo)" : c & 0x08000000u ? "arranque: encendida" : c & 0x10000000u ? "arranque: reinicio del programa" : c & 0x04000000u ? "arranque: patilla de reset" : "arranque: sin causa (la borra el cargador)");
+	CRM_CTRLSTS |= 1u << 24;
+}
 /* Una línea por segundo con lo que mide el receptor, para ajustar el silenciador con «rt880_diag.py escucha» */
 static void traza(uint32_t hz, modo_t modo, int dbm, const placa_rx_t *rx, int sql, bool abierto)
 {
@@ -152,6 +160,7 @@ int main(void)
 	placa_inicio();
 	placa_pantalla();
 	dice("RT-880G emisora " RADIO_VERSION " (solo recepcion)");
+	dice_arranque();
 	dice(rapido ? "reloj 120 MHz (PLL)" : "reloj 8 MHz (el PLL no arranco)");
 	dice(con_audio ? "audio de PA5 por DMA a 12 kHz (APRS 1200)" : "sin audio en el procesador (el ADC no arranco)");
 
@@ -194,6 +203,7 @@ int main(void)
 		gps_tick(ms);
 		if (ms_total >= 10000u && ms_total - ms < 10000u) {      /* con la versión y la flash otra vez: si el puerto aparece tarde, lo del arranque se pierde */
 			dice("RT-880G emisora " RADIO_VERSION " (solo recepcion)");
+			dice_arranque();
 			dice(guarda_ok ? "flash: se guarda" : "flash: NO se guarda");
 			dice(gps_frases ? "GPS: contesta (RT-880G)" : "GPS: no contesta (RT-880 sin GPS, o el GPS no va)");
 		}

@@ -14,6 +14,8 @@ Notas y pruebas: [`docs/releases/v0.0.5.md`](docs/releases/v0.0.5.md). La primer
 - **RDS de la radio FM comercial**: nombre, texto, tipo, tráfico y otras redes (EON). La pantalla estaba hecha, pero el programa de la radio no se lo pedía al SI4732. Las piezas de EON que llegan limpias valen a la primera: las emisoras las mandan por turno y pedirlas dos veces seguidas no daba nada.
 - **Identificación de VOR e ILS** (Morse de 1020 Hz) por el audio de AM, aunque el silenciador esté cerrado. Comparte RAM con el decodificador de APRS (`radio/radio.ld`). El radial no: pide audio hasta 10 kHz, que aquí no llega.
 - **AM: el silenciador abre con señales más flojas**, con el margen de WAVE-X+ (usaba el de FM).
+- **Tabla de ganancia de AM, USB, LSB y CW corregida**: la de WAVE-X+ se equivocaba hasta en 6 dB en este chip, y con señales medianas bajaba la primera etapa del receptor antes que las demás. Cambia el S-meter en esos modos (hasta 6 dB).
+- La traza dice por qué ha arrancado la radio (encendida, reinicio o perro guardián).
 - El cable dice el modo en la traza (`am`, `usb`, `lsb`, `cw`) y la ganancia, y siempre la primera medida del reloj con el GPS, también si no hay nada que corregir.
 
 ## 0.0.4 (preliminar, sin publicar)
