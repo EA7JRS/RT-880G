@@ -93,7 +93,7 @@ Son cuentas de una onda cuadrada ideal; la real cae algo más arriba en frecuenc
 Antes de unir nada a una radio:
 
 1. **LiteVNA 67:** *CONFIG > VERSION* y apuntar la versión de placa. Calibrar en sus tomas y comprobar: con la carga, S11 por debajo de −40 dB; con el cable de unión, S21 en 0,0 dB.
-2. **BECEN y los seis Nooelec**, uno a uno, con el LiteVNA: los dB reales en 125, 145,5 y 433,5 MHz, escritos en una pegatina. El que se salga de lo que promete (±1 dB el BECEN, ±0,1 los Nooelec), fuera.
+2. **BECEN y los seis Nooelec**, uno a uno, con el LiteVNA: los dB reales en 125, 145,5 y 433,5 MHz, escritos en una pegatina. El BECEN promete ±1 dB y los Nooelec ±0,1, menos de lo que afina el LiteVNA: apartar un Nooelec solo si se va más de medio dB, y repetir antes la calibración.
 3. **tinySA ZS407:** su autoprueba (*SELF TEST*), con el cable que trae, y la versión de firmware (v1.4-266 o posterior).
 4. **Comparar los generadores:** el tinySA a −30 dBm en 125 MHz contra el RSPdx-R2, y la frecuencia contra el LBE-1420. Las diferencias se apuntan aquí.
 5. Después, el primer `barrido.py`.
