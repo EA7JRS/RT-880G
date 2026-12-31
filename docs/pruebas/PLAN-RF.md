@@ -44,12 +44,21 @@ Muchos generadores muestran la tensión en la carga (`pd`), no la f.e.m.: hay qu
 | Atenuador de 3 dB, aparte, y *DC block* | — | proteger la salida del generador |
 | **Flamingo+ FM** (Nooelec 100813) | supresor de 88–108 MHz, **+18 dBm (63 mW) como máximo**. Pérdida, leída de su gráfica: 70 dB de 90 a 102 MHz, 32 en 108, 23 en 110, 13 en 113, 9 en 115, 5 en 118, de 3 a 4 en 120, 2 o menos desde 125 | banda aérea por encima de 120 MHz; **no** en los VOR |
 | BPF433 | paso banda de 433 MHz; sin hoja de datos | 70 cm |
-| LBE-1420 (Leo Bodnar), con GPS | portadora sin modular, onda cuadrada (con armónicos); nivel de salida sin medir | frecuencia, y pasos de nivel **relativos** con los atenuadores |
+| **LBE-1420** (Leo Bodnar), con GPS | onda cuadrada CMOS de 3,3 V y 50 Ω, de 1 Hz a 1,4 GHz. **+11 dBm** hasta 400 MHz y +10 hasta 1 GHz; en *Low Power*, **+6** y +5 dBm. Lleva continua: el *DC block*, lo primero | frecuencia exacta y nivel conocido, con los atenuadores |
 | **RSPdx-R2** (SDRplay) con SDRconnect | medidor de potencia calibrado, con más de 100 dB de margen; ruido 2,6 dB en 100 MHz y 2,1 en 200; tres tomas (A y B hasta 2 GHz, C hasta 200 MHz); **0 dBm como máximo** seguido. Supresor de FM: más de 30 dB de 77 a 115 MHz y más de 4 dB en 144–148 | **la referencia de nivel**: medir el LBE-1420 y lo que llega por la antena |
 
 > **Nada de esto con una radio transmitiendo.** La DM-32 y la RT-880G con el firmware de fábrica dan más de los 2 W de los atenuadores y mucho más de los 63 mW del filtro. Antes de unir una radio por cable, la PTT bloqueada.
 
-**Con 42 dB no se mide la sensibilidad**: haría falta bajar el generador hasta unos −120 dBm, y por debajo de −60 o −70 dBm la señal que se escapa por el aire ya cuenta más que la del cable. Sí se miden diferencias.
+**Hasta dónde se baja.** *Low Power* y 42 dB: **−36 dBm**, demasiado fuerte para la parte fina. Para bajar más, los **armónicos**: una onda cuadrada tiene en su armónico impar *n* 20·log₁₀(n) dB menos que en el fundamental. Con el generador en una fracción impar de la frecuencia:
+
+| Generador | Armónico en 125,000 MHz | Con 42 dB, *Low Power* |
+|---|---|---|
+| 125 MHz | 1 | −36 dBm |
+| 5 MHz | 25 | −64 dBm |
+| 1 MHz | 125 | −78 dBm |
+| 200 kHz | 625 | −92 dBm |
+
+Son cuentas de una onda cuadrada ideal; la real cae algo más arriba en frecuencia, así que **se mide antes con el RSPdx-R2** (sin atenuadores: en el armónico llega de sobra). En 145,500 y 433,500 MHz vale 500 kHz (armónicos 291 y 867). Por debajo de unos −90 dBm, lo que se escapa por el aire empieza a contar: comprobar que, con el cable suelto, la radio no oye nada.
 
 **¿Se satura el receptor?** Un atenuador de 10 dB entre la antena y la radio. Con saturación, los productos falsos bajan más que la señal (los de tercer orden, unos 30 dB): el ruido baja y la estación se oye **mejor**. Sin saturación, se oye peor. Vale donde no llega el Flamingo+, como en los VOR.
 
@@ -57,7 +66,7 @@ Muchos generadores muestran la tensión en la carga (`pd`), no la f.e.m.: hay qu
 
 **Lo que llega por la antena.** La misma antena en el RSPdx-R2, con el supresor de FM **apagado** (también quita de 108 a 115 MHz): nivel del ATIS, de los VOR y de la emisora de FM más fuerte. Dice si hay señal de sobra y si la radio comercial puede saturar la RT-880G.
 
-**Tabla de ganancia y S-meter.** LBE-1420 por cable, no por el aire: 125,000 MHz en AM, *Squelch* a 0, `tools/traza.py` con una nota por paso. De 42 a 20 dB quitando de 2 en 2: `dBm` ha de subir lo mismo que se quita, sin saltos, mientras `gain` baja.
+**Tabla de ganancia y S-meter.** Por cable, 125,000 MHz en AM, *Squelch* a 0, `tools/traza.py` con una nota por paso. Dos tandas, de 42 a 20 dB quitando de 2 en 2: con el generador en 125 MHz (de −36 a −14 dBm, escalones de ganancia de −60 para abajo) y en 1 MHz (de unos −78 a −56 dBm, de −18 a −40). `dBm` ha de subir lo mismo que se quita, sin saltos, mientras `gain` baja.
 
 ## 1 · Sensibilidad de FM (EN 300 086, 8.1)
 
