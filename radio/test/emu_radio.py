@@ -360,6 +360,12 @@ def main():
         m.u.emu_start(m.at | 1, 0xFFFFFFFF, count=2_000_000)
         if m.fault: raise m.fault
         m.at = m.u.reg_read(emu.A.UC_ARM_REG_PC)
+    if sin_gps:              # la RT-880 solo se distingue en esto: lo demás ya lo prueba la otra vuelta, y son 15 minutos
+        van = 0
+        while (visto := bytes(m.out).decode("ascii", "replace")).count("RT-880G emisora ") < 2 and van < 3_000_000_000: corre(m, 20_000_000); van += 20_000_000
+        corre(m, 20_000_000); visto = bytes(m.out).decode("ascii", "replace")
+        assert "GPS: no contesta" in visto, "sin GPS, la emisora no lo dice"
+        print("GPS: sin él, lo dice (RT-880)\nemulación de la emisora sin GPS: todo correcto"); return
     # Lateral inferior (ADC ~1312): abre la radio FM comercial; el SI4732 ha de encenderse en FM, sintonizar 98 MHz y
     # el audio pasar a él (PC4 alto). Luego se suelta
     m.adc_fijo = {12: 1312}
@@ -492,10 +498,8 @@ def main():
     ver = re.search(r"RT-880G emisora (\S+) ", out)[1]
     assert out.count("RT-880G emisora " + ver) == 2, "la versión no se repite a los 10 s"
     assert image.count(ver.encode() + b"\0") >= 1 and b"0.1.0-dev" not in image, "About no lleva la versión de la compilación"
-    if sin_gps: assert "GPS: no contesta" in out, "sin GPS, la emisora no lo dice"; print("GPS: sin él, lo dice (RT-880)")
-    else:
-        assert "GPS: no contesta" not in out, "el GPS simulado manda NMEA y la emisora dice que no hay"
-        assert "GPS: contesta" in out, "la emisora no dice que hay GPS"; print("GPS: detectado (RT-880G)")
+    assert "GPS: no contesta" not in out, "el GPS simulado manda NMEA y la emisora dice que no hay"
+    assert "GPS: contesta" in out, "la emisora no dice que hay GPS"; print("GPS: detectado (RT-880G)")
     print(f"APRS por PA5: baliza decodificada ({n} muestras a 12 kHz, ninguna perdida)")
     # Reposo de la pantalla (reposo.h): con Backlight a 5 s, la luz se apaga y la pantalla duerme (28h y 10h) sin que
     # se le mande nada más; con la luz otra vez, 11h y 29h y vuelve a pintar

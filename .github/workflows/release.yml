@@ -17,7 +17,7 @@ permissions:
 jobs:
   imagen:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
