@@ -40,7 +40,7 @@ La RT-880G tiene la misma limitación: solo un receptor de VHF y UHF. El SI4732 
 | APRS de 1200 (AFSK) | modo APRS, de 28 MHz arriba, con *APRS > Modem* en AFSK 1200 | el APRS de VHF, por el CMX868 y por el procesador a la vez ([señal débil](pruebas/APRS-SENAL-DEBIL.md)) |
 | APRS a 300 bd | solo, en modo APRS por debajo de 28 MHz | estaciones y mensajes de onda corta, a la misma lista. [Solo recibe](MANEJO.md#el-módem-del-modo-aprs) |
 | APRS FSK 4800 y 9600 | modo APRS con *APRS > Modem* en FSK 4800 o FSK 9600 | los trackers APRS LoRa+ en UHF (y, a 9600, cualquier G3RUH), a la misma lista. Con el motor de [señal débil](pruebas/APRS-SENAL-DEBIL.md#fsk-de-9600-y-4800) |
-| VOR | sola, al sintonizar de 108 a 117,975 MHz | indicativo y radial en Operación. Con [los datos en la flash](GUARDADO.md#los-vor-del-mundo), también nombre, distancia y radial según el GPS. En las frecuencias de ILS, solo el indicativo |
+| VOR | sola, al sintonizar de 108 a 117,975 MHz | indicativo y radial en Operación (en la radio, desde la 0.0.5, **solo el indicativo**: el audio de 10 kHz que pide el radial no llega al procesador). Con [los datos en la flash](GUARDADO.md#los-vor-del-mundo), también nombre, distancia y radial según el GPS. En las frecuencias de ILS, solo el indicativo |
 | Baliza IBP | sola, al sintonizar 14.100, 18.110, 21.150, 24.930 o 28.200 MHz | qué baliza NCDXF / IARU suena según la hora del GPS: indicativo, locator, distancia y rumbo, segundos que le quedan y la siguiente ([abajo](#balizas-ibp)) |
 | FM RADIO | F, 2.ª página, `*` | radio comercial con RDS: [MANEJO](MANEJO.md#radio-comercial) |
 | SCOPE | F, 4.ª página, `#` | la banda alrededor del VFO, con cascada y marca. No decodifica nada: [MANEJO](MANEJO.md#scope) |

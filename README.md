@@ -18,22 +18,23 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 
 **Versión 0.0.5, preliminar, sin publicar** ([notas](docs/releases/v0.0.5.md), [cambios](CHANGELOG.md)). La primera pública será la **1.0.0**: [qué le falta](docs/CAMINO-1.0.md) y [notas en preparación](docs/releases/v1.0.0.md). **Manual de usuario:** [español](docs/manual/MANUAL-ES.md) · [English](docs/manual/MANUAL-EN.md). Hoy: la [**emisora en solo recepción**](radio/README.md), el [diagnóstico](docs/DIAGNOSTICO.md) y la [portadora de calibración](docs/CALIBRACION-CRISTAL.md). **La emisora no transmite**; guarda sus ajustes en la flash, solo en sus zonas y con la calibración protegida por el propio chip ([GUARDADO](docs/GUARDADO.md)). Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
 
-**Probado en la radio de Manuel (2026-12-29 y 30)** — lista completa en [**COMPROBACIONES**](docs/COMPROBACIONES.md):
+**Probado en la radio de Manuel (del 2026-12-29 al 31)** — lista completa en [**COMPROBACIONES**](docs/COMPROBACIONES.md):
 
 - Copia de la flash y vuelta a fábrica con nuestra herramienta de carga (`tools/rt880_carga.py`, la secuencia del actualizador de Radtel capturada por USB).
 - El diagnóstico arranca (con la pila **por debajo** del final de la RAM: el cargador de Radtel no salta con `0x2000C000`), dibuja las barras en vertical y da el informe: los dos BK4819, el SI4732, la flash **Winbond W25Q32JV-IQ**, el GPS, la batería y las 16 teclas y las dos laterales.
 - **PA5 recibe el audio del receptor**: el procesador oye lo que suena, así que CW, SAME, APRS por software, VOR y los demás decodificadores son posibles.
 - **La emisora arranca en la radio** ([`radio/`](radio/README.md)): **solo recepción en FM**, con la emisión cerrada. Recibe en VHF y UHF con el silenciador de WAVE-X+ ajustado con el LBE-1420, la radio FM comercial suena (SI4732), y funcionan las laterales, SCAN, ARS y la luz.
 - **Con la 0.0.3 (2026-12-30)**: **decodifica APRS 1200 en el procesador** (la baliza sale en la lista de estaciones), **guarda los ajustes en la flash** con la calibración protegida, y la pantalla va por SPI con DMA y se duerme y despierta bien.
-- Sin probar aún en la radio: **AM, USB, LSB y CW de 28 MHz arriba** (nuevo en la 0.0.5) y la portadora de calibración del cristal (pasan en el PC o en la emulación).
+- **Con la 0.0.5 (2026-12-31)**: **CW y USB en 2 m**, con el receptor centrado y su propio paso fino, desde 10 Hz; y la radio FM comercial, seguida.
+- Pendiente en la radio: la **AM** (el 31 de diciembre no recibía un VOR; el silenciador está corregido), el **RDS** con EON, la identificación de VOR, la pantalla de letra grande y la portadora de calibración del cristal. Pasan en el PC o en la emulación.
 
 ## Qué hará
 
 Emisora completa: **FM / AM / LSB / USB / CW / APRS** (con **Voice Alert**, timbre de favoritos y de proximidad y **tarjeta emergente** coloreada por clase, al estilo Yaesu), selección de bandas, VFO/MR, satélite con Doppler, brújula GPS, banda aérea y marina, **SAME**, **EPIRB 406**, **VOR**, **DSC / LSD**, radio comercial con **RDS/EON**, y casi todo lo portable del DM-32/WAVE-X+. Interfaz táctica en tres pantallas (Operación · Menú · Receptor DSP) y un menú de ajustes agrupado y en orden alfabético con búsqueda rápida. Lleva un **SCOPE** como el del DM-32, y la radio comercial tiene su pantalla, con el RDS de la emisora y diez guardadas. Arquitectura en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
-> Los filtros y decodificadores de WAVE-X+ ya están importados y probados en PC ([núcleo](core/README.md)), sin conectar aún a la radio. También la [**lógica de la emisora y sus pantallas**](emisora/README.md) y el [**instalador web**](instalador/README.md), que carga el firmware por el cable (Chrome o Edge) además de los VOR, los símbolos y los satélites; y la [hora del GPS y las balizas APRS](docs/BALIZAS.md). Cómo se maneja, el SCOPE y los doce grupos de ajustes: [MANEJO](docs/MANEJO.md). Qué filtro lleva cada modo y el ecualizador: [SONIDO](docs/SONIDO.md).
+> Los filtros y decodificadores de WAVE-X+ ya están importados y probados en PC ([núcleo](core/README.md)), y en la radio ya van el APRS de 1200, el RDS y la identificación de VOR. También la [**lógica de la emisora y sus pantallas**](emisora/README.md) y el [**instalador web**](instalador/README.md), que carga el firmware por el cable (Chrome o Edge) además de los VOR, los símbolos y los satélites; y la [hora del GPS y las balizas APRS](docs/BALIZAS.md). Cómo se maneja, el SCOPE y los doce grupos de ajustes: [MANEJO](docs/MANEJO.md). Qué filtro lleva cada modo y el ecualizador: [SONIDO](docs/SONIDO.md).
 >
-> LSB, USB y CW de onda corta son solo recepción. El audio llega al MCU por PA5 ([ficha 10](docs/drivers/10-audio-dsp.md)) y ya alimenta el APRS 1200; CW decodificado, SAME, EPIRB 406 y VOR irán por el mismo camino, cuando quepan en la RAM.
+> LSB, USB y CW de onda corta son solo recepción. El audio llega al MCU por PA5 ([ficha 10](docs/drivers/10-audio-dsp.md)) y ya alimenta el APRS 1200 y la identificación de VOR; CW decodificado, SAME y EPIRB 406 irán por el mismo camino, cuando quepan en la RAM. El radial de VOR pide audio hasta 10 kHz, que en esta placa no llega.
 
 ## RT-880 sin GPS
 
