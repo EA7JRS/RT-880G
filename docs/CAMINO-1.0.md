@@ -19,7 +19,7 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 | 🟡 | Error del cristal corregido (*Freq trim*) | Portadora sin PA + RSPdx-R2 con el LBE-1420; < 0,5 ppm tras el ajuste ([CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md)) |
 | ⬜ | Sensibilidad ≥ fábrica | 12 dB SINAD y 20 dB psofométrico con generador calibrado ([MEDIDA-SINAD](MEDIDA-SINAD.md)) |
 | ⬜ | Ruido propio | RSSI sin antena con la pantalla quieta y pintando: ≤ 1 dB de diferencia |
-| 🟡 | AM de banda aérea (0.0.5) | No recibía un VOR (2026-12-31): silenciador corregido, por confirmar. 10 dB (S+N)/N ≥ fábrica |
+| 🟡 | AM de banda aérea (0.0.5) | Responde a una portadora en 125 MHz (2026-12-31); falta oír una estación real, con la ganancia corregida. 10 dB (S+N)/N ≥ fábrica |
 | 🟡 | **SSB y CW en recepción** (Manuel, 2026-12-30: entran en la 1.0) | BK4819 de 28 MHz arriba con la receta de WAVE-X+: hecho en la 0.0.5; CW y USB probados en 2 m, bien centrados (2026-12-31). Falta el SI4732 por debajo, con su parche ([ficha 02](drivers/02-bk4819.md), [ficha 10](drivers/10-audio-dsp.md)). Ruido y selectividad frente a fábrica |
 | ⬜ | **Módem CMX868** (Manuel, 2026-12-30: se aprovecha) | En recepción, a la vez que el decodificador de PA5: la trama que saquen los dos entra una vez (como en el simulador). En emisión, AFSK 1200 limpio para el APRS. Hoy `modem=sin_probar`: primero que conteste por C-BUS |
 

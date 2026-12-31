@@ -119,7 +119,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 
 | | Comprobación | Requisito previo |
 |---|---|---|
-| ❌→⬜ | **AM** de banda aérea (0.0.5) | Manuel, 2026-12-31: un VOR que el DM-32 oye y lee, la RT-880G no lo recibe. El silenciador usaba el umbral de FM, más estricto que el de WAVE-X+; corregido. Por confirmar si era eso: con *Squelch* a 0 ha de oírse |
+| ❌→🟡 | **AM** de banda aérea (0.0.5) | Manuel, 2026-12-31: el receptor de AM responde. LBE-1420 en 125,000 MHz, cerca: con portadora el ruido baja a 15–20; sin ella, 60–75 y −100 dBm. Con esos números, el silenciador al 4 abriría en 133 de 149 medidas con portadora y en ninguna de las 26 del canal vacío. Al analizarlo salió que la tabla de ganancia (de WAVE-X+) no era la de este chip: corregida. **Falta** oír una estación real: ATIS por encima de 120 MHz y un VOR, sin y con filtro de FM comercial |
 | ❌→⬜ | RDS y EON de la radio comercial | Manuel, 2026-12-31: se recibe la emisora, pero sin RDS. El programa no lo pedía al SI4732. Hecho; por probar en la radio |
 | ⬜ | Identificación de VOR (Morse de 1020 Hz) | Hecha el 2026-12-31. En la radio: la pantalla da las letras del VOR; la traza, `ident` |
 | ✅ | **CW en 2 m** (0.0.5) | Manuel, 2026-12-31: se oyen los tonos de un DM-32 con WAVE-X+, que emite portadora limpia, y el tono cambia al mover el dial. Centrado: ver la fila de USB |

@@ -4,14 +4,16 @@
 #include "silen.h"
 #include "sonido.h"
 
-/* Escalones de 0x13 del más sordo al más sensible, con lo que atenúa cada uno (tabla de WAVE-X+; cuadra con el manual de
- * Beken: LNA corto 0/−11/−16/−19, LNA 0 a −24, mezclador 0 a −8, PGA 0 a −33 dB) */
+/* Escalones de 0x13 del más sordo al más sensible, con los dB que quita cada uno. Lo que quita cada etapa de este chip, al
+ * dB (sale exacto de los 96 escalones que usa la 1.16): LNA corto 0/−24/−30/−33, LNA 0/−2/−4/−6/−9/−14/−19/−24, mezclador
+ * 0/−3/−6/−8, PGA 0/−3/−6/−9/−15/−21/−27/−33. Hasta la 0.0.5 iba la tabla de WAVE-X+, que se equivocaba hasta en 6 dB. Hasta
+ * −30 dB el LNA corto va entero: es la primera etapa, y bajarla con una señal floja la hunde en el ruido */
 static const struct { uint16_t w; int8_t db; } paso[] = {
-	{0x000,-93},{0x008,-91},{0x010,-88},{0x001,-87},{0x009,-85},{0x011,-82},{0x002,-81},{0x00A,-79},{0x012,-76},
-	{0x003,-75},{0x00B,-73},{0x013,-70},{0x004,-69},{0x00C,-67},{0x00D,-64},{0x01C,-61},{0x01D,-58},{0x01E,-55},
-	{0x01F,-52},{0x03E,-50},{0x03F,-47},{0x05E,-45},{0x05F,-42},{0x07E,-40},{0x07F,-37},{0x09F,-34},{0x0BF,-32},
-	{0x0DF,-30},{0x0FF,-28},{0x1DF,-26},{0x1FF,-24},{0x2BF,-23},{0x2DF,-21},{0x2FF,-19},{0x35E,-17},{0x35F,-14},
-	{0x37E,-12},{0x37F,-9},{0x38F,-6},{0x3BF,-4},{0x3DF,-2},{0x3FF,0},
+	{0x000,-98},{0x010,-93},{0x009,-90},{0x021,-87},{0x00A,-84},{0x022,-81},{0x00B,-78},{0x023,-75},{0x01B,-72},
+	{0x06A,-69},{0x072,-66},{0x06B,-63},{0x26A,-60},{0x23B,-58},{0x253,-56},{0x26B,-54},{0x245,-52},{0x254,-50},
+	{0x26C,-48},{0x2B3,-46},{0x285,-44},{0x294,-42},{0x2B4,-40},{0x2D4,-38},{0x29D,-36},{0x2B6,-34},{0x2D6,-32},
+	{0x36B,-30},{0x345,-28},{0x354,-26},{0x36C,-24},{0x3B3,-22},{0x385,-20},{0x394,-18},{0x3B4,-16},{0x3D4,-14},
+	{0x39D,-12},{0x3B6,-10},{0x3D6,-8},{0x3F6,-6},{0x3BF,-4},{0x3DF,-2},{0x3FF,0},
 };
 const int lineal_pasos = (int)(sizeof paso / sizeof paso[0]);
 #define TOPE (lineal_pasos - 1)
