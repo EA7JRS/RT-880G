@@ -10,6 +10,9 @@
 #include "si_fm.h"
 #include "audio.h"
 #include "modem.h"
+#include "vorid.h"
+#include "rds.h"
+#include "baja.h"
 #include "silen.h"
 #include "reloj.h"
 #include "ax25.h"
@@ -64,6 +67,13 @@ static void escucha_audio(void)
 	static int16_t x[128];
 	for (int n; (n = audio_lee(x, (int)(sizeof x / sizeof x[0]))) > 0; )
 		if (dec_ahora == DEC_APRS12) modem_audio(DEC_APRS12, x, n);
+		else if (dec_ahora == DEC_VOR) { static baja_t b; int16_t y[128]; vorid_muestras(y, baja_8k(&b, x, n, y)); }
+}
+/* La RAM que se turnan el de APRS y el de VOR (radio.ld): a cero antes de que empiece el otro */
+static void turno_limpio(void)
+{
+	extern uint32_t __start_turno[], __stop_turno[];
+	for (uint32_t *p = __start_turno; p < __stop_turno; p++) *p = 0;
 }
 static pulsa_t cola[8];
 static uint8_t cola_n, ptt_vista;
@@ -116,6 +126,7 @@ static void traza(uint32_t hz, modo_t modo, int dbm, const placa_rx_t *rx, int s
 	static const char *const que[N_MODOS] = { "rx ", "am ", "lsb ", "usb ", "cw ", "rx ", "fm " };
 	pon_num(que[modo], (int)(hz / 1000u)); pon_num(" kHz  dBm ", dbm); pon_num("  ruido ", rx->ruido); pon_num("  glitch ", rx->glitch); pon_num("  suelo ", rx->suelo);
 	if (modo >= M_AM && modo <= M_CW) pon_num("  gan ", rx->ganancia);
+	if (dec_ahora == DEC_VOR) { pon_txt("  ident "); pon_txt(vorid.id[0] ? vorid.id : "-"); pon_num(" x", vorid.veces); }
 	pon_num("  sql ", sql); pon_txt(abierto ? "  abierto\r\n" : "  cerrado\r\n");
 }
 
@@ -128,6 +139,7 @@ int main(void)
 	bk_off(BK_A);                           /* cuanto antes: los dos chips dormidos */
 	bk_off(BK_B);
 	stack_paint();
+	turno_limpio();
 	pin_output(P_ANT_RELAY, false, false);
 	pin_output(P_AUDIO_SRC, false, false);  /* audio del BK4819 */
 	pin_output(P_SPK_EN, false, false);     /* amplificador: sin esto PF8 no es salida y el altavoz no suena nunca (2026-12-29) */
@@ -194,7 +206,12 @@ int main(void)
 		(void)mando_tic(&m, ms, trama, (int)sizeof trama);   /* lo que quisiera emitir se descarta: no hay emisión */
 
 		const sintonia_t q = mando_sintonia(&m);
-		if (q.dec != dec_ahora) { dec_ahora = q.dec; modem_audio((dec_t)q.dec, 0, 0); }      /* al cambiar, el módem desde cero */
+		if (q.dec != dec_ahora) {              /* al cambiar, el decodificador desde cero */
+			dec_ahora = q.dec;
+			modem_audio(DEC_NADA, 0, 0);
+			if (q.dec == DEC_APRS12 || q.dec == DEC_VOR) turno_limpio();
+			if (q.dec == DEC_VOR) vorid_inicio(); else modem_audio((dec_t)q.dec, 0, 0);
+		}
 		escucha_audio();
 		const bool wfm = q.modo == M_WFM;
 		lineal_t lin;                           /* AM, banda lateral y telegrafía: por debajo de 28 MHz les falta el SI4732 */
@@ -216,7 +233,7 @@ int main(void)
 			if ((trazado += 100) >= 1000) {
 				trazado = 0;
 				if (si_fm_fallo()) dice("fm: el SI4732 no contesta");
-				else if (oye) { pon_num("fm ", (int)(q.hz / 1000u)); pon_num(" kHz  dBm ", dbm); pon_num("  snr ", snr); pon_txt("\r\n"); }
+				else if (oye) { pon_num("fm ", (int)(q.hz / 1000u)); pon_num(" kHz  dBm ", dbm); pon_num("  snr ", snr); uint16_t gr, li; rds_counts(&gr, &li); pon_num("  rds ", gr); pon_num(" bien ", li); pon_txt("\r\n"); }
 			}
 		} else if (!wfm && (nivel += ms) >= SILEN_MS) {        /* nivel y silenciador cada 20 ms, como WAVE-X+ */
 			nivel = 0;

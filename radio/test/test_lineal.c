@@ -63,6 +63,8 @@ int main(void)
 		V(!lee(false, sql, -110, 65, 40) && r.i == lineal_pasos - 1);   /* ganancia entera otra vez */
 		V(lee(false, sql, -70, 12, 20) && !lee(false, sql, -84, 75, 60));       /* y con el vacío alto de una antena en casa también cierra */
 	}
+	/* una portadora floja: con ruido 45 abre al nivel 4 (la FM pide 41), y no al 9 */
+	lineal_empieza(&r); V(lee(false, 4, -100, 45, 20)); lineal_empieza(&r); V(!lee(false, 9, -100, 45, 20));
 	/* un desvanecimiento de 200 ms no corta */
 	lineal_empieza(&r); V(lee(false, 4, -80, 15, 30) && lee(false, 4, -95, 72, 10) && lee(false, 4, -80, 15, 1));
 

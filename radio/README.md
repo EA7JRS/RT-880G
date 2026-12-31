@@ -21,9 +21,9 @@
 | Flash externa | **escribe solo en nuestras dos zonas** (`0x0E0000`–`0x0FFFFF` y `0x3E0000`–`0x3FFFFF`), con tres barreras: el driver (`nor.c`), la placa, que corta cualquier programar o borrar cuya dirección no empiece en esas zonas y el registro 1 si no es volátil, y **el propio chip, que protege la calibración** (registro 1 = `0x68`, volátil: `0x000000`–`0x001FFF`) tras comprobar que su protección funciona. Solo con un Winbond y con la batería por encima de 7,0 V; si no, *NOT SAVING* y solo lectura |
 | **Emisión** | **ninguna**. La PTT solo avisa. Lo que la emisora quisiera emitir se descarta, y `policy.c` del diagnóstico no deja abrir las puertas de TX ni escribir los registros de emisión del BK4819 |
 
-Sin AM, SSB ni CW por ahora (el altavoz se calla en esos modos), y sin enlace con el PC.
-Sin los decodificadores de DSC de onda media y corta ni la identificación de VOR (`src/sin_audio.c`): no tienen aún
-audio en esta radio, y su RAM (6,4 KB) es la del APRS. La pila mínima pasa de 8 a 6 KB (usa como mucho 1,3 KB).
+AM, USB, LSB y CW, de 28 MHz arriba; por debajo falta el SI4732. Sin enlace con el PC.
+Sin el decodificador de DSC de onda media y corta (`src/sin_audio.c`): no tiene aún audio en esta radio. El de la
+identificación de VOR y el de APRS se turnan la misma RAM (`radio.ld`): nunca van a la vez. La pila mínima pasa de 8 a 6 KB (usa como mucho 1,3 KB).
 
 ## Pruebas
 

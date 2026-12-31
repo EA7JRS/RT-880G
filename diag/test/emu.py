@@ -138,7 +138,7 @@ class SI:
     """Esclavo I2C mínimo en 0x11."""
     SCL, SDA, PWR = (C_, 0), (C_, 1), (C_, 5)
 
-    def __init__(s, m, present=True): s.m, s.present = m, present; s.st = "idle"; s.low = False; s.rx = []; s.n = s.sh = 0; s.out = []; s.cmds = []
+    def __init__(s, m, present=True): s.m, s.present = m, present; s.st = "idle"; s.low = False; s.rx = []; s.n = s.sh = 0; s.out = []; s.cmds = []; s.rds = []
 
     def edge(s, pin, v):
         if not s.present or not s.m.level(s.PWR) or pin not in (s.SCL, s.SDA): return
@@ -166,7 +166,11 @@ class SI:
                     s.low = False; s.n = s.sh = 0
                     if s.st == "addr":
                         s.st = "rd" if s.dir else "wr"
-                        if s.dir: s.out = [0x81 if s.cmds and s.cmds[-1][:1] == b"\x14" else 0x80, 32, ord("1"), ord("0"), 0, 0, 0x41, 11]; s.load()      # tras GET_INT_STATUS, STC
+                        if s.dir and s.cmds and s.cmds[-1][:1] == b"\x24":       # FM_RDS_STATUS: un grupo de la cola (A, B, C, D, errores)
+                            if len(s.cmds[-1]) > 1 and s.cmds[-1][1] & 2: s.rds.clear()
+                            n = len(s.rds); g = s.rds.pop(0) if n else (0, 0, 0, 0, 0)
+                            s.out = [0x80, 1, 1, min(n, 25), *(b for w in g[:4] for b in (w >> 8, w & 255)), g[4]]; s.load()
+                        elif s.dir: s.out = [0x81 if s.cmds and s.cmds[-1][:1] == b"\x14" else 0x80, 32, ord("1"), ord("0"), 0, 0, 0x41, 11]; s.load()      # tras GET_INT_STATUS, STC
             elif s.st == "rd":
                 if s.n == 9: s.n = 0; s.load()
                 elif s.n == 8: s.low = False
