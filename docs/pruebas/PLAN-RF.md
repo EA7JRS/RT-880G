@@ -45,12 +45,17 @@ Muchos generadores muestran la tensión en la carga (`pd`), no la f.e.m.: hay qu
 | **Flamingo+ FM** (Nooelec 100813) | supresor de 88–108 MHz, **+18 dBm (63 mW) como máximo**. Pérdida, leída de su gráfica: 70 dB de 90 a 102 MHz, 32 en 108, 23 en 110, 13 en 113, 9 en 115, 5 en 118, de 3 a 4 en 120, 2 o menos desde 125 | banda aérea por encima de 120 MHz; **no** en los VOR |
 | BPF433 | paso banda de 433 MHz; sin hoja de datos | 70 cm |
 | LBE-1420 (Leo Bodnar), con GPS | portadora sin modular, onda cuadrada (con armónicos); nivel de salida sin medir | frecuencia, y pasos de nivel **relativos** con los atenuadores |
+| **RSPdx-R2** (SDRplay) con SDRconnect | medidor de potencia calibrado, con más de 100 dB de margen; ruido 2,6 dB en 100 MHz y 2,1 en 200; tres tomas (A y B hasta 2 GHz, C hasta 200 MHz); **0 dBm como máximo** seguido. Supresor de FM: más de 30 dB de 77 a 115 MHz y más de 4 dB en 144–148 | **la referencia de nivel**: medir el LBE-1420 y lo que llega por la antena |
 
 > **Nada de esto con una radio transmitiendo.** La DM-32 y la RT-880G con el firmware de fábrica dan más de los 2 W de los atenuadores y mucho más de los 63 mW del filtro. Antes de unir una radio por cable, la PTT bloqueada.
 
 **Con 42 dB no se mide la sensibilidad**: haría falta bajar el generador hasta unos −120 dBm, y por debajo de −60 o −70 dBm la señal que se escapa por el aire ya cuenta más que la del cable. Sí se miden diferencias.
 
 **¿Se satura el receptor?** Un atenuador de 10 dB entre la antena y la radio. Con saturación, los productos falsos bajan más que la señal (los de tercer orden, unos 30 dB): el ruido baja y la estación se oye **mejor**. Sin saturación, se oye peor. Vale donde no llega el Flamingo+, como en los VOR.
+
+**Nivel conocido, con el RSPdx-R2.** LBE-1420 → **30 dB** de atenuadores → RSPdx-R2 (así no se pasa de 0 dBm). En SDRconnect, el nivel de la portadora; más 30 dB, es la salida del LBE-1420. Después, el mismo cable y los mismos atenuadores a la RT-880G: lo que marque de más o de menos es la corrección de su `dBm`. Repetir en 125, 145,5 y 433,5 MHz: la salida cambia con la frecuencia.
+
+**Lo que llega por la antena.** La misma antena en el RSPdx-R2, con el supresor de FM **apagado** (también quita de 108 a 115 MHz): nivel del ATIS, de los VOR y de la emisora de FM más fuerte. Dice si hay señal de sobra y si la radio comercial puede saturar la RT-880G.
 
 **Tabla de ganancia y S-meter.** LBE-1420 por cable, no por el aire: 125,000 MHz en AM, *Squelch* a 0, `tools/traza.py` con una nota por paso. De 42 a 20 dB quitando de 2 en 2: `dBm` ha de subir lo mismo que se quita, sin saltos, mientras `gain` baja.
 
