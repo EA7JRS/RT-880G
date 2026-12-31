@@ -30,7 +30,15 @@ $(O)/captura: sim/captura.c $(NUESTRO) $(OBJ_NUCLEO) $(AIRE)
 	$(CC) -std=gnu11 $(SAN) $(AVISOS) $(INC) $^ -lm -o $@
 $(O)/test_nor: test/test_nor.c src/nor.c src/guarda.c src/carga.c src/faros.c src/simb.c src/enlace.c src/satelites.c $(O)/nucleo_geo.o $(O)/nucleo_fmath.o $(O)/nucleo_sats.o $(O)/nucleo_sgp4.o
 	$(CC) -std=gnu11 $(SAN) $(AVISOS) $(INC) $^ -lm -o $@
-test: $(O)/test $(O)/test_nor
+# El martillo (test/martillo.c): golpes al azar a toda la emisora. make martillo N=2000000 S=5 para una tanda larga
+$(O)/martillo: test/martillo.c $(NUESTRO) ../radio/src/lineal.c ../radio/src/silen.c $(OBJ_NUCLEO)
+	$(CC) -std=gnu11 $(SAN) $(INC) -I../radio/src $^ -lm -o $@
+N ?= 150000
+S ?= 7
+martillo: $(O)/martillo
+	./$(O)/martillo $(N) $(S)
+	./$(O)/martillo $(N) $(S) tx
+test: $(O)/test $(O)/test_nor martillo
 	./$(O)/test
 	./$(O)/test_nor
 capturas: $(O)/captura
@@ -54,7 +62,7 @@ $(O):
 	mkdir -p $@
 clean:
 	rm -rf $(O)
-.PHONY: test capturas tamano direwolf clean
+.PHONY: test capturas tamano direwolf clean martillo
 # La emisora en el navegador (necesita clang y wasm-ld): build/radio.html
 web: | $(O)
 	python3 sim/a_h.py datos/vor.dat vor_dat $(O)/vor_dat.h

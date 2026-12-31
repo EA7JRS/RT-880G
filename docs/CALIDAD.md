@@ -41,6 +41,7 @@ La sensibilidad máxima la pone el hardware. La meta del firmware es **no perder
 ## Código
 
 - C con `-Wall -Wextra -Werror`, análisis estático y *sanitizers* en las pruebas de PC.
+- «El martillo» (`emisora/test/martillo.c`, en `make test`): golpes al azar a toda la emisora, con y sin emisión, con vigilancia de memoria. Tanda larga: `make -C emisora martillo N=2000000 S=5`.
 - La lógica se prueba en PC; en `board/` solo queda lo que toca el hardware.
 - Lo común va en `aprs-core`, con vectores, idéntico en todos los equipos.
 - Presupuesto de flash y RAM vigilado en la CI.

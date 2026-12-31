@@ -32,7 +32,11 @@ int main(void)
 	lineal_t l;
 	V(!lineal_de(M_FM, 145500000, &a, &l) && !lineal_de(M_APRS, 144800000, &a, &l) && !lineal_de(M_WFM, 98000000, &a, &l));
 	V(lineal_de(M_AM, 121500000, &a, &l) && l.lo_hz == 121500000 && l.r47 == 0x6740 && !l.fi_cero && l.r43 == 0x3048);
-	a.son.am_aire = 1; V(lineal_de(M_AM, 121500000, &a, &l) && l.r43 == 0x2058);
+	V(!l.de_fabrica);
+	a.son.am_aire = 1; V(lineal_de(M_AM, 121500000, &a, &l) && l.r43 == 0x2058 && !l.de_fabrica);
+	a.son.am_aire = 2; V(lineal_de(M_AM, 121500000, &a, &l) && l.r43 == 0x3028 && l.r47 == 0x6740 && !l.fi_cero && l.de_fabrica);    /* como la 1.16 */
+	V(lineal_de(M_USB, 144300000, &a, &l) && !l.de_fabrica && l.r43 == 0x2048);        /* solo la AM */
+	a.son.am_aire = 0;
 	V(lineal_de(M_USB, 144300000, &a, &l) && l.lo_hz == 144300000 + LINEAL_BFO && l.r47 == 0x6540 && l.fi_cero && l.r43 == 0x2048);
 	V(lineal_de(M_LSB, 28500000, &a, &l) && l.lo_hz == 28500000 - LINEAL_BFO);
 	V(lineal_de(M_CW, 144050000, &a, &l) && l.lo_hz == 144049300 && l.r43 == 0x0048);

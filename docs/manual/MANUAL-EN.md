@@ -346,6 +346,7 @@ and BACK leaves the value as it was.
 - **Backlight**: turns the screen off after 5 s to 2 min (30 s by default). With it off, the first key only turns it on. While off, the display sleeps: less noise into the receiver and less battery drain.
 - **Key light**: Off, On or With screen.
 - **Settings are saved** by themselves 2 s after a change, and are still there after switching on again. Below 7.0 V of battery nothing is written: the radio says *NOT SAVING: LOW BATTERY* and saves after the next power-on with a good battery.
+- *AM filter*: *Wide*, *8.33 kHz* (narrow airband channels) or *Factory* (AM the way Radtel's 1.16 does it; a test option, to compare).
 - *AM filter* and *SSB filter* work from 28 MHz up (the chip has three filters: 1.7, 2.5 and 3 kHz). *SW filter*, *CW filter* and the AUDIO and EQUALIZER ones are kept but not yet heard.
 
 Full list: [MANEJO](../MANEJO.md#ajustes) (in Spanish).
@@ -369,7 +370,7 @@ With the radio firmware loaded, the radio reports over the cable what it hears:
 
 ```
 py tools\traza.py COM3
-am 125.000000 dBm -67 noise 17 glitch 0 snr 20 quiet 0 gain -34 sq 4 open
+am 125.000000 dBm -67 noise 17 glitch 0 snr 20 quiet 0 gain -34 af 12 sq 4 open
 bc 98.000000 dBm -66 snr 29 rds 410 ok 402
 ```
 
@@ -381,6 +382,7 @@ bc 98.000000 dBm -66 snr 29 rds 410 ok 402
 | `glitch`, `snr` | two more readings of the chip |
 | `quiet` | the empty-channel level learned there (FM; USB, LSB and CW have their own) |
 | `gain` | how far the gain has come down (AM, USB, LSB and CW) |
+| `af` | the audio coming out of the receiver, RMS, in ADC counts (0 to 2047); also with the speaker muted |
 | `sq`, `open` / `shut` | *Squelch* and whether it is open |
 | `ident` | the VOR's letters |
 
