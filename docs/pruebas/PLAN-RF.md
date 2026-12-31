@@ -36,6 +36,38 @@ Muchos generadores muestran la tensión en la carga (`pd`), no la f.e.m.: hay qu
 
 **Seguridad.** La RT-880G con el diagnóstico 0.0.1 no puede transmitir. La DM-32 sí: bloquear la PTT o el canal antes de conectarla, y mantener siempre el atenuador de protección.
 
+### Lo que hay en el taller (Manuel, 2026-12-31)
+
+| Qué | Datos del fabricante | Sirve para |
+|---|---|---|
+| **Atenuadores Nooelec** (juego 100815), SMA en línea de 50 Ω | 1, 2, 3, 6, 10 y 20 dB: de 1 a 42 dB en pasos de 1. ±0,1 dB hasta 3 GHz, ±0,4 dB hasta 6 GHz; ROE menor de 1,2; **2 W como máximo** | la linealidad del S-meter y la tabla de ganancia; saber si el receptor se satura |
+| Atenuador de 3 dB, aparte, y *DC block* | — | proteger la salida del generador |
+| **Flamingo+ FM** (Nooelec 100813) | supresor de 88–108 MHz, **+18 dBm (63 mW) como máximo**. Pérdida, leída de su gráfica: 70 dB de 90 a 102 MHz, 32 en 108, 23 en 110, 13 en 113, 9 en 115, 5 en 118, de 3 a 4 en 120, 2 o menos desde 125 | banda aérea por encima de 120 MHz; **no** en los VOR |
+| BPF433 | paso banda de 433 MHz; sin hoja de datos | 70 cm |
+| **LBE-1420** (Leo Bodnar), con GPS | onda cuadrada CMOS de 3,3 V y 50 Ω, de 1 Hz a 1,4 GHz. **+11 dBm** hasta 400 MHz y +10 hasta 1 GHz; en *Low Power*, **+6** y +5 dBm. Lleva continua: el *DC block*, lo primero | frecuencia exacta y nivel conocido, con los atenuadores |
+| **RSPdx-R2** (SDRplay) con SDRconnect | medidor de potencia calibrado, con más de 100 dB de margen; ruido 2,6 dB en 100 MHz y 2,1 en 200; tres tomas (A y B hasta 2 GHz, C hasta 200 MHz); **0 dBm como máximo** seguido. Supresor de FM: más de 30 dB de 77 a 115 MHz y más de 4 dB en 144–148 | **la referencia de nivel**: medir el LBE-1420 y lo que llega por la antena |
+
+> **Nada de esto con una radio transmitiendo.** La DM-32 y la RT-880G con el firmware de fábrica dan más de los 2 W de los atenuadores y mucho más de los 63 mW del filtro. Antes de unir una radio por cable, la PTT bloqueada.
+
+**Hasta dónde se baja.** *Low Power* y 42 dB: **−36 dBm**, demasiado fuerte para la parte fina. Para bajar más, los **armónicos**: una onda cuadrada tiene en su armónico impar *n* 20·log₁₀(n) dB menos que en el fundamental. Con el generador en una fracción impar de la frecuencia:
+
+| Generador | Armónico en 125,000 MHz | Con 42 dB, *Low Power* |
+|---|---|---|
+| 125 MHz | 1 | −36 dBm |
+| 5 MHz | 25 | −64 dBm |
+| 1 MHz | 125 | −78 dBm |
+| 200 kHz | 625 | −92 dBm |
+
+Son cuentas de una onda cuadrada ideal; la real cae algo más arriba en frecuencia, así que **se mide antes con el RSPdx-R2** (con 10 dB: el fundamental entra a la vez, y el RSPdx-R2 no admite más de 0 dBm). En 145,500 y 433,500 MHz vale 500 kHz (armónicos 291 y 867). Por debajo de unos −90 dBm, lo que se escapa por el aire empieza a contar: comprobar que, con el cable suelto, la radio no oye nada.
+
+**¿Se satura el receptor?** Un atenuador de 10 dB entre la antena y la radio. Con saturación, los productos falsos bajan más que la señal (los de tercer orden, unos 30 dB): el ruido baja y la estación se oye **mejor**. Sin saturación, se oye peor. Vale donde no llega el Flamingo+, como en los VOR.
+
+**Nivel conocido, con el RSPdx-R2.** LBE-1420 → **30 dB** de atenuadores → RSPdx-R2 (así no se pasa de 0 dBm). En SDRconnect, el nivel de la portadora; más 30 dB, es la salida del LBE-1420. Después, el mismo cable y los mismos atenuadores a la RT-880G: lo que marque de más o de menos es la corrección de su `dBm`. Repetir en 125, 145,5 y 433,5 MHz: la salida cambia con la frecuencia.
+
+**Lo que llega por la antena.** La misma antena en el RSPdx-R2, con el supresor de FM **apagado** (también quita de 108 a 115 MHz): nivel del ATIS, de los VOR y de la emisora de FM más fuerte. Dice si hay señal de sobra y si la radio comercial puede saturar la RT-880G.
+
+**Tabla de ganancia y S-meter.** Por cable, 125,000 MHz en AM, *Squelch* a 0, `tools/traza.py` con una nota por paso. Dos tandas, de 42 a 20 dB quitando de 2 en 2: con el generador en 125 MHz (de −36 a −14 dBm, escalones de ganancia de −60 para abajo) y en 1 MHz (de unos −78 a −56 dBm, de −18 a −40). `dBm` ha de subir lo mismo que se quita, sin saltos, mientras `gain` baja.
+
 ## 1 · Sensibilidad de FM (EN 300 086, 8.1)
 
 - **Señal:** tono de 1 kHz con el 60 % de la desviación máxima: ±1,5 kHz en canales de 12,5 kHz y ±3,0 kHz en canales de 25 kHz (6.1 y tabla 3).
