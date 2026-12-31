@@ -1,6 +1,8 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "lienzo.h"
+#include "gamma.h"
+#include "fuentes.h"
 
 color_t mezcla(color_t a, color_t b, int cob)
 {
@@ -12,12 +14,22 @@ color_t mezcla(color_t a, color_t b, int cob)
 	const int z = ((a & 31) * m + (b & 31) * n + 7) / 15;
 	return (color_t)(r << 11 | g << 5 | z);
 }
+/* La de los bordes: mezcla en luz */
+static color_t funde(color_t a, color_t b, int m)
+{
+	if (m >= 15) return a;
+	const int n = 15 - m;
+	const int r = a_color[(luz5[a >> 11] * m + luz5[b >> 11] * n + 7) / 15] >> 1;
+	const int g = a_color[(luz6[a >> 5 & 63] * m + luz6[b >> 5 & 63] * n + 7) / 15];
+	const int z = a_color[(luz5[a & 31] * m + luz5[b & 31] * n + 7) / 15] >> 1;
+	return (color_t)(r << 11 | g << 5 | z);
+}
 static void punto(lienzo_t *l, int x, int y, color_t c, int cob)
 {
 	y -= l->y0;
 	if (x < 0 || x >= ANCHO || y < 0 || y >= FRANJA) return;
 	color_t *p = l->px + y * ANCHO + x;
-	*p = mezcla(c, *p, cob);
+	*p = funde(c, *p, cob);
 }
 void rect(lienzo_t *l, int x, int y, int w, int h, color_t c)
 {
@@ -130,6 +142,7 @@ int texto(lienzo_t *l, const fuente_t *f, int x, int y, const char *s, color_t c
 	}
 	return x;
 }
+const fuente_t *letra_que_cabe(const char *s, int w) { return texto_ancho(&letra15, s) <= w ? &letra15 : &letra12; }
 void texto_c(lienzo_t *l, const fuente_t *f, int cx, int y, const char *s, color_t c) { texto(l, f, cx - texto_ancho(f, s) / 2, y, s, c); }
 void texto_d(lienzo_t *l, const fuente_t *f, int dx, int y, const char *s, color_t c) { texto(l, f, dx - texto_ancho(f, s), y, s, c); }
 

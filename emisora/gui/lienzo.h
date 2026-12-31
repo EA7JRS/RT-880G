@@ -26,6 +26,7 @@ void linea(lienzo_t *l, int x0, int y0, int x1, int y1, int grueso, color_t c); 
 void aro(lienzo_t *l, int cx, int cy, int r, int grueso, color_t c);                    /* en octavos; grueso >= r: disco */
 int texto(lienzo_t *l, const fuente_t *f, int x, int y, const char *s, color_t c);      /* y: arriba; devuelve la x siguiente */
 int texto_ancho(const fuente_t *f, const char *s);
+const fuente_t *letra_que_cabe(const char *s, int w);   /* la de 15 si cabe en w puntos; si no, la de 12 */
 void texto_c(lienzo_t *l, const fuente_t *f, int cx, int y, const char *s, color_t c);
 void texto_d(lienzo_t *l, const fuente_t *f, int dx, int y, const char *s, color_t c);
 
