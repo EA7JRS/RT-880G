@@ -42,6 +42,7 @@ Muchos generadores muestran la tensión en la carga (`pd`), no la f.e.m.: hay qu
 |---|---|---|
 | *(por comprar)* **Atenuadores Nooelec** (juego 100815), SMA en línea de 50 Ω | 1, 2, 3, 6, 10 y 20 dB: de 1 a 42 dB en pasos de 1. ±0,1 dB hasta 3 GHz, ±0,4 dB hasta 6 GHz; ROE menor de 1,2; **2 W como máximo** | la linealidad del S-meter y la tabla de ganancia; saber si el receptor se satura |
 | *(por comprar)* **PE4302**, atenuador por pasos | de 0 a 31,5 dB en pasos de 0,5; ±(0,10 + 3 %) hasta 1 GHz; 1,5 dB de pérdida fija; chip de 3 V, sin continua en la RF, a 1 MHz o más | barrer el nivel sin tocar conectores; **detrás** de los fijos, con 75 dB entre todos |
+| *(llega hacia el 8-1-2027)* **Atenuador de potencia BECEN BC-AT50-01** | 50 W, continua a 3 GHz, conectores N macho y hembra, ±0,5 dB hasta 10 dB y ±1 dB desde 15 dB; valor en dB por confirmar en la etiqueta | medir potencia y armónicos al transmitir, siempre con otro atenuador detrás: con 30 dB, 10 W salen a +10 dBm y el RSPdx-R2 admite 0 dBm |
 | **Dos atenuadores de 3 dB** y *DC block* | — | lo que hay hoy: 6 dB, para la prueba de saturación |
 | **Flamingo+ FM** (Nooelec 100813) | supresor de 88–108 MHz, **+18 dBm (63 mW) como máximo**. Pérdida, leída de su gráfica: 70 dB de 90 a 102 MHz, 32 en 108, 23 en 110, 13 en 113, 9 en 115, 5 en 118, de 3 a 4 en 120, 2 o menos desde 125 | banda aérea por encima de 120 MHz; **no** en los VOR |
 | BPF433 | paso banda de 433 MHz; sin hoja de datos | 70 cm |
