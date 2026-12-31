@@ -36,6 +36,24 @@ Muchos generadores muestran la tensión en la carga (`pd`), no la f.e.m.: hay qu
 
 **Seguridad.** La RT-880G con el diagnóstico 0.0.1 no puede transmitir. La DM-32 sí: bloquear la PTT o el canal antes de conectarla, y mantener siempre el atenuador de protección.
 
+### Lo que hay en el taller (Manuel, 2026-12-31)
+
+| Qué | Datos del fabricante | Sirve para |
+|---|---|---|
+| **Atenuadores Nooelec** (juego 100815), SMA en línea de 50 Ω | 1, 2, 3, 6, 10 y 20 dB: de 1 a 42 dB en pasos de 1. ±0,1 dB hasta 3 GHz, ±0,4 dB hasta 6 GHz; ROE menor de 1,2; **2 W como máximo** | la linealidad del S-meter y la tabla de ganancia; saber si el receptor se satura |
+| Atenuador de 3 dB, aparte, y *DC block* | — | proteger la salida del generador |
+| **Flamingo+ FM** (Nooelec 100813) | supresor de 88–108 MHz, **+18 dBm (63 mW) como máximo**. Pérdida, leída de su gráfica: 70 dB de 90 a 102 MHz, 32 en 108, 23 en 110, 13 en 113, 9 en 115, 5 en 118, de 3 a 4 en 120, 2 o menos desde 125 | banda aérea por encima de 120 MHz; **no** en los VOR |
+| BPF433 | paso banda de 433 MHz; sin hoja de datos | 70 cm |
+| LBE-1420 (Leo Bodnar), con GPS | portadora sin modular, onda cuadrada (con armónicos); nivel de salida sin medir | frecuencia, y pasos de nivel **relativos** con los atenuadores |
+
+> **Nada de esto con una radio transmitiendo.** La DM-32 y la RT-880G con el firmware de fábrica dan más de los 2 W de los atenuadores y mucho más de los 63 mW del filtro. Antes de unir una radio por cable, la PTT bloqueada.
+
+**Con 42 dB no se mide la sensibilidad**: haría falta bajar el generador hasta unos −120 dBm, y por debajo de −60 o −70 dBm la señal que se escapa por el aire ya cuenta más que la del cable. Sí se miden diferencias.
+
+**¿Se satura el receptor?** Un atenuador de 10 dB entre la antena y la radio. Con saturación, los productos falsos bajan más que la señal (los de tercer orden, unos 30 dB): el ruido baja y la estación se oye **mejor**. Sin saturación, se oye peor. Vale donde no llega el Flamingo+, como en los VOR.
+
+**Tabla de ganancia y S-meter.** LBE-1420 por cable, no por el aire: 125,000 MHz en AM, *Squelch* a 0, `tools/traza.py` con una nota por paso. De 42 a 20 dB quitando de 2 en 2: `dBm` ha de subir lo mismo que se quita, sin saltos, mientras `gain` baja.
+
 ## 1 · Sensibilidad de FM (EN 300 086, 8.1)
 
 - **Señal:** tono de 1 kHz con el 60 % de la desviación máxima: ±1,5 kHz en canales de 12,5 kHz y ±3,0 kHz en canales de 25 kHz (6.1 y tabla 3).
