@@ -385,6 +385,22 @@ def main():
     assert all(nivel), f"altavoz callado {nivel.count(0)} de {len(nivel)} veces en la radio comercial"
     print("radio FM comercial: el altavoz sigue encendido, sin cortes")
     print(f"radio FM comercial: SI4732 encendido y en 98,0 MHz tras {van / 1e6:.0f} millones de instrucciones")
+    # RDS por el SI4732: nombre, texto y otra red (EON), como los da FM_RDS_STATUS
+    assert bytes([0x12, 0, 0x15, 0x02, 0xFA, 0x01]) in m.si.cmds, "RDS sin activar en el SI4732"
+    pi, ps, rt = 0xE21A, b"MAR FM  ", b"SUENA LA RADIO\r "
+    w = lambda t: t[0] << 8 | t[1]
+    vuelta = [(pi, 10 << 5 | i, 0xE0CD, w(ps[2 * i:]), 0) for i in range(4)]
+    vuelta += [(pi, 2 << 12 | 10 << 5 | i, w(rt[4 * i:]), w(rt[4 * i + 2:]), 0) for i in range(4)]
+    vuelta += [(pi, 14 << 12 | 10 << 5 | i, w(b"MAR NEWS"[2 * i:]), 0xE21B, 0) for i in range(4)]        # por turno, como las emisoras
+    texto = lambda n, k: bytes(m.u.mem_read(sym[n], k)).split(b"\0")[0]
+    for _ in range(6): m.si.rds += vuelta; corre(m, 60_000_000)
+    van = 0
+    while m.si.rds and van < 1_500_000_000: corre(m, 50_000_000); van += 50_000_000
+    assert not m.si.rds, f"quedan {len(m.si.rds)} grupos RDS sin leer"
+    assert texto("rds_ps", 9) == ps or texto("ps_fast", 9) == ps, f"nombre RDS: {texto('rds_ps', 9)} {texto('ps_fast', 9)}"
+    assert texto("rds_rt", 65).startswith(b"SUENA LA RADIO"), f"texto RDS: {texto('rds_rt', 65)}"
+    assert b"MAR NEWS" in bytes(m.u.mem_read(sym["on"], 200)), "la otra red (EON) no llega"
+    print("RDS: nombre, texto y EON leídos del SI4732")
     # APRS por PA5: el VFO a 144,800 MHz en APRS (AFSK 1200, decodificado en el procesador), y por el anillo del DMA una
     # baliza. Ha de llegar a aprs_oida() entera y sin perder muestras
     m.adc_fijo = {}
@@ -434,6 +450,16 @@ def main():
     assert en(144_800_000, 0)[:4] == (144_800_000, 0x6140, 0x3028, 0), "FM después de banda lateral"
     assert llama(m, sym, "vfo_modo_poner", vfo, 5); corre(m, 40_000_000)
     print("AM, USB, LSB y CW: oscilador, filtro y ganancia en su sitio; onda corta, apagado; y la FM vuelve limpia")
+    # VOR: en 113,1 MHz AM el audio va al lector de la identificación (que usa la RAM del de APRS); luego, el APRS otra vez
+    leidas = []
+    m.u.hook_add(emu.UC_HOOK_CODE, lambda u, *_: leidas.append(u.reg_read(emu.A.UC_ARM_REG_R1)), begin=sym["vorid_muestras"], end=sym["vorid_muestras"])
+    assert en(113_100_000, 1)[:2] == (113_100_000, 0x6740), "VOR en AM"
+    m.audio = [int(3000 * math.sin(2 * math.pi * 1020 * i / 12000)) for i in range(6000)]
+    k = sum(leidas); corre(m, 80_000_000)
+    assert sum(leidas) - k > 2000, f"el audio no llega al lector de VOR: {sum(leidas) - k} muestras"
+    assert llama(m, sym, "vfo_poner", vfo, 144_800_000) and llama(m, sym, "vfo_modo_poner", vfo, 5); m.audio = []
+    corre(m, 60_000_000)
+    print("VOR: el audio de AM llega al lector de la identificación")
     baliza = ax25("EA7JRS-9", "APLJRT", b"!3631.80N/00617.00W>RT-880G por PA5")
     m.audio = afsk1200(baliza); n = len(m.audio)
     antes = m.dma_hechas; corre(m, 10_000 * n + 40_000_000)

@@ -119,16 +119,18 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 
 | | Comprobación | Requisito previo |
 |---|---|---|
-| ⬜ | **AM** de banda aérea (0.0.5) | Una torre o un ATIS de 118 a 137 MHz: voz clara, el silenciador abre y cierra. Traza `am …`, con `gan` |
-| ✅ | **CW en 2 m** (0.0.5) | Manuel, 2026-12-31: se oyen los tonos de un DM-32 con WAVE-X+, que emite portadora limpia, y el tono cambia al mover el dial. Falta la cifra de la nota (700 Hz con la estación en el dial) |
-| ✅ | **USB**: el tono sigue a la frecuencia (0.0.5) | Manuel, 2026-12-31: varía al mover el DM-32 o la RT-880G. Falta la cifra con el dial en la portadora y 1 kHz por debajo |
+| ❌→⬜ | **AM** de banda aérea (0.0.5) | Manuel, 2026-12-31: un VOR que el DM-32 oye y lee, la RT-880G no lo recibe. El silenciador usaba el umbral de FM, más estricto que el de WAVE-X+; corregido. Por confirmar si era eso: con *Squelch* a 0 ha de oírse |
+| ❌→⬜ | RDS y EON de la radio comercial | Manuel, 2026-12-31: se recibe la emisora, pero sin RDS. El programa no lo pedía al SI4732. Hecho; por probar en la radio |
+| ⬜ | Identificación de VOR (Morse de 1020 Hz) | Hecha el 2026-12-31. En la radio: la pantalla da las letras del VOR; la traza, `ident` |
+| ✅ | **CW en 2 m** (0.0.5) | Manuel, 2026-12-31: se oyen los tonos de un DM-32 con WAVE-X+, que emite portadora limpia, y el tono cambia al mover el dial. Centrado: ver la fila de USB |
+| ✅ | **USB**: el tono sigue a la frecuencia (0.0.5) | Manuel, 2026-12-31: varía al mover el DM-32 o la RT-880G. **Bien centrado:** con el DM-32 en CW en 144,050, el tono desaparece con el dial en 144,0497 (300 Hz, unas 2 ppm entre los cristales de las dos radios). El chip no añade desplazamiento |
 | ❌→✅ | Paso fino en USB, LSB y CW | 2026-12-31: el paso era el de FM. Ahora, propio, desde 10 Hz, y sin corte al afinar. **Probado en la radio** (Manuel, 2026-12-31, PR 123): cada modo con su paso |
 | ⬜ | Pantalla con letra más grande y más contraste (0.0.5) | A la distancia de uso, al sol y de noche: nada montado ni cortado |
 | ⬜ | Las dos tomas de antena | Radio comercial con la antena en la 1 y en la 2: ha de llegar mucho más fuerte en la 2 (`fm … dBm` en la traza). VHF, al revés |
 | ⬜ | **USB, LSB y CW** de 28 MHz arriba (0.0.5) | LBE-1420 en 144,300: en USB, con el dial 1 kHz por debajo, tono de 1000 Hz, y con el dial en la portadora, casi nada; en CW, tono de 700 Hz en el dial ([orden](releases/v0.0.5.md)). Luego, una estación de verdad |
 | ⬜ | AM, SSB y CW por debajo de 28 MHz | Falta el SI4732 en onda corta, y su parche para banda lateral |
 | ⬜ | Módem CMX868 (`modem=sin_probar`) | — |
-| ⬜ | DSC de onda media y corta, identificación de VOR | Fuera de la emisora en la radio por RAM (los 6,4 KB son del APRS); necesitan AM / USB por el SI4732 |
+| ⬜ | DSC de onda media y corta | Falta el SI4732 en onda corta |
 | ❌→✅ | Avisos APRS: *Pop-up card* | Venía en *Off* de fábrica (desde la 0.0.4, 5 s). 2026-12-30: con 5 s sale `NEW STATION` con la baliza, y no se repite con la segunda. Baliza en 144,800 MHz: de −1 a +16 dBm sin calibrar, ruido 11–14 |
 | ⬜ | Avisos APRS: Favourite ringer, Range ringer y Voice Alert | Probados solo en el PC |
 | ⬜ | Corrección de frecuencia de fábrica por banda | Está en la calibración; aún no se aplica |

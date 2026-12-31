@@ -18,8 +18,9 @@ typedef struct {
 
 /* Hz que se aparta el oscilador del dial, hacia arriba en USB y hacia abajo en LSB. WAVE-X+ lleva 1500 de fábrica (y deja
  * elegir 0). Aquí 0: con conversión directa la nota es |señal − oscilador|, así que con 1500 los 300 y los 2700 Hz de la
- * voz caerían los dos en 1200. A cambio se oyen las dos bandas laterales. Lo decide la prueba con el LBE-1420
- * (docs/releases/v0.0.5.md): si con la portadora en el dial suena un tono, el chip lleva su propio desplazamiento */
+ * voz caerían los dos en 1200. A cambio se oyen las dos bandas laterales. Comprobado
+ * en la radio (Manuel, 2026-12-31): en USB, la portadora de un DM-32 en 144,050 da batido cero con el dial en 144,0497;
+ * el chip no lleva desplazamiento propio */
 #define LINEAL_BFO 0
 bool lineal_de(modo_t m, uint32_t hz, const ajustes_t *a, lineal_t *l);        /* false: ese modo no va por aquí (FM, APRS) */
 

@@ -68,8 +68,9 @@ bool lineal_lee(lineal_rx_t *r, bool ssb, int sql, unsigned bruto, int ruido, in
 	ganancia(r, ssb, bruto);
 	if (r->callado) { r->callado--; return false; }
 	bool quiere;
-	if (!ssb) {                             /* AM: por el ruido, con los umbrales de la FM hasta medir los suyos */
-		quiere = !sql || ruido < silen_umbral(sql) + (r->abierto ? 6 : 0);
+	if (!ssb) {                             /* AM: por el ruido, como WAVE-X+: 7 más de margen que la FM, y 10 para seguir abierto. Topes: el vacío sin antena marca de 55 a 66 */
+		const int u = silen_umbral(sql) + 7, cierra = u + 10;
+		quiere = !sql || ruido < (r->abierto ? (cierra > 58 ? 58 : cierra) : (u > 54 ? 54 : u));
 	} else {                                /* sin portadora: por el nivel sobre el canal vacío, que se aprende cerrado */
 		if (!r->abierto) {
 			if (!r->suelo || n < r->suelo) { r->suelo = (int16_t)n; r->suelo_t = 0; }

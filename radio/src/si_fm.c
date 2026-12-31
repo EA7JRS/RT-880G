@@ -6,6 +6,7 @@
 #include "si_fm.h"
 #include "drivers.h"
 #include "hal.h"
+#include "rds.h"
 
 #define ADDR 0x11u
 
@@ -110,6 +111,9 @@ static bool configura(void)
 	return orden(gctl, 2, 0, 0, 5) && orden(gset, 2, 0, 0, 5)
 	    && propiedad(0x1100, 1)             /* deénfasis de 50 µs, el de Europa */
 	    && propiedad(0x1400, 8750) && propiedad(0x1401, 10800) && propiedad(0x1402, 10)     /* búsqueda: 87,5-108 MHz, 100 kHz */
+	    /* RDS: todos los grupos, con lo que dice el chip de los errores de A y B (los juzga rds.c); C y D, hasta 5 bits
+	     * arreglados, que rds.c los quiere dos veces iguales */
+	    && propiedad(0x1502, 0xFA01)
 	    && propiedad(0x4000, 63);           /* volumen al máximo: manda el potenciómetro */
 }
 
@@ -127,6 +131,26 @@ static bool stc(void)                   /* GET_INT_STATUS: hay que pedirlo para 
 	static const uint8_t c[1] = { 0x14 };
 	uint8_t r[1];
 	return orden(c, 1, r, 1, 5) && (r[0] & 0x01);
+}
+
+/* FM_RDS_STATUS: los grupos que haya en la cola del chip (llegan 11,4 por segundo y caben 25). tira: los de la emisora
+ * anterior, fuera */
+static void rds_lee(bool tira)
+{
+	for (int k = 0; k < 4; k++) {
+		const uint8_t c[2] = { 0x24, (uint8_t)(tira ? 0x03 : 0x01) };
+		uint8_t r[13];
+		if (!orden(c, 2, r, sizeof r, 5) || tira || !r[3]) return;
+		const uint8_t e = r[12];        /* errores: A en 7:6, B en 5:4; rds.c los quiere en 3:2 y 1:0 */
+		const uint16_t blk = e >> 4 & 0x0Fu, a = (uint16_t)(r[4] << 8 | r[5]), b = (uint16_t)(r[6] << 8 | r[7]);
+		const uint16_t cc = (uint16_t)(r[8] << 8 | r[9]), d = (uint16_t)(r[10] << 8 | r[11]);
+		rds_group(blk, a, b, cc, d);
+		/* EON (14A): rds.c, hecho para un chip que no avisa de los errores de C y D, quiere cada pieza dos veces
+		 * seguidas, y las emisoras las mandan por turno: no salía nunca. Aquí el chip avisa: si han llegado limpias se
+		 * le dan otra vez, con el bit 4 de B (TP de la otra red, que rds.c no usa) cambiado para que no sea «el mismo grupo» */
+		if (b >> 11 == 14u << 1 && !(e & 0x3Fu)) rds_group(blk, a, b ^ 0x10u, cc, d);
+		if (r[3] == 1) return;
+	}
 }
 
 bool si_fm_pon(uint32_t hz, int busca)
@@ -154,7 +178,7 @@ uint32_t si_fm_tic(uint32_t ms)
 		if ((t_ms += ms) >= 30 && stc()) {      /* 30 ms antes de preguntar, por el ajuste de antena */
 			static const uint8_t c[2] = { 0x22, 0x01 };     /* FM_TUNE_STATUS, borra STC */
 			uint8_t r[8]; (void)orden(c, 2, r, 8, 5);
-			est = E_LISTO;
+			est = E_LISTO; t_ms = 0; rds_lee(true);
 		} else if (t_ms > 500) est = E_LISTO;
 		break;
 	case E_BUSCA:
@@ -163,13 +187,14 @@ uint32_t si_fm_tic(uint32_t ms)
 			uint8_t r[8];
 			uint32_t hz = 0;
 			if (orden(c, 2, r, 8, 5) && (r[1] & 0x01) && !(r[1] & 0x80)) hz = ((uint32_t)r[2] << 8 | r[3]) * 10000u;     /* VALID, sin BLTF */
-			est = E_LISTO; busca_dir = 0;
+			est = E_LISTO; busca_dir = 0; t_ms = 0; rds_lee(true);
 			if (hz) hz_puesto = hz_pedido = hz;
 			return hz ? hz : 1;
 		} else if (t_ms > 20000) { est = E_LISTO; busca_dir = 0; return 1; }
 		break;
 	case E_LISTO:
 		if (hz_pedido != hz_puesto && !sintoniza(hz_pedido)) { si_fm_apaga(); est = E_FALLO; }
+		else if (est == E_LISTO && (t_ms += ms) >= 40) { t_ms = 0; rds_lee(false); }
 		break;
 	default: break;
 	}
