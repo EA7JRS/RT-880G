@@ -170,9 +170,9 @@ batería ya debe estar cargada.
 | Modo | Recibe | Emite (cuando se abra) |
 |---|---|---|
 | FM ancha y estrecha | sí | sí |
-| AM | sí *(de 28 MHz arriba; sin probar en la radio)* | en 10 m |
-| LSB, USB | sí *(de 28 MHz arriba; sin probar en la radio)* | en 10 m, si se demuestra que sale limpio |
-| CW | sí *(de 28 MHz arriba; sin probar en la radio)* | sí, en los tramos de telegrafía |
+| AM | sí *(de 28 MHz arriba; en pruebas)* | en 10 m |
+| LSB, USB | sí *(de 28 MHz arriba)* | en 10 m, si se demuestra que sale limpio |
+| CW | sí *(de 28 MHz arriba)* | sí, en los tramos de telegrafía |
 
 ### Silenciador y S-meter
 
@@ -182,8 +182,14 @@ de referencia (LBE-1420). Con el silenciador cerrado, el S-meter marca S0.
 
 ### VFO, memorias y paso
 
-- *Ajustes > RADIO > Step*: el paso de sintonía, desde 100 Hz.
+- *Ajustes > RADIO > Step*: el paso de sintonía, desde 10 Hz. USB, LSB y CW tienen el suyo.
 - En MR, ▲ ▼ recorren las memorias.
+
+### VOR e ILS
+
+De 108 a 117,975 MHz en AM, la radio lee la **identificación en Morse** de la emisora (tarda de 10 a 40 s, aunque el
+silenciador esté cerrado). El **radial no sale**: pide un audio que en esta radio no llega al procesador. *En pruebas; no
+sirve para navegar.*
 
 ### SCAN
 
@@ -222,7 +228,8 @@ horario. De la región salen los bordes de las bandas, lo que se puede emitir y 
 | BACK | sale; el VFO vuelve a donde estaba |
 
 Con RDS enseña el nombre, el tipo de programa, el texto y las emisoras de la misma cadena. *Ajustes > FM > FM traffic*:
-avisa de los avisos de tráfico o cambia sola a la emisora que lo da. El RDS en la radio está *sin probar*.
+avisa de los avisos de tráfico o cambia sola a la emisora que lo da. El nombre tarda unos segundos;
+las otras emisoras de la cadena (EON), más, y solo si la emisora las manda. El RDS en la radio está *en pruebas*.
 
 ## 9. SCOPE, el analizador de banda
 
@@ -384,7 +391,7 @@ instalador web, elige el modelo «RT-880 (sin GPS)».
 | La radio no arranca tras una carga cortada | Normal: el cargador sigue. Entra en modo de carga y repite |
 | No se oye nada en un canal | Mira el modo (`*`) y el Squelch; con una señal fuerte el S-meter debe subir |
 | El S-meter marca S0 con ruido | Es lo correcto: con el silenciador cerrado marca S0 |
-| La radio FM comercial no suena | Lateral inferior otra vez; sube el volumen. Si sigue, informe con `rt880_diag.py escucha` |
+| La radio FM comercial no suena | Lateral inferior otra vez; sube el volumen; antena en la toma 2. Si sigue, informe con `rt880_diag.py escucha` |
 | `TX LOCKED` al pulsar la PTT | La emisión está cerrada en esta versión |
 | Al apagar se pierden los ajustes, o sale *NOT SAVING* | *LOW BATTERY*: carga la batería y vuelve a encender. *NO PROTECTION*: la flash no es Winbond o su protección no funciona; la radio no escribe nada ([GUARDADO](../GUARDADO.md)). *FLASH IN USE*: la zona tiene datos que no son nuestros |
 | En Windows se cae el puerto | Cable directo al PC sin hub; desactiva la suspensión selectiva de USB ([COPIA](../COPIA.md#si-se-cae-el-puerto)) |

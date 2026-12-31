@@ -174,9 +174,9 @@ battery must already be charged.
 | Mode | Receives | Transmits (once opened) |
 |---|---|---|
 | FM wide and narrow | yes | yes |
-| AM | yes *(from 28 MHz up; not tested on the radio)* | on 10 m |
-| LSB, USB | yes *(from 28 MHz up; not tested on the radio)* | on 10 m, if it is shown to be clean |
-| CW | yes *(from 28 MHz up; not tested on the radio)* | yes, in the telegraphy segments |
+| AM | yes *(from 28 MHz up; under test)* | on 10 m |
+| LSB, USB | yes *(from 28 MHz up)* | on 10 m, if it is shown to be clean |
+| CW | yes *(from 28 MHz up)* | yes, in the telegraphy segments |
 
 ### Squelch and S-meter
 
@@ -186,8 +186,14 @@ reference source (LBE-1420). With the squelch closed, the S-meter shows S0.
 
 ### VFO, memories and step
 
-- *Settings > RADIO > Step*: tuning step, from 100 Hz.
+- *Settings > RADIO > Step*: tuning step, from 10 Hz. USB, LSB and CW keep their own.
 - In MR, ▲ ▼ go through the memories.
+
+### VOR and ILS
+
+From 108 to 117.975 MHz in AM the radio reads the station's **Morse identification** (it takes 10 to 40 s, even with the
+squelch closed). There is **no radial**: it needs audio that does not reach this radio's processor. *Under test; not for
+navigation.*
 
 ### SCAN
 
@@ -226,7 +232,8 @@ from the time zone. The region sets the band edges, what may be transmitted and 
 | BACK | exits; the VFO goes back to where it was |
 
 With RDS it shows the station name, programme type, radio text and the stations of the same network. *Settings > FM > FM
-traffic*: tells you about traffic announcements or switches to the station giving one. RDS on the radio is *not tested*.
+traffic*: tells you about traffic announcements or switches to the station giving one. The name takes a few
+seconds; the other stations of the network (EON) take longer, and only if the station sends them. RDS on the radio is *under test*.
 
 ## 9. SCOPE, the band scope
 
@@ -390,7 +397,7 @@ report. In the web installer, choose the model «RT-880 (sin GPS)».
 | The radio does not start after an interrupted load | Normal: the bootloader is still there. Enter it and repeat |
 | Nothing is heard on a channel | Check the mode (`*`) and the Squelch; with a strong signal the S-meter must rise |
 | The S-meter shows S0 on noise | Correct: with the squelch closed it shows S0 |
-| The broadcast FM radio is silent | Lower side key again; turn up the volume. If it persists, report with `rt880_diag.py escucha` |
+| The broadcast FM radio is silent | Lower side key again; turn up the volume; antenna on socket 2. If it persists, report with `rt880_diag.py escucha` |
 | `TX LOCKED` when pressing the PTT | Transmission is locked in this version |
 | Settings are lost at power-off, or *NOT SAVING* shows | *LOW BATTERY*: charge it and switch on again. *NO PROTECTION*: the flash is not a Winbond or its protection does not work; the radio writes nothing ([GUARDADO](../GUARDADO.md)). *FLASH IN USE*: the area holds data that is not ours |
 | On Windows the port drops | Cable straight to the PC, no hub; disable USB selective suspend ([COPIA](../COPIA.md#si-se-cae-el-puerto)) |
