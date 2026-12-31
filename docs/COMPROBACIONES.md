@@ -6,7 +6,7 @@ Lo que se ha comprobado en una RT-880G real y lo que falta. Cada prueba se hace 
 terminar se vuelve a la 1.16 de fábrica (`py tools\rt880_carga.py cargar COM3 RT-880-V1.16.bin`).
 
 Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de Manuel (EA7JRS), firmware de fábrica 1.16.
-Última revisión: 2026-12-30 (pruebas de la 0.0.3 y la 0.0.4; versión en curso, 0.0.5).
+Última revisión: 2026-12-31 (pruebas de la 0.0.5, en curso).
 
 ## 1. Copia de seguridad y vuelta a fábrica
 
@@ -93,7 +93,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ❌→✅ | S-meter con el canal vacío | Marcaba S7 con solo ruido (−84 dBm); ahora S0 con el silenciador cerrado (PR 83) |
 | ⬜ | Silenciador con la lógica de WAVE-X+ (`silen.c`, PR 86) | Umbrales 52 a 22, suelo aprendido por tramos de 10 MHz: repetir la prueba del LBE-1420 con la traza (`suelo`) |
 | ❌→✅ | Radio FM comercial (SI4732) | Sintonizaba pero no sonaba: faltaba poner en alto GPO1 del SI4732, como la 1.16 (PR 82). Ahora busca, sintoniza y suena: 99,9 MHz −70 dBm SNR 26; 97,8 MHz −66 dBm SNR 29; 89,4 MHz −75 dBm SNR 13; 101,1 MHz −80 dBm SNR 5 |
-| ❌ | Radio FM comercial, otra vez | 2026-12-31, 0.0.5: **muda, solo picotazos**. El altavoz se callaba en cada vuelta del programa; el fallo venía de antes y lo tapaba la pantalla lenta. Arreglado y vigilado en la emulación; por probar en la radio |
+| ❌ | Radio FM comercial, otra vez | 2026-12-31, 0.0.5: **muda, solo picotazos**. El altavoz se callaba en cada vuelta del programa; el fallo venía de antes; es probable, sin medir, que lo tapara la pantalla lenta. Arreglado y vigilado en la emulación; por probar en la radio |
 | ✅ | FM y APRS, con la 0.0.5 | Manuel, 2026-12-31: igual que antes |
 | ✅ | SCAN (▲ ▼ mantenidas) y ARS | Probados por Manuel el 2026-12-29 |
 | ✅ | Señal débil con el LBE-1420 en una carga (433,4375 MHz, sin antena, 2026-12-30) | Vacío sin antena: dBm −115 a −119, ruido 55–66, glitch 27–55. Con señal: −112 a −89 dBm, ruido 43 a 14, glitch 5 a 0 |
@@ -120,6 +120,10 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | | Comprobación | Requisito previo |
 |---|---|---|
 | ⬜ | **AM** de banda aérea (0.0.5) | Una torre o un ATIS de 118 a 137 MHz: voz clara, el silenciador abre y cierra. Traza `am …`, con `gan` |
+| ✅ | **CW en 2 m** (0.0.5) | Manuel, 2026-12-31: se oyen los tonos de un DM-32 con WAVE-X+, que emite portadora limpia. Falta la cifra de la nota (700 Hz con la estación en el dial) |
+| ✅ | **USB**: el tono sigue a la frecuencia (0.0.5) | Manuel, 2026-12-31: varía al mover el DM-32 o la RT-880G. Falta la cifra con el dial en la portadora y 1 kHz por debajo |
+| ❌→⬜ | Paso fino en USB, LSB y CW | 2026-12-31: el paso era el de FM. Ahora, propio, desde 10 Hz, y sin corte al afinar. Por probar en la radio |
+| ⬜ | Las dos tomas de antena | Radio comercial con la antena en la 1 y en la 2: ha de llegar mucho más fuerte en la 2 (`fm … dBm` en la traza). VHF, al revés |
 | ⬜ | **USB, LSB y CW** de 28 MHz arriba (0.0.5) | LBE-1420 en 144,300: en USB, con el dial 1 kHz por debajo, tono de 1000 Hz, y con el dial en la portadora, casi nada; en CW, tono de 700 Hz en el dial ([orden](releases/v0.0.5.md)). Luego, una estación de verdad |
 | ⬜ | AM, SSB y CW por debajo de 28 MHz | Falta el SI4732 en onda corta, y su parche para banda lateral |
 | ⬜ | Módem CMX868 (`modem=sin_probar`) | — |

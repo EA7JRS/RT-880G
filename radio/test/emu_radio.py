@@ -417,6 +417,17 @@ def main():
     assert en(144_050_000, 4) == (144_049_300, 0x6540, 0x0048, 0xB02E, 0x10, 0x10), "CW"
     m.bka.reg[0x67] = 260; corre(m, 200_000_000)            # una señal enorme: la ganancia baja sola
     assert m.bka.reg[0x13] < 0x100, f"la ganancia no baja: {m.bka.reg[0x13]:03X}"
+    # afinar 100 Hz: solo se mueve el oscilador; ni reinicio del chip, ni ganancia desde cero, ni altavoz callado
+    g13 = m.bka.reg[0x13]; k = len(m.bka.writes)
+    assert m.level((F_, 8)), "CW con señal: el altavoz tendría que estar abierto"
+    calla = []
+    ap = m.u.hook_add(emu.UC_HOOK_CODE, lambda *_: calla.append(1) if not m.level((F_, 8)) else None, begin=sym["bk_afina"], end=sym["bk_afina"] + 200)
+    assert llama(m, sym, "vfo_poner", vfo, 144_050_100); corre(m, 20_000_000); m.u.hook_del(ap)
+    w = [x[0] for x in m.bka.writes[k:]]
+    assert (m.bka.reg[0x39] << 16 | m.bka.reg[0x38]) * 10 == 144_049_400 and m.bka.reg[0x30] == 0xBFF1, "no afina"
+    assert not calla and m.level((F_, 8)), "afinar calla el altavoz"
+    assert 0x00 not in w and 0x47 not in w and m.bka.reg[0x13] <= g13 + 0x40, f"afinar reinicia el receptor: {[hex(x) for x in w]}"
+    print("CW: afinar 100 Hz mueve solo el oscilador, sin cortes")
     m.bka.reg[0x67] = 100
     assert llama(m, sym, "vfo_poner", vfo, 14_200_000) and llama(m, sym, "vfo_modo_poner", vfo, 3)
     corre(m, 60_000_000); assert m.bka.reg[0x30] == 0, "en onda corta el BK4819 tiene que estar apagado"

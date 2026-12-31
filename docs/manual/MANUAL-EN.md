@@ -131,6 +131,8 @@ The active one is the one you hear and the one ▲ ▼ move.
 
 - **BACK** switches between A and B. **`#`** switches between VFO (free frequency) and MR (memories).
 - **`*`** changes the mode: FM, AM, LSB, USB, CW, APRS…, only those valid at that frequency.
+- **Step:** USB, LSB and CW keep their own, apart from the FM one: 100 Hz by default, down to 10 Hz (*Step* in RADIO, while in that mode).
+- **`ANT 2`** on the screen: that signal comes in through the second socket (broadcast FM and shortwave). Everything else, and all transmission, uses socket 1.
 - **OK** opens the **F menu** (functions); **OK held**, the **settings**.
 - To type a frequency: six digits (`145500` = 145.500 MHz), or with a dot: `7` `#` `1` OK = 7.1 MHz.
 

@@ -10,9 +10,9 @@
 #include "mando.h"
 
 static const memoria_t mem_demo[] = {
-	{ "APRS R1", { 144800000u, 0, 0, M_APRS, 0, 12500u } },
-	{ "ISS VOICE", { 145800000u, 0, 0, M_FM, 0, 12500u } },
-	{ "CADIZ RPT", { 145775000u, -600000, 885, M_FM, 0, 12500u } },
+	{ "APRS R1", { 144800000u, 0, 0, M_APRS, 0, 12500u, 0 } },
+	{ "ISS VOICE", { 145800000u, 0, 0, M_FM, 0, 12500u, 0 } },
+	{ "CADIZ RPT", { 145775000u, -600000, 885, M_FM, 0, 12500u, 0 } },
 };
 static const struct { int t; const char *f; } aire[] = {
 	{ 0, "EA7ZZA-9>APLJRT,WIDE1-1:!3640.12N/00608.40W>210/045/A=000180En ruta a Sevilla" },

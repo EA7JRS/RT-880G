@@ -8,6 +8,8 @@ Notas y pruebas: [`docs/releases/v0.0.5.md`](docs/releases/v0.0.5.md). La primer
 
 - **Recibe AM, USB, LSB y CW de 28 MHz arriba** por el BK4819 (`radio/src/lineal.c`), con la receta de WAVE-X+: banda aérea en AM, y banda lateral y telegrafía en 10 m, 6 m, 2 m y 70 cm. Control de ganancia propio y silenciador para cada modo. **Sin probar en la radio.** Hasta ahora esos modos se podían elegir, pero la radio se quedaba muda.
 - **La radio FM comercial vuelve a sonar.** Se quedaba en picotazos: el altavoz se callaba en cada vuelta del programa. La emulación comprueba ahora que suena sin cortes.
+- **Paso fino propio para USB, LSB y CW**: 100 Hz de fábrica, desde 10 Hz, aparte del de FM. La pantalla enseña las decenas de Hz, y al afinar ya no hay corte de audio ni se reinicia la ganancia.
+- La pantalla dice `ANT 2` cuando se recibe por la segunda toma (radio comercial y onda corta).
 - El cable dice el modo en la traza (`am`, `usb`, `lsb`, `cw`) y la ganancia, y siempre la primera medida del reloj con el GPS, también si no hay nada que corregir.
 
 ## 0.0.4 (preliminar, sin publicar)

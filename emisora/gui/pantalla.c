@@ -130,6 +130,7 @@ static void franja(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 	txt_t n = { "", 0 };
 	if (a->mr) { mas(&n, "M"); num(&n, a->mem + 1, 3); mas(&n, " "); mas(&n, v->vfo->mem[a->mem].nombre); }
 	else { mas(&n, "VFO \xB7 "); mas(&n, b >= 0 ? banda(b)->nombre : "GEN"); }
+	if (receptor_de(c->hz, (modo_t)c->modo) == RX_SI4732) mas(&n, " \xB7 ANT 2");          /* onda corta y FM comercial entran por la otra toma */
 	texto(l, &letra15, 36, y + 4, n.t, t->texto);
 	texto_d(l, &letra15, 231, y + 4, modos[c->modo], act ? k : t->tenue);
 	char f[12];
@@ -137,7 +138,9 @@ static void franja(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 	else {
 		vfo_texto(c->hz, f);
 		texto_d(l, act ? &num42 : &num28, 212, act ? y + 24 : y + 19, f, act ? t->texto : t->tenue);
-		texto_d(l, &letra12, 233, act ? y + 50 : y + 31, "MHz", t->tenue);
+		const int fino = act && vfo_fino(c);    /* las decenas de Hz, en pequeño y sobre la misma línea */
+		if (fino) { const char d[2] = { (char)('0' + c->hz / 10u % 10u), 0 }; texto_d(l, &num28, 231, y + 37, d, t->texto); }
+		texto_d(l, &letra12, 233, fino ? y + 24 : act ? y + 50 : y + 31, "MHz", t->tenue);
 	}
 	if (!act) {             /* la guardia, donde se ve sin buscarla: y si no está escuchando, se dice */
 		txt_t g = { "", 0 }; color_t cg = t->tenue;
@@ -164,7 +167,8 @@ static void franja(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 		insignia(l, t, sale ? 177 : 163, y + 73, sale ? 54 : 68, sale ? "TX CW" : "PRACTICE", sale ? t->rojo : t->ambar, v->cw->abajo);
 		return;
 	}
-	mas(&s, "  STEP "); if (c->paso >= 1000000u || c->paso % 1000u == 0) num(&s, (int32_t)(c->paso / 1000u), 1); else deci(&s, (int32_t)(c->paso / 100u), 1); mas(&s, "k");
+	const uint32_t paso = vfo_paso(c);
+	mas(&s, "  STEP "); if (paso < 1000u) { num(&s, (int32_t)paso, 1); mas(&s, "Hz"); } else { if (paso % 1000u == 0) num(&s, (int32_t)(paso / 1000u), 1); else deci(&s, (int32_t)(paso / 100u), 1); mas(&s, "k"); }
 	texto(l, &letra12, 14, y + 75, s.t, t->tenue);
 	if (c->modo == M_APRS && !modem_emite(md)) { texto_d(l, &letra12, 231, y + 75, md == MD_NADA ? "" : "RX ONLY", t->tenue); return; }
 	const tx_tipo_t q = c->modo == M_CW ? TX_CW : c->modo == M_APRS ? TX_DATOS : TX_FM;

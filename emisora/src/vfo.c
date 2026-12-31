@@ -9,7 +9,7 @@ static canal_t de_banda(int b)
 {
 	canal_t c;
 	memset(&c, 0, sizeof c);
-	c.hz = banda(b)->inicio; c.modo = banda(b)->modo; c.paso = banda(b)->paso;
+	c.hz = banda(b)->inicio; c.modo = banda(b)->modo; c.paso = banda(b)->paso & 0x3FFFFu;
 	return c;
 }
 canal_t *vfo_ahora(vfo_t *v) { return &v->l[v->activo].c; }
@@ -32,7 +32,7 @@ void vfo_a_guardar(const vfo_t *v, vfo_guardado_t *g)
 	memcpy(g->l, v->l, sizeof g->l);
 	g->activo = v->activo;
 }
-static int bueno(const canal_t *c) { return c->modo < N_MODOS && modo_vale(c->hz, (modo_t)c->modo) && c->paso && c->paso <= 1000000u && c->estrecho < 2 && c->tono <= 2541 && c->desplaza > -100000000 && c->desplaza < 100000000; }
+static int bueno(const canal_t *c) { return c->modo < N_MODOS && modo_vale(c->hz, (modo_t)c->modo) && c->paso && c->paso <= 100000u && c->fino <= 10000u && c->estrecho < 2 && c->tono <= 2541 && c->desplaza > -100000000 && c->desplaza < 100000000; }
 void vfo_recupera(vfo_t *v, const vfo_guardado_t *g)
 {
 	for (int i = 0; i < 2; i++) {
@@ -61,9 +61,19 @@ int vfo_poner(vfo_t *v, uint32_t hz)
 	}
 	guardar(l);
 	l->mr = 0;
-	if (a != de) { l->c.desplaza = 0; l->c.tono = 0; if (a >= 0) l->c.paso = banda(a)->paso; }
+	if (a != de) { l->c.desplaza = 0; l->c.tono = 0; if (a >= 0) l->c.paso = banda(a)->paso & 0x3FFFFu; }
 	l->c.hz = hz; l->c.modo = m;
 	return 1;
+}
+int vfo_fino(const canal_t *c) { return c->modo == M_LSB || c->modo == M_USB || c->modo == M_CW; }
+uint32_t vfo_paso(const canal_t *c)
+{
+	if (vfo_fino(c)) return c->fino ? c->fino * 10u : PASO_FINO;
+	return c->paso ? c->paso : 12500u;
+}
+void vfo_paso_poner(canal_t *c, uint32_t hz)
+{
+	if (vfo_fino(c)) c->fino = hz / 10u & 0x3FFFu; else c->paso = hz & 0x3FFFFu;
 }
 void vfo_girar(vfo_t *v, int pasos)
 {
@@ -74,7 +84,7 @@ void vfo_girar(vfo_t *v, int pasos)
 		l->c = v->mem[l->mem].c;
 		return;
 	}
-	const uint32_t p = l->c.paso ? l->c.paso : 12500u;
+	const uint32_t p = vfo_paso(&l->c);
 	const int b = banda_de(l->c.hz);
 	const uint32_t base = b >= 0 ? banda(b)->de : 0;
 	/* sobre la rejilla del paso, contada desde el principio de la banda; en los bordes da la vuelta */

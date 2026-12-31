@@ -11,8 +11,10 @@ typedef struct {
 	uint16_t tono;          /* CTCSS en décimas de Hz, 0 ninguno */
 	uint8_t modo;
 	uint8_t estrecho;       /* FM de 12,5 kHz */
-	uint32_t paso;
+	uint32_t paso : 18;     /* Hz; el de FM, AM y demás */
+	uint32_t fino : 14;     /* el de banda lateral y telegrafía, en decenas de Hz; 0, el de fábrica (así lo guardado antes vale) */
 } canal_t;
+#define PASO_FINO 100u
 typedef struct { char nombre[12]; canal_t c; } memoria_t;
 
 typedef struct {
@@ -37,6 +39,9 @@ void vfo_recupera(vfo_t *v, const vfo_guardado_t *g);    /* solo lo que siga sie
 canal_t *vfo_ahora(vfo_t *v);
 int vfo_poner(vfo_t *v, uint32_t hz);           /* 0: no la recibe nadie, no cambia nada */
 void vfo_girar(vfo_t *v, int pasos);            /* un paso (VFO) o una memoria (MR) */
+int vfo_fino(const canal_t *c);                 /* 1: LSB, USB y CW, que llevan su propio paso */
+uint32_t vfo_paso(const canal_t *c);            /* el del modo en que está */
+void vfo_paso_poner(canal_t *c, uint32_t hz);
 void vfo_banda(vfo_t *v, int dir);
 void vfo_modo(vfo_t *v, int dir);
 int vfo_modo_poner(vfo_t *v, modo_t m);

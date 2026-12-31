@@ -27,6 +27,7 @@ Cuatro páginas: APRS, RADIO, NAV y SYSTEM. Cada función está en el sitio de s
 
 - SCOPE está en la cuarta página, en `#`.
 - STEP, TONE, OFFSET y SQL abren su ajuste: Step y Squelch en RADIO; Tone y RPT shift en FM.
+- **El paso de USB, LSB y CW es aparte del de FM**: 100 Hz de fábrica, desde 10 Hz. Con la STEP en uno de esos modos se cambia el suyo; al volver a FM está el de FM. SCAN anda ahí de 1 kHz en 1 kHz por lo menos.
 
 La cuarta tecla de abajo es MAP, como en la app.
 
@@ -157,6 +158,18 @@ Los mismos que el DM-32 con WAVE-X+, y con el mismo reparto:
 - **Por debajo de 28 MHz**, AM, banda lateral y telegrafía van por el receptor de onda corta (SI4732, antena 2). La banda lateral y la telegrafía necesitan ahí su parche, que se carga desde el PC.
 - La radio comercial (WFM) es aparte.
 
+### Qué antena hace falta
+
+La radio tiene tres receptores en la placa y dos tomas, y **solo recibe uno a la vez**. El reparto lo fija la placa; el firmware elige solo por la frecuencia y el modo, y cuando hace falta la segunda toma la pantalla dice `ANT 2`:
+
+| Receptor | Toma | Para qué |
+|---|---|---|
+| BK4819 A | **1, la principal** | VHF, UHF, 6 m y 10 m (de 28 MHz arriba; en FM, desde 18), APRS y banda aérea. También toda la emisión, HF incluida |
+| BK4819 B | ninguna | En el esquema V2 su entrada no llega a ninguna antena: no sirve como segundo receptor |
+| SI4732 | **2** | Radio FM comercial, y onda larga, media y corta |
+
+No hay conmutador entre las dos tomas: una antena de HF en la 2 no sirve para emitir, y la de VHF / UHF en la 1 no ayuda a la onda corta.
+
 ## Telegrafía (CW A1A)
 
 Como en el DM-32 con WAVE-X+: la portadora, manipulada, por la misma antena con la que se escucha.
@@ -200,7 +213,7 @@ Las bandas y lo que se puede emitir dependen de la región. *RADIO > Region*: **
 | EQUALIZER | Bass, Treble: de −12 a +12 dB, de 3 en 3 |
 | FM | ARS; RPT shift, Tone, Width: del canal que se tiene delante |
 | KEYS | laterales, alarma y las cuatro de abajo |
-| RADIO | Freq trim (±5,0 ppm, del cristal: [CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md)), Region (Auto, 1, 2, 3), Squelch (0 abierto, hasta 9), Step (desde 100 Hz) |
+| RADIO | Freq trim (±5,0 ppm, del cristal: [CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md)), Region (Auto, 1, 2, 3), Squelch (0 abierto, hasta 9), Step (desde 10 Hz; el de USB, LSB y CW, aparte) |
 | SSB | SSB filter (de 0,5 a 4 kHz) |
 | SYSTEM | About, Factory settings |
 | WATCH | guardias, MMSI, condado, VOR |

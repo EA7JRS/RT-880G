@@ -127,6 +127,8 @@ activa es la que se oye y la que se mueve con ▲ ▼.
 
 - **BACK** cambia entre A y B. **`#`** cambia entre VFO (frecuencia libre) y MR (memorias).
 - **`*`** cambia de modo: FM, AM, LSB, USB, CW, APRS…, solo los que valen en esa frecuencia.
+- **Paso:** USB, LSB y CW llevan el suyo, aparte del de FM: 100 Hz de fábrica, desde 10 Hz (*Step* en RADIO, estando en ese modo).
+- **`ANT 2`** en la pantalla: esa señal entra por la segunda toma (radio FM comercial y onda corta). Todo lo demás, y toda la emisión, por la 1.
 - **OK** abre el **menú F** (las funciones); **OK mantenida**, los **ajustes**.
 - Para escribir una frecuencia: seis cifras (`145500` = 145,500 MHz), o con punto: `7` `#` `1` OK = 7,1 MHz.
 
