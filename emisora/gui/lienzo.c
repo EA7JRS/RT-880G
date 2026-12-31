@@ -180,6 +180,16 @@ int texto_corta(lienzo_t *l, const fuente_t *f, int x, int y, int w, const char 
 	b[n++] = '.'; b[n++] = '.'; b[n] = 0;
 	return texto(l, f, x, y, b, c);
 }
+void sec(lienzo_t *l, int x, int y, int w, const char *s, color_t c)
+{
+	const fuente_t *f = letra_que_cabe(s, w);
+	if (f == &letra15) texto(l, f, x, y - 2, s, c); else texto_corta(l, f, x, y, w, s, c);
+}
+void sec_d(lienzo_t *l, int dx, int y, int w, const char *s, color_t c)
+{
+	const fuente_t *f = letra_que_cabe(s, w);
+	texto_d(l, f, dx, f == &letra15 ? y - 2 : y, s, c);
+}
 int parrafo(lienzo_t *l, const fuente_t *f, int x, int y, int w, int alto, int max, const char *s, color_t c)
 {
 	int lin = 0;

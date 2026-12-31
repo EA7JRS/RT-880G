@@ -51,9 +51,9 @@ void satelites(lienzo_t *l, const vista_t *v, const tema_t *t)
 		if (ya) { mas(&q, "UP NOW"); falta(&h, p->set_jd - jd); }
 		else if (viene) { hora(&q, p->rise_jd); q.t[5] = 0; q.n = 5; mas(&q, "z  "); mas(&q, rosa(p->rise_az)); mas(&q, " to "); mas(&q, rosa(p->set_az)); falta(&h, p->rise_jd - jd); }
 		else mas(&q, p->state == 3 ? "No pass in 24 hours" : "Searching...");
-		texto(l, &letra12, 12, y + 21, q.t, ya ? t->verde : t->tenue);
+		sec(l, 12, y + 21, 150, q.t, ya ? t->verde : t->tenue);
 		texto_d(l, &mono18, 230, y + 1, h.t, ya ? t->verde : t->ambar);
-		if (ya || viene) { mas(&m, "MAX "); num(&m, (int32_t)(p->max_el + .5), 1); mas(&m, "\xB0"); texto_d(l, &letra12, 230, y + 21, m.t, p->max_el >= 30 ? t->texto : t->tenue); }
+		if (ya || viene) { mas(&m, "MAX "); num(&m, (int32_t)(p->max_el + .5), 1); mas(&m, "\xB0"); sec_d(l, 230, y + 21, 60, m.t, p->max_el >= 30 ? t->texto : t->tenue); }
 	}
 	barra(l, t, n, 6, a);
 }

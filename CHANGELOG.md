@@ -10,6 +10,7 @@ Notas y pruebas: [`docs/releases/v0.0.5.md`](docs/releases/v0.0.5.md). La primer
 - **La radio FM comercial vuelve a sonar.** Se quedaba en picotazos: el altavoz se callaba en cada vuelta del programa. La emulación comprueba ahora que suena sin cortes.
 - **Paso fino propio para USB, LSB y CW**: 100 Hz de fábrica, desde 10 Hz, aparte del de FM. La pantalla enseña las decenas de Hz, y al afinar ya no hay corte de audio ni se reinicia la ganancia.
 - La pantalla dice `ANT 2` cuando se recibe por la segunda toma (radio comercial y onda corta).
+- **Pantalla más legible**: los textos secundarios pasan de 12 a 15 puntos donde caben, los grises tienen más contraste (tema oscuro y claro) y los bordes de las letras se mezclan en luz (`emisora/gui/gamma.h`), así que la letra clara ya no sale más fina de lo que es.
 - El cable dice el modo en la traza (`am`, `usb`, `lsb`, `cw`) y la ganancia, y siempre la primera medida del reloj con el GPS, también si no hay nada que corregir.
 
 ## 0.0.4 (preliminar, sin publicar)

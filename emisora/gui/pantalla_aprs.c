@@ -146,8 +146,8 @@ void estaciones(lienzo_t *l, const vista_t *v, const tema_t *t)
 		txt_t r = { "", 0 }, d = { "", 0 }, h = { "", 0 };
 		if (em) mas(&r, "EMERGENCY"); else resumen(e, &r);
 		edad(&h, v->aprs->s - e->oida_s);
-		texto_corta(l, &letra12, 38, y + 21, 158, r.t, em ? t->rojo : est_wx(e) ? t->cian : e->vel > 0 ? t->verde : t->tenue);
-		texto_d(l, &letra12, 230, y + 21, h.t, t->tenue);
+		sec(l, 38, y + 21, 154, r.t, em ? t->rojo : est_wx(e) ? t->cian : e->vel > 0 ? t->verde : t->tenue);
+		sec_d(l, 230, y + 21, 36, h.t, t->tenue);
 		if (hay && e->lat != APRS_NOPOS) {
 			lejos(&d, dist[i]);
 			texto_d(l, &mono13, 214, y + 5, d.t, t->texto);
@@ -277,7 +277,7 @@ void mensajes(lienzo_t *l, const vista_t *v, const tema_t *t)
 		if (k) { txt_t q = { "", 0 }; num(&q, k, 1); caja(l, x + 6, y + 5, 16, 15, 7, t->ambar, t->ambar); texto_c(l, &letra12, x + 14, y + 5, q.t, t->fondo); }
 		txt_t h = { "", 0 }, r = { "", 0 };
 		if (m->viejo) { if (m->h < 24) { hms(&h, m->h, m->m, -1); mas(&h, "z"); } } else edad(&h, v->aprs->s - m->s);
-		texto_d(l, &letra12, 230, y + 4, h.t, t->tenue);
+		sec_d(l, 230, y + 4, 36, h.t, t->tenue);
 		int w = 192;
 		if (nuestro(m)) { estado_msj(v, m, &r); texto_d(l, &letra12, 230, y + 30, r.t, color_msj(t, m)); w -= texto_ancho(&letra12, r.t) + 6; }
 		txt_t q = { "", 0 };
@@ -298,7 +298,7 @@ void charla(lienzo_t *l, const vista_t *v, const tema_t *t)
 	if (e >= 0 && v->aprs->est.e[e].lat != APRS_NOPOS && aqui(v, &la, &lo)) { lejos(&d, geo_metres_e5(la, lo, v->aprs->est.e[e].lat, v->aprs->est.e[e].lon)); mas(&d, "  "); }
 	if (e >= 0) { edad(&d, v->aprs->s - v->aprs->est.e[e].oida_s); mas(&d, " ago"); }
 	else if (aprs_group_addr(v->con)) mas(&d, "GROUP");
-	if (x < 150) texto_d(l, &letra12, 234, 26, d.t, t->tenue);
+	if (x < 150) sec_d(l, 234, 26, 230 - x, d.t, t->tenue);
 	int y = 249, salta = v->desliza;
 	for (int i = s->n - 1; i >= 0; i--) {
 		const mensaje_t *m = &s->m[i];
@@ -352,7 +352,7 @@ void escribir(lienzo_t *l, const vista_t *v, const tema_t *t)
 		const char *z = k[i] == '*' ? "DEL" : k[i] == '#' ? "Aa1" : k[i] == '0' ? "SPACE" : k[i] == '1' ? ".,?!-/:@" : editor_letras(k[i] - '0');
 		txt_t u = { "", 0 };
 		for (int j = 0; z[j]; j++) if (z[j] != k[i] || k[i] == '1') { char q[2] = { z[j], 0 }; if (e->modo == ED_MINUS && k[i] >= '2' && k[i] <= '9') q[0] = (char)(q[0] + 32); mas(&u, q); }
-		texto_d(l, &letra12, kx + 70, y + 7, u.t, act ? t->fondo : t->tenue);
+		sec_d(l, kx + 70, y + 7, 46, u.t, act ? t->fondo : t->tenue);
 	}
 	botones(l, v, t, v->titulo ? "OK" : "SEND", v->titulo ? "" : "QUICK", "CLEAR");
 }

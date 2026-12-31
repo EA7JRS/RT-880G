@@ -123,6 +123,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ✅ | **CW en 2 m** (0.0.5) | Manuel, 2026-12-31: se oyen los tonos de un DM-32 con WAVE-X+, que emite portadora limpia. Falta la cifra de la nota (700 Hz con la estación en el dial) |
 | ✅ | **USB**: el tono sigue a la frecuencia (0.0.5) | Manuel, 2026-12-31: varía al mover el DM-32 o la RT-880G. Falta la cifra con el dial en la portadora y 1 kHz por debajo |
 | ❌→⬜ | Paso fino en USB, LSB y CW | 2026-12-31: el paso era el de FM. Ahora, propio, desde 10 Hz, y sin corte al afinar. Por probar en la radio |
+| ⬜ | Pantalla con letra más grande y más contraste (0.0.5) | A la distancia de uso, al sol y de noche: nada montado ni cortado |
 | ⬜ | Las dos tomas de antena | Radio comercial con la antena en la 1 y en la 2: ha de llegar mucho más fuerte en la 2 (`fm … dBm` en la traza). VHF, al revés |
 | ⬜ | **USB, LSB y CW** de 28 MHz arriba (0.0.5) | LBE-1420 en 144,300: en USB, con el dial 1 kHz por debajo, tono de 1000 Hz, y con el dial en la portadora, casi nada; en CW, tono de 700 Hz en el dial ([orden](releases/v0.0.5.md)). Luego, una estación de verdad |
 | ⬜ | AM, SSB y CW por debajo de 28 MHz | Falta el SI4732 en onda corta, y su parche para banda lateral |

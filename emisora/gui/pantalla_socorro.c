@@ -86,12 +86,12 @@ void guardia(lienzo_t *l, const vista_t *v, const tema_t *t)
 		texto(l, &letra18, 14, y + 1, gu_nombre[g], e == GE_OFF ? t->tenue : t->texto);
 		txt_t f = { "", 0 }; const uint32_t hz = g == GU_SAME ? noaa_hz[v->esc->same_canal] : gu_sint[g].hz;
 		deci(&f, (int32_t)(hz / 1000), 3); texto_d(l, &mono13, 230, y + 5, f.t, t->tenue);
-		texto_corta(l, &letra12, 14, y + 20, 214, que[g], t->tenue);
-		texto(l, &letra12, 14, y + 33, es[e], c);
+		sec(l, 14, y + 19, 214, que[g], t->tenue);
+		sec(l, 14, y + 34, 90, es[e], c);
 		txt_t p = { "", 0 };
 		if (e != GE_OFF && v->esc->ult_s[g]) { mas(&p, "HEARD "); edad(&p, v->esc->s + 1 - v->esc->ult_s[g]); mas(&p, " AGO"); }
 		else if (e == GE_GUARDIA && v->esc->hay_pct) { mas(&p, "ON IT "); num(&p, v->esc->pct[g], 1); mas(&p, "% OF THE TIME"); }
-		texto_d(l, &letra12, 230, y + 33, p.t, t->tenue);
+		sec_d(l, 230, y + 34, 125, p.t, t->tenue);
 	}
 	caja(l, 3, 250, 234, 33, 6, t->fondo, t->ambar);
 	texto_c(l, &letra12, 120, 252, "Short looks while the main channel is quiet.", t->ambar);
@@ -176,11 +176,11 @@ void dsc_pant(lienzo_t *l, const vista_t *v, const tema_t *t)
 		txt_t q = { "", 0 }, m = { "", 0 }, e = { "", 0 }, d = { "", 0 };
 		que_dsc(&q, c); mmsi(&m, dsc_ship(c)); edad(&e, v->aprs->s - h->last_s); donde_esta(&d, v, c->has_pos, c->lat_e5, c->lon_e5);
 		const int x = texto(l, &letra15, 13, y, titulo_dsc(c), k);
-		texto_corta(l, &letra12, x + 6, y + 2, 224 - x - 24, q.t, t->texto);
-		texto_d(l, &letra12, 230, y + 2, e.t, t->tenue);
+		sec(l, x + 6, y + 2, 224 - x - 30, q.t, t->texto);
+		sec_d(l, 230, y + 2, 30, e.t, t->tenue);
 		texto(l, &mono13, 13, y + 20, m.t, t->texto);
 		if (mio) insignia(l, t, 82, y + 19, 50, "FOR YOU", t->verde, 1);
-		texto_d(l, &letra12, 230, y + 21, c->has_pos || nivel_dsc(c) == NV_SOCORRO ? d.t : dsc_mmsi_kind(dsc_ship(c)), c->has_pos ? t->ambar : t->tenue);
+		sec_d(l, 230, y + 21, 94, c->has_pos || nivel_dsc(c) == NV_SOCORRO ? d.t : dsc_mmsi_kind(dsc_ship(c)), c->has_pos ? t->ambar : t->tenue);
 	}
 	barra(l, t, n, 5, a);
 	txt_t p = { "", 0 }, o = { "", 0 };
@@ -260,10 +260,10 @@ void epirb(lienzo_t *l, const vista_t *v, const tema_t *t)
 		edad(&e, v->aprs->s - b->last_s); donde_esta(&d, v, m->has_pos, m->lat_e5, m->lon_e5);
 		int x = texto(l, &letra15, 13, y, b406_distress(m) ? "ALERT" : m->selftest ? "SELF-TEST" : "TEST", k);
 		texto(l, &letra15, x + 6, y, m->type[0] ? m->type : "Beacon", t->texto);
-		texto_d(l, &letra12, 230, y + 2, e.t, t->tenue);
+		sec_d(l, 230, y + 2, 30, e.t, t->tenue);
 		mas(&q, m->id[0] ? m->id : m->hexid);
-		texto_corta(l, &letra12, 13, y + 21, 118, q.t, t->tenue);
-		texto_d(l, &letra12, 230, y + 21, d.t, m->has_pos ? t->ambar : t->tenue);
+		sec(l, 13, y + 21, 118, q.t, t->tenue);
+		sec_d(l, 230, y + 21, 92, d.t, m->has_pos ? t->ambar : t->tenue);
 	}
 	barra(l, t, n, 5, a);
 	txt_t o = { "", 0 }; mas(&o, "# SEARCH ON 121.5  \xB7  "); num(&o, (int32_t)b406_syncs, 1); mas(&o, " BURSTS, "); num(&o, (int32_t)b406_bad, 1); mas(&o, " BAD");
@@ -345,12 +345,12 @@ void same_pant(lienzo_t *l, const vista_t *v, const tema_t *t)
 		const char *n = same_event_name(m->ev), *o = same_org_name(m->org);
 		txt_t e = { "", 0 }, u = { "", 0 }, z = { "", 0 };
 		edad(&e, v->aprs->s - v->same[i].s);
-		texto_corta(l, &letra15, 13, y, 180, n ? n : m->ev, k); texto_d(l, &letra12, 230, y + 2, e.t, t->tenue);
-		texto_corta(l, &letra12, 13, y + 18, 214, o ? o : m->org, t->texto);
+		texto_corta(l, &letra15, 13, y, 180, n ? n : m->ev, k); sec_d(l, 230, y + 2, 30, e.t, t->tenue);
+		sec(l, 13, y + 18, 214, o ? o : m->org, t->texto);
 		hms(&u, m->hh, m->mm, -1); mas(&u, "z for "); num(&u, m->dur_min / 60, 1); mas(&u, ":"); num(&u, m->dur_min % 60, 2);
-		texto(l, &letra12, 13, y + 32, u.t, t->tenue);
+		sec(l, 13, y + 33, 110, u.t, t->tenue);
 		if (v->same[i].mia) mas(&z, "YOUR AREA"); else if (m->nloc) { num(&z, (int32_t)m->loc[0], 6); if (m->nloc_sent > 1) { mas(&z, " +"); num(&z, m->nloc_sent - 1, 1); } }
-		texto_d(l, &letra12, 230, y + 32, z.t, v->same[i].mia ? t->verde : t->tenue);
+		sec_d(l, 230, y + 33, 100, z.t, v->same[i].mia ? t->verde : t->tenue);
 	}
 	pie_escucha(l, t, "LISTENING TO THE STRONGEST", t->cian, v->aj->condado[0] ? "OTHER COUNTIES: LISTED, NO ALARM" : "# SETS YOUR COUNTY");
 }

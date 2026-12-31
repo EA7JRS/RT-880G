@@ -238,7 +238,7 @@ static void pop_card(lienzo_t *l, const vista_t *v, const tema_t *t)
 	const color_t c = v->pop.cls == POP_WX ? t->cian : v->pop.cls == POP_OBJ ? t->ambar : v->pop.cls == POP_MSG ? azul : t->verde;
 	const int x = 6, y = 120, w = 228, h = 78;
 	caja(l, x, y, w, h, 10, c, c);
-	texto(l, &letra12, x + 10, y + 7, v->pop.head, blanco);
+	sec(l, x + 10, y + 7, w - 20, v->pop.head, blanco);
 	texto(l, &letra18, x + 10, y + 24, v->pop.l1, blanco);
 	texto_corta(l, &letra15, x + 10, y + 49, w - 20, v->pop.l2, blanco);
 }
@@ -452,7 +452,7 @@ static void reloj(lienzo_t *l, const vista_t *v, const tema_t *t)
 	if (e < 1000) mas(&er, "< 1 s"); else if (e < 3600000u) { deci(&er, (int32_t)(e / 100), 1); mas(&er, " s"); } else mas(&er, "UNKNOWN");
 	texto_d(l, &letra12, 230, 183, "MAX ERROR", t->tenue); texto_d(l, &mono13, 230, 196, er.t, color_hora(t));
 	mas(&tu, baliza_hora_vale() ? "GOOD FOR TIMESTAMP AND SLOTS" : "NOT USED FOR BEACONS");
-	texto(l, &letra12, 10, 222, tu.t, baliza_hora_vale() ? t->verde : t->ambar);
+	sec(l, 10, 222, 220, tu.t, baliza_hora_vale() ? t->verde : t->ambar);
 	baliza_linea(l, v, t, 246);
 }
 static void pantalla_baliza(lienzo_t *l, const vista_t *v, const tema_t *t)
