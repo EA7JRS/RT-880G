@@ -80,7 +80,8 @@ void menu_f(lienzo_t *l, const vista_t *v, const tema_t *t)
 		caja(l, px, y, 76, 57, 6, hecha ? t->tecla : t->panel, v->asigna == f ? t->ambar : hecha ? t->tborde : t->borde);
 		texto(l, &mono13, px + 6, y + 2, c, hecha ? t->cian : t->apagado);
 		texto_c(l, &letra18, px + 38, y + 14, fn_nombre[f], hecha ? t->texto : t->apagado);
-		if (texto_ancho(&letra12, p) <= 70) texto_c(l, &letra12, px + 38, y + 38, p, hecha ? t->verde : t->apagado);
+		const fuente_t *fp = letra_que_cabe(p, 70);
+		if (texto_ancho(fp, p) <= 70) texto_c(l, fp, px + 38, y + (fp == &letra15 ? 35 : 38), p, hecha ? t->verde : t->apagado);
 		else texto_corta(l, &letra12, px + 4, y + 38, 70, p, t->verde);
 	}
 	if (v->asigna) {
@@ -94,25 +95,25 @@ void menu_f(lienzo_t *l, const vista_t *v, const tema_t *t)
 /* ---- ajustes ---- */
 void ajustes_grupos(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
-	const int n = N_GRUPOS + 1, sel = v->sel < n ? v->sel : n - 1, a = primera(sel, n, 7);
+	const int n = N_GRUPOS + 1, sel = v->sel < n ? v->sel : n - 1, a = primera(sel, n, 6);
 	texto(l, &letra18, 6, 20, "SETTINGS", t->texto);
 	{ txt_t k = { "", 0 }; num(&k, n_ajustes, 1); mas(&k, " IN "); num(&k, N_GRUPOS, 1); mas(&k, " GROUPS"); texto_d(l, &mono13, 234, 25, k.t, t->tenue); }
-	for (int i = a; i < n && i < a + 7; i++) {
-		const int y = 45 + (i - a) * 34, act = i == sel;
+	for (int i = a; i < n && i < a + 6; i++) {
+		const int y = 45 + (i - a) * 40, act = i == sel;
 		uint8_t ix[64];
-		if (y >= l->y0 + FRANJA || y + 32 <= l->y0) continue;
-		caja(l, 3, y, 233, 32, 6, act ? t->tecla : t->panel, act ? t->cian : t->borde);
+		if (y >= l->y0 + FRANJA || y + 38 <= l->y0) continue;
+		caja(l, 3, y, 233, 38, 6, act ? t->tecla : t->panel, act ? t->cian : t->borde);
 		if (!i) {
 			texto(l, &letra15, 12, y, "SEARCH", t->cian);
-			texto(l, &letra12, 12, y + 16, "Type the name on the keypad", t->tenue);
+			texto(l, &letra15, 12, y + 18, "Type the name on the keypad", t->tenue);
 			continue;
 		}
 		txt_t k = { "", 0 }; num(&k, aj_en_grupo(i - 1, ix, 64), 1);
 		texto(l, &letra15, 12, y, aj_grupo[i - 1], t->texto);
-		texto(l, &letra12, 12, y + 16, aj_grupo_que[i - 1], t->tenue);
-		texto_d(l, &mono18, 228, y + 5, k.t, t->tenue);
+		texto(l, letra_que_cabe(aj_grupo_que[i - 1], 196), 12, y + 18, aj_grupo_que[i - 1], t->tenue);
+		texto_d(l, &mono18, 228, y + 8, k.t, t->tenue);
 	}
-	barra(l, t, n, 7, a);
+	barra(l, t, n, 6, a);
 }
 void ajustes_lista(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
@@ -156,7 +157,9 @@ void ajustes_lista(lienzo_t *l, const vista_t *v, const tema_t *t)
 	}
 	barra(l, t, n, 6, a);
 	caja(l, 3, 262, 234, 21, 6, t->fondo, t->borde);
-	texto_corta(l, &letra12, 10, 265, 220, v->edita ? "UP / DOWN CHANGE  \xB7  OK KEEP  \xB7  BACK UNDO" : ajuste[ix[sel]].ayuda, v->edita ? t->ambar : t->tenue);
+	const char *ay = v->edita ? "UP/DOWN \xB7 OK KEEPS \xB7 BACK UNDOES" : ajuste[ix[sel]].ayuda;
+	const fuente_t *fa = letra_que_cabe(ay, 222);
+	texto_corta(l, fa, 9, fa == &letra15 ? 263 : 265, 222, ay, v->edita ? t->ambar : t->tenue);
 }
 
 /* ---- altitud ---- */

@@ -151,5 +151,5 @@ void mapa(lienzo_t *l, const vista_t *v, const tema_t *t)
 	edad(&q, v->aprs->s - e->oida_s);
 	texto(l, &letra15, 10, 262, e->call, t->cian);
 	texto_c(l, &mono13, 142, 264, d.t, t->texto);
-	texto_d(l, &letra12, 231, 264, q.t, t->tenue);
+	sec_d(l, 231, 264, 30, q.t, t->tenue);
 }

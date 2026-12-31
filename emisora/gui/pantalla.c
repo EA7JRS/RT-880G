@@ -14,9 +14,9 @@
 /* Los colores de la app (Theme.kt), y uno de noche que no estropea la vista a oscuras */
 static const tema_t temas[N_TEMAS] = {
 	{ RGB(0x131A22), RGB(0x18222D), RGB(0x263443), RGB(0x1E2A36), RGB(0x2E3E4F), RGB(0x3CE68A), RGB(0x28B5E1), RGB(0xFFB347), RGB(0xFF6B6B),
-	  RGB(0xE8EEF3), RGB(0x9FB0BF), RGB(0x4A5D70), RGB(0x142230), 0 },
+	  RGB(0xF4F8FB), RGB(0xBCCAD6), RGB(0x647A90), RGB(0x142230), 0 },
 	{ RGB(0xF2F5F8), RGB(0xFFFFFF), RGB(0xD3DCE5), RGB(0xE7EDF3), RGB(0xC0CCD8), RGB(0x0B9A52), RGB(0x0779AB), RGB(0xB86200), RGB(0xD32F2F),
-	  RGB(0x14202B), RGB(0x52616F), RGB(0xA7B4C0), RGB(0xE6F2F9), 0 },
+	  RGB(0x0C161F), RGB(0x3C4A57), RGB(0x8896A4), RGB(0xE6F2F9), 0 },
 	{ RGB(0x0A0000), RGB(0x160404), RGB(0x380A0A), RGB(0x1E0505), RGB(0x481010), RGB(0xD83030), RGB(0xB02828), RGB(0xE05018), RGB(0xFF2010),
 	  RGB(0xE04038), RGB(0x982824), RGB(0x501414), RGB(0x1A0606), 1 },
 };
@@ -81,13 +81,13 @@ static void estado(lienzo_t *l, const vista_t *v, const tema_t *t)
 		const int x = texto(l, &mono13, 5, 3, hh.t, ch) - 2;
 		texto(l, &mono13, texto(l, &mono13, x, 3, ":", ch) - 2, 3, mm.t, ch);
 	} else texto(l, &mono13, 5, 3, "--:--", ch);
-	if (v->tx_abierta) texto(l, &letra12, 112, 3, "TX OK", t->tenue);
-	else { caja(l, 100, 2, 56, 15, 4, t->fondo, t->rojo); texto_c(l, &letra12, 128, 2, "TX LOCKED", t->rojo); }
+	if (v->tx_abierta) texto(l, &letra15, 112, 0, "TX OK", t->tenue);
+	else { caja(l, 96, 1, 68, 17, 4, t->fondo, t->rojo); texto_c(l, &letra15, 130, 0, "TX LOCKED", t->rojo); }
 	if (v->bloqueo) { caja(l, 84, 7, 10, 8, 2, t->ambar, t->ambar); aro(l, 89 * 8, 7 * 8, 28, 10, t->ambar); }
 	/* el GPS, junto a la pila: el tipo de fijo como en las demás radios. 3D o 2D por la GSA; FIX si hay posición y el
 	 * receptor no dice de qué tipo; -- sin posición */
 	const color_t cg = gps.fix ? gps_good() ? t->verde : t->ambar : t->apagado;
-	texto_d(l, &letra12, 203, 3, !gps.fix ? "--" : gps.mode == 3 ? "3D" : gps.mode == 2 ? "2D" : "FIX", cg);
+	texto_d(l, &letra15, 203, 0, !gps.fix ? "--" : gps.mode == 3 ? "3D" : gps.mode == 2 ? "2D" : "FIX", cg);
 	/* la pila, sin el número: contorno tenue y relleno del color de la carga */
 	const int pc = v->bateria > 100 ? 100 : v->bateria;
 	caja(l, 207, 3, 26, 13, 3, t->fondo, t->tenue); rect(l, 233, 7, 2, 5, t->tenue);
@@ -110,12 +110,20 @@ void smetro(lienzo_t *l, const vista_t *v, const tema_t *t, int x, int y)
 	texto(l, &letra12, x + 113, y + 12, "+20", t->tenue); texto(l, &letra12, x + 133, y + 12, "+40", t->tenue); texto(l, &letra12, x + 153, y + 12, "+60", t->tenue);
 	texto_d(l, &mono18, 234, y - 4, m.texto, m.segmentos > 9 ? t->rojo : t->texto);
 	txt_t d = { "", 0 }; num(&d, v->dbm, 1); mas(&d, " dBm");
-	texto_d(l, &letra12, 234, y + 13, d.t, t->tenue);
+	texto_d(l, &letra15, 234, y + 11, d.t, t->tenue);
 }
 void insignia(lienzo_t *l, const tema_t *t, int x, int y, int w, const char *s, color_t c, int llena)
 {
 	caja(l, x, y, w, 17, 4, llena ? c : t->tecla, c);
 	texto_c(l, &letra12, x + w / 2, y + 1, s, llena ? t->fondo : c);
+}
+/* Lo de abajo de la franja: las dos partes con la letra de 15 si caben; si no, con la de 12 */
+static void pie_franja(lienzo_t *l, const tema_t *t, int y, const char *iz, const char *de, color_t c)
+{
+	const fuente_t *f = texto_ancho(&letra15, iz) + texto_ancho(&letra15, de) <= 211 ? &letra15 : &letra12;
+	const int yy = y + (f == &letra15 ? 72 : 75);
+	texto(l, f, 14, yy, iz, t->tenue);
+	texto_d(l, f, 231, yy, de, c);
 }
 static void franja(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 {
@@ -169,13 +177,12 @@ static void franja(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 	}
 	const uint32_t paso = vfo_paso(c);
 	mas(&s, "  STEP "); if (paso < 1000u) { num(&s, (int32_t)paso, 1); mas(&s, "Hz"); } else { if (paso % 1000u == 0) num(&s, (int32_t)(paso / 1000u), 1); else deci(&s, (int32_t)(paso / 100u), 1); mas(&s, "k"); }
-	texto(l, &letra12, 14, y + 75, s.t, t->tenue);
-	if (c->modo == M_APRS && !modem_emite(md)) { texto_d(l, &letra12, 231, y + 75, md == MD_NADA ? "" : "RX ONLY", t->tenue); return; }
+	if (c->modo == M_APRS && !modem_emite(md)) { const char *so = md == MD_NADA ? "" : "RX ONLY"; pie_franja(l, t, y, s.t, so, t->tenue); return; }
 	const tx_tipo_t q = c->modo == M_CW ? TX_CW : c->modo == M_APRS ? TX_DATOS : TX_FM;
 	permiso_t p = TX_FUERA;
 	if (c->modo == M_CW) p = tx_permiso(c->hz, CW_ANCHO, q); else if (c->modo == M_FM || c->modo == M_APRS) p = tx_permiso(vfo_tx_hz(c), modem_ancho_hz(md) ? modem_ancho_hz(md) : vfo_ancho(c), q);
 	const char *mo = c->modo == M_CW && v->aj && v->aj->cw.practica ? "PRACTICE" : tx_motivo(p, q);
-	texto_d(l, &letra12, 231, y + 75, mo, p == TX_SI ? t->verde : p == TX_FUERA ? t->tenue : t->ambar);
+	pie_franja(l, t, y, s.t, mo, p == TX_SI ? t->verde : p == TX_FUERA ? t->tenue : t->ambar);
 }
 static int abierta(const vista_t *v, int f)     /* la función de la pantalla que se ve */
 {
@@ -231,7 +238,7 @@ static void pop_card(lienzo_t *l, const vista_t *v, const tema_t *t)
 	const color_t c = v->pop.cls == POP_WX ? t->cian : v->pop.cls == POP_OBJ ? t->ambar : v->pop.cls == POP_MSG ? azul : t->verde;
 	const int x = 6, y = 120, w = 228, h = 78;
 	caja(l, x, y, w, h, 10, c, c);
-	texto(l, &letra12, x + 10, y + 7, v->pop.head, blanco);
+	sec(l, x + 10, y + 7, w - 20, v->pop.head, blanco);
 	texto(l, &letra18, x + 10, y + 24, v->pop.l1, blanco);
 	texto_corta(l, &letra15, x + 10, y + 49, w - 20, v->pop.l2, blanco);
 }
@@ -253,7 +260,7 @@ void baliza_linea(lienzo_t *l, const vista_t *v, const tema_t *t, int y)
 		const uint32_t f = baliza_falta_s((&v->aprs->bcn));
 		txt_t r = { "", 0 }; hms(&r, (int)(f / 60 % 100), (int)(f % 60), -1);
 		texto_d(l, &mono13, 231, y + 17, r.t, t->verde);
-	} else texto_d(l, &letra12, 231, y + 17, baliza_motivo(e), e == BCN_APAGADA ? t->apagado : t->ambar);
+	} else texto_d(l, &letra15, 231, y + 15, baliza_motivo(e), e == BCN_APAGADA ? t->apagado : t->ambar);
 }
 static void operacion(lienzo_t *l, const vista_t *v, const tema_t *t)
 {
@@ -445,7 +452,7 @@ static void reloj(lienzo_t *l, const vista_t *v, const tema_t *t)
 	if (e < 1000) mas(&er, "< 1 s"); else if (e < 3600000u) { deci(&er, (int32_t)(e / 100), 1); mas(&er, " s"); } else mas(&er, "UNKNOWN");
 	texto_d(l, &letra12, 230, 183, "MAX ERROR", t->tenue); texto_d(l, &mono13, 230, 196, er.t, color_hora(t));
 	mas(&tu, baliza_hora_vale() ? "GOOD FOR TIMESTAMP AND SLOTS" : "NOT USED FOR BEACONS");
-	texto(l, &letra12, 10, 222, tu.t, baliza_hora_vale() ? t->verde : t->ambar);
+	sec(l, 10, 222, 220, tu.t, baliza_hora_vale() ? t->verde : t->ambar);
 	baliza_linea(l, v, t, 246);
 }
 static void pantalla_baliza(lienzo_t *l, const vista_t *v, const tema_t *t)
