@@ -69,6 +69,8 @@ Son cuentas de una onda cuadrada ideal; la real cae algo más arriba en frecuenc
 
 **Nivel conocido, con el RSPdx-R2.** LBE-1420 → **30 dB** de atenuadores → RSPdx-R2 (así no se pasa de 0 dBm). En SDRconnect, el nivel de la portadora; más 30 dB, es la salida del LBE-1420. Después, el mismo cable y los mismos atenuadores a la RT-880G: lo que marque de más o de menos es la corrección de su `dBm`. Repetir en 125, 145,5 y 433,5 MHz: la salida cambia con la frecuencia.
 
+**AM con una estación de verdad** (sin generador). ATIS en 125,650 MHz, *Squelch* a 0, `tools/traza.py` con una nota por tramo, un minuto cada uno: *AM filter* en *Wide*; en *Factory*; y las dos otra vez con el Flamingo+. En la traza, `af` ha de moverse con la voz. Lo mismo en el VOR de 113,000 con los 6 dB en lugar del filtro.
+
 **Lo que llega por la antena.** La misma antena en el RSPdx-R2, con el supresor de FM **apagado** (también quita de 108 a 115 MHz): nivel del ATIS, de los VOR y de la emisora de FM más fuerte. Dice si hay señal de sobra y si la radio comercial puede saturar la RT-880G.
 
 **Tabla de ganancia y S-meter.** Por cable, 125,000 MHz en AM, *Squelch* a 0, `tools/traza.py` con una nota por paso. Dos tandas, de 42 a 20 dB quitando de 2 en 2: con el generador en 125 MHz (de −36 a −14 dBm, escalones de ganancia de −60 para abajo) y en 1 MHz (de unos −78 a −56 dBm, de −18 a −40). `dBm` ha de subir lo mismo que se quita, sin saltos, mientras `gain` baja.
@@ -112,6 +114,9 @@ Antes de unir nada a una radio:
 | AM: S-meter, ganancia y silenciador | `py tools\barrido.py COM3 --gen COM7 --perdida 30 --mhz 125 --modo am` |
 | FM ancha: sensibilidad | `py tools\barrido.py COM3 --gen COM7 --perdida 30 --mhz 145.5 --modo fm --desv 3000` |
 | FM estrecha | lo mismo con `--desv 1500` |
+| **AM: ¿sale audio?** | la de AM, una vez con *AM filter* en *Wide* y otra en *Factory* |
+
+En la de AM, la columna `audio` (el `af` de la traza) es el tono de 1 kHz al 30 % tal como sale del receptor. Ha de ser casi igual en todos los niveles por encima del ruido: la ganancia automática lo iguala. Si con señal clara (`ruido` bajo) el audio no sube sobre el de «apagado», la AM no demodula; si sube y no se oye, el fallo está del receptor al altavoz. La receta que dé más audio y lo mantenga hasta más abajo, gana.
 
 Son unos 4 minutos por barrido, de −49 a −130 dBm de 3 en 3. **La parte fina, solo la buena:** `--de -110 --a -128 --paso 1`.
 
