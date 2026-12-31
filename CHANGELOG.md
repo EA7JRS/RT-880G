@@ -23,6 +23,9 @@ Notas y pruebas: [`docs/releases/v0.0.5.md`](docs/releases/v0.0.5.md). La primer
 - **`tools/barrido.py`**: barrido de nivel automático con un tinySA Ultra de generador: corrección del dBm, apertura del silenciador y sensibilidad por SINAD de la RT-880G y la DM-32. Probado solo con un tinySA simulado.
 - Copias de WAVE-X+ al día (2.1.39): decodificador de CW a baja velocidad, EON y SINAD.
 - El cable dice el modo en la traza (`am`, `usb`, `lsb`, `cw`) y la ganancia, y siempre la primera medida del reloj con el GPS, también si no hay nada que corregir.
+- **La traza dice cuánto audio sale del receptor** (`af`, eficaz, en cuentas del ADC de PA5), con el altavoz abierto o cerrado: en AM separa «no llega señal» de «llega y no se oye». `traza.py` lo resume como `audio`.
+- ***AM filter* > *Factory***: la AM con la receta de la 1.16 (filtro de la FM de 25 kHz, ganancia automática del chip debajo de la nuestra, AFC y desénfasis), para compararla en la radio con la nuestra, que es la de WAVE-X+. De pruebas.
+- **Repaso del código (31 de diciembre):** analizador estático de GCC en todo lo nuestro, y «el martillo» (`emisora/test/martillo.c`, ya en `make test`): golpes al azar a toda la emisora con vigilancia de memoria, también con la emisión abierta en el PC. más de 8 millones de vueltas sin un fallo. Un caso sin proteger, corregido: abrir un ajuste con la lista vacía.
 
 ## 0.0.4 (preliminar, sin publicar)
 

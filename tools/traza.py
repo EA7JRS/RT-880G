@@ -16,7 +16,7 @@ import argparse, re, statistics, sys, threading, time
 
 MODOS = ("fm", "am", "ssb", "usb", "lsb", "cw", "rx", "bc")
 CLAVES = {"dbm": "dbm", "noise": "noise", "ruido": "noise", "glitch": "glitch", "snr": "snr", "quiet": "quiet", "suelo": "quiet",
-          "gain": "gain", "gan": "gain", "sq": "sq", "sql": "sq"}
+          "gain": "gain", "gan": "gain", "af": "af", "sq": "sq", "sql": "sq"}
 VACIO = 60          # ruido de un canal vacío: de 60 para arriba (RT-880G, 2026-12-31); la DM-32, de 43 a 63
 
 
@@ -55,6 +55,7 @@ def resumen(filas):
         s = cab + f"  dBm {tres('dbm')}  ruido {tres('noise')}"
         if any(x.get("snr") for x in g): s += f"  snr {tres('snr')}"
         if any(x.get("gain") for x in g): s += f"  gan {tres('gain')}"
+        if any("af" in x for x in g): s += f"  audio {tres('af')}"
         if modo != "bc": s += f"  abierto {100 * sum(x['abierto'] for x in g) // len(g)} %"
         ids = sorted({x["ident"] for x in g if "ident" in x})
         if ids: s += "  ident " + ", ".join(ids)
@@ -145,7 +146,10 @@ def autoprueba():
     a = lee("am 125.000000 dBm -67 noise 17 glitch 0 snr 20 quiet 0 gain -34 sq 4 open")
     assert a == {"modo": "am", "mhz": 125.0, "dbm": -67, "noise": 17, "glitch": 0, "snr": 20, "quiet": 0, "gain": -34, "sq": 4, "abierto": True}, a
     b = lee("[    12.345] am 113.100000 dBm -90 noise 61 glitch 9 snr 3 quiet 0 gain 0 sq 4 shut ident JRZ")
-    assert b["ident"] == "JRZ" and not b["abierto"] and b["mhz"] == 113.1
+    assert b["ident"] == "JRZ" and not b["abierto"] and b["mhz"] == 113.1 and "af" not in b
+    f = lee("am 125.650000 dBm -80 noise 22 glitch 0 snr 9 quiet 0 gain -12 af 310 sq 4 open")       # RT-880G desde la 0.0.5: el audio de PA5
+    assert f["af"] == 310 and f["gain"] == -12 and f["sq"] == 4 and f["abierto"]
+    assert "audio 310 (310 a 310)" in resumen([("", "RT-880G", f)])[0] and "audio" not in resumen([("", "DM-32", b)])[0]
     c = lee("am 125000 kHz  dBm -59  ruido 69  glitch 36  suelo 0  gan -87  sql 0  abierto")       # RT-880G hasta la #464
     assert c["noise"] == 69 and c["gain"] == -87 and c["mhz"] == 125.0 and c["abierto"]
     d = lee("[   3.000] rx 145.500000 dBm -112 noise 60 snr 3 quiet -115 sq 4 shut")                # WAVE-X+ hasta la 2.1.38

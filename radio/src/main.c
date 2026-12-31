@@ -80,16 +80,31 @@ static void mide_sinad(const int16_t *x, int n)
 }
 /* El audio de PA5 que ha dejado el DMA, al decodificador de APRS de 1200 bd (modem.c). mando_tic() saca las tramas.
  * Se llama en cada vuelta y entre las bandas de la pantalla, para que el anillo de 43 ms no se llene */
+static uint64_t af_s2;                  /* lo que sale del receptor por PA5, para la traza: suma de cuadrados y muestras */
+static uint32_t af_n;
 static void escucha_audio(void)
 {
 	static int16_t x[128];
-	for (int n; (n = audio_lee(x, (int)(sizeof x / sizeof x[0]))) > 0; )
+	for (int n; (n = audio_lee(x, (int)(sizeof x / sizeof x[0]))) > 0; ) {
+		for (int i = 0; i < n; i++) af_s2 += (uint32_t)((int32_t)x[i] * x[i]);
+		af_n += (uint32_t)n;
 		if (dec_ahora == DEC_APRS12) modem_audio(DEC_APRS12, x, n);
 		else if (dec_ahora == DEC_VOR) { static baja_t b; int16_t y[128]; vorid_muestras(y, baja_8k(&b, x, n, y)); }
 		else if (m.v.cual == P_DIAG && dec_ahora == DEC_NADA) {
 			if (!sinad_va) { turno_limpio(); sinad_va = true; }
 			mide_sinad(x, n);
 		}
+	}
+}
+/* El audio del último tramo, eficaz, en cuentas del ADC (0 a 2047; un tono a fondo de escala, 1447). Dice si el receptor
+ * saca audio aunque el altavoz esté callado: en AM, lo que separa «no llega señal» de «llega y no se oye». −1, sin medida */
+static int af_eficaz(void)
+{
+	if (!af_n) return -1;
+	uint32_t m2 = (uint32_t)(af_s2 / af_n), raiz = 0;
+	for (uint32_t b = 1u << 30; b; b >>= 2) { if (m2 >= raiz + b) { m2 -= raiz + b; raiz = (raiz >> 1) + b; } else raiz >>= 1; }
+	af_s2 = 0; af_n = 0;
+	return (int)(raiz >> 4);                   /* audio_lee() da las 12 bits del ADC por 16 */
 }
 /* La RAM que se turnan el de APRS, el de VOR y el SINAD (radio.ld): a cero antes de que empiece el otro */
 static void turno_limpio(void)
@@ -172,7 +187,10 @@ static void traza(uint32_t hz, modo_t modo, int dbm, const placa_rx_t *rx, int s
 {
 	static const char *const que[N_MODOS] = { "fm ", "am ", "lsb ", "usb ", "cw ", "fm ", "bc " };
 	pon_txt(que[modo]); pon_mhz(hz); pon_num(" dBm ", dbm); pon_num(" noise ", rx->ruido); pon_num(" glitch ", rx->glitch); pon_num(" snr ", rx->snr);
-	pon_num(" quiet ", rx->suelo); pon_num(" gain ", rx->ganancia); pon_num(" sq ", sql); pon_txt(abierto ? " open" : " shut");
+	pon_num(" quiet ", rx->suelo); pon_num(" gain ", rx->ganancia);
+	const int af = af_eficaz();
+	if (af >= 0) pon_num(" af ", af);
+	pon_num(" sq ", sql); pon_txt(abierto ? " open" : " shut");
 	if (dec_ahora == DEC_VOR) { pon_txt(" ident "); pon_txt(vorid.id[0] ? vorid.id : "-"); }
 	pon_txt("\r\n");
 }

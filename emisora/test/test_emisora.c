@@ -1654,6 +1654,7 @@ static void filtros(void)
 	a.son.am_aire = 1; a.son.agc = 1; a.son.nr = 2; a.son.notch = 1; a.son.blanker = 1; a.son.graves = 2; a.son.agudos = -4; a.son.cw_ancho = 1; a.son.cw_tono = 10; a.son.cw_desp = -3; a.son.am_oc = 6; a.son.ssb = 0;
 	sonido_de(&a, M_AM, 121500000u, &s); V(s.banda == 4 && s.agc && s.adsp == ADSP_BOTH2 && s.blanker && s.graves == 6 && s.agudos == -12 && s.si_am == 0);
 	sonido_de(&a, M_AM, 113000000u, &s); V(s.banda == 3);           /* un VOR no es un canal de voz de 8,33 kHz */
+	a.son.am_aire = 2; sonido_de(&a, M_AM, 121500000u, &s); V(s.banda == 3); a.son.am_aire = 1;    /* «Factory» es ancho */
 	sonido_de(&a, M_AM, 9500000u, &s); V(s.banda == 3);
 	sonido_de(&a, M_FM, 145500000u, &s); V(!s.agc && s.adsp == ADSP_BOTH2);
 	sonido_de(&a, M_CW, 7030000u, &s); V(s.cw_ancho == 2 && s.cw_tono == 10 && s.cw_nota == 800 && s.cw_desp == -150 && s.agc);     /* 100 Hz y 800 Hz */

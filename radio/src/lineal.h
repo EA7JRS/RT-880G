@@ -14,6 +14,7 @@ typedef struct {
 	uint32_t lo_hz;         /* el oscilador; el dial va aparte */
 	uint16_t r43, r47;      /* filtro y salida de audio */
 	bool fi_cero;           /* frecuencia intermedia a cero y AFC apagado: banda lateral y telegrafía */
+	bool de_fabrica;        /* AM como la 1.16: el filtro de la FM, la ganancia automática del chip debajo de la nuestra y el AFC */
 } lineal_t;
 
 /* Hz que se aparta el oscilador del dial, hacia arriba en USB y hacia abajo en LSB. WAVE-X+ lleva 1500 de fábrica (y deja

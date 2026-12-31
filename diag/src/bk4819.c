@@ -96,19 +96,24 @@ bool bk_audio_plano(bool plano)
 
 bool bk_ganancia(uint16_t r13) { return bk_write(BK_A, 0x13, r13); }
 
-bool bk_lineal(uint16_t r43, uint16_t r47, bool fi_cero)
+/* de_fabrica (solo AM): como la 1.16, que en AM no escribe 0x7E ni 0x2B. La ganancia automática del chip sigue en marcha
+ * (0x302E, el valor del arranque) por debajo de la del programa, que solo mueve 0x13; el audio, con el desénfasis de la FM;
+ * y el AFC, encendido */
+bool bk_lineal(uint16_t r43, uint16_t r47, bool fi_cero, bool de_fabrica)
 {
+    const uint16_t r7e = de_fabrica ? 0x302E : 0xB02E;
     bk_write(BK_A, 0x47, 0x6040);           /* callado mientras se cambia */
     if (fi_cero) {
         bk_write(BK_A, 0x3D, 0);
         bk_write(BK_A, 0x73, (uint16_t)(bk_read(BK_A, 0x73) | 0x10u));      /* AFC apagado: perseguiría la portadora y el tono se iría */
     }
+    if (de_fabrica && !fi_cero) bk_write(BK_A, 0x73, (uint16_t)(bk_read(BK_A, 0x73) & ~0x10u));
     bk_write(BK_A, 0x43, r43);
-    bk_write(BK_A, 0x7E, 0xB02E);           /* ganancia fija en el escalón de 0x13, que lleva el programa */
+    bk_write(BK_A, 0x7E, r7e);              /* 0xB02E: ganancia fija en el escalón de 0x13, que lleva el programa */
     bk_ganancia(0x03FF);
-    bk_write(BK_A, 0x2B, 0xC100);           /* sin desénfasis: es de la FM, y la placa ya quita agudos (docs/drivers/10) */
+    if (!de_fabrica) bk_write(BK_A, 0x2B, 0xC100);  /* sin desénfasis: es de la FM, y la placa ya quita agudos (docs/drivers/10) */
     bk_write(BK_A, 0x47, r47);
-    return bk_read(BK_A, 0x47) == r47 && bk_read(BK_A, 0x43) == r43 && bk_read(BK_A, 0x7E) == 0xB02E;
+    return bk_read(BK_A, 0x47) == r47 && bk_read(BK_A, 0x43) == r43 && bk_read(BK_A, 0x7E) == r7e;
 }
 
 /* Ya recibiendo, otra frecuencia por la misma ruta: el sintetizador se calibra al volver a poner 0x30, como WAVE-X+. Sin

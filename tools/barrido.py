@@ -6,7 +6,7 @@
   py tools\\barrido.py COM3 --gen COM7 --perdida 30 --mhz 145.5 --modo fm --desv 3000
   py tools\\barrido.py --autoprueba
 
-Baja el nivel paso a paso y en cada uno apunta lo que dice la radio: dBm, ruido, ganancia, SINAD y si abre. Al acabar da la
+Baja el nivel paso a paso y en cada uno apunta lo que dice la radio: dBm, ruido, ganancia, audio, SINAD y si abre. Al acabar da la
 tabla, la corrección del dBm, el nivel al que abre el silenciador y el de 12 y 20 dB de SINAD. Todos los niveles son los que
 llegan a la radio: el del tinySA menos la pérdida (atenuadores y cable), que hay que decir con --perdida.
 
@@ -77,7 +77,7 @@ def mide(nivel, datos):
     """Lo que ha dicho una radio en un paso, en una fila."""
     r = [d for d in datos if "noise" in d]; s = [d["sinad"] for d in datos if d["modo"] == "sinad"]
     m = lambda k: statistics.median(d[k] for d in r if k in d) if any(k in d for d in r) else None
-    return {"nivel": nivel, "n": len(r), "dbm": m("dbm"), "ruido": m("noise"), "gan": m("gain"),
+    return {"nivel": nivel, "n": len(r), "dbm": m("dbm"), "ruido": m("noise"), "gan": m("gain"), "af": m("af"),
             "sinad": statistics.median(s) if s else None, "abre": 100 * sum(d["abierto"] for d in r) // len(r) if r else None}
 
 
@@ -91,12 +91,12 @@ def cruce(filas, objetivo):
 
 def informe(radio, vacio, filas, perdida):
     c = lambda x, f="{:.0f}": "-" if x is None else f.format(x)
-    out = [f"{radio}", "  a la radio  marca  difer.  ruido  ganancia  SINAD  abierto"]
+    out = [f"{radio}", "  a la radio  marca  difer.  ruido  ganancia  audio  SINAD  abierto"]
     for f in ([dict(vacio, nivel=None)] if vacio else []) + filas:
         n = f["nivel"]; dif = f["dbm"] - n if n is not None and f["dbm"] is not None else None
         ast = "*" if n is not None and n + perdida < GEN_FINO else " "
         cab = "   apagado " if n is None else f"{n:8.1f}{ast}  "
-        out.append(f"  {cab}{c(f['dbm']):>6}  {c(dif, '{:+.1f}'):>6}  {c(f['ruido']):>5}  {c(f['gan']):>8}  {c(f['sinad'], '{:.1f}'):>5}  {c(f['abre'], '{} %'):>7}")
+        out.append(f"  {cab}{c(f['dbm']):>6}  {c(dif, '{:+.1f}'):>6}  {c(f['ruido']):>5}  {c(f['gan']):>8}  {c(f.get('af')):>5}  {c(f['sinad'], '{:.1f}'):>5}  {c(f['abre'], '{} %'):>7}")
     con = [f for f in filas if f["dbm"] is not None]
     if not con: return out + ["  sin medidas: ¿está en esa frecuencia? DM-32: Cable = Debug log"]
     # la corrección, solo donde manda la señal: 10 dB o más por encima de lo que marca el canal vacío
@@ -227,7 +227,7 @@ def autoprueba():
             if self.port == "R1":
                 if self.t == 1: return b"RT-880G emisora\r\n"
                 d = suma(real, -122) + 4; ab = real > -112
-                l = f"fm 145.500000 dBm {d:.0f} noise {20 if ab else 66} glitch 0 snr 0 quiet 0 gain 0 sq 4 {'open' if ab else 'shut'}\r\n"
+                l = f"fm 145.500000 dBm {d:.0f} noise {20 if ab else 66} glitch 0 snr 0 quiet 0 gain 0 af {300 if ab else 40} sq 4 {'open' if ab else 'shut'}\r\n"
                 sin = max(0.0, min(40.0, real + 130))
                 return (l + (f"sinad 145.500000 {sin:.1f} dB  psof {sin:.1f} dB  dBm -99\r\n" if sin > 3 else "")).encode()
             return f"[ {self.t / 10:.3f}] fm 145.500000 dBm {suma(real, -118) - 2:.0f} noise 50 glitch 0 snr 3 quiet 0 gain 0 sq 0 open\r\n".encode()
@@ -248,6 +248,7 @@ def autoprueba():
         assert "modulation freq 1000" in est["ordenes"] and "modulation deviation 3000" in est["ordenes"] and est["ordenes"].count("level -24") == 2
         t = open(ruta, encoding="utf-8").read()
         assert "RT-880G" in t and "DM-32" in t and "marca +4" in t and "marca -2" in t, t
+        assert re.search(r"-49\.0\s+-45\s+\+4\.0\s+20\s+0\s+300\s+40\.0", t) and re.search(r"-49\.0\s+-51\s+-2\.0\s+50\s+0\s+-\s+-\s+100 %", t), t      # el audio, solo de la radio que lo da
         assert "abre hasta -109.0 dBm" in t and "abierto también sin señal" in t and "12 dB de SINAD: -118.0 dBm (0.28 µV)" in t and "20 dB de SINAD: -110.0 dBm" in t, t
         assert len(traza.lee_archivo(ruta)) > 100
         for mal, dice in ((dict(mhz=144.0), "está en 145.5"), (dict(gen="r1"), "el mismo"), (dict(mhz=900), "800 MHz")):

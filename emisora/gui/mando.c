@@ -681,6 +681,7 @@ static void cambia_ajuste(mando_t *m, const ajuste_t *j, int dir)
 static void abre_ajuste(mando_t *m, const ajuste_t *j)
 {
 	int max;
+	if (!j) return;                 /* nada elegido (lista vacía): no hay qué abrir */
 	switch (j->tipo) {
 	case AJ_TEXTO: {
 		const char *t = aj_texto(&m->aj, j->id, &max);

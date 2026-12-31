@@ -438,6 +438,16 @@ def main():
         corre(m, 60_000_000); r = m.bka.reg
         return (r[0x39] << 16 | r[0x38]) * 10, r[0x47], r[0x43], r[0x7E], r.get(0x73, 0) & 0x10, r[0x33]
     assert en(121_500_000, 1) == (121_500_000, 0x6740, 0x3048, 0xB02E, 0, 0x10), "AM"
+    assert m.bka.reg[0x2B] == 0xC100, "AM con el desénfasis de la FM"
+    # AM filter = Factory: la receta de la 1.16 (el filtro de la FM, la ganancia automática del chip, su audio y el AFC)
+    am_aire = sym["m"] + desplazamiento("aj.son.am_aire")
+    m.u.mem_write(am_aire, b"\2"); corre(m, 60_000_000); r = m.bka.reg
+    assert (r[0x47], r[0x43], r[0x7E], r[0x2B], r.get(0x73, 0) & 0x10) == (0x6740, 0x3028, 0x302E, 0xC000, 0), f"AM como la 1.16: {r[0x47]:04X} {r[0x43]:04X} {r[0x7E]:04X} {r[0x2B]:04X}"
+    m.bka.reg[0x67] = 260; corre(m, 200_000_000)
+    assert m.bka.reg[0x13] < 0x100, f"AM como la 1.16: la ganancia del programa no baja: {m.bka.reg[0x13]:03X}"
+    m.bka.reg[0x67] = 100; m.u.mem_write(am_aire, b"\0"); corre(m, 60_000_000)
+    assert (m.bka.reg[0x43], m.bka.reg[0x7E], m.bka.reg[0x2B]) == (0x3048, 0xB02E, 0xC100), "al volver de Factory, la AM de antes"
+    print("AM filter = Factory: los registros de la 1.16, y vuelta")
     assert en(144_300_000, 3) == (144_300_000, 0x6540, 0x2048, 0xB02E, 0x10, 0x10), "USB"
     assert en(28_500_000, 2) == (28_500_000, 0x6540, 0x2048, 0xB02E, 0x10, 0x01), "LSB"
     assert en(144_050_000, 4) == (144_049_300, 0x6540, 0x0048, 0xB02E, 0x10, 0x10), "CW"
@@ -485,9 +495,11 @@ def main():
     s.sort(key=lambda x: x["sinad"]); assert s and 15.5 < s[-1]["sinad"] < 18.5, f"SINAD: {[x for x in lineas if 'sinad' in x]}"
     fm = [x for x in map(traza.lee, lineas) if x and x["modo"] == "fm"]
     assert fm and {"dbm", "noise", "glitch", "snr", "quiet", "gain", "sq"} <= set(fm[0]) and fm[0]["mhz"] == 145.5, f"traza: {lineas[-6:]}"
+    af = sorted(x["af"] for x in fm if "af" in x)       # sin muestras en ese segundo (aquí el tiempo va a saltos), la línea no lo lleva
+    assert af and 400 <= af[-1] <= 450, f"audio de PA5 en la traza: {af} (un tono de 600 de pico y ruido de 60: unos 428): {[x for x in lineas if x.startswith('fm')]}"
     m.u.mem_write(sym["m"] + desplazamiento("v.cual"), b"\0"); m.audio = []
     assert llama(m, sym, "vfo_poner", vfo, 144_800_000) and llama(m, sym, "vfo_modo_poner", vfo, 5); corre(m, 60_000_000)
-    print(f"DIAG: SINAD de {s[-1]['sinad']} dB (esperado, unos 17) y traza que tools/traza.py entiende")
+    print(f"DIAG: SINAD de {s[-1]['sinad']} dB (esperado, unos 17), audio de {af[-1]} (esperado, unos 428) y traza que tools/traza.py entiende")
     baliza = ax25("EA7JRS-9", "APLJRT", b"!3631.80N/00617.00W>RT-880G por PA5")
     m.audio = afsk1200(baliza); n = len(m.audio)
     antes = m.dma_hechas; corre(m, 10_000 * n + 40_000_000)

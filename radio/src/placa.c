@@ -211,7 +211,7 @@ static uint32_t ped_hz;                         /* lo último que se pidió, se 
 static bool misma(const lineal_t *l)
 {
 	if (!l || !rx_es_lineal) return !l && !rx_es_lineal;
-	return l->lo_hz == rx_lin.lo_hz && l->r43 == rx_lin.r43 && l->r47 == rx_lin.r47;
+	return l->lo_hz == rx_lin.lo_hz && l->r43 == rx_lin.r43 && l->r47 == rx_lin.r47 && l->de_fabrica == rx_lin.de_fabrica;
 }
 /* Afinar banda lateral o telegrafía: mismo filtro y a menos de 10 kHz. Ganancia, silenciador y altavoz siguen como están */
 static bool afina_fino(uint32_t hz, bool oye, const lineal_t *l, int trim)
@@ -237,7 +237,7 @@ bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int t
 	rx_trim = trim;
 	rx_es_lineal = l != 0;
 	if (l) { rx_lin = *l; lineal_empieza(&rx_agc); }
-	if (!oye || !rx_route(hz, &r, &relay) || !bk_receive(con_trim(l ? l->lo_hz : hz, trim)) || (l && !bk_lineal(l->r43, l->r47, l->fi_cero))) {
+	if (!oye || !rx_route(hz, &r, &relay) || !bk_receive(con_trim(l ? l->lo_hz : hz, trim)) || (l && !bk_lineal(l->r43, l->r47, l->fi_cero, l->de_fabrica))) {
 		bk_off(BK_A);
 		pin_write(P_ANT_RELAY, false);
 		rx_hz = 0; rx_oye = oye;
