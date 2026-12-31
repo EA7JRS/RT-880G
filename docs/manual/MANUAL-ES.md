@@ -133,7 +133,7 @@ activa es la que se oye y la que se mueve con ▲ ▼.
 - Para escribir una frecuencia: seis cifras (`145500` = 145,500 MHz), o con punto: `7` `#` `1` OK = 7,1 MHz.
 
 Por el cable, a los 10 s de arrancar, la radio dice su versión, si guarda en la flash y si tiene GPS (`GPS: contesta`) o
-no. La versión está también en el menú F, *SYSTEM > ABOUT*.
+no. La versión está también en el menú F, *SYSTEM > ABOUT*; las medidas de la radio, en [*DIAG*](#diag-las-medidas-de-la-radio).
 
 ### Cargar la batería
 
@@ -364,12 +364,40 @@ Paso a paso: [CALIBRACION-CRISTAL](../CALIBRACION-CRISTAL.md). *Sin probar en la
 Con la emisora cargada, la radio cuenta por el cable lo que oye:
 
 ```
-py tools\rt880_diag.py escucha COM3
-rx 145500 kHz  dBm -83  ruido 75  glitch 110  suelo -84  sql 4  cerrado
-fm 98000 kHz  dBm -66  snr 29
+py tools\traza.py COM3
+am 125.000000 dBm -67 noise 17 glitch 0 snr 20 quiet 0 gain -34 sq 4 open
+bc 98.000000 dBm -66 snr 29 rds 410 ok 402
 ```
 
-- `rt880_diag.py sinad`: mide la sensibilidad (SINAD) con un generador ([MEDIDA-SINAD](../MEDIDA-SINAD.md)).
+| Palabra | Qué es |
+|---|---|
+| `fm`, `am`, `usb`, `lsb`, `cw`, `bc` | el modo; `bc`, la radio comercial |
+| `dBm` | la señal, aproximada: sin calibrar |
+| `noise` | el ruido que mide el receptor: de 60 para arriba, canal vacío; de 25 para abajo, señal clara |
+| `glitch`, `snr` | otras dos medidas del chip |
+| `quiet` | el canal vacío que ha aprendido en esa frecuencia (FM; en USB, LSB y CW, el suyo) |
+| `gain` | cuánto ha bajado la ganancia (AM, USB, LSB y CW) |
+| `sq`, `open` / `shut` | *Squelch* y si está abierto |
+| `ident` | las letras del VOR |
+
+Es la misma línea que da la DM-32 con WAVE-X+ (*Cable = Debug log*), así que `traza.py` vale para las dos:
+
+- **Las dos a la vez:** `py tools\traza.py COM3 COM5`.
+- **Notas:** escribe algo («con filtro») y pulsa Intro: empieza un tramo.
+- **Al acabar** (Ctrl+C), un resumen por tramo, y todo guardado en `traza-FECHA-HORA.txt`.
+- **Resumen de una guardada:** `py tools\traza.py --lee traza.txt`.
+
+### DIAG: las medidas de la radio
+
+Menú F, cuarta página, `0`. Los mismos números sin cable, y además batería, reloj, GPS, si se guarda en la flash, pila libre y
+por qué ha arrancado. En FM, con un generador con tono de 1 kHz en la antena, el **SINAD**, normal y psofométrico: la
+sensibilidad es el nivel más bajo que da 12 dB. *Sin probar en la radio.*
+
+![DIAG](../img/diag.png)
+
+### Otras herramientas
+
+- `rt880_diag.py sinad`: con el diagnóstico, mide la sensibilidad (SINAD) con un generador ([MEDIDA-SINAD](../MEDIDA-SINAD.md)).
 - `rt880_diag.py plano`: con el diagnóstico, comprueba el audio sin filtros que usa el APRS
   ([DIAGNOSTICO](../DIAGNOSTICO.md#el-audio-plano-del-chip-aprs)).
 - `rt880_diag.py informe`: con el diagnóstico, el informe de los chips de tu radio.
@@ -391,7 +419,7 @@ instalador web, elige el modelo «RT-880 (sin GPS)».
 | La radio no arranca tras una carga cortada | Normal: el cargador sigue. Entra en modo de carga y repite |
 | No se oye nada en un canal | Mira el modo (`*`) y el Squelch; con una señal fuerte el S-meter debe subir |
 | El S-meter marca S0 con ruido | Es lo correcto: con el silenciador cerrado marca S0 |
-| La radio FM comercial no suena | Lateral inferior otra vez; sube el volumen; antena en la toma 2. Si sigue, informe con `rt880_diag.py escucha` |
+| La radio FM comercial no suena | Lateral inferior otra vez; sube el volumen; antena en la toma 2. Si sigue, informe con `traza.py` |
 | `TX LOCKED` al pulsar la PTT | La emisión está cerrada en esta versión |
 | Al apagar se pierden los ajustes, o sale *NOT SAVING* | *LOW BATTERY*: carga la batería y vuelve a encender. *NO PROTECTION*: la flash no es Winbond o su protección no funciona; la radio no escribe nada ([GUARDADO](../GUARDADO.md)). *FLASH IN USE*: la zona tiene datos que no son nuestros |
 | En Windows se cae el puerto | Cable directo al PC sin hub; desactiva la suspensión selectiva de USB ([COPIA](../COPIA.md#si-se-cae-el-puerto)) |

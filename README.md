@@ -25,8 +25,8 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 - **PA5 recibe el audio del receptor**: el procesador oye lo que suena, así que CW, SAME, APRS por software, VOR y los demás decodificadores son posibles.
 - **La emisora arranca en la radio** ([`radio/`](radio/README.md)): **solo recepción en FM**, con la emisión cerrada. Recibe en VHF y UHF con el silenciador de WAVE-X+ ajustado con el LBE-1420, la radio FM comercial suena (SI4732), y funcionan las laterales, SCAN, ARS y la luz.
 - **Con la 0.0.3 (2026-12-30)**: **decodifica APRS 1200 en el procesador** (la baliza sale en la lista de estaciones), **guarda los ajustes en la flash** con la calibración protegida, y la pantalla va por SPI con DMA y se duerme y despierta bien.
-- **Con la 0.0.5 (2026-12-31)**: **CW y USB en 2 m**, con el receptor centrado y su propio paso fino, desde 10 Hz; y la radio FM comercial, seguida.
-- Pendiente en la radio: la **AM** (el 31 de diciembre no recibía un VOR; el silenciador está corregido), el **RDS** con EON, la identificación de VOR, la pantalla de letra grande y la portadora de calibración del cristal. Pasan en el PC o en la emulación.
+- **Con la 0.0.5 (2026-12-31)**: la **pantalla nueva**, que se lee mejor; **CW y USB en 2 m**, con el receptor centrado y su propio paso fino, desde 10 Hz; y la radio FM comercial, seguida.
+- Pendiente en la radio: la **AM** (el 31 de diciembre no recibía un VOR; el silenciador está corregido), el **RDS** con EON, la identificación de VOR y la portadora de calibración del cristal. Pasan en el PC o en la emulación.
 
 ## Qué hará
 

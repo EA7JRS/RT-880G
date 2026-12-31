@@ -246,8 +246,37 @@ static void nav_word(void)	// a word has ended: is it in the text from before?
 	memcpy(an_heard.cw_ident, w, (size_t)l); an_heard.cw_ident[l] = 0;
 	nav_age = 0; an_heard.seq++;
 }
+// EA7JRS: the speed from the marks themselves. A mark was a dot if no longer than twice the dot learned so far; at a
+// speed well under that one every dot was a dash, the "dash" taught a third of itself, and it stayed there: T TT TTT
+// instead of the text and three times the WPM on the screen (5 read 15, 9 read 27; 11 read 33 after a faster station).
+// The other way round, a much faster one was all dots. Now the last marks are looked at together: two lengths, the short
+// ones are the dots; all alike, the shortest space (one dot) says which they are. Only a dot that is clearly wrong is
+// replaced, so the tracker does the rest as before
+#define CW_NM 6
+static uint8_t cw_mk[CW_NM], cw_sp[CW_NM], cw_nm, cw_before, cw_bad;	// the last marks and the space before each (10 ms)
+static void cw_speed(int mark, int gap)		// gap: the space before this mark
+{
+	if (mark > 250) return;
+	if (gap > 250) gap = 250;
+	if (cw_nm == CW_NM) { memmove(cw_mk, cw_mk + 1, CW_NM - 1); memmove(cw_sp, cw_sp + 1, CW_NM - 1); cw_nm--; }
+	cw_sp[cw_nm] = (uint8_t)gap; cw_mk[cw_nm++] = (uint8_t)mark;
+	if (cw_nm < 4) return;
+	int lo = 255, hi = 0, sum = 0, n = 0, sp = 255, dot;
+	for (int i = 0; i < cw_nm; i++) {
+		if (i && cw_sp[i] < sp) sp = cw_sp[i];		// (the first one: from before the window)
+		if (cw_mk[i] < lo) lo = cw_mk[i];
+		if (cw_mk[i] > hi) hi = cw_mk[i];
+	}
+	int two = hi * 5 >= lo * 11;			// 2.2 times: dots and dashes
+	for (int i = 0; i < cw_nm; i++) if (!two || cw_mk[i] * 2 < lo + hi) { sum += cw_mk[i]; n++; }
+	dot = sum * 8 / n;
+	if (!two && lo >= sp * 2) dot /= 3;		// all dashes
+	if (dot <= cw_dot_x8 * 2 && dot * 2 >= cw_dot_x8) cw_bad = 0;
+	else if (++cw_bad >= 3) { cw_bad = 0; cw_dot_x8 = (int16_t)dot; }		// twice off, three marks running (an uneven hand is not)
+}
 static void cw_reset(void)
 {
+	cw_nm = cw_bad = 0;
 	cw_on = cw_len = cw_off = cw_pend = cw_spaced = cw_ns = 0;
 	cw_dot_x8 = cw_nav ? NAV_DOT : 48;
 	cw_floor = CW_MIN_FLR;
@@ -317,12 +346,14 @@ static void cw_block(void)	// every 80 samples (10 ms); in NAV every 160 (20 ms)
 			cw_pend = 0;
 			if (raw_on) {
 				int gap = cw_off > st ? cw_off - st : 0;
+				cw_before = (uint8_t)(gap > 250 ? 250 : gap);
 				if (cw_ns && gap * 32 >= 9 * cw_dot_x8) cw_letter();			// >= 2.25 dots
 				if (!cw_spaced && gap * 8 >= 5 * cw_dot_x8) { cw_space(); cw_spaced = 1; }	// >= 5.0 dots
 				cw_on = 1; cw_len = 2 * st; cw_off = 0; cw_spaced = 0;
 			} else {
 				int mark = cw_len > st ? cw_len - st : 0;
 				if (mark >= 2) {
+					if (!cw_nav) cw_speed(mark, cw_before);
 					if (mark * 8 <= 2 * cw_dot_x8) {
 						if (cw_ns < 7) cw_sym[cw_ns++] = '.';
 						cw_dot_x8 = (cw_dot_x8 * 3 + mark * 8) / 4;
@@ -336,7 +367,7 @@ static void cw_block(void)	// every 80 samples (10 ms); in NAV every 160 (20 ms)
 					if (cw_dot_x8 < 24) cw_dot_x8 = 24;	// max ~40 WPM (30 ms dot)
 					if (cw_dot_x8 > 192) cw_dot_x8 = 192;	// min ~5 WPM (240 ms dot)
 					if (cw_nav && cw_dot_x8 < 56) cw_dot_x8 = 56;	// EA7JRS: no ident is faster than ~17 WPM
-					an_heard.cw_wpm = (uint16_t)(960 / cw_dot_x8);
+					an_heard.cw_wpm = (uint16_t)((960 + cw_dot_x8 / 2) / cw_dot_x8);	// (rounded: 11 read 10)
 				}
 				cw_on = 0; cw_len = 0; cw_off = 2 * st;
 			}

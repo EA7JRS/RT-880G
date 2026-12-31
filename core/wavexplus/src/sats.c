@@ -23,6 +23,24 @@ static const struct { uint32_t cat, down, up; uint16_t tone; } known[] = {
 	{ 43678, 145900000, 437500000, 1413 },	// PO-101
 	{ 40931, 435880000, 145880000, 885 },	// IO-86
 };
+// EA7JRS: the transponder kind by NORAD number -- 1 inverting linear, 2 non-inverting linear. Almost every amateur
+// linear transponder is inverting (as the downlink goes up the uplink goes down), so the SAT app can set the uplink
+// trim the right way on its own. Only the inversion is listed here (a stable, well-known property), never frequencies:
+// those still come from the downloaded data or the known[] table above. A satellite not listed falls back to FM / manual
+// (the user presses 1), so a missing or wrong number only loses the convenience, it never mistunes. Not in the shared
+// data file: it is a local hint, so no ecosystem format changes.
+static const struct { uint32_t cat; uint8_t type; } sat_type_tbl[] = {
+	{ 24278, 1 },	// FO-29 (inverting)
+	{  7530, 1 },	// AO-7, mode B (inverting)
+	{ 44909, 1 },	// RS-44 / DOSAAF-85 (inverting)
+	{ 42761, 1 },	// CAS-4A (inverting)
+	{ 42759, 1 },	// CAS-4B (inverting)
+	{ 39444, 1 },	// AO-73 / FUNcube-1 (inverting)
+	{ 43803, 1 },	// JO-97 / JY1SAT (inverting)
+	{ 42017, 1 },	// EO-88 / Nayif-1 (inverting)
+	{ 44881, 1 },	// TO-108 / CAS-6 (inverting)
+	{ 43017, 0 },	// AO-91 (FM, listed so the table is unambiguous for a common bird)
+};
 #ifdef SATS_TEST		// (the elements of the PC tests only: the app shows what the installer wrote)
 #define NBUILT 8
 static const satdef_t builtin[NBUILT] = {
@@ -72,6 +90,16 @@ static int sat_known(const char *l1)	// its place in known[], or -1
 	for (unsigned i = 0; cat && i < sizeof known / sizeof known[0]; i++) if (known[i].cat == cat) return (int)i;
 	return -1;
 }
+// EA7JRS: the transponder kind (0 FM, 1 inverting, 2 non-inverting) from the TLE's NORAD number, or 0 if not listed.
+#ifdef SATS_TEST
+uint8_t sat_transponder_type(const char *l1);
+#endif
+uint8_t sat_transponder_type(const char *l1)
+{
+	uint32_t cat = tle_catnum(l1);
+	for (unsigned i = 0; cat && i < sizeof sat_type_tbl / sizeof sat_type_tbl[0]; i++) if (sat_type_tbl[i].cat == cat) return sat_type_tbl[i].type;
+	return 0;
+}
 void sats_init(void)
 {
 	uint8_t h[12]; static uint8_t r[176];
@@ -92,6 +120,7 @@ void sats_init(void)
 			// EA7JRS: a raw TLE carries no frequencies. If the record has none, look the satellite up by its NORAD catalog
 			// number among the known amateur satellites and borrow their down/up/tone, so Doppler still works.
 			if (!d->down) { int k = sat_known(l1); if (k >= 0) { d->down = known[k].down; d->up = known[k].up; d->tone = known[k].tone; } }
+				d->type = sat_transponder_type(l1);	// EA7JRS: inverting / non-inverting / FM, so the SAT app starts the uplink trim the right way
 			passes[nsats].state = 0; nsats++;
 		}
 		web = nsats > 0;
@@ -109,6 +138,7 @@ void sats_load_builtin(void)
 	for (int i = 0; i < NBUILT && nsats < MAXSATS; i++) {
 		if (!sgp4_init(&sats[nsats], builtin[i].l1, builtin[i].l2)) continue;
 		satdefs[nsats] = builtin[i];
+		satdefs[nsats].type = sat_transponder_type(builtin[i].l1);
 		passes[nsats].state = 0; nsats++;
 	}
 }

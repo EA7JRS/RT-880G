@@ -535,6 +535,7 @@ static void pantallas(void)
 		x = x * 1103515245u + 12345u;
 		const unsigned a = x >> 12;
 		w.cual = (uint8_t)(a % N_PANTALLAS); w.tema = (uint8_t)(a >> 3) % N_TEMAS; w.dbm = -(int)(a >> 5) % 160; w.bateria = (uint8_t)((a >> 7) % 101);
+		w.diag = (diag_t){ (uint8_t)(a & 1), (uint8_t)(a % 3), (uint8_t)a, (uint8_t)(a >> 3), (uint8_t)(a >> 5), (uint8_t)(a % 10), (int16_t)a, (int16_t)(a >> 2), (int16_t)(a >> 4), (uint8_t)a, (uint8_t)(a >> 1 & 1), (uint8_t)(a >> 2 & 1), (uint8_t)(a >> 3 & 1), (uint8_t)(a >> 4 & 3), (uint8_t)(a >> 6 & 1), (int16_t)(a >> 1), (uint16_t)a, (uint8_t)(a >> 7 & 1), (int16_t)(a >> 3), (int16_t)(a >> 2), x };
 		{ uint32_t hz; for (int k = 0; k < BAR_N && barrido_pide(&qr, &hz); k++) barrido_nivel(&qr, hz, 60 - (int)((a >> (k % 9)) % 270)); }
 		qf.lista = a >> 7 & 1; qf.sel = (uint8_t)(a % 12); qf.busca = (int8_t)(a >> 8 & 1); qf.n_tec = (uint8_t)(a % 5); memcpy(qf.tec, "1045", 5); qf.tec[qf.n_tec] = 0; aj.fm_mem[a % FM_MEMORIAS] = (uint16_t)(a % 3 ? 875 + a % 200 : 0);
 		qr.marca = (uint8_t)(a % BAR_N); qr.ref = (int8_t)(a % 3 ? -1 : (int)(a >> 4) % BAR_N); qr.fija = a >> 2 & 1; qr.max = a >> 3 & 1; qr.oye = a >> 5 & 1; qr.pausa = a >> 6 & 1; qr.vano = (uint8_t)(a % BAR_VANOS);
@@ -652,6 +653,8 @@ static void manejo(void)
 	/* asignar una tecla */
 	pulsa("Oddd!34"); V(M.aj.programa[3] == FN_THEME); pulsa("B!4"); V(M.v.tema == TEMA_CLARO && M.guardar); pulsa("!4!4"); V(M.v.tema == TEMA_OSCURO);
 	pulsa("O!7B"); V(M.aj.programa[0] == FN_BCN); EN(P_FMENU); pulsa("B"); EN(P_OPERACION);
+	/* DIAG: del menú F, sin guardias, y BACK vuelve */
+	mando_funcion(&M, FN_DIAG); EN(P_DIAG); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == vfo_ahora(&M.vfo)->hz); pulsa("B"); EN(P_OPERACION);
 	/* el indicativo por el teclado: EA7JRS */
 	pulsa("O0dddddO"); EN(P_ESCRIBIR); pulsa("33 2#"); pulsa("#7#"); V(!strcmp(M.ed.t, "EA7")); pulsa("5 777 7777 "); V(!strcmp(M.ed.t, "EA7JRS"));
 	pulsa("O"); EN(P_GRUPO); V(M.v.sel == 5 && !strcmp(M.aj.bcn.indicativo, "EA7JRS") && !strcmp(M.aprs.yo, "EA7JRS-7") && ajustes_buenos(&M.aj));

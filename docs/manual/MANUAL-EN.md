@@ -368,12 +368,37 @@ Step by step: [CALIBRACION-CRISTAL](../CALIBRACION-CRISTAL.md) (in Spanish). *No
 With the radio firmware loaded, the radio reports over the cable what it hears:
 
 ```
-py tools\rt880_diag.py escucha COM3
-rx 145500 kHz  dBm -83  ruido 75  glitch 110  suelo -84  sql 4  cerrado
-fm 98000 kHz  dBm -66  snr 29
+py tools\traza.py COM3
+am 125.000000 dBm -67 noise 17 glitch 0 snr 20 quiet 0 gain -34 sq 4 open
+bc 98.000000 dBm -66 snr 29 rds 410 ok 402
 ```
 
-(`ruido` = noise, `suelo` = learned empty-channel level, `cerrado` / `abierto` = squelch closed / open.)
+| Word | Meaning |
+|---|---|
+| `fm`, `am`, `usb`, `lsb`, `cw`, `bc` | the mode; `bc`, broadcast radio |
+| `dBm` | the signal, approximate: not calibrated |
+| `noise` | the noise the receiver measures: 60 and up, empty channel; 25 and down, clear signal |
+| `glitch`, `snr` | two more readings of the chip |
+| `quiet` | the empty-channel level learned there (FM; USB, LSB and CW have their own) |
+| `gain` | how far the gain has come down (AM, USB, LSB and CW) |
+| `sq`, `open` / `shut` | *Squelch* and whether it is open |
+| `ident` | the VOR's letters |
+
+It is the same line the DM-32 with WAVE-X+ gives (*Cable = Debug log*), so `traza.py` reads both (its messages are in Spanish):
+
+- **Both at once:** `py tools\traza.py COM3 COM5`.
+- **Notes:** type something and press Enter to start a new stretch.
+- **At the end** (Ctrl+C), a summary for each stretch; everything is saved in `traza-DATE-TIME.txt`.
+
+### DIAG: the radio's own readings
+
+F menu, fourth page, `0`. The same numbers without a cable, plus battery, clock, GPS, whether settings are saved, free stack and
+why it started. On FM, with a generator sending a 1 kHz tone into the antenna socket, the **SINAD**, plain and psophometric:
+the sensitivity is the lowest level that gives 12 dB. *Not tested on the radio.*
+
+![DIAG](../img/diag.png)
+
+### Other tools
 
 - `rt880_diag.py sinad`: measures sensitivity (SINAD) with a signal generator ([MEDIDA-SINAD](../MEDIDA-SINAD.md)).
 - `rt880_diag.py plano`: with the diagnostics firmware, checks the unfiltered audio used by APRS
@@ -397,7 +422,7 @@ report. In the web installer, choose the model «RT-880 (sin GPS)».
 | The radio does not start after an interrupted load | Normal: the bootloader is still there. Enter it and repeat |
 | Nothing is heard on a channel | Check the mode (`*`) and the Squelch; with a strong signal the S-meter must rise |
 | The S-meter shows S0 on noise | Correct: with the squelch closed it shows S0 |
-| The broadcast FM radio is silent | Lower side key again; turn up the volume; antenna on socket 2. If it persists, report with `rt880_diag.py escucha` |
+| The broadcast FM radio is silent | Lower side key again; turn up the volume; antenna on socket 2. If it persists, report with `traza.py` |
 | `TX LOCKED` when pressing the PTT | Transmission is locked in this version |
 | Settings are lost at power-off, or *NOT SAVING* shows | *LOW BATTERY*: charge it and switch on again. *NO PROTECTION*: the flash is not a Winbond or its protection does not work; the radio writes nothing ([GUARDADO](../GUARDADO.md)). *FLASH IN USE*: the area holds data that is not ours |
 | On Windows the port drops | Cable straight to the PC, no hub; disable USB selective suspend ([COPIA](../COPIA.md#si-se-cae-el-puerto)) |

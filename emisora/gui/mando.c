@@ -588,6 +588,7 @@ static void sintoniza(mando_t *m, uint32_t ms)
 	case P_SAT1: if (m->pas.hay && m->pas.bajada && m->pas.ahora.el > 0) s = (sintonia_t){ m->pas.bajada, M_FM, DEC_NADA, 0, 0, 0 }; else solo = 0; break;
 	case P_SCOPE: s = sint_scope(m); break;
 	case P_FM: s.busca = m->fm.busca; break;
+	case P_DIAG: break;     /* escucha seguida: se mide lo del VFO, sin guardias */
 	default: solo = 0; break;
 	}
 	switch (m->sint.dec) { case DEC_APRS12: case DEC_APRS300: case DEC_APRS48: case DEC_APRS96: leyendo = modem_ocupado(); break; case DEC_DSC: leyendo = dsc_busy(); break; case DEC_DSCHF: leyendo = dschf_ocupado(); break; case DEC_406: leyendo = b406_busy(); break; case DEC_SAME: leyendo = same_busy(); break; default: break; }
@@ -758,6 +759,7 @@ void mando_funcion(mando_t *m, int f)
 	case FN_THEME: m->aj.tema = (uint8_t)((m->aj.tema + 1) % N_TEMAS); cambiado(m); break;
 	case FN_LOCK: v->bloqueo = 1; aviso(m, "LOCKED: HOLD *"); if (v->cual == P_FMENU) atras(m); break;
 	case FN_ABOUT: ir(m, P_ACERCA); break;
+	case FN_DIAG: ir(m, P_DIAG); break;
 	case FN_MENU: if (v->cual != P_FMENU) { ir(m, P_FMENU); v->fpag = 0; } break;        /* siempre por la misma: "F y número" es fijo */
 	default: break;
 	}

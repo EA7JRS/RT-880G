@@ -543,6 +543,7 @@ void pantalla(lienzo_t *l, const void *vista)
 	case P_AJUSTES: ajustes_grupos(l, v, t); break;
 	case P_GRUPO: case P_BUSCA: ajustes_lista(l, v, t); break;
 	case P_ACERCA: acerca(l, v, t); break;
+	case P_DIAG: diagnostico(l, v, t); break;
 	default: operacion(l, v, t); break;
 	}
 	teclas(l, v, t);

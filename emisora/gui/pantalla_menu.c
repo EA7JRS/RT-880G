@@ -221,3 +221,48 @@ void acerca(lienzo_t *l, const vista_t *v, const tema_t *t)
 	texto_c(l, &letra12, 120, 249, "SOURCE CODE", t->tenue);
 	texto_c(l, &letra15, 120, 261, "github.com/EA7JRS/RT-880G", t->cian);
 }
+
+/* DIAG: las medidas del receptor y el estado de la radio, sin cable ni PC */
+static void renglon(lienzo_t *l, const tema_t *t, int y, const char *n, const char *v, color_t c)
+{
+	texto(l, &letra15, 10, y, n, t->tenue);
+	texto_d(l, &letra15, 230, y, v, c);
+}
+void diagnostico(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	const diag_t *d = &v->diag;
+	const canal_t *c = &v->vfo->l[v->vfo->activo].c;
+	const int fm = d->rec == 2, lin = c->modo == M_AM || c->modo == M_USB || c->modo == M_LSB || c->modo == M_CW;
+	static const char *const arr[] = { "?", "POWER ON", "HANG: RESTARTED", "PROGRAM" };
+	txt_t o;
+	texto(l, &letra18, 6, 20, "DIAG", t->texto);
+	caja(l, 3, 45, 234, 122, 6, t->panel, d->hay && v->abierto ? t->verde : t->borde);
+	o.n = 0; o.t[0] = 0; mas(&o, d->rec == 1 ? "BK4819  " : fm ? "SI4732  " : "NO RECEIVER"); if (d->rec) deci(&o, (int32_t)(c->hz / 100), 4);
+	renglon(l, t, 49, "RECEIVER", o.t, t->verde);
+	o.n = 0; o.t[0] = 0; if (d->rec) { num(&o, fm ? v->dbm : d->dbm, 1); mas(&o, " dBm"); } else mas(&o, "-");
+	renglon(l, t, 68, "SIGNAL", o.t, t->texto);
+	o.n = 0; o.t[0] = 0; if (fm) { mas(&o, "SNR "); num(&o, d->snr, 1); } else if (d->rec) { num(&o, d->ruido, 1); mas(&o, "  GL "); num(&o, d->glitch, 1); mas(&o, "  SNR "); num(&o, d->snr, 1); } else mas(&o, "-");
+	renglon(l, t, 87, "NOISE", o.t, t->texto);
+	/* en FM, el SINAD con un tono de 1 kHz de un generador; en AM, banda lateral y CW, la ganancia puesta */
+	o.n = 0; o.t[0] = 0;
+	if (d->rec == 1 && lin) { num(&o, d->ganancia, 1); mas(&o, " dB"); }
+	else if (d->rec == 1 && d->hay_sinad) { deci(&o, d->sinad10, 1); mas(&o, " dB  PSOF "); deci(&o, d->psof10, 1); }
+	else mas(&o, d->rec == 1 ? "NO 1 kHz TONE" : "-");
+	renglon(l, t, 106, d->rec == 1 && !lin ? "SINAD" : "GAIN", o.t, t->texto);
+	o.n = 0; o.t[0] = 0; if (d->rec == 1 && d->vacio) { num(&o, d->vacio, 1); mas(&o, " dBm"); } else mas(&o, "-");
+	renglon(l, t, 125, "QUIET", o.t, t->texto);
+	o.n = 0; o.t[0] = 0; num(&o, d->sql, 1); mas(&o, v->abierto ? "  OPEN" : "  SHUT");
+	renglon(l, t, 144, "SQUELCH", o.t, v->abierto ? t->verde : t->texto);
+	caja(l, 3, 170, 234, 114, 6, t->panel, t->borde);
+	if (!d->hay) { texto_c(l, &letra15, 120, 219, "NO RADIO DATA", t->tenue); return; }
+	o.n = 0; o.t[0] = 0; deci(&o, d->pila_dv, 1); mas(&o, " V  "); num(&o, v->bateria, 1); mas(&o, " %");
+	renglon(l, t, 174, "BATTERY", o.t, t->texto);
+	o.n = 0; o.t[0] = 0; mas(&o, d->reloj120 ? "120 MHz" : "8 MHz: NO PLL"); if (d->hick) { mas(&o, "  "); num(&o, d->hick_ppm, 1); mas(&o, " ppm"); }
+	renglon(l, t, 192, "CLOCK", o.t, d->reloj120 ? t->texto : t->rojo);
+	renglon(l, t, 210, "GPS", d->gps ? "ANSWERS" : "NO ANSWER", d->gps ? t->texto : t->ambar);
+	renglon(l, t, 228, "SAVING", d->guarda ? "YES" : "NO", d->guarda ? t->texto : t->rojo);
+	o.n = 0; o.t[0] = 0; num(&o, d->libre, 1); mas(&o, " BYTES");
+	renglon(l, t, 246, "FREE STACK", o.t, d->libre >= 512 ? t->texto : t->rojo);
+	o.n = 0; o.t[0] = 0; mas(&o, arr[d->arranque & 3]); mas(&o, "  "); hms(&o, (int)(d->s / 3600), (int)(d->s / 60 % 60), (int)(d->s % 60));
+	renglon(l, t, 264, "START", o.t, d->arranque == ARR_CUELGUE ? t->rojo : t->texto);
+}

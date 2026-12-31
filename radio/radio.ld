@@ -1,7 +1,7 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
-/* El de diag/, con una zona que se turnan dos decodificadores que nunca van a la vez: el de APRS por el audio (afsk12.c)
- * y el de la identificación de VOR (vorid.c). main.c la pone a cero al pasar de uno a otro. */
+/* El de diag/, con una zona que se turnan tres que nunca van a la vez: el decodificador de APRS por el audio (afsk12.c), el
+ * de la identificación de VOR (vorid.c) y el medidor de SINAD de DIAG (sinad.c). main.c la pone a cero al pasar de uno a otro. */
 ENTRY(Reset_Handler)
 MEMORY {
   FLASH (rx)  : ORIGIN = 0x08002800, LENGTH = 246K
@@ -22,6 +22,7 @@ SECTIONS {
   OVERLAY ALIGN(4) : NOCROSSREFS {
     .turno_aprs { *afsk12.o(.bss.dec .bss.cola .bss.enc* .bss.fec_mem .bss.fec_rx .bss.mez .bss.ent .bss.tr) }
     .turno_vor { *vorid.o(.bss.s .bss.plano) }
+    .turno_sinad { *sinad.o(.bss.m) *main.o(.bss.sinad_paso) }
   } > RAM
   . = ALIGN(4); __stop_turno = .;
   .bss (NOLOAD) : { . = ALIGN(4); _sbss = .; *(.bss*) *(COMMON) . = ALIGN(4); _ebss = .; } > RAM

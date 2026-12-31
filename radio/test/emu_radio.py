@@ -5,6 +5,7 @@
 mismos chips simulados y las mismas reglas: ninguna orden puede transmitir ni escribir la flash. Además lee la
 pantalla por el SPI de software y la guarda en PPM, y mide la pila que queda.
 Uso: emu_radio.py build/rt880g-radio.bin [pantalla.ppm]"""
+import random
 import math, os, re, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "diag", "test"))
 import emu
@@ -305,6 +306,9 @@ def main():
     elf = os.path.join(os.path.dirname(path), "radio.elf")
     nm = subprocess.run(["arm-none-eabi-nm", elf], capture_output=True, text=True, check=True).stdout
     sym = {n: int(a, 16) & ~1 for a, _, n in re.findall(r"^(\w+) (\w) (\w+)$", nm, re.M)}
+    # con el mismo nombre en dos archivos («m», en main.c y en sinad.c), la más grande
+    nm = subprocess.run(["arm-none-eabi-nm", "-S", "--size-sort", elf], capture_output=True, text=True, check=True).stdout
+    sym.update({n: int(a, 16) & ~1 for a, n in re.findall(r"^(\w+) \w+ \w (\w+)$", nm, re.M)})
     sin_gps = os.environ.get("EMU_SIN_GPS") == "1"           # una RT-880 sin GPS
     m = Radio(image, sym, skip_lcd=False, step=6000, gps=not sin_gps)      # 120 MHz: 15 veces más ciclos por lectura del reloj
     lcd = LCD(m); m.chips.append(lcd); m.lcd = lcd
@@ -460,6 +464,24 @@ def main():
     assert llama(m, sym, "vfo_poner", vfo, 144_800_000) and llama(m, sym, "vfo_modo_poner", vfo, 5); m.audio = []
     corre(m, 60_000_000)
     print("VOR: el audio de AM llega al lector de la identificación")
+    # DIAG en FM con un tono de 1 kHz: SINAD en la pantalla y en la traza; al salir, la RAM vuelve al de APRS (la baliza, abajo)
+    raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    fns = re.findall(r"FN_\w+", re.search(r"enum \{(.*?)N_FN", open(os.path.join(raiz, "emisora/src/funciones.h"), encoding="utf-8").read(), re.S)[1])
+    m.u.mem_write(sym["m"] + desplazamiento("v.cual"), b"\0"); corre(m, 10_000_000)      # fuera de la radio comercial: vuelve a la frecuencia de antes
+    assert en(145_500_000, 0)[0] == 145_500_000, "FM"
+    llama(m, sym, "mando_funcion", sym["m"], fns.index("FN_DIAG")); corre(m, 20_000_000)
+    al = random.Random(880)
+    m.audio = [2048 + int(600 * math.sin(2 * math.pi * 1000 * i / 12000) + al.gauss(0, 60)) for i in range(37000)]
+    k = len(m.out); corre(m, 400_000_000)
+    lineas = bytes(m.out[k:]).decode("ascii", "replace").splitlines()
+    sys.path.insert(0, os.path.join(raiz, "tools")); import traza
+    s = [x for x in map(traza.lee, lineas) if x and x["modo"] == "sinad"]
+    s.sort(key=lambda x: x["sinad"]); assert s and 15.5 < s[-1]["sinad"] < 18.5, f"SINAD: {[x for x in lineas if 'sinad' in x]}"
+    fm = [x for x in map(traza.lee, lineas) if x and x["modo"] == "fm"]
+    assert fm and {"dbm", "noise", "glitch", "snr", "quiet", "gain", "sq"} <= set(fm[0]) and fm[0]["mhz"] == 145.5, f"traza: {lineas[-6:]}"
+    m.u.mem_write(sym["m"] + desplazamiento("v.cual"), b"\0"); m.audio = []
+    assert llama(m, sym, "vfo_poner", vfo, 144_800_000) and llama(m, sym, "vfo_modo_poner", vfo, 5); corre(m, 60_000_000)
+    print(f"DIAG: SINAD de {s[-1]['sinad']} dB (esperado, unos 17) y traza que tools/traza.py entiende")
     baliza = ax25("EA7JRS-9", "APLJRT", b"!3631.80N/00617.00W>RT-880G por PA5")
     m.audio = afsk1200(baliza); n = len(m.audio)
     antes = m.dma_hechas; corre(m, 10_000 * n + 40_000_000)
