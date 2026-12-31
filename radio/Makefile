@@ -67,3 +67,4 @@ test:
 	gcc -O2 -Wall -Wextra -Werror -o $(B)/test_reposo test/test_reposo.c && $(B)/test_reposo
 	gcc -O2 -Wall -Wextra -Werror -I$(W) -o $(B)/test_paso8k test/test_paso8k.c $(W)/sinad.c -lm && $(B)/test_paso8k
 	python3 ../tools/traza.py --autoprueba
+	python3 ../tools/barrido.py --autoprueba

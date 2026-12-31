@@ -40,8 +40,10 @@ Muchos generadores muestran la tensión en la carga (`pd`), no la f.e.m.: hay qu
 
 | Qué | Datos del fabricante | Sirve para |
 |---|---|---|
-| *(por comprar)* **Atenuadores Nooelec** (juego 100815), SMA en línea de 50 Ω | 1, 2, 3, 6, 10 y 20 dB: de 1 a 42 dB en pasos de 1. ±0,1 dB hasta 3 GHz, ±0,4 dB hasta 6 GHz; ROE menor de 1,2; **2 W como máximo** | la linealidad del S-meter y la tabla de ganancia; saber si el receptor se satura |
-| *(por comprar)* **PE4302**, atenuador por pasos | de 0 a 31,5 dB en pasos de 0,5; ±(0,10 + 3 %) hasta 1 GHz; 1,5 dB de pérdida fija; chip de 3 V, sin continua en la RF, a 1 MHz o más | barrer el nivel sin tocar conectores; **detrás** de los fijos, con 75 dB entre todos |
+| *(pedido)* **Atenuadores Nooelec** (juego 100815), SMA en línea de 50 Ω | 1, 2, 3, 6, 10 y 20 dB: de 1 a 42 dB en pasos de 1. ±0,1 dB hasta 3 GHz, ±0,4 dB hasta 6 GHz; ROE menor de 1,2; **2 W como máximo** | la linealidad del S-meter y la tabla de ganancia; saber si el receptor se satura |
+| *(pedido)* **tinySA Ultra+ ZS407** | generador senoidal de 0,1 a 900 MHz (`barrido.py` lo usa hasta 800), de **−115 a −19 dBm** de 1 en 1, ±2 dB hasta −72 y menos exacto por debajo; AM y FM con tono; se maneja por USB. De analizador: 0 dBm como máximo aconsejado, +6 absoluto, ±5 V, y mejor por debajo de −25 dBm. No hace las dos cosas a la vez, ni tiene entrada de modulación (APRS y DSC, no) | barrido automático con `tools/barrido.py`; potencia y armónicos al transmitir, con unos 70 dB de atenuadores |
+| *(pedido)* **LiteVNA 67** (Zeenko) | analizador vectorial de 50 kHz a 6,3 GHz, dos tomas **N hembra**; más de 70 dB de margen por debajo de 3 GHz (más de 90 con *IF BANDWIDTH* a 225 Hz). USB de 5 V y hasta 2,5 A. **+10 dBm y 10 V de continua como máximo** (ficha de Eleshop; la guía no lo dice): **nunca con una radio que pueda transmitir** | la pérdida exacta del montaje (`--perdida`), los filtros, los cables y las antenas |
+| *(pedido; llega hacia el 8-1-2027)* **Atenuador de potencia BECEN BC-AT50-01** | 50 W, continua a 3 GHz, conectores N macho y hembra, ±0,5 dB hasta 10 dB y ±1 dB desde 15 dB; valor en dB por confirmar en la etiqueta | medir potencia y armónicos al transmitir, siempre con otro atenuador detrás: con 30 dB, 10 W salen a +10 dBm y el RSPdx-R2 admite 0 dBm |
 | **Dos atenuadores de 3 dB** y *DC block* | — | lo que hay hoy: 6 dB, para la prueba de saturación |
 | **Flamingo+ FM** (Nooelec 100813) | supresor de 88–108 MHz, **+18 dBm (63 mW) como máximo**. Pérdida, leída de su gráfica: 70 dB de 90 a 102 MHz, 32 en 108, 23 en 110, 13 en 113, 9 en 115, 5 en 118, de 3 a 4 en 120, 2 o menos desde 125 | banda aérea por encima de 120 MHz; **no** en los VOR |
 | BPF433 | paso banda de 433 MHz; sin hoja de datos | 70 cm |
@@ -70,6 +72,50 @@ Son cuentas de una onda cuadrada ideal; la real cae algo más arriba en frecuenc
 **Lo que llega por la antena.** La misma antena en el RSPdx-R2, con el supresor de FM **apagado** (también quita de 108 a 115 MHz): nivel del ATIS, de los VOR y de la emisora de FM más fuerte. Dice si hay señal de sobra y si la radio comercial puede saturar la RT-880G.
 
 **Tabla de ganancia y S-meter.** Por cable, 125,000 MHz en AM, *Squelch* a 0, `tools/traza.py` con una nota por paso. Dos tandas, de 42 a 20 dB quitando de 2 en 2: con el generador en 125 MHz (de −36 a −14 dBm, escalones de ganancia de −60 para abajo) y en 1 MHz (de unos −78 a −56 dBm, de −18 a −40). `dBm` ha de subir lo mismo que se quita, sin saltos, mientras `gain` baja.
+
+### Pérdidas, filtros y antenas con el LiteVNA 67
+
+*Sin probar: sacado de su guía (diciembre de 2026).* Ajustes para todas: *STIMULUS*, el margen; *DISPLAY > IF BANDWIDTH*, 225 Hz; traza S21 en LOGMAG. Los cables, puestos antes de calibrar, y sin moverlos después.
+
+**A · El BECEN solo**, sin adaptadores: entra directo en las tomas N.
+1. Margen de 100 a 500 MHz. Un cable N macho–macho entre las dos tomas; *CALIBRATE*: OPEN, SHORT y LOAD en la toma 1, ISOLN con la carga en la 2, y THRU con el cable. Guardar en la 0.
+2. Sin el BECEN, S21 ha de dar 0,0 dB (± 0,1).
+3. El BECEN entre la toma 1 (su macho) y el cable. Apuntar 125, 145,5 y 433,5 MHz.
+
+**B · El montaje entero**, el número de `--perdida`. Con adaptadores N–SMA y un latiguillo SMA en cada toma, calibrar uniendo las puntas con el empalme SMA hembra–hembra. Luego, en su lugar, todo lo que irá entre el tinySA y la radio, también su cable. S21 en la frecuencia de la prueba, sin el signo: −50,7 dB es `--perdida 50.7`.
+
+**C · Filtros** (Flamingo+, BPF433), con la calibración de B: de 80 a 200 MHz el primero, de 300 a 600 el segundo. Guardar con *SD CARD > SAVE S2P*. Mirar 108, 113, 117,8, 125 y 145,5 MHz: hasta ahora solo hay la lectura de una gráfica.
+
+**D · Antenas:** S11 en SWR, calibrado en la punta donde se enrosca la antena. Las de una portátil cambian mucho con la mano y sin la radio detrás: sirve para comparar unas con otras, no como valor absoluto. Ninguna otra antena transmitiendo cerca.
+
+### Al recibir cada aparato
+
+Antes de unir nada a una radio:
+
+1. **LiteVNA 67:** *CONFIG > VERSION* y apuntar la versión de placa. Calibrar en sus tomas y comprobar: con la carga, S11 por debajo de −40 dB; con el cable de unión, S21 en 0,0 dB.
+2. **BECEN y los seis Nooelec**, uno a uno, con el LiteVNA: los dB reales en 125, 145,5 y 433,5 MHz, escritos en una pegatina. El BECEN promete ±1 dB y los Nooelec ±0,1, menos de lo que afina el LiteVNA: apartar un Nooelec solo si se va más de medio dB, y repetir antes la calibración.
+3. **tinySA ZS407:** su autoprueba (*SELF TEST*), con el cable que trae, y la versión de firmware (v1.4-266 o posterior).
+4. **Comparar los generadores:** el tinySA a −30 dBm en 125 MHz contra el RSPdx-R2, y la frecuencia contra el LBE-1420. Las diferencias se apuntan aquí.
+5. Después, el primer `barrido.py`.
+
+### Barrido automático con el tinySA Ultra
+
+`tools/barrido.py` manda al tinySA por USB, lee la radio (o las dos) y hace la tabla sola. *Sin probar con el aparato: las órdenes están sacadas de su código fuente.*
+
+1. **PTT bloqueada.** tinySA (toma de RF) → **BECEN de 30 dB** → cable → antena de la radio, toma 1 en la RT-880G. Con las dos a la vez haría falta un divisor (su pérdida se suma); si no, una y después la otra.
+2. La radio, en la frecuencia y el modo de la prueba. Para el SINAD, en FM y con DIAG abierta (RT-880G) o el medidor de SINAD (DM-32). *Squelch* 1 o más si se quiere saber dónde abre.
+3. La tinySA-App, **cerrada**. Los puertos, en el Administrador de dispositivos.
+4. Una de estas:
+
+| Prueba | Orden |
+|---|---|
+| AM: S-meter, ganancia y silenciador | `py tools\barrido.py COM3 --gen COM7 --perdida 30 --mhz 125 --modo am` |
+| FM ancha: sensibilidad | `py tools\barrido.py COM3 --gen COM7 --perdida 30 --mhz 145.5 --modo fm --desv 3000` |
+| FM estrecha | lo mismo con `--desv 1500` |
+
+Son unos 4 minutos por barrido, de −49 a −130 dBm de 3 en 3. **La parte fina, solo la buena:** `--de -110 --a -128 --paso 1`.
+
+Los pasos con `*` usan el tinySA por debajo de −72 dBm, donde es menos exacto. Para la sensibilidad conviene más atenuador (30 + 20 dB, `--perdida 50`): así el tinySA trabaja más arriba. La pérdida del montaje se mide antes con el LiteVNA 67 (apartado anterior) o, sin él, con el LBE-1420 y el RSPdx-R2.
 
 ## 1 · Sensibilidad de FM (EN 300 086, 8.1)
 
