@@ -7,6 +7,7 @@
 #include "drivers.h"
 #include "hal.h"
 #include "rds.h"
+#include "hora_rds.h"
 
 #define ADDR 0x11u
 
@@ -149,6 +150,7 @@ static void rds_lee(bool tira)
 		 * seguidas, y las emisoras las mandan por turno: no salía nunca. Aquí el chip avisa: si han llegado limpias se
 		 * le dan otra vez, con el bit 4 de B (TP de la otra red, que rds.c no usa) cambiado para que no sea «el mismo grupo» */
 		if (b >> 11 == 14u << 1 && !(e & 0x3Fu)) rds_group(blk, a, b ^ 0x10u, cc, d);
+		(void)hora_rds();               /* la hora de la emisora, si el GPS no ha dado ninguna */
 		if (r[3] == 1) return;
 	}
 }

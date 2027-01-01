@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "pantalla.h"
+#include "canal_aire.h"
 #include "ibp.h"
 #include "piezas.h"
 #include <string.h>
@@ -168,6 +169,8 @@ static void franja(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 		static const char *const mn[] = { "STRAIGHT", "IAMBIC A", "IAMBIC B" };
 		mas(&s, mn[v->aj->cw.manip % 3]);
 		if (v->aj->cw.manip) { mas(&s, " "); num(&s, v->aj->cw.wpm, 1); }
+	} else if (c->modo == M_AM && aire_833(c->hz)) {        /* canal de 8,33 kHz: arriba, su número; aquí, la frecuencia */
+		mas(&s, "ON "); deci(&s, (int32_t)((aire_hz(c->hz) + 50u) / 100u), 4);
 	} else mas(&s, receptor_de(c->hz, (modo_t)c->modo) == RX_SI4732 ? "RX SI4732" : "RX BK4819");
 	if (c->modo == M_CW && v->cw && (v->cw->tx || v->cw->suena)) {      /* manipulando: se ve si sale o solo suena */
 		const int sale = v->cw->tx;
@@ -176,7 +179,7 @@ static void franja(lienzo_t *l, const vista_t *v, const tema_t *t, int i, int y)
 		return;
 	}
 	const uint32_t paso = vfo_paso(c);
-	mas(&s, "  STEP "); if (paso < 1000u) { num(&s, (int32_t)paso, 1); mas(&s, "Hz"); } else { if (paso % 1000u == 0) num(&s, (int32_t)(paso / 1000u), 1); else deci(&s, (int32_t)(paso / 100u), 1); mas(&s, "k"); }
+	mas(&s, "  STEP "); if (paso == PASO_833) mas(&s, "8.33k"); else if (paso < 1000u) { num(&s, (int32_t)paso, 1); mas(&s, "Hz"); } else { if (paso % 1000u == 0) num(&s, (int32_t)(paso / 1000u), 1); else deci(&s, (int32_t)(paso / 100u), 1); mas(&s, "k"); }
 	if (c->modo == M_APRS && !modem_emite(md)) { const char *so = md == MD_NADA ? "" : "RX ONLY"; pie_franja(l, t, y, s.t, so, t->tenue); return; }
 	const tx_tipo_t q = c->modo == M_CW ? TX_CW : c->modo == M_APRS ? TX_DATOS : TX_FM;
 	permiso_t p = TX_FUERA;

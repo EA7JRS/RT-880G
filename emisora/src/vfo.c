@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "vfo.h"
+#include "canal_aire.h"
 #include <string.h>
 
 _Static_assert(sizeof ((lado_t *)0)->por_banda / sizeof(canal_t) >= 23, "una entrada por banda");
@@ -84,7 +85,11 @@ void vfo_girar(vfo_t *v, int pasos)
 		l->c = v->mem[l->mem].c;
 		return;
 	}
-	const uint32_t p = vfo_paso(&l->c);
+	uint32_t p = vfo_paso(&l->c);
+	if (p == PASO_833) {            /* de canal en canal, en AM de la banda aérea; en lo demás ese paso no quiere decir nada */
+		if (l->c.modo == M_AM && aire_banda(l->c.hz)) { l->c.hz = aire_canal(l->c.hz, pasos); return; }
+		p = 12500u;
+	}
 	const int b = banda_de(l->c.hz);
 	const uint32_t base = b >= 0 ? banda(b)->de : 0;
 	/* sobre la rejilla del paso, contada desde el principio de la banda; en los bordes da la vuelta */

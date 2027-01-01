@@ -14,7 +14,10 @@ Qué papeles pide la norma según lo que se haga con este firmware. Consultado e
 
 - **RED, anexo I, punto 1:** queda fuera el equipo «modificado por radioaficionados y para uso de radioaficionados», que no se considera comercializado. Encaja con cambiar el firmware de la radio propia. **Confirmar** con la Jefatura.
 - **Orden IET/1311/2013, art. 5.6:** el equipo total o parcialmente de construcción propia se usa sin autorización previa, bajo la responsabilidad del radioaficionado, si cumple el anexo I. Que una radio comercial con otro firmware sea «parcialmente de construcción propia»: **confirmar**.
-- **Opcional (mismo artículo):** presentarlo en la Jefatura con una memoria; si pasa las pruebas, da una autorización individual.
+- **Ley 11/2022, General de Telecomunicaciones** (texto de 27-12-2025): la norma de equipos puede dejar fuera del marcado los de aficionado hechos por el propio usuario **y que no estén a la venta** (art. 80.2). Cuadra con lo anterior, y marca el límite: vender la radio es el caso 3.
+- **Escuchar:** interceptar sin autorización comunicaciones no destinadas al público, y divulgar su contenido, es infracción muy grave (art. 106.15; también el art. 17 del Reglamento de Radiocomunicaciones). El firmware no graba audio, y el manual lo avisa.
+- **Emitir:** sin autorización o fuera de lo autorizado, infracción leve (art. 108, hasta 100.000 €) o más, y puede llevar el precinto o la incautación del equipo (art. 109).
+- **Opcional (mismo artículo de la Orden):** presentarlo en la Jefatura con una memoria; si pasa las pruebas, da una autorización individual.
 
 **La carpeta**, que sirve también de memoria para la Jefatura:
 

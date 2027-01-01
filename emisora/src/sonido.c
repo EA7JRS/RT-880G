@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "sonido.h"
+#include "canal_aire.h"
 #include <string.h>
 #include "adsp.h"
 
@@ -29,7 +30,7 @@ void sonido_de(const ajustes_t *a, modo_t m, uint32_t hz, sonido_t *s)
 	switch (m) {
 	case M_CW: s->banda = 1; s->agc = a->son.agc & 1; break;
 	case M_LSB: case M_USB: s->banda = 2; s->agc = a->son.agc & 1; break;
-	case M_AM: s->banda = (uint8_t)(a->son.am_aire == 1 && hz >= 117975000u && hz < 137000000u ? 4 : 3); s->agc = a->son.agc & 1; break;
+	case M_AM: s->banda = (uint8_t)((a->son.am_aire == 1 && hz >= 117975000u && hz < 137000000u) || (a->son.am_aire != 2 && aire_833(hz)) ? 4 : 3); s->agc = a->son.agc & 1; break;
 	default: break;                                 /* FM: el control de nivel lo hace el propio demodulador */
 	}
 }

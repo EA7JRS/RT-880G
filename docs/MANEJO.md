@@ -27,6 +27,7 @@ Cuatro páginas: APRS, RADIO, NAV y SYSTEM. Cada función está en el sitio de s
 
 - STEP, TONE, OFFSET y SQL abren su ajuste: Step y Squelch en RADIO; Tone y RPT shift en FM.
 - **El paso de USB, LSB y CW es aparte del de FM**: 100 Hz de fábrica, desde 10 Hz. Con la STEP en uno de esos modos se cambia el suyo; al volver a FM está el de FM. SCAN anda ahí de 1 kHz en 1 kHz por lo menos.
+- **Canales de 8,33 kHz** (banda aérea, AM): se teclea el número de canal y la radio sintoniza su frecuencia (118.010 → 118,0083). Arriba, el canal; debajo, `ON` y la frecuencia. Con la STEP en *8.33 kHz*, ▲▼ y SCAN van de canal en canal: .000, .005, .010, .015, .025… Fuera de la banda aérea ese paso es de 12,5 kHz.
 - **ALLSTAR** (página SYSTEM, tecla `#`): las órdenes de un nodo de AllStarLink, que se mandan en DTMF por su frecuencia. ▲▼ eligen la orden (*Link*, *Monitor*, *Unlink*, *Status*, *Time*, *Unlink all*), las cifras escriben el nodo, BACK borra una cifra, `*` y `#` pasan por los últimos nodos y OK la manda. Son las mismas órdenes que en WAVE-X+ (`*3`, `*2`, `*1` y el nodo; `*70`, `*81`, `*71`). **Con la emisión cerrada no sale nada**: la pantalla enseña lo que se mandaría y dice `TX LOCKED`. Los últimos nodos no se guardan todavía al apagar.
 
 La cuarta tecla de abajo es MAP, como en la app.
@@ -186,7 +187,7 @@ Las bandas y lo que se puede emitir dependen de la región. *RADIO > Region*: **
 
 | Grupo | Ajustes |
 |---|---|
-| AM | AM filter (banda aérea: ancho, canales de 8,33 kHz, o *Factory*: la receta de la 1.16, de pruebas), SW filter (onda corta, de 1 a 6 kHz) |
+| AM | AM filter (*Auto*: ancho, y estrecho en los canales de 8,33 kHz; *8.33 kHz*: siempre estrecho; o *Factory*: la receta de la 1.16, de pruebas), SW filter (onda corta, de 1 a 6 kHz) |
 | APRS | baliza, indicativo, formato, corrección de errores (FEC), módem, ruta, símbolo… |
 | AUDIO | AGC, Blanker, Noise reduction (Off, NR, NR2), Notch |
 | CW | Auto space, Break-in, CW filter (50, 100, 150, 250, 350, 500 Hz), CW offset (±300 Hz), CW pitch (300 a 1000 Hz), Keyer, Paddles, Practice, Sidetone, Speed, Weight |

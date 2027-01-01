@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "ajustes.h"
+#include "canal_aire.h"
 #include <string.h>
 #include "aprs_fmt.h"
 #include "funciones.h"
@@ -26,7 +27,7 @@ static const char *const temas[] = { "Dark", "Light", "Night" };
 static const char *const rumbos[] = { "North up", "Heading up" };
 static const char *const anchos[] = { "Wide", "Narrow" };
 static const char *const reduce[] = { "Off", "NR", "NR2" };
-static const char *const am_aire[] = { "Wide", "8.33 kHz", "Factory" };          /* Factory: la receta de la 1.16, para comparar (lineal.c) */
+static const char *const am_aire[] = { "Auto", "8.33 kHz", "Factory" };          /* Auto: ancho, y estrecho en los canales de 8,33 kHz (canal_aire.h). Factory: la receta de la 1.16, para comparar (lineal.c) */
 static const char *const am_oc[] = { "1 kHz", "1.8 kHz", "2 kHz", "2.5 kHz", "3 kHz", "4 kHz", "6 kHz" };
 static const char *const cw_ancho[] = { "50 Hz", "100 Hz", "150 Hz", "250 Hz", "350 Hz", "500 Hz" };           /* sonido.c: cw_a */
 static const char *const manips[] = { "Straight", "Iambic A", "Iambic B" };        /* CWK_* */
@@ -44,14 +45,14 @@ static const char *const regiones[] = { "Auto", "1", "2", "3" };
 static const char *const ssb[] = { "0.5 kHz", "1 kHz", "1.2 kHz", "2.2 kHz", "3 kHz", "4 kHz" };
 static const struct { const char *n; int32_t hz; } despl[] = { { "Simplex", 0 }, { "-0.1 MHz", -100000 }, { "-0.6 MHz", -600000 }, { "+0.6 MHz", 600000 }, { "-1.6 MHz", -1600000 }, { "+1.6 MHz", 1600000 },
 	{ "-5 MHz", -5000000 }, { "+5 MHz", 5000000 }, { "-7.6 MHz", -7600000 }, { "+7.6 MHz", 7600000 } };
-static const struct { const char *n; uint32_t hz; } pasos[] = { { "10 Hz", 10 }, { "100 Hz", 100 }, { "1 kHz", 1000 }, { "5 kHz", 5000 }, { "6.25 kHz", 6250 }, { "9 kHz", 9000 }, { "10 kHz", 10000 }, { "12.5 kHz", 12500 },
+static const struct { const char *n; uint32_t hz; } pasos[] = { { "10 Hz", 10 }, { "100 Hz", 100 }, { "1 kHz", 1000 }, { "5 kHz", 5000 }, { "6.25 kHz", 6250 }, { "8.33 kHz", PASO_833 }, { "9 kHz", 9000 }, { "10 kHz", 10000 }, { "12.5 kHz", 12500 },
 	{ "25 kHz", 25000 }, { "50 kHz", 50000 }, { "100 kHz", 100000 } };
 static const uint16_t tonos[] = { 0, 670, 693, 719, 744, 770, 797, 825, 854, 885, 915, 948, 974, 1000, 1035, 1072, 1109, 1148, 1188, 1230, 1273, 1318, 1365, 1413, 1462, 1514, 1567, 1598,
 	1622, 1655, 1679, 1713, 1738, 1773, 1799, 1835, 1862, 1899, 1928, 1966, 1995, 2035, 2065, 2107, 2181, 2257, 2291, 2336, 2418, 2503, 2541 };
 #define N(x) ((int16_t)(sizeof (x) / sizeof (x)[0] - 1))
 
 const ajuste_t ajuste[] = {
-	{ "AM filter", "8.33 kHz: narrow. Factory: as 1.16 (test)", GR_AM, AJ_LISTA, AJ_AM_AIRE, 0, N(am_aire) },
+	{ "AM filter", "Auto: narrow on 8.33 kHz channels only", GR_AM, AJ_LISTA, AJ_AM_AIRE, 0, N(am_aire) },
 	{ "SW filter", "Shortwave AM: channel width", GR_AM, AJ_LISTA, AJ_AM_OC, 0, N(am_oc) },
 	{ "Altitude", "Adds the GPS altitude", GR_APRS, AJ_LISTA, AJ_ALTITUD, 0, 1 },
 	{ "Ambiguity", "Digits of the position left out", GR_APRS, AJ_NUMERO, AJ_AMBIG, 0, 4 },

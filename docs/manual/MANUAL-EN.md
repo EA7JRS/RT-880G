@@ -49,7 +49,8 @@ nothing goes out. It will be opened band by band after measuring power, deviatio
 The firmware **never writes** the radio's bootloader or the factory calibration. Its tests check this on every build.
 
 > **Important.** Changing the firmware may void the warranty and the manufacturer's declaration of conformity. How you
-> use the radio is governed by your licence and your country's rules.
+> use the radio is governed by your licence and your country's rules. Traffic not meant for the public (airband, for
+> example) may not be intercepted without authorisation, nor disclosed, in Spain and many other countries.
 
 ## 2. Before you start: backup
 
@@ -131,6 +132,9 @@ The active one is the one you hear and the one ▲ ▼ move.
 - **BACK** switches between A and B. **`#`** switches between VFO (free frequency) and MR (memories).
 - **`*`** changes the mode: FM, AM, LSB, USB, CW, APRS…, only those valid at that frequency.
 - **Step:** USB, LSB and CW keep their own, apart from the FM one: 100 Hz by default, down to 10 Hz (*Step* in RADIO, while in that mode).
+- **Airband, 8.33 kHz channels:** type the channel as the chart gives it (118.010, 132.005…). Its number is not the
+  frequency: the radio tunes the real one and shows it below (`ON 132.0083`), and uses the narrow filter. Those ending in
+  .000, .025, .050 and .075 are 25 kHz channels. With *Step* at *8.33 kHz*, ▲ ▼ and SCAN go through every channel.
 - **`ANT 2`** on the screen: that signal comes in through the second socket (broadcast FM and shortwave). Everything else, and all transmission, uses socket 1.
 - **OK** opens the **F menu** (functions); **OK held**, the **settings**.
 - To type a frequency: six digits (`145500` = 145.500 MHz), or with a dot: `7` `#` `1` OK = 7.1 MHz.
@@ -293,7 +297,7 @@ second of the UTC hour). Only with a good GPS position, never an old one. Detail
 - **Man overboard**: **hold the alarm key**. It marks the spot and opens the compass with bearing, distance and minutes
   elapsed. To end it, hold the key again and confirm. It stays active even if the radio is switched off. **It does not
   alert anyone**: it helps you get back to the spot, it is not a distress call.
-- Only GPS time is used to time beacons.
+- Only GPS time is used to time beacons. Without GPS, the clock is set from the **time of an FM station with RDS** (it takes two or three minutes): it shows in **amber** in the bar, and DISP > clock says `TIME SOURCE  RDS`. As soon as the GPS gives its own, GPS time rules.
 
 ## 11. Transmitting
 
@@ -337,7 +341,7 @@ and BACK leaves the value as it was.
 - **Backlight**: turns the screen off after 5 s to 2 min (30 s by default). With it off, the first key only turns it on. While off, the display sleeps: less noise into the receiver and less battery drain.
 - **Key light**: Off, On or With screen.
 - **Settings are saved** by themselves 2 s after a change, and are still there after switching on again. Below 7.0 V of battery nothing is written: the radio says *NOT SAVING: LOW BATTERY* and saves after the next power-on with a good battery.
-- *AM filter*: *Wide*, *8.33 kHz* (narrow airband channels), or *Factory* (AM the way Radtel's 1.16 does it; a test option, to compare).
+- *AM filter*: *Auto* (wide, and narrow on 8.33 kHz channels), *8.33 kHz* (always narrow), or *Factory* (AM the way Radtel's 1.16 does it; a test option, to compare).
 - *AM filter* and *SSB filter* work from 28 MHz up (the chip has three filters: 1.7, 2.5 and 3 kHz). *SW filter*, *CW filter* and the AUDIO and EQUALIZER ones are kept but not yet heard.
 
 Full list: [MANEJO](../MANEJO.md#ajustes) (in Spanish).
@@ -376,6 +380,17 @@ bc 98.000000 dBm -66 snr 29 rds 410 ok 402
 | `af` | the audio coming out of the receiver, RMS, in ADC counts (0 to 2047); also with the speaker muted |
 | `sq`, `open` / `shut` | *Squelch* and whether it is open |
 | `ident` | the VOR's letters |
+
+Other lines come in between, when something happens:
+
+| Line | What it says |
+|---|---|
+| `aprs …` | an APRS frame received |
+| `mdc …` | an MDC-1200 burst: command, argument, unit and status |
+| `clock: GPS`, `clock: RDS` | where the time comes from, each time it changes |
+| `stack N of M` | stack used, in bytes, every minute |
+| `norx …` | the receiver is not running, and why: 1, no receiver for that frequency; 2, the chip does not tune; 3, the mode |
+| `reg …` | a BK4819 register that does not read back what was written (for AM diagnosis) |
 
 It is the same line the DM-32 with WAVE-X+ gives (*Cable = Debug log*), so `traza.py` reads both (its messages are in Spanish):
 

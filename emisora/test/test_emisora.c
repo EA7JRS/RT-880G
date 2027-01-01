@@ -24,6 +24,7 @@
 #include "geo.h"
 #include "pantalla.h"
 #include "smeter.h"
+#include "canal_aire.h"
 #include "../sim/aire.h"
 /* La pantalla que se apaga sola no deja ver nada en las pruebas: siempre encendida, salvo donde se prueba */
 /* ...y sin tarjeta emergente: se quedaría la primera tecla. Tiene su prueba aparte */
@@ -166,6 +167,19 @@ static void vfos(void)
 	vfo_girar(&v, 1); V(vfo_ahora(&v)->hz == 145512500); vfo_girar(&v, -2); V(vfo_ahora(&v)->hz == 145487500);
 	vfo_poner(&v, 145505000); vfo_girar(&v, 1); V(vfo_ahora(&v)->hz == 145512500);
 	vfo_poner(&v, 145505000); vfo_girar(&v, -1); V(vfo_ahora(&v)->hz == 145500000);
+	{       /* banda aérea: la tabla de la CAP 1573 (canal -> frecuencia), y el paso de canal en canal */
+		static const uint32_t tab[][2] = { { 118000000, 118000000 }, { 118005000, 118000000 }, { 118010000, 118008333 }, { 118015000, 118016667 }, { 118025000, 118025000 }, { 118030000, 118025000 },
+			{ 118035000, 118033333 }, { 118040000, 118041667 }, { 118050000, 118050000 }, { 118055000, 118050000 } };
+		for (unsigned i = 0; i < sizeof tab / sizeof tab[0]; i++) { V(aire_hz(tab[i][0]) == tab[i][1]); V(aire_833(tab[i][0]) == (tab[i][0] % 25000 != 0)); }
+		V(!aire_833(118020000) && aire_hz(118020000) == 118020000 && !aire_833(117960000) && !aire_833(137005000) && !aire_833(145510000));
+		for (const char *k = "118010"; *k; k++) vfo_tecla(&v, *k);
+		V(vfo_ahora(&v)->hz == 118010000 && vfo_ahora(&v)->modo == M_AM && vfo_paso(vfo_ahora(&v)) == 25000);
+		vfo_paso_poner(vfo_ahora(&v), PASO_833); vfo_poner(&v, 118000000);
+		for (unsigned i = 1; i < sizeof tab / sizeof tab[0]; i++) { vfo_girar(&v, 1); V(vfo_ahora(&v)->hz == tab[i][0]); }
+		vfo_poner(&v, 118020000); vfo_girar(&v, 1); V(vfo_ahora(&v)->hz == 118025000); vfo_poner(&v, 118020000); vfo_girar(&v, -1); V(vfo_ahora(&v)->hz == 118015000);
+		vfo_poner(&v, 118000000); vfo_girar(&v, -1); V(vfo_ahora(&v)->hz == 136990000); vfo_girar(&v, 1); V(vfo_ahora(&v)->hz == 118000000);
+		vfo_modo_poner(&v, M_FM); if (vfo_ahora(&v)->modo == M_FM) { vfo_girar(&v, 1); V(vfo_ahora(&v)->hz == 118012500u); }    /* en FM, ese paso es de 12,5 */
+	}
 	vfo_poner(&v, 146000000); vfo_girar(&v, 1); V(vfo_ahora(&v)->hz == 144000000); vfo_girar(&v, -1); V(vfo_ahora(&v)->hz == 146000000);
 	const char *s;
 	int r = 0;
@@ -1601,6 +1615,8 @@ static void filtros(void)
 	a.son.am_aire = 1; a.son.agc = 1; a.son.nr = 2; a.son.notch = 1; a.son.blanker = 1; a.son.graves = 2; a.son.agudos = -4; a.son.cw_ancho = 1; a.son.cw_tono = 10; a.son.cw_desp = -3; a.son.am_oc = 6; a.son.ssb = 0;
 	sonido_de(&a, M_AM, 121500000u, &s); V(s.banda == 4 && s.agc && s.adsp == ADSP_BOTH2 && s.blanker && s.graves == 6 && s.agudos == -12 && s.si_am == 0);
 	sonido_de(&a, M_AM, 113000000u, &s); V(s.banda == 3);           /* un VOR no es un canal de voz de 8,33 kHz */
+	a.son.am_aire = 0; sonido_de(&a, M_AM, 121500000u, &s); V(s.banda == 3); sonido_de(&a, M_AM, 132010000u, &s); V(s.banda == 4);    /* Auto */
+	a.son.am_aire = 2; sonido_de(&a, M_AM, 132010000u, &s); V(s.banda == 3);
 	a.son.am_aire = 2; sonido_de(&a, M_AM, 121500000u, &s); V(s.banda == 3); a.son.am_aire = 1;    /* «Factory» es ancho */
 	sonido_de(&a, M_AM, 9500000u, &s); V(s.banda == 3);
 	sonido_de(&a, M_FM, 145500000u, &s); V(!s.agc && s.adsp == ADSP_BOTH2);
