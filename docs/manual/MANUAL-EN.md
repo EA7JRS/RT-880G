@@ -188,6 +188,13 @@ reference source (LBE-1420). With the squelch closed, the S-meter shows S0.
 - *Settings > RADIO > Step*: tuning step, from 10 Hz. USB, LSB and CW keep their own.
 - In MR, ▲ ▼ go through the memories.
 
+### MDC-1200: who keyed up
+
+Many professional radios send a short burst when the PTT is pressed or released, with their unit number. In **voice
+FM** the radio reads it and shows `MDC ID 6513` for a few seconds. If the burst is another command, that comes
+first: `MDC 30/01 ID 0001`. What is received is **only shown**: no MDC-1200 command does anything on this radio.
+Not tested on the radio; tested with real recordings ([MDC1200](../MDC1200.md), in Spanish).
+
 ### VOR and ILS
 
 From 108 to 117.975 MHz in AM the radio reads the station's **Morse identification** (it takes 10 to 40 s, even with the

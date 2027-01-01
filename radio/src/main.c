@@ -23,6 +23,7 @@
 #include "geo.h"
 #include "oidas.h"
 #include "kiss.h"
+#include "mdc.h"
 #include "cable.h"
 #include "dsc.h"
 #include "same.h"
@@ -88,6 +89,10 @@ static void mide_sinad(const int16_t *x, int n)
  * Se llama en cada vuelta y entre las bandas de la pantalla, para que el anillo de 43 ms no se llene */
 static uint64_t af_s2;                  /* lo que sale del receptor por PA5, para la traza: suma de cuadrados y muestras */
 static uint32_t af_n;
+/* MDC-1200 (mdc.h): en FM de voz, la ráfaga de identificación. Lo recibido se muestra y se dice por el cable; nada más */
+static mdc_rx_t mdc_rx;
+static mdc_t mdc_ult;
+static bool mdc_va, mdc_hay;
 static void escucha_audio(void)
 {
 	static int16_t x[128];
@@ -99,6 +104,8 @@ static void escucha_audio(void)
 		else if (m.v.cual == P_DIAG && dec_ahora == DEC_NADA) {
 			if (!sinad_va) { turno_limpio(); sinad_va = true; }
 			mide_sinad(x, n);
+		} else if (mdc_va && dec_ahora == DEC_NADA) {
+			for (int i = 0; i < n; i++) if (mdc_muestra(&mdc_rx, x[i], &mdc_ult)) mdc_hay = true;
 		}
 	}
 }
@@ -189,6 +196,7 @@ static void pon_num(const char *k, int v)
 	while (n) uart_putc(b[--n]);
 }
 /* Por qué ha arrancado: encendida a mano, o un reinicio que hay que investigar. Se borra para que el siguiente sea verdad */
+static void pon_hex2(uint8_t v) { uart_putc("0123456789ABCDEF"[v >> 4]); uart_putc("0123456789ABCDEF"[v & 15]); }
 static void pon_hex(uint16_t v) { for (int i = 12; i >= 0; i -= 4) uart_putc("0123456789ABCDEF"[v >> i & 15]); }
 static void pon_mhz(uint32_t hz)
 {
@@ -388,6 +396,22 @@ int main(void)
 		const bool es_lin = lineal_de(q.modo, q.hz, &m.aj, &lin);
 		const bool hay = placa_sintoniza(q.hz, receptor_de(q.hz, q.modo) == RX_BK4819, es_lin ? &lin : 0, q.modo == M_APRS && q.dec == DEC_APRS12, m.aj.trim);
 		placa_audio_si(wfm);
+		{                                       /* MDC-1200: solo en FM de voz por el BK4819 */
+			const bool va = hay && q.modo == M_FM && q.dec == DEC_NADA && receptor_de(q.hz, q.modo) == RX_BK4819;
+			if (va && !mdc_va) mdc_inicio(&mdc_rx);
+			mdc_va = va;
+			if (mdc_hay) {
+				static const char hex[] = "0123456789ABCDEF";
+				char s[24] = "MDC ID ", *p = s + 7;
+				const bool id = mdc_ult.orden == 0x01;  /* identificación al pulsar o al soltar; lo demás, con su orden delante */
+				mdc_hay = false;
+				if (!id) { p = s + 4; *p++ = hex[mdc_ult.orden >> 4]; *p++ = hex[mdc_ult.orden & 15]; *p++ = '/'; *p++ = hex[mdc_ult.arg >> 4]; *p++ = hex[mdc_ult.arg & 15]; *p++ = ' '; *p++ = 'I'; *p++ = 'D'; *p++ = ' '; }
+				for (int i = 12; i >= 0; i -= 4) *p++ = hex[mdc_ult.unidad >> i & 15];
+				*p = 0;
+				mando_aviso(&m, s);
+				pon_txt("mdc "); pon_mhz(q.hz); pon_txt(" op "); pon_hex2(mdc_ult.orden); pon_txt(" arg "); pon_hex2(mdc_ult.arg); pon_txt(" unit "); pon_hex(mdc_ult.unidad); pon_txt(" st "); pon_hex2(mdc_ult.estado); pon_txt("\r\n");
+			}
+		}
 		if (wfm) {                              /* radio comercial: el SI4732 */
 			(void)si_fm_pon(q.hz, q.busca);
 			const uint32_t f = si_fm_tic(ms);
