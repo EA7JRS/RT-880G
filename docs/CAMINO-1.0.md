@@ -68,3 +68,18 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 | ✅ | Datos del AIP de ENAIRE en la lista de VOR | Información pública: se cita la fuente y su fecha ([AVISOS](../AVISOS.md)). Decisión de Manuel, 2027-01-01 |
 | ✅ | Aviso de equipo no homologado | Manual y notas ([CONFORMIDAD](normas/CONFORMIDAD.md)) |
 | ⬜ | `VERSION` a 1.0.0 y la entrada del CHANGELOG | Lo prepara Claude; la etiqueta la crea Manuel |
+
+## 5. Después de la 1.0
+
+Ideas apuntadas, sin fecha y sin compromiso. Ninguna retrasa la 1.0.
+
+| Qué | Para qué | De qué depende |
+|---|---|---|
+| **DTMF en emisión** | órdenes a repetidores, EchoLink y nodos de AllStarLink | la emisión abierta; el generador del CMX868 o del BK4819 ([ficha 05](drivers/05-cmx868.md#tonos-dtmf-y-llamada-selectiva)) |
+| **DTMF y llamada selectiva de 5 tonos, en recepción** | ver quién llama; solo se muestra | los detectores propios del BK4819, con sus registros por leer |
+| **Modo «radio de nodo»** (AllStarLink, EchoLink, Dire Wolf, VARA FM desde el PC) | la RT-880G como radio de un nodo: silenciador fijo, sin ahorro que corte el audio, pantalla apagada y tiempo máximo de emisión | la emisión abierta y un cable de audio externo (AIOC o adaptador CM108): la radio no tiene audio por USB. La señal de portadora la saca el programa del PC por software. El programa del nodo corre en el PC o la Raspberry; en el firmware no hay nada suyo que portar |
+| **KISS en las dos direcciones** | emitir lo que manda el programa del PC ([KISS](KISS.md)) | la emisión abierta; es el último paso |
+| **MDC-1200 por el módem del BK4819** | ahorrar procesador, y emitir la identificación ([MDC1200](MDC1200.md)) | los registros `0x58`–`0x5F`, por leer |
+| **Reposo del CMX868** fuera de APRS | batería | medir cuánto ahorra |
+| **Manipulador externo** | CW con pala | anotado en [LLAVE-TELEGRAFICA](LLAVE-TELEGRAFICA.md) y [CONECTOR-LATERAL](CONECTOR-LATERAL.md) |
+
