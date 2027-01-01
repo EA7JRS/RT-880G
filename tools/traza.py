@@ -10,7 +10,7 @@
 Mientras escucha, escribe una nota y pulsa Intro («con Flamingo», «sin antena»): empieza un tramo nuevo. Al acabar sale
 un resumen por tramo, radio, modo y frecuencia. Todo queda guardado en traza-FECHA-HORA.txt, para mandarlo tal cual.
 
-RT-880G: basta con encenderla. DM-32: Settings > Scan & more > Cable = Debug log.
+RT-880G: basta con encenderla. DM-32: Settings > Scan & more > Cable = Debug log (desde la 2.1.44, también el GPS cada 5 s).
 Este archivo es el mismo en EA7JRS/RT-880G y en EA7JRS/wavexplus: se cambia en los dos."""
 import argparse, re, statistics, sys, threading, time
 
@@ -27,6 +27,10 @@ def lee(linea):
     if t[0] == "sinad":
         m = re.match(r"sinad (\d+\.\d+)\s+(-?\d+\.\d) dB\s+psof (-?\d+\.\d) dB", " ".join(t))
         return {"modo": "sinad", "mhz": float(m[1]), "sinad": float(m[2]), "psof": float(m[3])} if m else None
+    if t[0] == "gps":      # DM-32 desde la 2.1.44: gps fix 3D used 9 view 14 snr 38 hdop 0.9 age 0 nmea 1234 ant ok
+        m = re.match(r"gps fix (no|2D|3D) used (\d+) view (\d+) snr (\d+) hdop (\d+\.\d) age (\d+) nmea (\d+) ant (\S+)", " ".join(t))
+        return {"modo": "gps", "mhz": 0.0, "fix": m[1], "used": int(m[2]), "view": int(m[3]), "snr": int(m[4]), "hdop": float(m[5]),
+                "age": int(m[6]), "nmea": int(m[7]), "ant": m[8]} if m else None
     if t[0] not in MODOS: return None
     try: f = float(t[1])
     except ValueError: return None
@@ -49,6 +53,15 @@ def resumen(filas):
         if modo == "sinad":
             out.append(cab + f"  SINAD {statistics.median(x['sinad'] for x in g):.1f} dB, psofométrico {statistics.median(x['psof'] for x in g):.1f} dB")
             continue
+        if modo == "gps":
+            def med(k): v = [x[k] for x in g]; return f"{statistics.median(v):.0f} ({min(v)} a {max(v)})"
+            h = [x["hdop"] for x in g if x["hdop"] > 0]
+            s = f"{nota or '(sin nota)':<22.22} {radio:<8} gps   {len(g):>4} medidas  fix {100 * sum(x['fix'] != 'no' for x in g) // len(g)} % (3D {100 * sum(x['fix'] == '3D' for x in g) // len(g)} %)"
+            s += f"  usados {med('used')}  vistos {med('view')}  señal {med('snr')} dB-Hz" + (f"  hdop {statistics.median(h):.1f}" if h else "")
+            s += "  antena " + ", ".join(sorted({x["ant"] for x in g}))
+            if g[-1]["nmea"] == g[0]["nmea"] and len(g) > 1: s += "  -> el módulo no manda nada"
+            elif statistics.median(x["snr"] for x in g) < 25: s += "  -> señal floja (cielo tapado o antena)"
+            out.append(s); continue
         def tres(k):
             v = [x[k] for x in g if k in x]
             return f"{statistics.median(v):.0f} ({min(v)} a {max(v)})" if v else "-"
@@ -155,6 +168,9 @@ def autoprueba():
     d = lee("[   3.000] rx 145.500000 dBm -112 noise 60 snr 3 quiet -115 sq 4 shut")                # WAVE-X+ hasta la 2.1.38
     assert d["modo"] == "fm" and d["quiet"] == -115
     e = lee("sinad 145.500000 12.3 dB  psof 15.1 dB  dBm -118 rms 2210"); assert e["sinad"] == 12.3 and e["psof"] == 15.1
+    g1 = lee("[   20.000] gps fix 3D used 9 view 14 snr 38 hdop 0.9 age 0 nmea 1234 ant ok"); g2 = lee("gps fix no used 0 view 3 snr 18 hdop 0.0 age 40 nmea 1300 ant -")
+    assert g1["fix"] == "3D" and g1["used"] == 9 and g1["hdop"] == 0.9 and g2["fix"] == "no" and lee("gps fix 3D used x") is None
+    sg = resumen([("cielo", "DM-32", g1), ("cielo", "DM-32", g2)]); assert len(sg) == 1 and "fix 50 % (3D 50 %)" in sg[0] and "hdop 0.9" in sg[0] and "antena -, ok" in sg[0], sg
     for x in ("", "GPS: contesta (RT-880G)", "sinad 145.500000 no 1 kHz tone (rms 20)", "fm", "am x dBm 3 4", "HICK con el GPS: error ppm 420"): assert lee(x) is None, x
     s = resumen([("sin filtro", "RT-880G", a)] * 3 + [("con Flamingo", "DM-32", b)] * 2 + [("", "DM-32", e)])
     assert len(s) == 3 and "señal clara" in s[0] and "abierto 100 %" in s[0] and "canal vacío" in s[1] and "ident JRZ" in s[1] and "SINAD 12.3" in s[2], s
