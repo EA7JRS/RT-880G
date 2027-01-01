@@ -57,13 +57,14 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 
 | | Criterio | Estado |
 |---|---|---|
-| ⬜ | Clave pública en `keys/allowed_signers` y la release firmada | — |
+| ✅ | Clave pública en `keys/allowed_signers` | 2027-01-01 ([huella](../keys/README.md)) |
+| ⬜ | La release firmada | `tools/firmar_release.py`, con la clave de Manuel, cuando exista la release |
 | 🟡 | Carga desde el instalador web y vuelta a fábrica | Probado contra un cargador simulado |
 | ✅ | Carga con `rt880_carga.py` y vuelta a fábrica | 2026-12-29 |
 | ❓ | RT-880 sin GPS | Probada en una RT-880, o la release la marca como sin probar |
 | 🟡 | Manuales al día con lo que hace la 1.0: el [manual de usuario](manual/MANUAL-ES.md) en español e inglés, MANEJO, README, notas [`v1.0.0.md`](releases/v1.0.0.md) (borrador) | Con cada cambio |
 | ✅ | El repositorio público | Lo es (visto el 2027-01-01). Historial revisado: sin firmware de Radtel, copias de flash, claves ni correos |
 | ✅ | Avisos de terceros con cada release | [AVISOS](../AVISOS.md); la release los adjunta con la licencia |
-| ⬜ | Datos del AIP de ENAIRE en la lista de VOR | Comprobar sus condiciones de reutilización; si no valen, España sale también de OurAirports |
+| ✅ | Datos del AIP de ENAIRE en la lista de VOR | Información pública: se cita la fuente y su fecha ([AVISOS](../AVISOS.md)). Decisión de Manuel, 2027-01-01 |
 | ✅ | Aviso de equipo no homologado | Manual y notas ([CONFORMIDAD](normas/CONFORMIDAD.md)) |
 | ⬜ | `VERSION` a 1.0.0 y la entrada del CHANGELOG | Lo prepara Claude; la etiqueta la crea Manuel |
