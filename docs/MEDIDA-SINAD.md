@@ -16,6 +16,32 @@ nivel de RF más bajo que da un SINAD dado:
 | Fabricantes de radioaficionado | 12 dB | ninguna | los 0,22 µV (ancha) y 0,25 µV (estrecha) de la RT-880G |
 | ETSI EN 300 086 (equipos profesionales) | 20 dB | psofométrica, UIT-T O.41 (`--psof`) | equipos de PMR |
 
+## Normas que usan el SINAD
+
+Comprobado en los textos de la ETSI el 2027-01-01. La RT-880G es un equipo de radioaficionado y ninguna le obliga:
+sirven de método y de vara de medir ([CONFORMIDAD](normas/CONFORMIDAD.md)).
+
+| Norma | Equipos | Criterio | Límite de sensibilidad |
+|---|---|---|---|
+| [EN 300 086](https://www.etsi.org/deliver/etsi_en/300001_300099/300086/02.01.02_60/en_300086v020102p.pdf) V2.1.2, §8.1 | móvil terrestre de voz analógica, con conector de antena | 20 dB, psofométrico (UIT-T O.41), con al menos el 50 % de la potencia de audio nominal | **+6 dBµV de f.e.m.**; +12 en condiciones extremas |
+| [EN 301 178](https://www.etsi.org/deliver/etsi_en/301100_301199/301178/02.02.02_60/en_301178v020202p.pdf) V2.2.2, §9.3 | portátil de VHF marino, no SMSSM | el mismo | los mismos, en 25 y en 12,5 kHz |
+| EN 300 296 | móvil terrestre con antena integrada (PMR446 analógico) | 20 dB, en medida radiada (intensidad de campo) | sin leer |
+| EN 300 225 | portátil de VHF marino de supervivencia (SMSSM) | 20 dB | sin leer |
+| EN 301 166 | banda estrecha, parte analógica | 20 dB | sin leer |
+| [EN 300 220-2](https://www.etsi.org/deliver/etsi_en/300200_300299/30022002/03.03.01_60/en_30022002v030301p.pdf) V3.3.1, §4.2.1 | corto alcance (SRD), 25 a 1000 MHz | receptor analógico: **20 dB**; digital: tasa de error de 10⁻³ | sin leer |
+
+- **+6 dBµV de f.e.m. son −107 dBm**, 1 µV en bornes de 50 Ω: la f.e.m. es el doble de la tensión que llega a la
+  radio. Es el número que hay que batir con `--psof` a 20 dB.
+- **Modulación de prueba** (EN 300 086, §6.1): 1 kHz al 60 % de la desviación máxima, ±3 kHz en 25 kHz y ±1,5 kHz
+  en 12,5 kHz. Es la de la tabla de abajo.
+- **Canal adyacente** (§8.4): 60 dB en 12,5 kHz y 70 dB en 25 kHz, con la señal deseada a +6 dBµV y la otra
+  subiendo hasta que el SINAD cae a 14 dB. Pide dos generadores.
+- Los **12 dB sin ponderar** son el criterio de los fabricantes de radioaficionado (y de la TIA en América), no de
+  estas normas. Se apuntan los dos.
+- **Cómo se mide:** [ETR 027](https://www.etsi.org/deliver/etsi_etr/001_099/027/01_60/etr_027e01p.pdf) (1991, §2.2.3:
+  el filtro de rechazo de banda del medidor de SINAD), continuado en el TR 100 027. **Incertidumbre:** ETR 028 y
+  TR 100 028. El filtro de nuestro programa no está contrastado con el del ETR 027: pendiente.
+
 ## Material
 
 - Generador de RF calibrado, con modulación FM y salida en dBm o µV, de 50 Ω.
