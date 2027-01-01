@@ -178,6 +178,7 @@ static void pon_num(const char *k, int v)
 	while (n) uart_putc(b[--n]);
 }
 /* Por qué ha arrancado: encendida a mano, o un reinicio que hay que investigar. Se borra para que el siguiente sea verdad */
+static void pon_hex(uint16_t v) { for (int i = 12; i >= 0; i -= 4) uart_putc("0123456789ABCDEF"[v >> i & 15]); }
 static void pon_mhz(uint32_t hz)
 {
 	pon_num("", (int)(hz / 1000000u)); uart_putc('.');
@@ -378,7 +379,13 @@ int main(void)
 			const int receta = hay ? placa_prueba_am(SILEN_MS) : 0;
 			if (hay) placa_nivel(&dbm, &abierto, m.aj.son.sql, &rx);
 			if (hay && dec_ahora == DEC_APRS12) nivel_trama(dbm);
-			if ((trazado += SILEN_MS) >= 1000) { trazado = 0; if (hay) traza(q.hz, q.modo, dbm, &rx, m.aj.son.sql, abierto, receta); }
+			if ((trazado += SILEN_MS) >= 1000) {
+				trazado = 0;
+				if (hay) traza(q.hz, q.modo, dbm, &rx, m.aj.son.sql, abierto, receta);
+				else if (receptor_de(q.hz, q.modo) == RX_BK4819) { pon_txt("norx "); pon_mhz(q.hz); pon_num(" mode ", q.modo); pon_num(" why ", placa_sin_rx()); pon_txt("\r\n"); }
+				uint16_t pu[3], le[3];          /* AM, banda lateral y telegrafía: un registro que no devuelve lo escrito */
+				if (es_lin && !bk_lineal_leido(pu, le)) { pon_txt("reg 47 "); pon_hex(pu[0]); uart_putc('/'); pon_hex(le[0]); pon_txt(" 43 "); pon_hex(pu[1]); uart_putc('/'); pon_hex(le[1]); pon_txt(" 7E "); pon_hex(pu[2]); uart_putc('/'); pon_hex(le[2]); pon_txt("\r\n"); }
+			}
 			/* S-meter: en la radio, con el canal vacío, el RSSI del BK4819 marca −84 dBm (2026-12-30: ruido 75, glitch
 			 * ~110), que en la escala IARU es S7. Sin señal (silenciador cerrado) no hay nada que medir: S0. Con el
 			 * DM-32 al lado marca de −10 a +15 dBm, lo que cuadra con 5 W a un metro */

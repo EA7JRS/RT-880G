@@ -110,6 +110,7 @@ bool bk_receta(uint16_t r43, uint16_t r47, uint16_t r48, uint16_t r7e, uint16_t 
     return bk_read(BK_A, 0x47) == r47 && bk_read(BK_A, 0x48) == r48 && bk_read(BK_A, 0x3D) == r3d;
 }
 
+static uint16_t lin_puesto[3], lin_leido[3];     /* 0x47, 0x43 y 0x7E de la última bk_lineal() */
 /* de_fabrica (solo AM): como la 1.16, que en AM no escribe 0x7E ni 0x2B. La ganancia automática del chip sigue en marcha
  * (0x302E, el valor del arranque) por debajo de la del programa, que solo mueve 0x13; el audio, con el desénfasis de la FM;
  * y el AFC, encendido */
@@ -127,7 +128,18 @@ bool bk_lineal(uint16_t r43, uint16_t r47, bool fi_cero, bool de_fabrica)
     bk_ganancia(0x03FF);
     if (!de_fabrica) bk_write(BK_A, 0x2B, 0xC100);  /* sin desénfasis: es de la FM, y la placa ya quita agudos (docs/drivers/10) */
     bk_write(BK_A, 0x47, r47);
-    return bk_read(BK_A, 0x47) == r47 && bk_read(BK_A, 0x43) == r43 && bk_read(BK_A, 0x7E) == r7e;
+    /* Lo escrito, releído. Hasta el 2027-01-01, si algo no cuadraba se apagaba el receptor: en la radio la AM no dio ni una
+     * línea de traza (la FM, en la misma frecuencia, sí). Ahora basta con que el chip siga recibiendo; lo que no cuadre
+     * se guarda para la traza (bk_lineal_leido), que es como se sabrá qué registro no devuelve lo escrito */
+    lin_puesto[0] = r47; lin_puesto[1] = r43; lin_puesto[2] = r7e;
+    lin_leido[0] = bk_read(BK_A, 0x47); lin_leido[1] = bk_read(BK_A, 0x43); lin_leido[2] = bk_read(BK_A, 0x7E);
+    return bk_read(BK_A, 0x30) == 0xBFF1;
+}
+bool bk_lineal_leido(uint16_t puesto[3], uint16_t leido[3])
+{
+    bool igual = true;
+    for (int i = 0; i < 3; i++) { puesto[i] = lin_puesto[i]; leido[i] = lin_leido[i]; igual = igual && lin_puesto[i] == lin_leido[i]; }
+    return igual;
 }
 
 /* Ya recibiendo, otra frecuencia por la misma ruta: el sintetizador se calibra al volver a poner 0x30, como WAVE-X+. Sin

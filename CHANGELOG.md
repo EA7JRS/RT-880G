@@ -33,6 +33,7 @@ Notas y pruebas: [`docs/releases/v0.0.5.md`](docs/releases/v0.0.5.md). La primer
 - [Estudio para liberar RAM y flash](docs/ESTUDIO-MEMORIA.md): medidas y fases propuestas. Sin cambios en el firmware.
 - **5,6 KB de RAM más** ([estudio](docs/ESTUDIO-MEMORIA.md), fases R1 a R3): los decodificadores de DSC y SAME comparten la zona que ya se turnaban APRS, VOR y SINAD. La radio dice por el cable la pila que ha usado (`stack`).
 - **SCOPE, fuera** (decisión de Manuel, 2027-01-01): en la radio no llegó a barrer. 4,1 KB de flash más. La tecla `#` de la cuarta página del menú F queda libre.
+- **AM: el receptor se quedaba apagado.** En la radio (2027-01-01), en AM no salía ni una línea de traza y en FM, en la misma frecuencia, sí: la sintonía se daba por fallida y se apagaba el chip. Ya no se apaga porque un registro no devuelva lo escrito; la traza dice cuál (`reg`) o por qué no hay receptor (`norx`). Las tramas APRS por el cable, probadas en la radio (EA7JRS-7, FX.25); pila usada, 1,4 KB de 11,8.
 
 ## 0.0.4 (preliminar, sin publicar)
 
