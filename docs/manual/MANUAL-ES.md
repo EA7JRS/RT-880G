@@ -326,7 +326,7 @@ Theme). OK guarda y BACK deja el valor como estaba.
 - **Backlight**: apaga la pantalla tras 5 s a 2 min (30 s de fábrica). Con ella apagada, la primera tecla solo la enciende. Apagada, la pantalla queda en reposo: mete menos ruido en el receptor y gasta menos batería.
 - **Key light**: Off, On o With screen.
 - **Los ajustes se guardan** solos a los 2 s de cambiarlos, y siguen al volver a encender. Con la batería por debajo de 7,0 V no se escribe nada: la radio dice *NOT SAVING: LOW BATTERY* y guarda al encenderla con la batería bien.
-- *AM filter*: *Wide*, *8.33 kHz* (canales estrechos de banda aérea), *Factory* (la AM como la hace la 1.16 de Radtel) o *Test* (siete recetas seguidas, seis segundos cada una). Las dos últimas son de pruebas.
+- *AM filter*: *Wide*, *8.33 kHz* (canales estrechos de banda aérea), o *Factory* (la AM como la hace la 1.16 de Radtel; de pruebas, para comparar).
 - *AM filter* y *SSB filter* actúan de 28 MHz arriba (el chip tiene tres filtros: 1,7, 2,5 y 3 kHz). *SW filter*, *CW filter* y los de AUDIO y EQUALIZER se guardan pero aún no se oyen.
 
 Lista completa: [MANEJO](../MANEJO.md#ajustes).

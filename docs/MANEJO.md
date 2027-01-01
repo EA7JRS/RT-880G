@@ -185,7 +185,7 @@ Las bandas y lo que se puede emitir dependen de la región. *RADIO > Region*: **
 
 | Grupo | Ajustes |
 |---|---|
-| AM | AM filter (banda aérea: ancho, canales de 8,33 kHz, *Factory*: la receta de la 1.16, o *Test*: siete recetas seguidas; las dos, de pruebas), SW filter (onda corta, de 1 a 6 kHz) |
+| AM | AM filter (banda aérea: ancho, canales de 8,33 kHz, o *Factory*: la receta de la 1.16, de pruebas), SW filter (onda corta, de 1 a 6 kHz) |
 | APRS | baliza, indicativo, formato, corrección de errores (FEC), módem, ruta, símbolo… |
 | AUDIO | AGC, Blanker, Noise reduction (Off, NR, NR2), Notch |
 | CW | Auto space, Break-in, CW filter (50, 100, 150, 250, 350, 500 Hz), CW offset (±300 Hz), CW pitch (300 a 1000 Hz), Keyer, Paddles, Practice, Sidetone, Speed, Weight |
