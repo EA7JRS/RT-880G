@@ -22,6 +22,8 @@
 #include "afsk12.h"
 #include "geo.h"
 #include "oidas.h"
+#include "kiss.h"
+#include "cable.h"
 #include "dsc.h"
 #include "same.h"
 #include "faros.h"
@@ -168,6 +170,15 @@ static void sondea(void)
 
 static void dibuja(lienzo_t *l, const void *v) { pantalla(l, v); sondea(); }
 
+/* El cable, en KISS (Settings > System > Cable): solo salen tramas KISS; la traza de texto calla, que para el programa
+ * del PC sería basura. Todo el texto de este archivo pasa por texto_putc() */
+static bool kiss_va;
+static kiss_rx_t kiss_rx;
+static kiss_par_t kiss_par = { 30, 63, 10, 10, 0 };      /* kiss_par_fabrica() */
+uint16_t kiss_oidas, kiss_del_pc, kiss_malas;   /* tramas al PC; tramas del PC, sin emitir (emisión cerrada); y las que no eran AX.25 */
+static void crudo(uint8_t c) { uart_putc((char)c); }
+static void texto_putc(char c) { if (!kiss_va) uart_putc(c); }
+#define uart_putc texto_putc
 static void dice(const char *s) { while (*s) uart_putc(*s++); uart_putc('\r'); uart_putc('\n'); }
 static void pon_txt(const char *s) { while (*s) uart_putc(*s++); }
 static void pon_num(const char *k, int v)
@@ -217,6 +228,14 @@ static void traza_aprs(bool ya);
 static void al_oir(const uint8_t *f, int len)
 {
 	oida_t o;
+	if (kiss_va) {                          /* KISS: la trama, tal cual y ya. La misma por AX.25 y por su bloque de FX.25 es una */
+		static uint16_t antes_fcs, antes_len, antes_ms;
+		const uint16_t fcs = ax25_fcs(f, len);
+		if (fcs == antes_fcs && len == antes_len && (uint16_t)(ms_total - antes_ms) < OIDAS_TARDE_MS) return;
+		antes_fcs = fcs; antes_len = (uint16_t)len; antes_ms = (uint16_t)ms_total;
+		if (len <= KISS_MAX) { kiss_saca(f, len, crudo); kiss_oidas++; }
+		return;
+	}
 	if (!oidas_lee(&o, f, len)) return;
 	o.ms = (uint16_t)ms_total; o.fcs = ax25_fcs(f, len); o.dbm = trama_dbm;
 	char de[10];
@@ -277,10 +296,6 @@ int main(void)
 	con_audio = adc && audio_inicio(rapido ? 120u : 8u);
 	placa_inicio();
 	placa_pantalla();
-	dice("RT-880G emisora " RADIO_VERSION " (solo recepcion)");
-	dice_arranque();
-	dice(rapido ? "reloj 120 MHz (PLL)" : "reloj 8 MHz (el PLL no arranco)");
-	dice(con_audio ? "audio de PA5 por DMA a 12 kHz (APRS 1200)" : "sin audio en el procesador (el ADC no arranco)");
 
 	/* flash (docs/GUARDADO.md): se lee todo; se guarda solo si la batería está bien, la zona es nuestra y la calibración
 	 * queda protegida por el propio chip (nor_inicio). placa_nor solo deja escribir en nuestras zonas */
@@ -291,6 +306,11 @@ int main(void)
 	guarda_ok = ne == NOR_BIEN;
 	placa_nor_escritura(guarda_ok && pila0);
 	memoria_arranca(&me, &m, &nor, mem, (int)(sizeof mem / sizeof mem[0]), 1);
+	kiss_va = m.aj.cable == 1;              /* con el cable en KISS no sale ni el saludo: para el programa del PC sería basura */
+	dice("RT-880G emisora " RADIO_VERSION " (solo recepcion)");
+	dice_arranque();
+	dice(rapido ? "reloj 120 MHz (PLL)" : "reloj 8 MHz (el PLL no arranco)");
+	dice(con_audio ? "audio de PA5 por DMA a 12 kHz (APRS 1200)" : "sin audio en el procesador (el ADC no arranco)");
 	if (!guarda_ok) memoria_cierra(&me, &m, ne == NOR_AUSENTE ? "Flash: no contesta" : !pila0 ? "NOT SAVING: LOW BATTERY" : nor_motivo(ne));
 	dice(guarda_ok ? "flash: se guarda; calibracion protegida por el chip" : !pila0 ? "flash: sin guardar, bateria baja" : nor_motivo(ne));
 	satelites_inicio(&nor); faros_inicio(&nor); simb_inicio(&nor);
@@ -300,6 +320,7 @@ int main(void)
 	m.sin_manipulador = 1;                  /* sin emisión no hay manipulador: en CW las laterales cambian modo, banda... */
 	m.v.dbm = -130;
 	gps_open(9600);
+	cable_inicio();
 	placa_luz(true);
 
 	uint32_t t0 = cycles(), nivel = 0, pinta = 0, bat = 5000, latido = 0, trazado = 0;
@@ -334,6 +355,20 @@ int main(void)
 			afina_pasos = 0;
 		}
 		mando_al_oir = al_oir;
+		if (kiss_va != (m.aj.cable == 1)) {     /* el cable cambia de uso: lo que había a medias, fuera */
+			if (!kiss_va) traza_aprs(true);
+			kiss_va = m.aj.cable == 1;
+			memset(&kiss_rx, 0, sizeof kiss_rx); kiss_par_fabrica(&kiss_par);
+			if (!kiss_va) dice("cable: traza");
+		}
+		for (int c; (c = cable_lee()) >= 0; ) {         /* lo que manda el PC */
+			if (!kiss_va) continue;         /* con la traza no se atiende nada */
+			const int n = kiss_byte(&kiss_rx, (uint8_t)c);
+			if (!n) continue;
+			const kiss_que_t q = kiss_mira(&kiss_par, kiss_rx.b, n);
+			if (q == KISS_MALA) kiss_malas++;
+			if (q == KISS_DATOS) { kiss_del_pc++; mando_aviso(&m, "KISS: TX LOCKED"); }     /* la emisión está cerrada: la trama no sale */
+		}
 		(void)mando_tic(&m, ms, trama, (int)sizeof trama);   /* lo que quisiera emitir se descarta: no hay emisión */
 
 		const sintonia_t q = mando_sintonia(&m);

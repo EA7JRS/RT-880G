@@ -686,7 +686,7 @@ static void manejo(void)
 	k = ax25_from_tnc2("EA1ZZ-9>APRS:!3641.00N/00608.00W>", f, sizeof f); mando_tic(&M, 60000, 0, 0); mando_oida(&M, f, k); mando_tic(&M, 100, 0, 0); V(M.v.destino.lat_e5 > la + 1000);
 	pulsa("B"); EN(P_FICHA); pulsa("*O"); V(M.aprs.est.e[0].fl & EST_FAV); pulsa("BB"); EN(P_OPERACION);
 	/* ajustes de fábrica: pregunta antes */
-	pulsa("!OuuOdO"); V(M.v.pregunta); pulsa("B"); V(M.aj.bcn.indicativo[0]); pulsa("OO"); V(!M.aj.bcn.indicativo[0] && !M.aprs.yo[0]);
+	pulsa("!OuuOddO"); V(M.v.pregunta); pulsa("B"); V(M.aj.bcn.indicativo[0]); pulsa("OO"); V(!M.aj.bcn.indicativo[0] && !M.aprs.yo[0]);
 	/* lo guardado vuelve; lo dañado, no */
 	static ajustes_t g; g = M.aj; g.tema = 2; ajustes_sella(&g); mando_inicio(&M, &g, 0, 0, 1); V(M.v.tema == 2); g.suma++; mando_inicio(&M, &g, 0, 0, 1); V(M.v.tema == 0);
 	/* dedos de niño: cien mil pulsaciones al azar sin que nada se salga de sitio, y sin una sola trama con la TX cerrada */
@@ -1519,7 +1519,10 @@ static void telegrafia(void)
 	    aj_pon(&M.aj, c, AJ_TRIM, 13); aj_valor(&M.aj, c, jt, o, sizeof o); V(!strcmp(o, "+1.3 ppm"));
 	    aj_pon(&M.aj, c, AJ_TRIM, 0); aj_valor(&M.aj, c, jt, o, sizeof o); V(!strcmp(o, "0.0 ppm"));
 	    aj_pon(&M.aj, c, AJ_TRIM, 50); V(M.aj.trim == 50); aj_pon(&M.aj, c, AJ_TRIM, 0); }
-	  V(sizeof(ajustes_t) == 244); }
+	  V(sizeof(ajustes_t) == 244);
+	  /* el cable: va en un byte de relleno (los ajustes guardados antes valen), de fábrica la traza */
+	  ajustes_t cb; ajustes_fabrica(&cb); V(!cb.cable && ajustes_buenos(&cb)); cb.cable = 1; V(!ajustes_buenos(&cb)); ajustes_sella(&cb); V(ajustes_buenos(&cb));
+	  char tx[16]; for (int i = 0; i < n_ajustes; i++) if (ajuste[i].id == AJ_CABLE) { aj_pon(&cb, 0, AJ_CABLE, 1); V(aj_lee(&cb, 0, AJ_CABLE) == 1); aj_valor(&cb, 0, &ajuste[i], tx, sizeof tx); V(!strcmp(tx, "KISS TNC")); } }
 	mando_inicio(&M, 0, mem, 1, 3);
 }
 /* Ganancia (dB) del filtro de CW de adsp.c para un tono de f Hz a 8 kHz, ya asentado */

@@ -195,7 +195,7 @@ Las bandas y lo que se puede emitir dependen de la región. *RADIO > Region*: **
 | KEYS | laterales, alarma y las cuatro de abajo |
 | RADIO | Freq trim (±5,0 ppm, del cristal: [CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md)), Region (Auto, 1, 2, 3), Squelch (0 abierto, hasta 9), Step (desde 10 Hz; el de USB, LSB y CW, aparte) |
 | SSB | SSB filter (de 0,5 a 4 kHz) |
-| SYSTEM | About, Factory settings |
+| SYSTEM | About, Cable, Factory settings |
 | WATCH | guardias, MMSI, condado, VOR |
 
 Los de AM, AUDIO, EQUALIZER y SSB, *CW filter* y *CW offset* **se guardan pero aún no se oyen**: dicen qué filtro lleva cada modo ([SONIDO.md](SONIDO.md)), y sonarán cuando el audio pase por el procesador. El resto ya hace algo.

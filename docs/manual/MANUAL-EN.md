@@ -324,7 +324,7 @@ and BACK leaves the value as it was.
 | KEYS | side keys, alarm key and the four keys below the screen |
 | RADIO | Freq trim, Region, Squelch, Step |
 | SSB | SSB filter |
-| SYSTEM | About, Factory settings |
+| SYSTEM | About, Cable, Factory settings |
 | WATCH | watches, MMSI, VOR |
 
 - **Backlight**: turns the screen off after 5 s to 2 min (30 s by default). With it off, the first key only turns it on. While off, the display sleeps: less noise into the receiver and less battery drain.
@@ -408,6 +408,17 @@ py tools\aprs_oidas.py COM3
 ```
 
 It says who it was, whether it came in as **AX.25**, **FX.25** or **IL2P**, whether it arrived whole (`clean`) or had to be corrected (`bits`, by changing doubtful bits; `fec`, by the FX.25 or IL2P correction), the level, the distance and whether it was heard direct. Ctrl+C gives the count by type and by station. A note and Enter start another stretch: useful to compare antennas or attenuators. Everything is kept in `oidas-DATE-TIME.txt`. The distance needs a GPS position in the radio. *Not yet tested on the radio.*
+
+### KISS TNC for APRS programs
+
+With *Settings > System > Cable* set to **KISS TNC**, the cable works as a TNC for PinPoint APRS, APRSIS32, YAAC,
+Xastir or aprx: the cable's serial port, **115200 baud, 8N1**, KISS mode. The radio, in APRS mode.
+
+- Stations the radio hears reach the program, including those recovered with FX.25 or IL2P.
+- What the program sends is **not transmitted yet**: transmission is closed, and the screen says `KISS: TX LOCKED`.
+- In KISS the radio writes no text over the cable: for `traza.py` and `aprs_oidas.py`, go back to *Trace*.
+
+Details in [KISS](../KISS.md) (Spanish). Not tested on the radio.
 
 ## 15. RT-880 without GPS
 

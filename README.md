@@ -28,6 +28,7 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 - **Con la 0.0.5 (2026-12-31)**: la **pantalla nueva**, que se lee mejor; **CW y USB en 2 m**, con el receptor centrado y su propio paso fino, desde 10 Hz; y la radio FM comercial, seguida.
 - **Con la 0.0.6 (2027-01-01)**: **la AM de banda aérea suena** (el programa apagaba el receptor por una comprobación que el chip no supera); cada **trama APRS sale por el cable**, con su forma y su nivel; el doble de RAM libre; y la batería y la base de carga, medidas.
 - Pendiente en la radio: el audio de AM (subido 8 dB) y elegir entre *Wide* y *Factory*, el **RDS** con EON, la identificación de VOR y la portadora de calibración del cristal. Pasan en el PC o en la emulación.
+- **TNC KISS por el cable** ([KISS](docs/KISS.md)): la radio como TNC de PinPoint APRS, APRSIS32, YAAC, Xastir o aprx, a 115200 Bd. Hoy en recepción; lo que manda el programa se recoge y no se emite hasta abrir la emisión. Sin probar en la radio.
 - **Herramientas de prueba** ([PLAN-RF](docs/pruebas/PLAN-RF.md)): `tools/traza.py` lee por el cable lo que mide la radio (y el DM-32 con WAVE-X+ a la vez) y lo resume; `tools/barrido.py` hace el barrido de nivel con un tinySA Ultra; `tools/aprs_oidas.py` cuenta las estaciones APRS oídas, en AX.25, FX.25 e IL2P, con nivel y distancia. En el PC, «el martillo» golpea la emisora al azar en cada cambio ([CALIDAD](docs/CALIDAD.md)).
 
 ## Qué hará
