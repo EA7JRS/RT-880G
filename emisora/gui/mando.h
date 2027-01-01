@@ -74,6 +74,7 @@ int mando_region(const mando_t *m);     /* 1 a 3: la puesta a mano, o la de la p
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *trama, int max);        /* como aprs_tic */
 /* Una trama AX.25 (sin FCS) que ha leído el CMX868. Las del procesador las recoge mando_tic() de modem.h; si los dos
  * leen la misma, entra una vez. Devuelve lo que aprs_oida(); 0 también si era la del otro */
+extern void (*mando_al_oir)(const uint8_t *f, int len);       /* si se pone, se llama con cada trama APRS que entra, ya apuntada en la lista */
 int mando_oida(mando_t *m, const uint8_t *f, int len);
 int mando_oida_tono(mando_t *m, const uint8_t *f, int len, uint16_t tono10);     /* Voice Alert: CTCSS medido de la recepción (0.1 Hz; 0 desconocido) */
 void mando_aviso(mando_t *m, const char *s);

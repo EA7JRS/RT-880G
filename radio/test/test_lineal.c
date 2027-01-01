@@ -36,6 +36,9 @@ int main(void)
 	a.son.am_aire = 1; V(lineal_de(M_AM, 121500000, &a, &l) && l.r43 == 0x2058 && !l.de_fabrica);
 	a.son.am_aire = 2; V(lineal_de(M_AM, 121500000, &a, &l) && l.r43 == 0x3028 && l.r47 == 0x6740 && !l.fi_cero && l.de_fabrica);    /* como la 1.16 */
 	V(lineal_de(M_USB, 144300000, &a, &l) && !l.de_fabrica && l.r43 == 0x2048);        /* solo la AM */
+	V(!l.prueba); a.son.am_aire = 3; V(lineal_de(M_AM, 121500000, &a, &l) && l.prueba && !l.de_fabrica && l.r43 == 0x3048);       /* empieza como Wide */
+	V(lineal_de(M_CW, 144050000, &a, &l) && !l.prueba);
+	V(lineal_recetas == 7 && lineal_receta[0].r43 == 0x3048 && lineal_receta[0].r47 == 0x6740 && lineal_receta[0].r48 == 0xB3A8);
 	a.son.am_aire = 0;
 	V(lineal_de(M_USB, 144300000, &a, &l) && l.lo_hz == 144300000 + LINEAL_BFO && l.r47 == 0x6540 && l.fi_cero && l.r43 == 0x2048);
 	V(lineal_de(M_LSB, 28500000, &a, &l) && l.lo_hz == 28500000 - LINEAL_BFO);

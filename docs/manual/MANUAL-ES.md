@@ -342,7 +342,7 @@ Theme). OK guarda y BACK deja el valor como estaba.
 - **Backlight**: apaga la pantalla tras 5 s a 2 min (30 s de fábrica). Con ella apagada, la primera tecla solo la enciende. Apagada, la pantalla queda en reposo: mete menos ruido en el receptor y gasta menos batería.
 - **Key light**: Off, On o With screen.
 - **Los ajustes se guardan** solos a los 2 s de cambiarlos, y siguen al volver a encender. Con la batería por debajo de 7,0 V no se escribe nada: la radio dice *NOT SAVING: LOW BATTERY* y guarda al encenderla con la batería bien.
-- *AM filter*: *Wide*, *8.33 kHz* (canales estrechos de banda aérea) o *Factory* (la AM como la hace la 1.16 de Radtel; de pruebas, para comparar).
+- *AM filter*: *Wide*, *8.33 kHz* (canales estrechos de banda aérea), *Factory* (la AM como la hace la 1.16 de Radtel) o *Test* (siete recetas seguidas, seis segundos cada una). Las dos últimas son de pruebas.
 - *AM filter* y *SSB filter* actúan de 28 MHz arriba (el chip tiene tres filtros: 1,7, 2,5 y 3 kHz). *SW filter*, *CW filter* y los de AUDIO y EQUALIZER se guardan pero aún no se oyen.
 
 Lista completa: [MANEJO](../MANEJO.md#ajustes).
@@ -411,6 +411,16 @@ sensibilidad es el nivel más bajo que da 12 dB. *Sin probar en la radio.*
 - `rt880_diag.py plano`: con el diagnóstico, comprueba el audio sin filtros que usa el APRS
   ([DIAGNOSTICO](../DIAGNOSTICO.md#el-audio-plano-del-chip-aprs)).
 - `rt880_diag.py informe`: con el diagnóstico, el informe de los chips de tu radio.
+
+### Contar estaciones APRS
+
+En modo APRS, la radio escribe por el cable una línea por trama, dos segundos y medio después de oírla:
+
+```
+py tools\aprs_oidas.py COM3
+```
+
+Dice quién es, si llegó en **AX.25**, **FX.25** o **IL2P**, si llegó entera (`clean`) o hubo que corregirla (`bits`, cambiando los bits dudosos; `fec`, con la corrección de FX.25 o IL2P), el nivel, la distancia y si se oyó directa. Al cortar con Ctrl+C da la cuenta por forma y por estación. Con una nota e Intro empieza otro tramo: sirve para comparar antenas o atenuadores. Todo se guarda en `oidas-FECHA-HORA.txt`. La distancia pide posición del GPS en la radio. *Sin probar aún en la radio.*
 
 ## 16. RT-880 sin GPS
 

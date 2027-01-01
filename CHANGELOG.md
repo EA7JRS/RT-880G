@@ -28,6 +28,8 @@ Notas y pruebas: [`docs/releases/v0.0.5.md`](docs/releases/v0.0.5.md). La primer
 - **Repaso del código (31 de diciembre):** analizador estático de GCC en todo lo nuestro, y «el martillo» (`emisora/test/martillo.c`, ya en `make test`): golpes al azar a toda la emisora con vigilancia de memoria, también con la emisión abierta en el PC. más de 8 millones de vueltas sin un fallo. Un caso sin proteger, corregido: abrir un ajuste con la lista vacía.
 - **[AVISOS](AVISOS.md)** de terceros en un solo archivo; las releases lo adjuntan con la licencia. Y [CONFORMIDAD](docs/normas/CONFORMIDAD.md): qué documentación hace falta según el uso.
 - **Clave de firma de EA7JRS** en [`keys/`](keys/README.md): las herramientas y el instalador web ya pueden comprobar una release firmada. `tools/firmar_release.py` firma desde Windows y sustituye a `firmar_release.sh`; comprueba antes todos los archivos.
+- ***AM filter* > *Test***: siete recetas de AM seguidas, seis segundos cada una, con su número (`rec`) en la traza. En la radio, el 1 de enero, la FM suena y la AM no; así se busca la causa sin cargar una versión por intento. De pruebas.
+- **Cada trama APRS, por el cable**: estación, forma (AX.25, FX.25, IL2P), entera o corregida, nivel, distancia y digipeater (`radio/src/oidas.c`). `tools/aprs_oidas.py` las cuenta, para pruebas de sensibilidad y alcance. Sin probar en la radio.
 
 ## 0.0.4 (preliminar, sin publicar)
 

@@ -19,6 +19,7 @@ uint32_t placa_teclas(int lateral_adc);                 /* un bit por tecla de t
 bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int trim);     /* false: no se recibe ahí (modo o ruta); plano: el audio sin los filtros del chip (APRS); trim: Freq trim, décimas de ppm */
 typedef struct { uint16_t ruido, glitch, snr; int16_t suelo, ganancia; } placa_rx_t;      /* suelo: canal vacío aprendido (dBm) */
 /* sql: el ajuste Squelch, 0 (abierto) a 9 */
+int placa_prueba_am(unsigned ms);        /* AM filter = Test: pasa de receta cada 6 s. Devuelve la que suena, de 1 en adelante; 0, no hay prueba */
 bool placa_nivel(int *dbm, bool *abierto, int sql, placa_rx_t *rx);
 void placa_altavoz(bool suena);
 void placa_audio_si(bool si);                          /* audio del SI4732 (true) o del BK4819 */

@@ -1360,6 +1360,10 @@ static void modems(void)
 		uint8_t g2[AX25_MAX];
 		nx = aire_1200(f, k, fec, e, r * e / 16, (uint32_t)(fec * 7 + e + r), x, 60000);
 		V(vuelve(DEC_APRS12, x, nx, g2) == k && !memcmp(f, g2, (size_t)k));
+		/* la forma en que llegó, para la cuenta de las pruebas (radio/src/oidas.c): la FX.25 también, aunque su AX.25 salga antes */
+		int como = -1; const int forma = afsk12_forma(ax25_fcs(f, k), k, &como);
+		V(forma == (fec == FEC_AX25 ? RXK_AX25 : fec == FEC_IL2P ? RXK_IL2P : RXK_FX25) && como >= 0 && como <= 2 && (r || !como));
+		V(afsk12_forma((uint16_t)(ax25_fcs(f, k) ^ 1), k, &como) == -1);
 	}
 	/* solo ruido, medio minuto: nada, y ocupado casi nunca */
 	{ uint32_t sm = 5; int oc = 0; modem_reinicia();

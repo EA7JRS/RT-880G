@@ -25,15 +25,26 @@ int lineal_db(int i) { return paso[i < 0 ? 0 : i > TOPE ? TOPE : i].db; }
 /* 0x43: bits 14-12 el filtro de RF, 8-6 el de audio, 5-4 el canal. 1,7 · 2,5 · 3,0 kHz, y 2,5 kHz con canal de 6,25 */
 enum { F17 = 0x0048, F25 = 0x2048, F30 = 0x3048, F25E = 0x2058, FM25 = 0x3028 };      /* FM25: el de bk_receive() */
 
+const receta_t lineal_receta[] = {
+	{ F30,  0x6740, 0xB3A8, 0xB02E, 0xC100, 0x2AAB, true },         /* 1: la de Wide */
+	{ FM25, 0x6740, 0xB32C, 0x302E, 0xC000, 0x2AAB, true },         /* 2: la 1.16, también con su volumen */
+	{ F30,  0x6740, 0xBBBF, 0xB02E, 0xC000, 0x2AAB, true },         /* 3: el DM-32 con WAVE-X+, con su volumen */
+	{ F30,  0x6740, 0xB3FF, 0xB02E, 0xC100, 0x2AAB, true },         /* 4: la de Wide con el audio al máximo */
+	{ F30,  0x6740, 0xB3FF, 0x302E, 0xC100, 0x2AAB, false },        /* 5: al máximo, ganancia del chip en marcha y sin AFC */
+	{ F30,  0x6540, 0xB3FF, 0xB02E, 0xC100, 0,      false },        /* 6: banda base al máximo: la portadora, como un silbido */
+	{ FM25, 0x6140, 0xB3A8, 0xB02E, 0xC000, 0x2AAB, true },         /* 7: la FM, que suena: para comparar */
+};
+const int lineal_recetas = (int)(sizeof lineal_receta / sizeof lineal_receta[0]);
+
 bool lineal_de(modo_t m, uint32_t hz, const ajustes_t *a, lineal_t *l)
 {
 	const int ssb = a->son.ssb;             /* menú: 0,5 · 1 · 1,2 · 2,2 · 3 · 4 kHz; el chip no baja de 1,7 */
-	l->r47 = 0x6540; l->fi_cero = true; l->de_fabrica = false;
+	l->r47 = 0x6540; l->fi_cero = true; l->de_fabrica = false; l->prueba = false;
 	switch (m) {
 	/* AM filter = Factory: lo que escribe la 1.16 en 126,4 MHz AM (análisis de uv98, research/radio018): 0x43 se queda en
 	 * el de la FM de 25 kHz, y no toca 0x7E. Para comparar en la radio con nuestra receta, que es la de WAVE-X+ */
-	case M_AM: l->lo_hz = hz; l->r47 = 0x6740; l->fi_cero = false; l->de_fabrica = a->son.am_aire == 2;
-		l->r43 = l->de_fabrica ? FM25 : a->son.am_aire ? F25E : F30; return true;
+	case M_AM: l->lo_hz = hz; l->r47 = 0x6740; l->fi_cero = false; l->de_fabrica = a->son.am_aire == 2; l->prueba = a->son.am_aire == 3;
+		l->r43 = l->de_fabrica ? FM25 : a->son.am_aire == 1 ? F25E : F30; return true;
 	case M_USB: l->lo_hz = hz + LINEAL_BFO; l->r43 = ssb <= 3 ? F17 : ssb == 4 ? F25 : F30; return true;
 	case M_LSB: l->lo_hz = hz - LINEAL_BFO; l->r43 = ssb <= 3 ? F17 : ssb == 4 ? F25 : F30; return true;
 	/* por debajo del dial lo que mide la nota: una estación en el dial suena a «CW pitch» */

@@ -13,7 +13,7 @@ NUCLEO  := $(shell sed -n 's/^NUCLEO := //p' $(E)/Makefile | sed 's|\$$(W)|$(W)|
 # dschf.c no: aún no tiene audio en esta radio (src/sin_audio.c). vorid.c comparte la RAM con el de APRS (radio.ld)
 LOGICA  := $(addprefix $(E)/,$(NUESTRO)) $(filter-out %/dschf.c,$(NUCLEO)) $(W)/mini.c $(W)/sinad.c ../core/port/src/cadenas.c
 DIAG    := startup hal_at32 policy util bk4819 keys
-PLACA   := main placa reloj si_fm silen lineal audio sin_audio
+PLACA   := main placa reloj si_fm silen lineal oidas audio sin_audio
 CPU   := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
 COMUN := -std=gnu11 -Os -g -MMD -MP $(CPU) -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -fno-tree-loop-distribute-patterns
 ILOG  := -I$(E)/src -I$(E)/gui -I../core/src -I$(W) -I../core/port/src -isystem ../core/port/libre
@@ -62,9 +62,11 @@ clean:
 test:
 	mkdir -p $(B)/log $(B)/diag && gcc -O2 -Wall -Wextra -Werror -o $(B)/test_silen test/test_silen.c src/silen.c && $(B)/test_silen
 	gcc -O2 -Wall -Wextra -Werror -I../emisora/src -I../core/src -I$(W) -I../core/port/src -o $(B)/test_lineal test/test_lineal.c src/lineal.c src/silen.c ../emisora/src/sonido.c && $(B)/test_lineal
+	gcc -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -I$(W) -I../core/port/src -o $(B)/test_oidas test/test_oidas.c src/oidas.c $(W)/ax25.c $(W)/fx25.c $(W)/il2p.c && $(B)/test_oidas
 	gcc -O2 -Wall -Wextra -Werror -I../core/src -o $(B)/test_vorid test/test_vorid.c ../core/src/vorid.c -lm && $(B)/test_vorid
 	gcc -O2 -Wall -Wextra -Werror -o $(B)/test_afina test/test_afina.c && $(B)/test_afina
 	gcc -O2 -Wall -Wextra -Werror -o $(B)/test_reposo test/test_reposo.c && $(B)/test_reposo
 	gcc -O2 -Wall -Wextra -Werror -I$(W) -o $(B)/test_paso8k test/test_paso8k.c $(W)/sinad.c -lm && $(B)/test_paso8k
 	python3 ../tools/traza.py --autoprueba
 	python3 ../tools/barrido.py --autoprueba
+	python3 ../tools/aprs_oidas.py --autoprueba

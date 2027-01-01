@@ -19,6 +19,9 @@
 #include "silen.h"
 #include "reloj.h"
 #include "ax25.h"
+#include "afsk12.h"
+#include "geo.h"
+#include "oidas.h"
 #include "dsc.h"
 #include "faros.h"
 #include "gps.h"
@@ -181,15 +184,54 @@ static void dice_arranque(void)
 	dice(por[arranque()]);
 	CRM_CTRLSTS |= 1u << 24;
 }
+/* Las tramas APRS, por el cable (oidas.h). El nivel, el más alto mientras entraba: se apunta cada 20 ms */
+static oidas_t oidas;
+static int16_t trama_dbm = -160;
+static uint16_t trama_ms;
+static void nivel_trama(int dbm)
+{
+	if (!modem_ocupado()) { if (trama_ms < 3000) trama_ms += SILEN_MS; return; }
+	if (trama_ms >= 200 || dbm > trama_dbm) trama_dbm = (int16_t)dbm;        /* empieza otra, o sube */
+	trama_ms = 0;
+}
+static void traza_aprs(bool ya);
+static void al_oir(const uint8_t *f, int len)
+{
+	oida_t o;
+	if (!oidas_lee(&o, f, len)) return;
+	o.ms = (uint16_t)ms_total; o.fcs = ax25_fcs(f, len); o.dbm = trama_dbm;
+	char de[10];
+	oidas_nombre(o.de, de);
+	const int i = est_busca(&m.aprs.est, de);
+	int32_t la, lo;
+	if (i >= 0 && m.aprs.est.e[i].lat != APRS_NOPOS && gps_best(&la, &lo)) o.metros = (int32_t)geo_metres_e5(la, lo, m.aprs.est.e[i].lat, m.aprs.est.e[i].lon);
+	if (!oidas_mete(&oidas, &o)) { traza_aprs(true); (void)oidas_mete(&oidas, &o); }
+}
+static void traza_aprs(bool ya)
+{
+	static const char *const forma[] = { " ax25", " fx25", " il2p" }, *const como[] = { " clean", " bits", " fec" };
+	oida_t o;
+	char de[10], via[10];
+	if (!oidas_saca(&oidas, ms_total, ya, &o)) return;
+	oidas_nombre(o.de, de); oidas_nombre(o.via, via);
+	int c = 0;
+	const int k = afsk12_forma(o.fcs, o.len, &c);
+	pon_txt("aprs "); pon_mhz(vfo_ahora(&m.vfo)->hz); uart_putc(' '); pon_txt(de);
+	pon_txt(k >= 0 && k < 3 ? forma[k] : " ?"); pon_txt(k >= 0 ? como[c] : " ?");
+	pon_num(" dBm ", o.dbm);
+	if (o.metros >= 0) pon_deci(" km ", (int)((o.metros + 50) / 100)); else pon_txt(" km -");
+	pon_txt(" via "); pon_txt(via[0] ? via : "-"); pon_txt("\r\n");
+}
 /* Una línea por segundo con lo que mide el receptor. La misma, palabra por palabra, que la de WAVE-X+ con Cable = Debug log
  * (src/radio.c, rx_trace): tools/traza.py lee las dos radios */
-static void traza(uint32_t hz, modo_t modo, int dbm, const placa_rx_t *rx, int sql, bool abierto)
+static void traza(uint32_t hz, modo_t modo, int dbm, const placa_rx_t *rx, int sql, bool abierto, int receta)
 {
 	static const char *const que[N_MODOS] = { "fm ", "am ", "lsb ", "usb ", "cw ", "fm ", "bc " };
 	pon_txt(que[modo]); pon_mhz(hz); pon_num(" dBm ", dbm); pon_num(" noise ", rx->ruido); pon_num(" glitch ", rx->glitch); pon_num(" snr ", rx->snr);
 	pon_num(" quiet ", rx->suelo); pon_num(" gain ", rx->ganancia);
 	const int af = af_eficaz();
 	if (af >= 0) pon_num(" af ", af);
+	if (receta) pon_num(" rec ", receta);
 	pon_num(" sq ", sql); pon_txt(abierto ? " open" : " shut");
 	if (dec_ahora == DEC_VOR) { pon_txt(" ident "); pon_txt(vorid.id[0] ? vorid.id : "-"); }
 	pon_txt("\r\n");
@@ -270,6 +312,7 @@ int main(void)
 			pon_num("HICK con el GPS: error ppm ", afina.error_ppm); pon_num("  HICKTRIM ", reloj_trim()); pon_txt(afina_pasos ? "  corregido\r\n" : "  bien\r\n");
 			afina_pasos = 0;
 		}
+		mando_al_oir = al_oir;
 		(void)mando_tic(&m, ms, trama, (int)sizeof trama);   /* lo que quisiera emitir se descarta: no hay emisión */
 
 		const sintonia_t q = mando_sintonia(&m);
@@ -281,6 +324,7 @@ int main(void)
 			if (q.dec == DEC_VOR) vorid_inicio(); else modem_audio((dec_t)q.dec, 0, 0);
 		}
 		escucha_audio();
+		traza_aprs(false);
 		const bool wfm = q.modo == M_WFM;
 		lineal_t lin;                           /* AM, banda lateral y telegrafía: por debajo de 28 MHz les falta el SI4732 */
 		const bool es_lin = lineal_de(q.modo, q.hz, &m.aj, &lin);
@@ -308,8 +352,10 @@ int main(void)
 			nivel = 0;
 			int dbm = -130; bool abierto = false;
 			placa_rx_t rx = { 0, 0, 0, 0, 0 };
+			const int receta = hay ? placa_prueba_am(SILEN_MS) : 0;
 			if (hay) placa_nivel(&dbm, &abierto, m.aj.son.sql, &rx);
-			if ((trazado += SILEN_MS) >= 1000) { trazado = 0; if (hay) traza(q.hz, q.modo, dbm, &rx, m.aj.son.sql, abierto); }
+			if (hay && dec_ahora == DEC_APRS12) nivel_trama(dbm);
+			if ((trazado += SILEN_MS) >= 1000) { trazado = 0; if (hay) traza(q.hz, q.modo, dbm, &rx, m.aj.son.sql, abierto, receta); }
 			/* S-meter: en la radio, con el canal vacío, el RSSI del BK4819 marca −84 dBm (2026-12-30: ruido 75, glitch
 			 * ~110), que en la escala IARU es S7. Sin señal (silenciador cerrado) no hay nada que medir: S0. Con el
 			 * DM-32 al lado marca de −10 a +15 dBm, lo que cuadra con 5 W a un metro */

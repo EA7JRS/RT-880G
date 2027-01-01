@@ -15,7 +15,15 @@ typedef struct {
 	uint16_t r43, r47;      /* filtro y salida de audio */
 	bool fi_cero;           /* frecuencia intermedia a cero y AFC apagado: banda lateral y telegrafía */
 	bool de_fabrica;        /* AM como la 1.16: el filtro de la FM, la ganancia automática del chip debajo de la nuestra y el AFC */
+	bool prueba;            /* AM filter = Test: placa_prueba_am() va cambiando de receta */
 } lineal_t;
+
+/* Recetas de AM para probarlas en la radio sin cargar una versión por cada una (Manuel, 2027-01-01: en FM se oye el soplido
+ * y en AM, nada). Van seguidas, LINEAL_PRUEBA_MS cada una, y la traza dice cuál va (rec N) y el audio que da (af) */
+typedef struct { uint16_t r43, r47, r48, r7e, r2b, r3d; bool afc; } receta_t;
+#define LINEAL_PRUEBA_MS 6000
+extern const receta_t lineal_receta[];
+extern const int lineal_recetas;
 
 /* Hz que se aparta el oscilador del dial, hacia arriba en USB y hacia abajo en LSB. WAVE-X+ lleva 1500 de fábrica (y deja
  * elegir 0). Aquí 0: con conversión directa la nota es |señal − oscilador|, así que con 1500 los 300 y los 2700 Hz de la

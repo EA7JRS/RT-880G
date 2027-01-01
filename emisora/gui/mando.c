@@ -1134,6 +1134,7 @@ cw_estado_t mando_manipula(mando_t *m, uint32_t ms, int lat1, int lat2)
 	return e;
 }
 /* de: 1 el CMX868, 2 el procesador. La misma trama por los dos caminos es una; por el mismo camino dos veces, son dos */
+void (*mando_al_oir)(const uint8_t *f, int len);
 static int oida(mando_t *m, const uint8_t *f, int len, int de, uint16_t tono10)
 {
 	const uint16_t fcs = ax25_fcs(f, len);
@@ -1142,6 +1143,7 @@ static int oida(mando_t *m, const uint8_t *f, int len, int de, uint16_t tono10)
 	memmove(&m->oidas[1], &m->oidas[0], sizeof m->oidas[0] * (size_t)(n - 1));
 	m->oidas[0].fcs = fcs; m->oidas[0].len = (uint16_t)len; m->oidas[0].ms = m->reloj_ms; m->oidas[0].de = (uint8_t)de;
 	const int r = aprs_oida(&m->aprs, f, len);
+	if (mando_al_oir) mando_al_oir(f, len);
 	if (r == APRS_EMERGENCIA) alerta_aprs(m);
 	if (m->aprs.bcn.cfg.fav_ring) alerta_fav(m);
 	if (m->aprs.bcn.cfg.rng_km) alerta_cerca(m);
