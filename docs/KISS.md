@@ -43,6 +43,20 @@ Para volver a las herramientas de prueba (`traza.py`, `aprs_oidas.py`): *Cable* 
 
 Los parámetros arrancan con los valores de Dire Wolf: TXDELAY 300 ms, P 63, ranura de 100 ms y cola de 100 ms.
 
+## Como el WX3in1
+
+El [WX3in1 Plus 2.0](https://github.com/EA7JRS/wx3in1) de Manuel hace lo mismo por sus puertos serie, y sirve de
+modelo y de pareja de pruebas en el aire:
+
+| WX3in1 (*Ext. interfaces > KISS*) | RT-880G |
+|---|---|
+| *KISS direction*: *RF->serial* | lo de hoy: lo oído va al PC |
+| *KISS direction*: *both* | con la emisión abierta: además, lo del PC sale por radio |
+| *Check for serial->RF packet correctness* | siempre puesto: una trama que no es AX.25 no pasa (`kiss_mira()`) |
+| *KISS baudrate* | fijo, 115200 |
+
+Al abrir la emisión, *Cable* tendrá las dos direcciones por separado, como el WX3in1: *KISS RX* y *KISS TNC*.
+
 ## Cuando se abra la emisión
 
 Falta solo el último paso: la trama que llega del PC pasará a la misma cola que la baliza, y saldrá con canal libre
