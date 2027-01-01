@@ -11,6 +11,7 @@
  *   laterales 1 y 2 en CW (Operación): el manipulador; ahí no hacen su función */
 #pragma once
 #include "pantalla.h"
+#include "asl.h"
 #include "same.h"
 #include "teclas.h"
 
@@ -51,6 +52,7 @@ typedef struct {
 	struct { int8_t dir; uint8_t parada; uint16_t t, tecla_ms; } scan;    /* SCAN: hacia dónde; parada en una señal; ms del paso; ms desde la última ▲▼ */
 	uint32_t ars_hz;                /* ARS: la frecuencia en la que se miró por última vez */
 	uint32_t luz_ms;                /* desde la última tecla, para apagar la pantalla */
+	uint8_t asl_mem[ASL_BYTES];     /* AllStarLink: los últimos nodos (asl.h). Hoy, solo hasta apagar: se guardarán cuando se puedan emitir */
 	uint8_t sin_manipulador;        /* 1: no hay manipulador (receptor solo): en CW las laterales siguen con sus funciones */
 } mando_t;
 

@@ -735,6 +735,7 @@ void mando_funcion(mando_t *m, int f)
 	case FN_LOCK: v->bloqueo = 1; aviso(m, "LOCKED: HOLD *"); if (v->cual == P_FMENU) atras(m); break;
 	case FN_ABOUT: ir(m, P_ACERCA); break;
 	case FN_DIAG: ir(m, P_DIAG); break;
+	case FN_ASL: ir(m, P_ASL); v->asl.mem = m->asl_mem; if (!v->asl.nodo) v->asl.nodo = asl_recent_get(m->asl_mem, 0); break;
 	case FN_MENU: if (v->cual != P_FMENU) { ir(m, P_FMENU); v->fpag = 0; } break;        /* siempre por la misma: "F y número" es fijo */
 	default: break;
 	}
@@ -923,6 +924,7 @@ void mando_tecla(mando_t *m, pulsa_t p)
 	if (g == G_LARGA) return;
 	if (k == T_ATRAS && v->oir_canal) { v->oir_canal = 0; return; }
 	if (v->cual == P_FM && t_fm(m, k, dir)) return;
+	if (k == T_ATRAS && v->cual == P_ASL && v->asl.nodo) { v->asl.nodo /= 10; return; }    /* borra la última cifra; sin cifras, sale */
 	if (k == T_ATRAS && !v->edita) { atras(m); return; }
 
 	const int lado = k == T_AST ? -1 : k == T_ALM ? 1 : 0;
@@ -985,6 +987,23 @@ void mando_tecla(mando_t *m, pulsa_t p)
 		else if (k == T_OK) m->bus.pita ^= 1;
 		else if (k == T_0) { m->bus.hay_pico = 0; m->bus.n = 0; }
 		break;
+	case P_ASL: {
+		if (dir) { v->asl.act = (uint8_t)((v->asl.act + ASL_NACT - dir) % ASL_NACT); break; }
+		if (k <= T_9) { if (v->asl.nodo <= ASL_NODE_MAX / 10) v->asl.nodo = v->asl.nodo * 10 + (uint32_t)(k - T_0); break; }
+		if (lado) {                     /* * y #: por los últimos nodos */
+			const int c = asl_recent_count(m->asl_mem);
+			int i = 0;
+			while (i < c && asl_recent_get(m->asl_mem, i) != v->asl.nodo) i++;
+			if (c) v->asl.nodo = asl_recent_get(m->asl_mem, i >= c ? 0 : (i + c + lado) % c);
+			break;
+		}
+		if (k != T_OK) break;
+		char cmd[12];
+		if (!asl_cmd(v->asl.act, v->asl.nodo, 0, cmd)) { aviso(m, "TYPE THE NODE"); break; }
+		if (asl_needs_node(v->asl.act)) (void)asl_recent_add(m->asl_mem, v->asl.nodo);
+		aviso(m, "TX LOCKED");          /* sin emisión no hay DTMF: la orden se queda en la pantalla */
+		break;
+	}
 	case P_SAME:
 		if (dir) mueve(&v->sel, v->n_same, -dir);
 		else if (k == T_ALM) {

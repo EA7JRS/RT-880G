@@ -101,6 +101,7 @@ Sin medir aún: decodificador de CW (en WAVE-X+, unos 3 KB de flash y 1 KB de RA
 | Estado | 0.0.6 | | RAM libre **11,5 KB**; flash libre **30,2 KB** (sin la prueba de recetas de AM) | APRS decodifica; `stack 1448 of 11792` (2027-01-01) |
 | Con el TNC KISS | 0.0.6 | | RAM libre **10,6 KB** (0,9 KB del anillo del cable y una trama); flash libre **29,1 KB** | — |
 | Con MDC-1200 | 0.0.6 | | RAM libre **10,3 KB**; flash libre **27,9 KB** | — |
+| Con los nombres de MDC-1200 y la pantalla de AllStarLink | 0.0.6 | | RAM libre **10,3 KB**; flash libre **25,8 KB** | — |
 
 **Visto al hacerlo:**
 

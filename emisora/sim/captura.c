@@ -235,6 +235,9 @@ int main(int argc, char **argv)
 	m.v.abierto = 1; foto("diag");
 	vfo_poner(&m.vfo, 145500000u); mando_tic(&m, 100, 0, 0); m.v.diag.ganancia = 0; m.v.diag.dbm = -118; m.v.diag.ruido = 38; m.v.diag.glitch = 1; m.v.diag.snr = 9; m.v.diag.vacio = -122;
 	m.v.diag.hay_sinad = 1; m.v.diag.sinad10 = 123; m.v.diag.psof10 = 151; foto("diag_sinad"); m = antes; }
+	{ mando_t antes = m;        /* AllStarLink: enlazar con un nodo; los últimos, abajo */
+	mando_funcion(&m, FN_ASL); asl_recent_add(m.asl_mem, 2000); asl_recent_add(m.asl_mem, 27339); asl_recent_add(m.asl_mem, 51018);
+	m.v.asl.nodo = 51018; foto("allstar"); m = antes; }
 	socorro();
 	radio_fm(); modems(); telegrafia();
 	m.v.dbm = -48; m.aj.tema = m.v.tema = TEMA_CLARO; foto("operacion_claro"); m.v.tema = TEMA_NOCHE; foto("operacion_noche");

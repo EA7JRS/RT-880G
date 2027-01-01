@@ -416,6 +416,26 @@ py tools\aprs_oidas.py COM3
 
 It says who it was, whether it came in as **AX.25**, **FX.25** or **IL2P**, whether it arrived whole (`clean`) or had to be corrected (`bits`, by changing doubtful bits; `fec`, by the FX.25 or IL2P correction), the level, the distance and whether it was heard direct. Ctrl+C gives the count by type and by station. A note and Enter start another stretch: useful to compare antennas or attenuators. Everything is kept in `oidas-DATE-TIME.txt`. The distance needs a GPS position in the radio. *Not yet tested on the radio.*
 
+### AllStarLink: commanding a node from the keypad
+
+F menu, *SYSTEM* page, key `#` (**ALLSTAR**). An AllStarLink node takes DTMF commands on its own frequency; this
+screen composes them, with the same rules as WAVE-X+:
+
+![AllStarLink](../img/allstar.png)
+
+| Command | What is sent |
+|---|---|
+| *Link* | `*3` and the node number |
+| *Monitor* (listen only) | `*2` and the node |
+| *Unlink* | `*1` and the node |
+| *Status* (what is linked) | `*70` |
+| *Time* | `*81` |
+| *Unlink all* | `*71` |
+
+▲▼ choose the command; the digits type the node; BACK deletes a digit; `*` and `#` step through the last nodes; OK
+sends it. **It does not transmit today**: transmission is closed, and the screen only shows what would be sent
+(`TX LOCKED`). The last nodes are lost at power off, until they can be sent.
+
 ### KISS TNC for APRS programs
 
 With *Settings > System > Cable* set to **KISS TNC**, the cable works as a TNC for PinPoint APRS, APRSIS32, YAAC,

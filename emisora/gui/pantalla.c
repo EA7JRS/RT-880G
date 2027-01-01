@@ -198,6 +198,7 @@ static int abierta(const vista_t *v, int f)     /* la función de la pantalla qu
 	case P_DSC: case P_DSC1: return f == FN_DSC;
 	case P_EPIRB: case P_EPIRB1: case P_BUSCAR: return f == FN_EPIRB;
 	case P_SAME: return f == FN_SAME;
+	case P_ASL: return f == FN_ASL;
 	case P_SAT: case P_SAT1: return f == FN_SAT;
 	case P_GPS: return f == FN_GPS;
 	case P_ALTURA: return f == FN_ALT;
@@ -542,6 +543,7 @@ void pantalla(lienzo_t *l, const void *vista)
 	case P_GRUPO: case P_BUSCA: ajustes_lista(l, v, t); break;
 	case P_ACERCA: acerca(l, v, t); break;
 	case P_DIAG: diagnostico(l, v, t); break;
+	case P_ASL: allstar(l, v, t); break;
 	default: operacion(l, v, t); break;
 	}
 	teclas(l, v, t);

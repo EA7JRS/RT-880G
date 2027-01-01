@@ -685,6 +685,20 @@ static void manejo(void)
 	pulsa("!3O"); EN(P_FICHA); pulsa("O"); EN(P_BRUJULA); V(M.v.destino.hay && !strcmp(M.v.destino.nombre, "EA1ZZ-9")); const int32_t la = M.v.destino.lat_e5;
 	k = ax25_from_tnc2("EA1ZZ-9>APRS:!3641.00N/00608.00W>", f, sizeof f); mando_tic(&M, 60000, 0, 0); mando_oida(&M, f, k); mando_tic(&M, 100, 0, 0); V(M.v.destino.lat_e5 > la + 1000);
 	pulsa("B"); EN(P_FICHA); pulsa("*O"); V(M.aprs.est.e[0].fl & EST_FAV); pulsa("BB"); EN(P_OPERACION);
+	/* AllStarLink (las órdenes, de WAVE-X+): se elige la orden, se teclea el nodo, y con la emisión cerrada no sale nada */
+	mando_funcion(&M, FN_ASL); EN(P_ASL); V(M.v.asl.act == ASL_LINK && !M.v.asl.nodo);
+	pulsa("O"); EN(P_ASL); V(!strcmp(M.v.aviso, "TYPE THE NODE") && !asl_recent_count(M.asl_mem)); mando_tic(&M, 5000, 0, 0);
+	pulsa("51018"); V(M.v.asl.nodo == 51018); pulsa("B"); V(M.v.asl.nodo == 5101); pulsa("8"); EN(P_ASL);
+	{ char c[12]; V(asl_cmd(M.v.asl.act, M.v.asl.nodo, 0, c) == 7 && !strcmp(c, "*351018")); }
+	pulsa("O"); V(!strcmp(M.v.aviso, "TX LOCKED") && asl_recent_get(M.asl_mem, 0) == 51018); mando_tic(&M, 5000, 0, 0);
+	pulsa("d"); V(M.v.asl.act == ASL_MONITOR); pulsa("u"); V(M.v.asl.act == ASL_LINK); pulsa("u"); V(M.v.asl.act == ASL_UNLINK_ALL);
+	pulsa("O"); V(asl_recent_count(M.asl_mem) == 1);      /* una orden sin nodo no toca la lista */
+	pulsa("BBBBB2000O"); V(M.v.asl.nodo == 2000 && asl_recent_count(M.asl_mem) == 1);      /* «Unlink all» no lleva nodo: no se apunta */
+	pulsa("ddO"); V(M.v.asl.act == ASL_MONITOR && asl_recent_get(M.asl_mem, 0) == 2000 && asl_recent_count(M.asl_mem) == 2);
+	pulsa("#"); V(M.v.asl.nodo == 51018); pulsa("#"); V(M.v.asl.nodo == 2000); pulsa("*"); V(M.v.asl.nodo == 51018);
+	pulsa("99999999"); V(M.v.asl.nodo <= ASL_NODE_MAX);   /* no pasa de 7 cifras */
+	pulsa("BBBBBBBB"); EN(P_OPERACION);
+	mando_funcion(&M, FN_ASL); V(M.v.asl.nodo == 2000); pulsa("BBBBB"); EN(P_OPERACION);   /* al volver, el último usado */
 	/* ajustes de fábrica: pregunta antes */
 	pulsa("!OuuOddO"); V(M.v.pregunta); pulsa("B"); V(M.aj.bcn.indicativo[0]); pulsa("OO"); V(!M.aj.bcn.indicativo[0] && !M.aprs.yo[0]);
 	/* lo guardado vuelve; lo dañado, no */

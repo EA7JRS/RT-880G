@@ -30,6 +30,7 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 - Pendiente en la radio: el audio de AM (subido 8 dB) y elegir entre *Wide* y *Factory*, el **RDS** con EON, la identificación de VOR y la portadora de calibración del cristal. Pasan en el PC o en la emulación.
 - **TNC KISS por el cable** ([KISS](docs/KISS.md)): la radio como TNC de PinPoint APRS, APRSIS32, YAAC, Xastir o aprx, a 115200 Bd. Hoy en recepción; lo que manda el programa se recoge y no se emite hasta abrir la emisión. Sin probar en la radio.
 - **MDC-1200** ([MDC1200](docs/MDC1200.md)): en FM de voz, la radio enseña la identificación (`MDC 6513 PTT start`) de los equipos profesionales que la mandan al pulsar. Probado con grabaciones reales; sin probar en la radio.
+- **AllStarLink desde el teclado**: la pantalla que compone las órdenes DTMF de un nodo, con las reglas de WAVE-X+. Hoy no emite: enseña lo que se mandaría.
 - **Herramientas de prueba** ([PLAN-RF](docs/pruebas/PLAN-RF.md)): `tools/traza.py` lee por el cable lo que mide la radio (y el DM-32 con WAVE-X+ a la vez) y lo resume; `tools/barrido.py` hace el barrido de nivel con un tinySA Ultra; `tools/aprs_oidas.py` cuenta las estaciones APRS oídas, en AX.25, FX.25 e IL2P, con nivel y distancia. En el PC, «el martillo» golpea la emisora al azar en cada cambio ([CALIDAD](docs/CALIDAD.md)).
 
 ## Qué hará

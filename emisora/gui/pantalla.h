@@ -19,7 +19,7 @@
 #include "b406.h"
 #include "dsc.h"
 
-enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, P_GUARDIA, P_DSC, P_DSC1, P_EPIRB, P_EPIRB1, P_BUSCAR, P_SAME, P_SAT, P_SAT1, P_FM, P_DIAG, N_PANTALLAS };
+enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, P_GUARDIA, P_DSC, P_DSC1, P_EPIRB, P_EPIRB1, P_BUSCAR, P_SAME, P_SAT, P_SAT1, P_FM, P_DIAG, P_ASL, N_PANTALLAS };
 enum { TEMA_OSCURO, TEMA_CLARO, TEMA_NOCHE, N_TEMAS };
 
 /* Búsqueda de una baliza por su señal: el último minuto, y dónde se ha oído más fuerte */
@@ -95,6 +95,7 @@ typedef struct {
 	uint8_t dsc_banda;      /* DSC: 0 el canal 70; 1 a DSCHF_N, dschf_hz[dsc_banda - 1] en USB */
 	uint8_t pag;            /* satélite: página */
 	uint8_t pregunta;       /* el aviso espera OK o BACK */
+	struct { uint32_t nodo; uint8_t act; const uint8_t *mem; } asl;   /* AllStarLink: el nodo tecleado, la orden elegida y los últimos nodos (asl.h) */
 } vista_t;
 
 extern const uint32_t alcance_m[];
