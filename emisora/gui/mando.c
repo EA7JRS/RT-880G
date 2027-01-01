@@ -130,7 +130,7 @@ void mando_inicio(mando_t *m, const ajustes_t *g, const memoria_t *mem, int n, u
 	aprs_inicio(&m->aprs, &m->aj.bcn, semilla);
 	altura_inicio(&m->alt);
 	m->v.vfo = &m->vfo; m->v.aprs = &m->aprs; m->v.ed = &m->ed; m->v.aj = &m->aj; m->v.alt = &m->alt; m->v.rastro = &m->rastro; m->v.alcance = 4;
-	m->v.al = &m->al; m->v.esc = &m->esc; m->v.bus = &m->bus; m->v.pas = &m->pas; m->v.same = m->same; m->v.bar = &m->bar; m->bar.vano = 2; m->v.fm = &m->fm; m->v.cw = &m->cw;
+	m->v.al = &m->al; m->v.esc = &m->esc; m->v.bus = &m->bus; m->v.pas = &m->pas; m->v.same = m->same; m->bar = &barrido_mem; m->v.bar = m->bar; m->bar_vano = 2; m->bar_vivo = 0; m->v.fm = &m->fm; m->v.cw = &m->cw;
 	refleja(m);
 	if (m->aj.mob) { pon_mob(m); m->v.cual = P_BRUJULA; mando_aviso(m, "MOB IS ACTIVE"); }          /* se apagó con un hombre al agua: sigue, y a la vista */
 }
@@ -549,9 +549,25 @@ static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los
 	if (vorid.estado != VID_SEGURO) m->v.faro.hay = 0;
 	else if (vorid.n != m->vor_leido) { int32_t la = 0, lo = 0; const int hay = gps_best(&la, &lo); m->vor_leido = vorid.n; faros_busca(hz, vorid.id, hay, la, lo, &m->v.faro); }
 }
+/* SCOPE solo tiene memoria mientras se ve: al entrar (también al volver de un menú) se abre de nuevo, donde estaba */
+void (*mando_turno)(void);
+static void scope_abre(mando_t *m, uint32_t hz)
+{
+	if (mando_turno) mando_turno();
+	memset(m->bar, 0, sizeof *m->bar);
+	m->bar->vano = m->bar_vano; m->bar->max = m->bar_max & 1; m->bar->fija = m->bar_fija & 1;
+	barrido_abre(m->bar, hz, m->vfo.mem, m->vfo.n_mem);
+	m->bar_hz = m->bar->centro; m->bar_vivo = 1;
+}
+static void scope_al_dia(mando_t *m)
+{
+	if (m->v.cual != P_SCOPE) { m->bar_vivo = 0; return; }
+	if (!m->bar_vivo) scope_abre(m, m->bar_hz ? m->bar_hz : vfo_ahora(&m->vfo)->hz);
+	m->bar_hz = m->bar->centro; m->bar_vano = m->bar->vano; m->bar_max = m->bar->max; m->bar_fija = m->bar->fija;
+}
 static sintonia_t sint_scope(mando_t *m)        /* barre punto a punto, callado; al escuchar, se queda en la marca */
 {
-	barrido_t *b = &m->bar;
+	barrido_t *b = m->bar;
 	uint32_t hz = barrido_hz(b, b->marca);
 	const int ba = banda_de(hz);
 	sintonia_t s = { hz, ba >= 0 && banda(ba)->modo == M_AM ? M_AM : M_FM, DEC_NADA, !b->oye, 0, 0 };
@@ -598,7 +614,7 @@ void mando_senal(mando_t *m, int dbm, int abierto) { if (!m->esc.mira) m->v.dbm 
 int mando_nivel(mando_t *m, uint32_t hz, int dbm)
 {
 	if (m->v.cual != P_SCOPE || !m->sint.mide) return 0;
-	const int fin = barrido_nivel(&m->bar, hz, dbm < -199 ? -199 : dbm);
+	const int fin = barrido_nivel(m->bar, hz, dbm < -199 ? -199 : dbm);
 	m->sint = sint_scope(m);        /* el punto siguiente, sin esperar al tic */
 	return fin;
 }
@@ -737,7 +753,7 @@ void mando_funcion(mando_t *m, int f)
 	case FN_SCOPE: {
 		const uint32_t hz = vfo_ahora(&m->vfo)->hz;
 		if (receptor_de(hz, M_FM) != RX_BK4819) { aviso(m, "SCOPE: FROM 18 MHz UP"); break; }
-		if (v->cual != P_SCOPE) { ir(m, P_SCOPE); barrido_abre(&m->bar, hz, m->vfo.mem, m->vfo.n_mem); }
+		if (v->cual != P_SCOPE) { ir(m, P_SCOPE); scope_abre(m, hz); }
 		break;
 	}
 	case FN_FM:             /* la radio comercial tiene su pantalla; al salir, el VFO vuelve a donde estaba */
@@ -887,7 +903,9 @@ static void responde(mando_t *m, int si)
 		if (m->v.sel && m->v.sel >= n - 1) m->v.sel--;
 	}
 }
-void mando_tecla(mando_t *m, pulsa_t p)
+static void tecla(mando_t *m, pulsa_t p);
+void mando_tecla(mando_t *m, pulsa_t p) { tecla(m, p); scope_al_dia(m); }
+static void tecla(mando_t *m, pulsa_t p)
 {
 	static const uint8_t disp[4] = { P_BRUJULA, P_GPS, P_ALTURA, P_RELOJ };
 	vista_t *v = &m->v;
@@ -1036,7 +1054,7 @@ void mando_tecla(mando_t *m, pulsa_t p)
 		else if (k == T_OK && m->pas.bajada) { if (vfo_poner(&m->vfo, m->pas.bajada)) casa(m); }
 		break;
 	case P_SCOPE: {
-		barrido_t *b = &m->bar;
+		barrido_t *b = m->bar;
 		const memoria_t *me = m->vfo.mem; const int nm = m->vfo.n_mem;
 		if (dir) barrido_mueve(b, dir, me, nm);
 		else if (lado) { const int i = b->marca + lado; if (i >= 0 && i < BAR_N) b->marca = (uint8_t)i; }
@@ -1157,6 +1175,7 @@ int mando_luz(const mando_t *m) { const int t = aj_luz_ms(&m->aj); return !t || 
 int mando_luz_teclas(const mando_t *m) { return m->aj.luz_teclas == 1 || (m->aj.luz_teclas == 2 && mando_luz(m)); }
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *t, int max)
 {
+	scope_al_dia(m);
 	if (m->luz_ms < 0x7FFFFFFFu) m->luz_ms += ms;
 	if (m->al.n) m->luz_ms = 0;
 	if (m->aviso_ms) { if (m->aviso_ms <= ms) { m->aviso_ms = 0; m->v.aviso[0] = 0; } else m->aviso_ms = (uint16_t)(m->aviso_ms - ms); }

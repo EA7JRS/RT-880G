@@ -23,6 +23,7 @@
 #include "geo.h"
 #include "oidas.h"
 #include "dsc.h"
+#include "same.h"
 #include "faros.h"
 #include "gps.h"
 #include "mando.h"
@@ -110,6 +111,30 @@ static int af_eficaz(void)
 	return (int)(raiz >> 4);                   /* audio_lee() da las 12 bits del ADC por 16 */
 }
 /* La RAM que se turnan el de APRS, el de VOR y el SINAD (radio.ld): a cero antes de que empiece el otro */
+/* SCOPE va a usar la zona (mando.c lo avisa antes de abrirlo): el que la tuviera, fuera */
+static void turno_scope(void)
+{
+	if (dec_ahora == DEC_SAME) same_reset();
+	dec_ahora = DEC_NADA; modem_audio(DEC_NADA, 0, 0); sinad_va = false;
+	turno_limpio();
+}
+/* La pila, medida: startup no la marca, así que se marca aquí lo que aún no se ha tocado */
+#define PILA_MARCA 0x880DA7A5u
+extern uint32_t _ebss[], _estack[];
+static void pila_marca(void)    /* antes de encender las interrupciones: por debajo del puntero de pila no hay nada */
+{
+	uintptr_t sp;
+	__asm volatile ("mov %0, sp" : "=r"(sp));
+	for (uint32_t *p = _ebss; (uintptr_t)p < sp - 64; p++) *p = PILA_MARCA;
+}
+static void pon_txt(const char *s);
+static void pon_num(const char *k, int v);
+static void dice_pila(void)
+{
+	const uint32_t *p = _ebss;
+	while (p < _estack && *p == PILA_MARCA) p++;
+	pon_num("stack ", (int)((_estack - p) * 4)); pon_num(" of ", (int)((_estack - _ebss) * 4)); pon_txt("\r\n");
+}
 static void turno_limpio(void)
 {
 	extern uint32_t __start_turno[], __stop_turno[];
@@ -239,6 +264,7 @@ static void traza(uint32_t hz, modo_t modo, int dbm, const placa_rx_t *rx, int s
 
 int main(void)
 {
+	pila_marca();
 	hal_init();
 	const bool rapido = reloj_120mhz();
 	if (rapido) hal_clock_mhz(120);
@@ -275,7 +301,7 @@ int main(void)
 	if (!guarda_ok) memoria_cierra(&me, &m, ne == NOR_AUSENTE ? "Flash: no contesta" : !pila0 ? "NOT SAVING: LOW BATTERY" : nor_motivo(ne));
 	dice(guarda_ok ? "flash: se guarda; calibracion protegida por el chip" : !pila0 ? "flash: sin guardar, bateria baja" : nor_motivo(ne));
 	satelites_inicio(&nor); faros_inicio(&nor); simb_inicio(&nor);
-	dsc_start();
+	mando_turno = turno_scope;
 	teclas_inicio(&t);
 	r.valida = 0;
 	m.v.tx_abierta = 0;
@@ -304,6 +330,9 @@ int main(void)
 			dice("RT-880G emisora " RADIO_VERSION " (solo recepcion)");
 			dice_arranque();
 			dice(guarda_ok ? "flash: se guarda" : "flash: NO se guarda");
+		}
+		if (ms_total / 60000u != (ms_total - ms) / 60000u || (ms_total >= 10000u && ms_total - ms < 10000u)) {     /* a los 10 s y cada minuto */
+			dice_pila();
 			dice(gps_frases ? "GPS: contesta (RT-880G)" : "GPS: no contesta (RT-880 sin GPS, o el GPS no va)");
 		}
 		static uint8_t medidas;
@@ -317,10 +346,12 @@ int main(void)
 
 		const sintonia_t q = mando_sintonia(&m);
 		if (q.dec != dec_ahora) {              /* al cambiar, el decodificador desde cero */
+			if (dec_ahora == DEC_SAME) same_reset();        /* antes de soltar la zona: lo que tenía a medias no vale */
 			dec_ahora = q.dec;
 			modem_audio(DEC_NADA, 0, 0);
 			sinad_va = false;
-			if (q.dec == DEC_APRS12 || q.dec == DEC_VOR) turno_limpio();
+			if (q.dec == DEC_APRS12 || q.dec == DEC_VOR || q.dec == DEC_DSC || q.dec == DEC_SAME) turno_limpio();
+			if (q.dec == DEC_DSC) dsc_start();
 			if (q.dec == DEC_VOR) vorid_inicio(); else modem_audio((dec_t)q.dec, 0, 0);
 		}
 		escucha_audio();

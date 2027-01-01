@@ -28,6 +28,9 @@ typedef struct {
 	uint8_t agua[BAR_FILAS][(BAR_N + 1) / 2], arriba, n_agua;       /* 4 bits por punto; arriba: la fila más nueva */
 } barrido_t;
 
+/* Uno solo, y fuera del estado de la emisora: en la radio comparte memoria con los decodificadores (radio.ld), así que
+ * solo vale mientras se ve SCOPE. mando.c lo abre de nuevo cada vez que se entra */
+extern barrido_t barrido_mem;
 extern const uint32_t bar_paso[BAR_VANOS];              /* Hz entre puntos */
 extern const char *const bar_nombre[BAR_VANOS];         /* lo que se ve a cada lado del centro */
 

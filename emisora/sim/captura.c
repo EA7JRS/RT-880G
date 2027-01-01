@@ -75,7 +75,7 @@ static void barre(int pasadas)
 {
 	for (int k = 0; k < pasadas * (BAR_N + 2); k++) {
 		const sintonia_t q = mando_sintonia(&m);
-		if (q.mide) mando_nivel(&m, q.hz, demo_espectro(q.hz, m.bar.pasadas)); else mando_tic(&m, 5, 0, 0);
+		if (q.mide) mando_nivel(&m, q.hz, demo_espectro(q.hz, m.bar->pasadas)); else mando_tic(&m, 5, 0, 0);
 	}
 }
 static void scope(void)

@@ -17,6 +17,7 @@ static uint32_t dentro(const barrido_t *b, int64_t hz)
 uint32_t barrido_hz(const barrido_t *b, int i) { return (uint32_t)((int64_t)b->centro + (int64_t)(i - BAR_N / 2) * bar_paso[b->vano]); }
 int barrido_dbm(const barrido_t *b, int i) { return i >= 0 && i < BAR_N && b->ahora[i] ? b->ahora[i] - 200 : -200; }
 
+barrido_t barrido_mem;
 static void canales(barrido_t *b, const memoria_t *mem, int n)
 {
 	const uint32_t paso = bar_paso[b->vano], lo = barrido_hz(b, 0);

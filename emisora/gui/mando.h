@@ -34,7 +34,8 @@ typedef struct {
 	escucha_t esc;
 	busca_t bus;
 	pasos_t pas;
-	barrido_t bar;
+	barrido_t *bar;                 /* barrido_mem: solo vale con SCOPE a la vista (bar_vivo) */
+	uint32_t bar_hz; uint8_t bar_vivo, bar_vano, bar_max, bar_fija;   /* dónde estaba y cómo, para abrirlo otra vez */
 	fm_radio_t fm;
 	canal_t fm_antes; uint8_t fm_dentro, fm_lado;   /* lo que había en el VFO al abrir la radio comercial; vuelve al salir */
 	same_oida_t same[N_SAME];
@@ -74,6 +75,7 @@ int mando_region(const mando_t *m);     /* 1 a 3: la puesta a mano, o la de la p
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *trama, int max);        /* como aprs_tic */
 /* Una trama AX.25 (sin FCS) que ha leído el CMX868. Las del procesador las recoge mando_tic() de modem.h; si los dos
  * leen la misma, entra una vez. Devuelve lo que aprs_oida(); 0 también si era la del otro */
+extern void (*mando_turno)(void);        /* si se pone, se llama antes de abrir SCOPE: su memoria va a usarse */
 extern void (*mando_al_oir)(const uint8_t *f, int len);       /* si se pone, se llama con cada trama APRS que entra, ya apuntada en la lista */
 int mando_oida(mando_t *m, const uint8_t *f, int len);
 int mando_oida_tono(mando_t *m, const uint8_t *f, int len, uint16_t tono10);     /* Voice Alert: CTCSS medido de la recepción (0.1 Hz; 0 desconocido) */
