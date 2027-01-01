@@ -65,6 +65,6 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 | 🟡 | Manuales al día con lo que hace la 1.0: el [manual de usuario](manual/MANUAL-ES.md) en español e inglés, MANEJO, README, notas [`v1.0.0.md`](releases/v1.0.0.md) (borrador) | Con cada cambio |
 | ✅ | El repositorio público | Lo es (visto el 2027-01-01). Historial revisado: sin firmware de Radtel, copias de flash, claves ni correos |
 | ✅ | Avisos de terceros con cada release | [AVISOS](../AVISOS.md); la release los adjunta con la licencia |
-| ⬜ | Datos del AIP de ENAIRE en la lista de VOR | Comprobar sus condiciones de reutilización; si no valen, España sale también de OurAirports |
+| ✅ | Datos del AIP de ENAIRE en la lista de VOR | Información pública: se cita la fuente y su fecha ([AVISOS](../AVISOS.md)). Decisión de Manuel, 2027-01-01 |
 | ✅ | Aviso de equipo no homologado | Manual y notas ([CONFORMIDAD](normas/CONFORMIDAD.md)) |
 | ⬜ | `VERSION` a 1.0.0 y la entrada del CHANGELOG | Lo prepara Claude; la etiqueta la crea Manuel |

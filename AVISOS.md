@@ -12,9 +12,13 @@ Lo que lleva de otros el firmware de la RT-880G de EA7JRS y su instalador, y con
 | Letra Share Tech Mono | Carrois Type Design | SIL OFL 1.1 | [texto](tools/fuentes/OFL-ShareTechMono.txt) |
 | Símbolos APRS (74, sin logotipos) | [hessu/aprs-symbols](https://github.com/hessu/aprs-symbols), Heikki Hannikainen, OH7LZB, y otros | la de cada símbolo | [detalle](tools/fuentes/COPYRIGHT-simbolos.md) |
 | VOR del mundo | [OurAirports](https://ourairports.com/data/) | dominio público | `emisora/datos/vor.dat` |
-| VOR de España | datos del AIP de ENAIRE, ENR 4.1 | condiciones de reutilización **por comprobar** (ais@enaire.es) | `tools/navaids/aip_es.txt` |
+| VOR de España (87) | Origen de los datos: ENAIRE, AIP España, ENR 4.1, vigente el 24-12-2026 | información pública, abajo | `tools/navaids/aip_es.txt` |
 
 Del firmware de fábrica de Radtel no se copia ni se distribuye nada. Proyecto independiente, sin relación con Radtel, Beken, Artery ni Skyworks; las marcas son de sus dueños.
+
+## Datos del AIP España
+
+El AIP es información pública, de consulta y descarga gratuitas ([GEN 3.1](https://aip.enaire.es/AIP/)). No trae licencia propia. Se usan solo 87 registros (identificación, nombre, frecuencia, posición y variación), con las condiciones generales de reutilización de la información del sector público estatal (Ley 37/2007 y artículo 7 del Real Decreto 1495/2011): se cita la fuente y su fecha, y no se cambia su sentido. ENAIRE no participa en este proyecto, ni lo patrocina ni lo apoya. Manda el AIP vigente, no esta copia: no sirve para navegar.
 
 ## MIT, RT880-UV98-Rust-Firmware
 

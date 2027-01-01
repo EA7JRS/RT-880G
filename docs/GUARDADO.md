@@ -59,7 +59,7 @@ Los dibujos de los símbolos de las estaciones (74, de 24 × 24 puntos, sin logo
 - **España: AIP de ENAIRE**, [ENR 4.1](https://aip.enaire.es/AIP/), vigente el 24-12-2026: 87 emisoras, copiadas en [`aip_es.txt`](../tools/navaids/aip_es.txt). Frente a OurAirports corrige la frecuencia de Bilbao, Getafe, Lanzarote aeropuerto y Reus, y añade Castellón, Huesca, Ilerda, Los Rodeos, Málaga norte y Murcia.
 - **El resto: OurAirports** (dominio público), `navaids.csv` del 2026-12-25. No es una fuente oficial.
 - La variación del AIP va en grados enteros y es la de 2025. Si una emisora sigue alineada con otra más antigua, el radial del GPS diferirá del recibido en unos grados.
-- **Sin aclarar:** la página del AIP no indica licencia. Antes de publicar el firmware hay que preguntar a ais@enaire.es.
+- El AIP es información pública y gratuita, sin licencia propia. Se reutiliza citando la fuente y su fecha ([AVISOS](../AVISOS.md#datos-del-aip-españa)). Decisión de Manuel, 2027-01-01.
 
 
 - Sirven para poner nombre, distancia y radial según el GPS a la emisora que **ya se ha identificado**. Se buscan por frecuencia e identificación, y se descartan a más de 600 km. No hay lista ni menú.
