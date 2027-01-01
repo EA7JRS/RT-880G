@@ -115,7 +115,7 @@ static int32_t ale(ale_t *a, int32_t x, int d, int mu, int keep_pred)
 	int in = (a->pos + d - 1) % HL;				// the sample that now enters the window
 	a->p += (int32_t)a->h[in] * a->h[in];
 	if (a->p < 0) a->p = 0;
-	int32_t y = (keep_pred ? pred : e) << 2;
+	int32_t y = (keep_pred ? pred : e) * 4;
 	return y > 32767 ? 32767 : y < -32768 ? -32768 : y;
 }
 

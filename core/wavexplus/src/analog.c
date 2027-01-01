@@ -4,7 +4,7 @@
 //  DTMF decode: Goertzel at the eight tones over 205-sample blocks (25.6 ms); a digit is one low and one high tone
 //  each well over the other tones of its group and over the block's energy share, twist within 8 dB, the same digit
 //  in two blocks running, then a gap before the next.
-//  MDC-1200 (format as in DM32-nxdn-p25's mdc1200.c): 1200 baud, mark 1200 Hz / space 1800 Hz differential; preamble
+//  MDC-1200 (format as in DM32-nxdn-p25's mdc1200.c; three bit clocks, EA7JRS): 1200 baud, mark 1200 Hz / space 1800 Hz differential; preamble
 //  0x55, sync 07 09 2A 44 6F, 112 data bits interleaved 16 deep; 7 bytes (op, arg, unit, CRC-16 0x8408 inverted, 0)
 //  and their parity (the bit and the bits 2, 5 and 6 before it).
 //  Morse: 6 Goertzel bins (500..1000 Hz, 10 ms blocks) with tonality check, hysteresis, debounce and Q3 dot tracking.
@@ -124,35 +124,42 @@ int mdc_tones(uint8_t op, uint8_t arg, uint16_t unit, uint8_t tones[26])
 	return 208;
 }
 
-// The receiver: mark and space energy over one bit's samples (sliding, I/Q against two tones), the difference low-
-// passed; the bit clock locks to its zero crossings; each bit decided at the clock's middle. Differential: a mark
-// bit repeats the last bit, a space flips it. The sync (or its complement) in the decoded stream starts a frame.
+// The receiver: mark and space energy over one bit's samples (sliding, I/Q against two tones), the mark share summed
+// over each bit. Differential: a mark bit repeats the last bit, a space flips it. The sync (or its complement) in the
+// decoded stream starts a frame.
+// EA7JRS 2.1.46: three bit clocks a third of a bit apart, each with its own decoder. The preamble (0x55) is one steady
+// tone: there is nothing to lock a clock on before the sync word, so one clock alone, wherever it happened to be, read
+// the sync wrong for some arrival times and the burst was lost with no noise at all (none to 31 % of clean bursts by
+// the arrival time, 6 % over all). Now the clocks run free until a sync is found (one of the three is always within a
+// sixth of a bit) and only then follow the tone changes; when its frame ends a clock goes back to its own third. A
+// burst that two of them read is reported once (tests/mdc_test.c).
 #define MDC_STEP ((int32_t)((1200LL << 24) / 8000))		// the bit clock: 2^24 a bit, this much a sample
+#define MDC_THIRD ((1 << 24) / 3)
 static int32_t mi[7], mq[7], si[7], sq[7];		// the last 7 samples' products (one bit is 6.67 samples)
 static int32_t smi, smq, ssi, ssq;
 static int m_k, m_ph;					// oscillator phase (samples)
-static int32_t m_clock, m_prev_d, m_acc;
-static int m_last = 1;
-static uint64_t m_shift;
-static int m_collect, m_inv;
-static uint8_t m_bits[14];
-static int m_nb;
+static int32_t m_prev_d;
+typedef struct { int32_t clock, acc; uint64_t shift; uint8_t last, collect, inv, nb, bits[14]; } mdc_rx_t;
+static mdc_rx_t m_rx[3] = { { 0, 0, 0, 1, 0, 0, 0, { 0 } }, { MDC_THIRD, 0, 0, 1, 0, 0, 0, { 0 } }, { 2 * MDC_THIRD, 0, 0, 1, 0, 0, 0, { 0 } } };
+static int32_t m_free;					// the clock nothing moves: where each of the three belongs
+static uint32_t m_now, m_seen_at, m_seen = 0xFFFFFFFFu;	// samples taken; the last burst reported and when
 static const int16_t c12[20] = { 32767, 19260, -10126, -31163, -26509, 0, 26509, 31163, 10126, -19260, -32767, -19260, 10126, 31163, 26509, 0, -26509, -31163, -10126, 19260 };	// 1200 Hz: 20 samples = 3 cycles
 static const int16_t s12[20] = { 0, 26509, 31163, 10126, -19260, -32767, -19260, 10126, 31163, 26509, 0, -26509, -31163, -10126, 19260, 32767, 19260, -10126, -31163, -26509 };
 static const int16_t c18[40] = { 32767, 5126, -31163, -14876, 26509, 23170, -19260, -29196, 10126, 32364, 0, -32364, -10126, 29196, 19260, -23170, -26509, 14876, 31163, -5126, -32767, -5126, 31163, 14876, -26509, -23170, 19260, 29196, -10126, -32364, 0, 32364, 10126, -29196, -19260, 23170, 26509, -14876, -31163, 5126 };	// 1800 Hz: 40 samples = 9 cycles
 static const int16_t s18[40] = { 0, 32364, 10126, -29196, -19260, 23170, 26509, -14876, -31163, 5126, 32767, 5126, -31163, -14876, 26509, 23170, -19260, -29196, 10126, 32364, 0, -32364, -10126, 29196, 19260, -23170, -26509, 14876, 31163, -5126, -32767, -5126, 31163, 14876, -26509, -23170, 19260, 29196, -10126, -32364 };
 
-static void mdc_bit(int tone_mark)
+static void mdc_bit(mdc_rx_t *m, int tone_mark)
 {
-	int bit = tone_mark ? m_last : !m_last;
-	m_last = bit;
-	if (m_collect) {
-		int b = bit ^ m_inv;
-		if (b) m_bits[m_nb >> 3] |= (uint8_t)(0x80 >> (m_nb & 7));
-		if (++m_nb == 112) {
-			m_collect = 0;
+	int bit = tone_mark ? m->last : !m->last;
+	m->last = (uint8_t)bit;
+	if (m->collect) {
+		int b = bit ^ m->inv;
+		if (b) m->bits[m->nb >> 3] |= (uint8_t)(0x80 >> (m->nb & 7));
+		if (++m->nb == 112) {
+			m->collect = 0;
+			m->clock = (int32_t)((uint32_t)(m_free + (int32_t)(m - m_rx) * MDC_THIRD) & 0xFFFFFFu);	// back to its own third
 			uint8_t d[14] = { 0 };
-			for (int n = 0; n < 112; n++) { int k = il_pos(n); if ((m_bits[k >> 3] >> (7 - (k & 7))) & 1) d[n >> 3] |= (uint8_t)(1 << (n & 7)); }
+			for (int n = 0; n < 112; n++) { int k = il_pos(n); if ((m->bits[k >> 3] >> (7 - (k & 7))) & 1) d[n >> 3] |= (uint8_t)(1 << (n & 7)); }
 			uint16_t c = mdc_crc(d, 4);
 			int good = d[4] == (uint8_t)c && d[5] == (uint8_t)(c >> 8);
 			// one bit wrong in the six data bytes: the flip that makes the CRC and nearly all of the parity agree
@@ -168,22 +175,24 @@ static void mdc_bit(int tone_mark)
 				for (int i = 7; i < 14; i++) for (uint8_t x = (uint8_t)(chk[i] ^ e[i]); x; x &= (uint8_t)(x - 1)) bad++;
 				if (bad <= 4) { memcpy(d, e, 14); good = 1; }
 			}
-			if (good) {
+			uint32_t id = (uint32_t)d[0] << 24 | (uint32_t)d[1] << 16 | (uint32_t)d[2] << 8 | d[3];
+			if (good && !(id == m_seen && m_now - m_seen_at < 1600u)) {	// (not the burst the clock beside this one has just given: 200 ms)
+				m_seen = id; m_seen_at = m_now;
 				an_heard.mdc_op = d[0]; an_heard.mdc_arg = d[1]; an_heard.mdc_unit = (uint16_t)(d[2] << 8 | d[3]);
 				an_heard.mdc_count++; an_heard.seq++;
 			}
 		}
 		return;
 	}
-	m_shift = (m_shift << 1) | (uint64_t)bit;
-	uint64_t w = m_shift & 0xFFFFFFFFFFull, s = 0x07092A446Full;
+	m->shift = (m->shift << 1) | (uint64_t)bit;
+	uint64_t w = m->shift & 0xFFFFFFFFFFull, s = 0x07092A446Full;
 	int e0 = 0, e1 = 0;
 	for (uint64_t x = w ^ s; x; x &= x - 1) e0++;
 	for (uint64_t x = w ^ (s ^ 0xFFFFFFFFFFull); x; x &= x - 1) e1++;
-	if (e0 <= 3 || e1 <= 3) { m_collect = 1; m_inv = e1 <= 3; m_nb = 0; memset(m_bits, 0, sizeof m_bits); }
+	if (e0 <= 3 || e1 <= 3) { m->collect = 1; m->inv = e1 <= 3; m->nb = 0; memset(m->bits, 0, sizeof m->bits); }
 }
 
-static void mdc_sample(int32_t x)
+static void mdc_sample(int32_t x)		// x: the sample whole (16 bits)
 {
 	int k12 = m_k % 20, k18 = m_k % 40;
 	m_k = (m_k + 1) % 40;
@@ -191,22 +200,25 @@ static void mdc_sample(int32_t x)
 	int32_t a = (x * c12[k12]) >> 15, b = (x * s12[k12]) >> 15, c = (x * c18[k18]) >> 15, d = (x * s18[k18]) >> 15;
 	smi += a - mi[j]; smq += b - mq[j]; ssi += c - si[j]; ssq += d - sq[j];
 	mi[j] = a; mq[j] = b; si[j] = c; sq[j] = d;
-	m_ph++;
+	m_ph++; m_now++;
 	int64_t pm = (int64_t)smi * smi + (int64_t)smq * smq, ps = (int64_t)ssi * ssi + (int64_t)ssq * ssq;
 	// the mark share, -256 (space) .. 256 (mark); a tone change flips the state past +-64 (hysteresis)
 	int32_t r = pm + ps > 0 ? (int32_t)((pm - ps) * 256 / (pm + ps)) : 0;
-	m_acc += r;
-	if ((m_prev_d >= 0 && r < -64) || (m_prev_d < 0 && r > 64)) {
-		m_prev_d = r < 0 ? -1 : 1;
-		// a change (late by half a bit in the energy window): put it at the clock's middle, so the clock's wrap
-		// falls at the middle of the (late) bit
-		m_clock -= (m_clock - (1 << 23)) / 6;
-	}
-	m_clock += MDC_STEP;
-	if (m_clock >= (1 << 24)) {
-		m_clock -= 1 << 24;
-		mdc_bit(m_acc > 0);			// the bit's tone by the share summed over the bit
-		m_acc = 0;
+	int change = 0;
+	if ((m_prev_d >= 0 && r < -64) || (m_prev_d < 0 && r > 64)) { m_prev_d = r < 0 ? -1 : 1; change = 1; }
+	m_free = (int32_t)((uint32_t)(m_free + MDC_STEP) & 0xFFFFFFu);
+	for (int i = 0; i < 3; i++) {
+		mdc_rx_t *m = &m_rx[i];
+		m->acc += r;
+		// a change (late by half a bit in the energy window) belongs at the clock's middle, so the clock's wrap falls
+		// at the middle of the (late) bit: followed only inside a frame (before the sync the three stay apart)
+		if (change && m->collect) m->clock -= (m->clock - (1 << 23)) / 6;
+		m->clock += MDC_STEP;
+		if (m->clock >= (1 << 24)) {
+			m->clock -= 1 << 24;
+			mdc_bit(m, m->acc > 0);		// the bit's tone by the share summed over the bit
+			m->acc = 0;
+		}
 	}
 }
 
@@ -484,7 +496,7 @@ void an_samples(const int16_t *x, int n)
 		for (int k = 0; k < 8; k++) gz_step(&dt[k], v);
 		dt_e += (int64_t)v * v;
 		if (++dt_n == 205) { dtmf_block(); dt_n = 0; dt_e = 0; }
-		mdc_sample(v);
+		mdc_sample(x[i]);	// EA7JRS 2.1.46: whole, not a quarter: a burst recorded low was lost in the rounding
 		for (int k = 0; k < 6; k++) gz_step(&cw_g[k], v);
 		cw_e += (int64_t)v * v;
 		if (++cw_n >= (cw_nav ? 160 : 80)) { cw_block(); cw_n = 0; }

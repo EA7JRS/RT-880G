@@ -418,7 +418,7 @@ static void nmea(aprs_pkt_t *p, const char *s, int n)
 	if (li == 3) {
 		k = field(s, n, 7, &f);
 		if (k && nmea_milli(f, k, &v) && v >= 0 && v < 5000000) {
-			p->speed = (int16_t)((v * 1852 + 500000) / 1000000);
+			p->speed = (int16_t)(((int64_t)v * 1852 + 500000) / 1000000);	// (64 bits: 5000 knots in thousandths times 1852 does not fit in 32)
 			k = field(s, n, 8, &f);
 			if (p->speed > 0 && k && nmea_milli(f, k, &v) && v >= 0 && v <= 360000) { v = (v + 500) / 1000 % 360; p->course = (int16_t)(v ? v : 360); }
 		}

@@ -123,6 +123,7 @@ static int32_t num(const char *s, int *frac_digits)	// "123.45" -> 12345, 2
 	for (; *s; s++) {
 		if (*s == '.') { f = 0; continue; }
 		if (*s < '0' || *s > '9') break;
+		if (v > 99999999) continue;	// (a number no sentence has: the digits past the ninth are left out, nothing overflows)
 		v = v * 10 + (*s - '0');
 		if (f >= 0) f++;
 	}
@@ -133,10 +134,10 @@ static int32_t num(const char *s, int *frac_digits)	// "123.45" -> 12345, 2
 static int32_t scale(const char *s, int digits)	// a decimal number times 10^digits
 {
 	int f;
-	int32_t v = num(s, &f);
+	int64_t v = num(s, &f);
 	while (f < digits) { v *= 10; f++; }
 	while (f > digits) { v /= 10; f--; }
-	return v;
+	return v > 2000000000 ? 2000000000 : v < -2000000000 ? -2000000000 : (int32_t)v;	// (noise on the line: kept inside 32 bits)
 }
 
 // "4042.1234" and "N" -> degrees x 100000
@@ -239,7 +240,8 @@ static void parse(void)
 			field(line, 4, g, sizeof g); gps.lat_e5 = coord(f, g, 2);
 			field(line, 5, f, sizeof f); field(line, 6, g, sizeof g); gps.lon_e5 = coord(f, g, 3);
 			field(line, 7, f, sizeof f);
-			uint16_t v = (uint16_t)(scale(f, 1) * 1852 / 1000);	// knots -> km/h
+			int64_t kmh10 = (int64_t)scale(f, 1) * 1852 / 1000;	// knots -> km/h (64 bits: a damaged field can say anything)
+			uint16_t v = (uint16_t)(kmh10 < 0 ? 0 : kmh10 > 65535 ? 65535 : kmh10);
 			if (v < 15) v = 0;					// under 1.5 km/h: standing still
 			gps.speed_kmh10 = v;
 			if (v && field(line, 8, f, sizeof f)) { gps.course10 = (uint16_t)scale(f, 1); gps.have_course = 1; }	// (stopped: the course it had)

@@ -17,7 +17,8 @@ static void g0(uint16_t blk, uint16_t pi, int seg, const char *ps)	// a 0A group
 }
 static void g2a(uint16_t pi, int seg, int ab, const char *rt)	// a 2A group: four characters of the text
 {
-	const char *c = rt + seg * 4;
+	char c[4]; int n = (int)strlen(rt);	// (past the text's end: spaces, as a station pads it; it read beyond the string)
+	for (int k = 0; k < 4; k++) c[k] = seg * 4 + k < n ? rt[seg * 4 + k] : ' ';
 	rds_group(0, pi, (uint16_t)(0x2000 | ab << 4 | seg), (uint16_t)((unsigned char)c[0] << 8 | (unsigned char)c[1]), (uint16_t)((unsigned char)c[2] << 8 | (unsigned char)c[3]));
 }
 static void g2b(uint16_t pi, int seg, int ab, const char *rt)	// a 2B group: two characters (block C repeats the PI)

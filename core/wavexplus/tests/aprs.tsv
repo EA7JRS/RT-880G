@@ -65,6 +65,7 @@ Telemetría en base 91	APRS	!4903.50N/07201.75W-|"A&N|	type=pos tseq=123 ta1=500
 GPS válido	GPS	$GPRMC,063909,A,3349.4302,N,11700.3721,W,43.022,89.3,291099,13.6,E*52	type=pos lat=33.82384 lon=-117.00620 course=89 speed=80 alt=-
 GPS parado: velocidad sí, rumbo no	GPS	$GPRMC,063909,A,3349.4302,N,11700.3721,W,0.0,123.4,291099,13.6,E*52	type=pos speed=0 course=-
 GPS hacia el norte: 0 grados es 360	GPS	$GPRMC,063909,A,3349.4302,N,11700.3721,W,10.0,0.4,291099,13.6,E*52	speed=19 course=360
+GPS con una velocidad enorme: la cuenta no desborda	GPS	$GPRMC,063909,A,3349.4302,N,11700.3721,W,2204.0,89.3,291099,13.6,E*52	type=pos speed=4082 course=89
 GPS sin velocidad	GPS	$GPRMC,063909,A,3349.4302,N,11700.3721,W,,,291099,13.6,E*52	type=pos lat=33.82384 speed=- course=-
 GPS con velocidad que no es un número	GPS	$GPRMC,063909,A,3349.4302,N,11700.3721,W,4x.0,89.3,291099,13.6,E*52	type=pos speed=- course=-
 GPS con altitud	GPS	$GPGGA,102705,5157.9762,N,00029.3256,W,1,04,2.0,75.7,M,47.6,M,,*62	type=pos lat=51.96627 lon=-0.48876 alt=76 speed=- course=-
