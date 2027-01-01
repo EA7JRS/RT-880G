@@ -148,7 +148,7 @@ WEB(tic) int tic(uint32_t apretadas, uint32_t ms)       /* >0: hay una trama en 
 	{ const sintonia_t q = mando_sintonia(&m); static uint32_t espera; if (!q.busca) espera = 0; else if ((espera += ms) > 600) { espera = 0; mando_emisora(&m, demo_busca(q.hz, q.busca)); } }       /* la búsqueda tarda un poco */
 	for (int k = 0; k < 12; k++) {          /* SCOPE: doce puntos por tic; en la radio dependerá de lo que tarde en asentarse el nivel */
 		const sintonia_t q = mando_sintonia(&m);
-		if (!q.mide || mando_nivel(&m, q.hz, demo_espectro(q.hz, m.bar.pasadas))) break;
+		if (!q.mide || mando_nivel(&m, q.hz, demo_espectro(q.hz, m.bar->pasadas))) break;
 	}
 	guardado |= memoria_tic(&me, &m, &nf, ms, !n);
 	if (!n) return 0;

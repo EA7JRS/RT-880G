@@ -1104,26 +1104,34 @@ static void scope(void)
 	pulsa(" "); vfo_poner(&M.vfo, 145500000u); mando_funcion(&M, FN_SCOPE); EN(P_SCOPE);
 	mando_tic(&M, 5, 0, 0);
 	sintonia_t q = mando_sintonia(&M);
-	V(q.mide && q.mudo && q.hz == 145250000u && M.bar.vano == 2);
+	V(q.mide && q.mudo && q.hz == 145250000u && M.bar->vano == 2);
 	V(!mando_nivel(&M, 145000000u, -60) && mando_sintonia(&M).hz == 145250000u);       /* de otra frecuencia */
-	{ int fin = 0, k = 0; for (; k < 200 && !fin; k++) { q = mando_sintonia(&M); fin = mando_nivel(&M, q.hz, aire_de_prueba(q.hz, 1)); } V(fin && k == BAR_N && M.bar.hay); }
+	{ int fin = 0, k = 0; for (; k < 200 && !fin; k++) { q = mando_sintonia(&M); fin = mando_nivel(&M, q.hz, aire_de_prueba(q.hz, 1)); } V(fin && k == BAR_N && M.bar->hay); }
 	V(mando_sintonia(&M).hz == 145250000u && mando_sintonia(&M).mide);     /* y sigue con otra pasada */
-	pulsa("6"); V(M.bar.marca == 70); pulsa("#"); V(M.bar.marca == 71); pulsa("*"); V(M.bar.marca == 70 && M.v.bar->canal[70] == 1);
-	pulsa("7"); V(M.bar.ref == 70); pulsa("4"); V(M.bar.marca == 30); pulsa("7"); V(M.bar.ref == 30); pulsa("7"); V(M.bar.ref == -1);
-	pulsa("0"); mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(M.bar.pausa && !q.mide && q.mudo && q.hz == 145400000u);
-	pulsa("2"); mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(M.bar.oye && !M.bar.pausa && !q.mide && !q.mudo && q.hz == 145400000u && q.modo == M_FM);
+	pulsa("6"); V(M.bar->marca == 70); pulsa("#"); V(M.bar->marca == 71); pulsa("*"); V(M.bar->marca == 70 && M.v.bar->canal[70] == 1);
+	pulsa("7"); V(M.bar->ref == 70); pulsa("4"); V(M.bar->marca == 30); pulsa("7"); V(M.bar->ref == 30); pulsa("7"); V(M.bar->ref == -1);
+	pulsa("0"); mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(M.bar->pausa && !q.mide && q.mudo && q.hz == 145400000u);
+	pulsa("2"); mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(M.bar->oye && !M.bar->pausa && !q.mide && !q.mudo && q.hz == 145400000u && q.modo == M_FM);
 	V(!mando_nivel(&M, q.hz, -50));
-	pulsa("0"); mando_tic(&M, 5, 0, 0); V(!M.bar.oye && !M.bar.pausa && mando_sintonia(&M).mide);
-	pulsa("8"); V(M.bar.max); pulsa(" 9"); V(M.bar.fija); pulsa(" 89 ");
-	pulsa("u"); V(M.bar.centro == 145500000u + 25u * 5000u && !M.bar.hay); pulsa("d");
-	pulsa("3"); V(M.bar.vano == 3); pulsa("1111"); V(M.bar.vano == 0 && M.v.aviso[0]); pulsa(" ");
-	V(M.bar.centro == 145400000u);         /* al cambiar de anchura se centra en la marca */
-	M.bar.marca = 60; pulsa("5"); V(M.bar.marca == 50 && M.bar.centro == 145410000u);
+	pulsa("0"); mando_tic(&M, 5, 0, 0); V(!M.bar->oye && !M.bar->pausa && mando_sintonia(&M).mide);
+	pulsa("8"); V(M.bar->max); pulsa(" 9"); V(M.bar->fija); pulsa(" 89 ");
+	pulsa("u"); V(M.bar->centro == 145500000u + 25u * 5000u && !M.bar->hay); pulsa("d");
+	pulsa("3"); V(M.bar->vano == 3); pulsa("1111"); V(M.bar->vano == 0 && M.v.aviso[0]); pulsa(" ");
+	V(M.bar->centro == 145400000u);         /* al cambiar de anchura se centra en la marca */
+	M.bar->marca = 60; pulsa("5"); V(M.bar->marca == 50 && M.bar->centro == 145410000u);
+	/* SCOPE solo tiene memoria mientras se ve (en la radio la comparte): al volver de otra pantalla se abre de nuevo, donde
+	 * estaba y como estaba, aunque entretanto le hayan pisado la memoria */
+	pulsa("3"); pulsa("8"); V(M.bar->vano == 1 && M.bar->max && M.bar_vivo);
+	{ const uint32_t c0 = M.bar->centro; mando_tic(&M, 5, 0, 0);
+	  mando_funcion(&M, FN_ABOUT); mando_tic(&M, 5, 0, 0); V(!M.bar_vivo); memset(M.bar, 0xA5, sizeof *M.bar);
+	  pulsa("B"); EN(P_SCOPE); V(M.bar_vivo && M.bar->centro == c0 && M.bar->vano == 1 && M.bar->max && !M.bar->fija && !M.bar->hay && M.bar->marca == BAR_N / 2);
+	  mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).mide);
+	  pulsa("1"); pulsa("8"); V(M.bar->vano == 0 && !M.bar->max); pulsa("3"); pulsa("3"); V(M.bar->vano == 2); barrido_centra(M.bar, c0, m1, 1); M.bar->marca = 50; }
 	pulsa("O"); EN(P_OPERACION); V(vfo_ahora(&M.vfo)->hz == 145410000u);
 	/* banda aérea: se escucha en AM. Y el hueco del receptor no cuelga nada */
 	vfo_poner(&M.vfo, 121500000u); mando_funcion(&M, FN_SCOPE); pulsa("2"); mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).modo == M_AM); pulsa("!B");
-	vfo_poner(&M.vfo, 600000000u); mando_funcion(&M, FN_SCOPE); barrido_centra(&M.bar, 700000000u, m1, 1);
-	mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(!q.mide && M.bar.hay && barrido_dbm(&M.bar, 50) == -200);
+	vfo_poner(&M.vfo, 600000000u); mando_funcion(&M, FN_SCOPE); barrido_centra(M.bar, 700000000u, m1, 1);
+	mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(!q.mide && M.bar->hay && barrido_dbm(M.bar, 50) == -200);
 	pulsa("!B"); EN(P_OPERACION);
 	/* radio comercial: pantalla propia; el RDS es de la emisora sintonizada y al cambiar se empieza de cero */
 	vfo_poner(&M.vfo, 145500000u); mando_tic(&M, 5, 0, 0);

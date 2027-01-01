@@ -45,7 +45,7 @@ $(B)/%.o: src/%.c $(wildcard src/*.h) Makefile | $(B)
 	$(CROSS)gcc $(COMUN) $(INC) $(WARN) $(if $(filter main,$*),-DRADIO_VERSION='"$(VER)"') -c $< -o $@
 
 $(B)/radio.elf: $(O_PL) $(O_DIAG) $(O_LOG) radio.ld Makefile
-	$(CROSS)gcc $(CPU) -nostdlib -Wl,--gc-sections,--fatal-warnings -T radio.ld -Wl,--defsym=PILA_MIN=6144 -Wl,-Map=$(B)/radio.map $(O_PL) $(O_DIAG) $(O_LOG) -lgcc -o $@
+	$(CROSS)gcc $(CPU) -nostdlib -Wl,--gc-sections,--fatal-warnings -T radio.ld -Wl,--defsym=PILA_MIN=4096 -Wl,-Map=$(B)/radio.map $(O_PL) $(O_DIAG) $(O_LOG) -lgcc -o $@
 	$(CROSS)size $@
 
 # Imagen completa, 246 bloques, rellena con FF: es lo que espera el cargador de Radtel
