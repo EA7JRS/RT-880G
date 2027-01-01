@@ -397,6 +397,11 @@ int main(void)
 		const bool es_lin = lineal_de(q.modo, q.hz, &m.aj, &lin);
 		const bool hay = placa_sintoniza(q.hz, receptor_de(q.hz, q.modo) == RX_BK4819, es_lin ? &lin : 0, q.modo == M_APRS && q.dec == DEC_APRS12, m.aj.trim);
 		placa_audio_si(wfm);
+		{                                       /* de dónde sale la hora: se dice por el cable cada vez que cambia */
+			static const char *const de[] = { "none", "GPS", "APRS", "hand", "RDS", "RTC" };
+			static uint8_t antes;
+			if (gps.time_src != antes && gps.time_src < 6) { antes = gps.time_src; pon_txt("clock: "); pon_txt(de[antes]); pon_txt("\r\n"); }
+		}
 		{                                       /* MDC-1200: solo en FM de voz por el BK4819 */
 			const bool va = hay && q.modo == M_FM && q.dec == DEC_NADA && receptor_de(q.hz, q.modo) == RX_BK4819;
 			if (va && !mdc_va) mdc_inicio(&mdc_rx);
