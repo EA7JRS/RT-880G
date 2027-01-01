@@ -446,6 +446,10 @@ def main():
         corre(m, 60_000_000); r = m.bka.reg
         return (r[0x39] << 16 | r[0x38]) * 10, r[0x47], r[0x43], r[0x7E], r.get(0x73, 0) & 0x10, r[0x33]
     assert en(121_500_000, 1) == (121_500_000, 0x6740, 0x3048, 0xB02E, 0, 0x10), "AM"
+    # canal de 8,33 kHz: el dial dice 132,010 y el chip va a 132,0083, con el filtro estrecho; y el que acaba en .005, igual
+    assert en(132_010_000, 1)[:3] == (132_008_330, 0x6740, 0x2058), "canal de 8,33 kHz"
+    assert en(118_005_000, 1)[:3] == (118_000_000, 0x6740, 0x2058), "118.005 es 118,0000 con el filtro estrecho"
+    assert en(121_500_000, 1)[:3] == (121_500_000, 0x6740, 0x3048), "vuelta a un canal de 25 kHz"
     assert m.bka.reg[0x2B] == 0xC100, "AM con el desénfasis de la FM"
     assert m.bka.reg[0x48] == 0xB3AC, f"AM sin el audio subido: 0x48 = {m.bka.reg[0x48]:04X}"
     # AM filter = Factory: la receta de la 1.16 (el filtro de la FM, la ganancia automática del chip, su audio y el AFC)

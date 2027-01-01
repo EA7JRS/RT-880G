@@ -33,6 +33,10 @@ int main(void)
 	V(!lineal_de(M_FM, 145500000, &a, &l) && !lineal_de(M_APRS, 144800000, &a, &l) && !lineal_de(M_WFM, 98000000, &a, &l));
 	V(lineal_de(M_AM, 121500000, &a, &l) && l.lo_hz == 121500000 && l.r47 == 0x6740 && !l.fi_cero && l.r43 == 0x3048);
 	V(!l.de_fabrica);
+	/* canales de 8,33 kHz: el número no es la frecuencia, y el filtro es el estrecho */
+	V(lineal_de(M_AM, 118005000, &a, &l) && l.lo_hz == 118000000 && l.r43 == 0x2058);
+	V(lineal_de(M_AM, 132010000, &a, &l) && l.lo_hz == 132008333 && l.r43 == 0x2058 && lineal_de(M_AM, 136990000, &a, &l) && l.lo_hz == 136991667);
+	V(lineal_de(M_AM, 125650000, &a, &l) && l.lo_hz == 125650000 && l.r43 == 0x3048 && lineal_de(M_AM, 113005000, &a, &l) && l.lo_hz == 113005000);
 	a.son.am_aire = 1; V(lineal_de(M_AM, 121500000, &a, &l) && l.r43 == 0x2058 && !l.de_fabrica);
 	a.son.am_aire = 2; V(lineal_de(M_AM, 121500000, &a, &l) && l.r43 == 0x3028 && l.r47 == 0x6740 && !l.fi_cero && l.de_fabrica);    /* como la 1.16 */
 	V(lineal_de(M_USB, 144300000, &a, &l) && !l.de_fabrica && l.r43 == 0x2048);        /* solo la AM */

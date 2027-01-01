@@ -48,6 +48,7 @@ Son las que Radtel tendría que cumplir con su firmware. Este proyecto solo las 
 | ETSI EN 301 178 V2.2.2 (§9.3), EN 300 220-2 V3.3.1 (§4.2.1) | El mismo criterio de 20 dB de SINAD en VHF marino portátil y en corto alcance | [MEDIDA-SINAD](../MEDIDA-SINAD.md); solo como referencia |
 | ETSI ETR 027 (§2.2.3) y TR 100 027; ETR 028 y TR 100 028 | Filtro del medidor de SINAD; incertidumbre de la medida | `tools/rt880_diag.py` (prueba propia), [PLAN-RF](../pruebas/PLAN-RF.md) |
 | ETSI EN 300 086 V2.1.2, §8.1 | Método de medida de sensibilidad (20 dB de SINAD) | [PLAN-RF](../pruebas/PLAN-RF.md); solo como método |
+| Reglamento de Radiocomunicaciones de la UIT (2020), artículos 15, 19 y 25 | Lo que toca a una estación de aficionado: identificarse a intervalos cortos (25.9, 19.4), no codificar para ocultar el significado (25.2A), la potencia mínima necesaria (15.2), nada sin identificar (15.1). Sin indicativo no hay baliza |
 | Clase de emisión A1A (Reglamento de Radiocomunicaciones de la UIT, apéndice 1) | Telegrafía con manipulador | `emisora/src/cw.c` |
 
 ### APRS y paquetes
@@ -68,7 +69,8 @@ Son las que Radtel tendría que cumplir con su firmware. Este proyecto solo las 
 | Cospas-Sarsat C/S T.001 | Radiobalizas de 406 MHz, primera generación |
 | NWSI 10-1712 y 47 CFR parte 11 (EE. UU.) | Avisos meteorológicos SAME de NOAA Weather Radio |
 | OACI, Anexo 10, vol. I | VOR, radial e identificación en Morse |
-| Canalización de 8,33 kHz de la banda aérea: Reglamento (UE) 2023/1771 (artículo 3 septies) y [AIC 10/23](https://aip.enaire.es/AIP/) de ENAIRE | Filtro de AM de la banda aérea. Siguen a 25 kHz, entre otras, 121,500, 123,100 y las de ACARS (131,525, 131,725 y 131,825). **Pendiente:** el número de canal no es la frecuencia (118,005 es 118,0000; 118,010, 118,0083; 118,015, 118,0167), y hoy se sintoniza lo que se teclea |
+| Canalización de 8,33 kHz de la banda aérea: Reglamento (UE) 2023/1771 (artículo 3 septies) y [AIC 10/23](https://aip.enaire.es/AIP/) de ENAIRE | Número de canal y frecuencia, filtro y paso de la banda aérea (`emisora/src/canal_aire.h`): 118,005 es 118,0000; 118,010, 118,0083; 118,015, 118,0167. Siguen a 25 kHz, entre otras, 121,500, 123,100 y las de ACARS (131,525, 131,725 y 131,825). |
+| Reglamento de Radiocomunicaciones de la UIT (2020), nota 5.200 | 121,5 MHz, emergencia aeronáutica; 123,1 MHz, su auxiliar |
 | ENAIRE, AIP España, GEN 2.8 (declinación de 2025) | Comprobación del modelo WMM-2025: 12 aeródromos, 0,12° como mucho (`core/test/declinacion.c`) |
 
 ### Radiodifusión (solo recepción)

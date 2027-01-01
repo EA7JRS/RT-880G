@@ -5,7 +5,7 @@ Código: `emisora/src/sonido.c` (la tabla) y `core/src/ecual.c` (graves y agudos
 | Modo | Filtro | AGC | Blanker, reducción de ruido, muesca | Graves y agudos |
 |---|---|---|---|---|
 | FM | ninguno más: el del propio receptor | no (lo hace el demodulador) | sí | sí |
-| AM, banda aérea | paso alto de 300 Hz; con *AM filter* en 8.33 kHz, de 300 a 2500 Hz entre 117,975 y 137 MHz | según *AGC* | sí | sí |
+| AM, banda aérea | paso alto de 300 Hz; de 300 a 2500 Hz en los canales de 8,33 kHz, y en toda la banda aérea con *AM filter* en 8.33 kHz | según *AGC* | sí | sí |
 | AM, onda corta | el del SI4732, según *SW filter*: 1 · 1,8 · 2 · 2,5 · 3 · 4 · 6 kHz | según *AGC* | sí | sí |
 | LSB, USB | el del SI4732, según *SSB filter*: 0,5 · 1 · 1,2 · 2,2 · 3 · 4 kHz; después, de 300 a 2700 Hz | según *AGC* | sí | sí |
 | CW | alrededor de la nota: 50, 100, 150, 250, 350 o 500 Hz, con la nota de 300 a 1000 Hz de 50 en 50 | según *AGC* | sí | sí |

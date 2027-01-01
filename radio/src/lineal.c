@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "lineal.h"
+#include "canal_aire.h"
 #include "silen.h"
 #include "sonido.h"
 
@@ -32,8 +33,9 @@ bool lineal_de(modo_t m, uint32_t hz, const ajustes_t *a, lineal_t *l)
 	switch (m) {
 	/* AM filter = Factory: lo que escribe la 1.16 en 126,4 MHz AM (análisis de uv98, research/radio018): 0x43 se queda en
 	 * el de la FM de 25 kHz, y no toca 0x7E. Para comparar en la radio con nuestra receta, que es la de WAVE-X+ */
-	case M_AM: l->lo_hz = hz; l->r47 = 0x6740; l->fi_cero = false; l->de_fabrica = a->son.am_aire == 2;
-		l->r43 = l->de_fabrica ? FM25 : a->son.am_aire == 1 ? F25E : F30; return true;
+	case M_AM: l->lo_hz = aire_hz(hz);    /* en la banda aérea, hz es el número de canal (canal_aire.h) */
+		 l->r47 = 0x6740; l->fi_cero = false; l->de_fabrica = a->son.am_aire == 2;
+		l->r43 = l->de_fabrica ? FM25 : a->son.am_aire == 1 || aire_833(hz) ? F25E : F30; return true;
 	case M_USB: l->lo_hz = hz + LINEAL_BFO; l->r43 = ssb <= 3 ? F17 : ssb == 4 ? F25 : F30; return true;
 	case M_LSB: l->lo_hz = hz - LINEAL_BFO; l->r43 = ssb <= 3 ? F17 : ssb == 4 ? F25 : F30; return true;
 	/* por debajo del dial lo que mide la nota: una estación en el dial suena a «CW pitch» */

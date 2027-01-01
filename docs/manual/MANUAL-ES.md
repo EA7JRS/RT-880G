@@ -49,6 +49,7 @@ en cada compilación.
 
 > **Importante.** Cambiar el firmware puede dejar sin efecto la garantía y la declaración de conformidad del fabricante.
 > El uso de la radio lo rige tu licencia y la normativa de tu país ([NORMATIVA](../normas/NORMATIVA.md)).
+> Lo que no va destinado al público (la banda aérea, por ejemplo) no se puede interceptar sin autorización ni divulgar.
 
 ## 2. Antes de empezar: copia de seguridad
 
@@ -127,6 +128,9 @@ activa es la que se oye y la que se mueve con ▲ ▼.
 - **BACK** cambia entre A y B. **`#`** cambia entre VFO (frecuencia libre) y MR (memorias).
 - **`*`** cambia de modo: FM, AM, LSB, USB, CW, APRS…, solo los que valen en esa frecuencia.
 - **Paso:** USB, LSB y CW llevan el suyo, aparte del de FM: 100 Hz de fábrica, desde 10 Hz (*Step* en RADIO, estando en ese modo).
+- **Banda aérea, canales de 8,33 kHz:** se teclea el canal tal como lo da la carta (118.010, 132.005…). Su número no es la
+  frecuencia: la radio sintoniza la de verdad y la enseña debajo (`ON 132.0083`), y usa el filtro estrecho. Los acabados en
+  .000, .025, .050 y .075 son de 25 kHz. Con *Step* en *8.33 kHz*, ▲ ▼ y SCAN pasan por todos los canales.
 - **`ANT 2`** en la pantalla: esa señal entra por la segunda toma (radio FM comercial y onda corta). Todo lo demás, y toda la emisión, por la 1.
 - **OK** abre el **menú F** (las funciones); **OK mantenida**, los **ajustes**.
 - Para escribir una frecuencia: seis cifras (`145500` = 145,500 MHz), o con punto: `7` `#` `1` OK = 7,1 MHz.
@@ -333,7 +337,7 @@ Theme). OK guarda y BACK deja el valor como estaba.
 - **Backlight**: apaga la pantalla tras 5 s a 2 min (30 s de fábrica). Con ella apagada, la primera tecla solo la enciende. Apagada, la pantalla queda en reposo: mete menos ruido en el receptor y gasta menos batería.
 - **Key light**: Off, On o With screen.
 - **Los ajustes se guardan** solos a los 2 s de cambiarlos, y siguen al volver a encender. Con la batería por debajo de 7,0 V no se escribe nada: la radio dice *NOT SAVING: LOW BATTERY* y guarda al encenderla con la batería bien.
-- *AM filter*: *Wide*, *8.33 kHz* (canales estrechos de banda aérea), o *Factory* (la AM como la hace la 1.16 de Radtel; de pruebas, para comparar).
+- *AM filter*: *Auto* (ancho, y estrecho en los canales de 8,33 kHz), *8.33 kHz* (siempre estrecho), o *Factory* (la AM como la hace la 1.16 de Radtel; de pruebas, para comparar).
 - *AM filter* y *SSB filter* actúan de 28 MHz arriba (el chip tiene tres filtros: 1,7, 2,5 y 3 kHz). *SW filter*, *CW filter* y los de AUDIO y EQUALIZER se guardan pero aún no se oyen.
 
 Lista completa: [MANEJO](../MANEJO.md#ajustes).
