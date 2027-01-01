@@ -57,7 +57,8 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 
 | | Criterio | Estado |
 |---|---|---|
-| ⬜ | Clave pública en `keys/allowed_signers` y la release firmada | — |
+| ✅ | Clave pública en `keys/allowed_signers` | 2027-01-01 ([huella](../keys/README.md)) |
+| ⬜ | La release firmada | `tools/firmar_release.py`, con la clave de Manuel, cuando exista la release |
 | 🟡 | Carga desde el instalador web y vuelta a fábrica | Probado contra un cargador simulado |
 | ✅ | Carga con `rt880_carga.py` y vuelta a fábrica | 2026-12-29 |
 | ❓ | RT-880 sin GPS | Probada en una RT-880, o la release la marca como sin probar |

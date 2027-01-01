@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Al publicar una release (etiqueta vX.Y.Z, la crea Manuel) o a mano con la etiqueta: compila el diagnóstico, la emisora,
 # la portadora y el instalador web con esa versión, pasa sus pruebas y adjunta las imágenes, sus ELF, SHA256SUMS y las notas. La firma (SHA256SUMS.sig) la añade
-# Manuel con tools/firmar_release.sh: la clave privada no está en GitHub.
+# Manuel con tools/firmar_release.py: la clave privada no está en GitHub.
 name: Release
 on:
   release:
