@@ -187,8 +187,8 @@ de referencia (LBE-1420). Con el silenciador cerrado, el S-meter marca S0.
 ### MDC-1200: quién ha pulsado
 
 Muchos equipos profesionales mandan una ráfaga corta al pulsar o al soltar el PTT, con su número de unidad. En **FM
-de voz**, la radio la lee y enseña unos segundos `MDC ID 6513`. Si la ráfaga es otra orden, con ella delante:
-`MDC 30/01 ID 0001`. Lo recibido **solo se muestra**: ninguna orden de MDC-1200 hace nada en esta radio.
+de voz**, la radio la lee y enseña unos segundos `MDC 6513 PTT start`: la unidad y la operación (*PTT start*, *PTT end*,
+*Emergency*, *Radio check*, *Call alert*…; las que no tienen nombre, `op XX/YY`). Los nombres son los de WAVE-X+. Lo recibido **solo se muestra**: ninguna orden de MDC-1200 hace nada en esta radio.
 Sin probar en la radio; probado con grabaciones reales ([MDC1200](../MDC1200.md)).
 
 ### VOR e ILS

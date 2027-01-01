@@ -29,7 +29,8 @@ static const int16_t coef[50] = { 29907, 29710, 29481, 29252, 29007, 28745, 2846
 
 #define WIN 1000			// samples at 1 kHz: one second
 static int32_t s1[50], s2[50];
-static int32_t i1, i2, c1, c2, dc;	// the CIC's integrators and combs, the DC
+static uint32_t i1, i2, c1, c2;		// the CIC's integrators and combs (unsigned: they wrap on purpose, and a signed wrap is not C)
+static int32_t dc;			// the DC
 static uint16_t phase8, wpos;
 static uint64_t energy;
 static uint8_t last_tone, last_dcs[2], dcs_hits[2], dcs_state;	// (DCS: a candidate as heard, and one upside down)
@@ -44,7 +45,7 @@ uint32_t tonefind_dcs_word(uint16_t code)
 void tonefind_reset(void)
 {
 	for (int i = 0; i < 50; i++) s1[i] = s2[i] = 0;
-	i1 = i2 = c1 = c2 = dc = 0; phase8 = wpos = 0; energy = 0;
+	i1 = i2 = c1 = c2 = 0; dc = 0; phase8 = wpos = 0; energy = 0;
 	last_tone = 0; last_dcs[0] = last_dcs[1] = 255; dcs_hits[0] = dcs_hits[1] = 0; dcs_state = 0; dcs_reg = 0; dcs_ph = 0;
 	tonefind.kind = 0; tonefind.index = 0; tonefind.inverted = 0; tonefind.share = 0; tonefind.value = 0; tonefind.windows = 0;
 	tonefind.pair_a = tonefind.pair_b = 0; tonefind.pair_n = 0;
@@ -134,11 +135,11 @@ static void sample_1k(int32_t x)
 void tonefind_samples(const int16_t *s, int n)
 {
 	for (int k = 0; k < n; k++) {
-		i1 += s[k]; i2 += i1;			// (they wrap; the combs undo it)
+		i1 += (uint32_t)(int32_t)s[k]; i2 += i1;	// (they wrap; the combs undo it)
 		if (++phase8 < 8) continue;
 		phase8 = 0;
-		int32_t d1 = i2 - c1; c1 = i2;
-		int32_t d2 = d1 - c2; c2 = d1;
+		uint32_t d1 = i2 - c1; c1 = i2;
+		int32_t d2 = (int32_t)(d1 - c2); c2 = d1;
 		sample_1k(d2 >> 6);			// the CIC's gain is 64
 	}
 }

@@ -191,8 +191,8 @@ reference source (LBE-1420). With the squelch closed, the S-meter shows S0.
 ### MDC-1200: who keyed up
 
 Many professional radios send a short burst when the PTT is pressed or released, with their unit number. In **voice
-FM** the radio reads it and shows `MDC ID 6513` for a few seconds. If the burst is another command, that comes
-first: `MDC 30/01 ID 0001`. What is received is **only shown**: no MDC-1200 command does anything on this radio.
+FM** the radio reads it and shows `MDC 6513 PTT start` for a few seconds: the unit and the operation (*PTT start*,
+*PTT end*, *Emergency*, *Radio check*, *Call alert*…; unnamed ones as `op XX/YY`). The names are those of WAVE-X+. What is received is **only shown**: no MDC-1200 command does anything on this radio.
 Not tested on the radio; tested with real recordings ([MDC1200](../MDC1200.md), in Spanish).
 
 ### VOR and ILS

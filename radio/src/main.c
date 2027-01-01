@@ -24,6 +24,7 @@
 #include "oidas.h"
 #include "kiss.h"
 #include "mdc.h"
+#include "mdc_names.h"
 #include "cable.h"
 #include "dsc.h"
 #include "same.h"
@@ -402,12 +403,11 @@ int main(void)
 			mdc_va = va;
 			if (mdc_hay) {
 				static const char hex[] = "0123456789ABCDEF";
-				char s[24] = "MDC ID ", *p = s + 7;
-				const bool id = mdc_ult.orden == 0x01;  /* identificación al pulsar o al soltar; lo demás, con su orden delante */
+				char s[28] = "MDC ", *p = s + 4;        /* «MDC 6513 PTT start»: la unidad y la operación, con los nombres de WAVE-X+ */
 				mdc_hay = false;
-				if (!id) { p = s + 4; *p++ = hex[mdc_ult.orden >> 4]; *p++ = hex[mdc_ult.orden & 15]; *p++ = '/'; *p++ = hex[mdc_ult.arg >> 4]; *p++ = hex[mdc_ult.arg & 15]; *p++ = ' '; *p++ = 'I'; *p++ = 'D'; *p++ = ' '; }
 				for (int i = 12; i >= 0; i -= 4) *p++ = hex[mdc_ult.unidad >> i & 15];
-				*p = 0;
+				*p++ = ' ';
+				mdc_name(mdc_ult.orden, mdc_ult.arg, p);
 				mando_aviso(&m, s);
 				pon_txt("mdc "); pon_mhz(q.hz); pon_txt(" op "); pon_hex2(mdc_ult.orden); pon_txt(" arg "); pon_hex2(mdc_ult.arg); pon_txt(" unit "); pon_hex(mdc_ult.unidad); pon_txt(" st "); pon_hex2(mdc_ult.estado); pon_txt("\r\n");
 			}
