@@ -413,6 +413,26 @@ py tools\aprs_oidas.py COM3
 
 Dice quién es, si llegó en **AX.25**, **FX.25** o **IL2P**, si llegó entera (`clean`) o hubo que corregirla (`bits`, cambiando los bits dudosos; `fec`, con la corrección de FX.25 o IL2P), el nivel, la distancia y si se oyó directa. Al cortar con Ctrl+C da la cuenta por forma y por estación. Con una nota e Intro empieza otro tramo: sirve para comparar antenas o atenuadores. Todo se guarda en `oidas-FECHA-HORA.txt`. La distancia pide posición del GPS en la radio. *Sin probar aún en la radio.*
 
+### AllStarLink: mandar un nodo desde el teclado
+
+Menú F, página *SYSTEM*, tecla `#` (**ALLSTAR**). Un nodo de AllStarLink obedece órdenes en DTMF por su propia
+frecuencia; esta pantalla las compone, con las mismas reglas que WAVE-X+:
+
+![AllStarLink](../img/allstar.png)
+
+| Orden | Lo que se manda |
+|---|---|
+| *Link* | `*3` y el número del nodo |
+| *Monitor* (solo escucha) | `*2` y el nodo |
+| *Unlink* | `*1` y el nodo |
+| *Status* (qué hay enlazado) | `*70` |
+| *Time* | `*81` |
+| *Unlink all* | `*71` |
+
+▲▼ eligen la orden; las cifras escriben el nodo; BACK borra una cifra; `*` y `#` pasan por los últimos nodos; OK la
+manda. **Hoy no emite**: la emisión está cerrada, y la pantalla solo enseña lo que se mandaría (`TX LOCKED`). Los
+últimos nodos se pierden al apagar, hasta que se puedan emitir.
+
 ### TNC KISS para programas de APRS
 
 Con *Settings > System > Cable* en **KISS TNC**, el cable hace de TNC para PinPoint APRS, APRSIS32, YAAC, Xastir o

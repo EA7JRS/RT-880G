@@ -27,6 +27,7 @@ Cuatro páginas: APRS, RADIO, NAV y SYSTEM. Cada función está en el sitio de s
 
 - STEP, TONE, OFFSET y SQL abren su ajuste: Step y Squelch en RADIO; Tone y RPT shift en FM.
 - **El paso de USB, LSB y CW es aparte del de FM**: 100 Hz de fábrica, desde 10 Hz. Con la STEP en uno de esos modos se cambia el suyo; al volver a FM está el de FM. SCAN anda ahí de 1 kHz en 1 kHz por lo menos.
+- **ALLSTAR** (página SYSTEM, tecla `#`): las órdenes de un nodo de AllStarLink, que se mandan en DTMF por su frecuencia. ▲▼ eligen la orden (*Link*, *Monitor*, *Unlink*, *Status*, *Time*, *Unlink all*), las cifras escriben el nodo, BACK borra una cifra, `*` y `#` pasan por los últimos nodos y OK la manda. Son las mismas órdenes que en WAVE-X+ (`*3`, `*2`, `*1` y el nodo; `*70`, `*81`, `*71`). **Con la emisión cerrada no sale nada**: la pantalla enseña lo que se mandaría y dice `TX LOCKED`. Los últimos nodos no se guardan todavía al apagar.
 
 La cuarta tecla de abajo es MAP, como en la app.
 

@@ -45,7 +45,7 @@ Enviar menos a la pantalla es menos ruido en recepción. Pantalla entera: 153 60
 
 **TX BAND** quiere decir que la norma y el equipo lo permiten ahí. No abre la transmisión: eso lo dice **TX LOCKED**, arriba.
 
-En la radio, todo esto ocupa 218 KB de los 246 KB de flash que deja el cargador (0.0.6; el plan de bandas de las tres regiones, 2,5 KB, y la telegrafía, 0,7 KB), y 36,5 KB de los 48 KB de RAM, con 10,3 KB para la pila ([estudio de memoria](../docs/ESTUDIO-MEMORIA.md)) (los módems de APRS del procesador, 7,6 KB: 5,5 del motor de señal débil, que lee el AFSK 1200 y los dos FSK y ocupa 5,5 KB de flash; 0,9 del de 300 bd; y 1,2 de la línea de FSK para emitir). **Quedan 6,6 KB de flash.** La cuenta suma los objetos enteros.
+En la radio, todo esto ocupa 220 KB de los 246 KB de flash que deja el cargador (0.0.6; el plan de bandas de las tres regiones, 2,5 KB, y la telegrafía, 0,7 KB), y 36,5 KB de los 48 KB de RAM, con 10,3 KB para la pila ([estudio de memoria](../docs/ESTUDIO-MEMORIA.md)) (los módems de APRS del procesador, 7,6 KB: 5,5 del motor de señal débil, que lee el AFSK 1200 y los dos FSK y ocupa 5,5 KB de flash; 0,9 del de 300 bd; y 1,2 de la línea de FSK para emitir). **Quedan 6,6 KB de flash.** La cuenta suma los objetos enteros.
 
 Falta: unir todo esto a la placa (pantalla, teclas, GPS y flash).
 

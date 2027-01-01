@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 /* Menú F, ajustes, búsqueda, altitud y acerca de */
 #include <string.h>
+#include "asl.h"
 #include "gps.h"
 #include "piezas.h"
 /* La versión la pone radio/Makefile, la misma que dice el cable. Sin ella (simulador), esta */
@@ -53,6 +54,7 @@ static const char *pie(const vista_t *v, int f, txt_t *o)       /* la segunda l�
 	case FN_SETTINGS: num(o, n_ajustes, 1); mas(o, " ITEMS"); break;
 	case FN_SETAPRS: mas(o, "APRS"); break;
 	case FN_KEYS: mas(o, "ASSIGN"); break;
+	case FN_ASL: mas(o, "NODE DTMF"); break;
 	case FN_ABOUT: { char ver[8]; int n = 0; while (n < 7 && VERSION_FW[n] && VERSION_FW[n] != '-') { ver[n] = VERSION_FW[n]; n++; } ver[n] = 0; mas(o, ver); break; }      /* sin el commit: no cabe */
 	default: break;
 	}
@@ -220,6 +222,35 @@ void acerca(lienzo_t *l, const vista_t *v, const tema_t *t)
 	caja(l, 3, 247, 234, 36, 6, t->panel, t->borde);
 	texto_c(l, &letra12, 120, 249, "SOURCE CODE", t->tenue);
 	texto_c(l, &letra15, 120, 261, "github.com/EA7JRS/RT-880G", t->cian);
+}
+
+/* AllStarLink: las órdenes de un nodo, en DTMF (las reglas, de WAVE-X+: asl.h). Arriba la orden; abajo el nodo y lo
+ * que saldría al aire. Con la emisión cerrada no sale nada: se ve lo que se mandaría */
+void allstar(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	static const char *const que[ASL_NACT] = { "Link", "Monitor (listen only)", "Unlink", "Status: what is linked", "Time", "Unlink all" };
+	char cmd[12];
+	txt_t o;
+	texto(l, &letra18, 6, 20, "ALLSTARLINK", t->texto);
+	caja(l, 3, 45, 234, 118, 6, t->panel, t->borde);
+	for (int i = 0; i < ASL_NACT; i++) {
+		const int y = 49 + i * 19, es = i == v->asl.act;
+		if (es) caja(l, 6, y - 1, 228, 19, 4, t->cian, t->cian);
+		texto(l, &letra15, 12, y, que[i], es ? t->fondo : t->texto);
+	}
+	caja(l, 3, 166, 234, 60, 6, t->panel, asl_needs_node(v->asl.act) ? t->verde : t->borde);
+	texto(l, &letra12, 10, 168, "NODE", t->tenue);
+	o.n = 0; o.t[0] = 0;
+	if (v->asl.nodo) num(&o, (int32_t)v->asl.nodo, 1); else mas(&o, asl_needs_node(v->asl.act) ? "type the number" : "not needed");
+	texto(l, v->asl.nodo ? &mono18 : &letra15, 10, 182, o.t, v->asl.nodo && asl_needs_node(v->asl.act) ? t->texto : t->tenue);
+	texto(l, &letra12, 10, 206, "DTMF", t->tenue);
+	texto(l, &mono13, 50, 205, asl_cmd(v->asl.act, v->asl.nodo, 0, cmd) ? cmd : "-", t->ambar);
+	caja(l, 3, 229, 234, 54, 6, t->panel, t->borde);
+	texto(l, &letra12, 10, 231, "LAST NODES   * #", t->tenue);
+	o.n = 0; o.t[0] = 0;
+	for (int i = 0; i < 3 && v->asl.mem && asl_recent_get(v->asl.mem, i); i++) { if (i) mas(&o, "  "); num(&o, (int32_t)asl_recent_get(v->asl.mem, i), 1); }
+	texto(l, &letra15, 10, 245, o.n ? o.t : "none yet", o.n ? t->texto : t->tenue);
+	texto(l, &letra12, 10, 265, v->tx_abierta ? "OK sends it on this frequency" : "TX LOCKED: OK only shows it", v->tx_abierta ? t->tenue : t->ambar);
 }
 
 /* DIAG: las medidas del receptor y el estado de la radio, sin cable ni PC */
