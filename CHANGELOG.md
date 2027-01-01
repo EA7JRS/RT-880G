@@ -26,6 +26,7 @@ Notas y pruebas: [`docs/releases/v0.0.5.md`](docs/releases/v0.0.5.md). La primer
 - **La traza dice cuánto audio sale del receptor** (`af`, eficaz, en cuentas del ADC de PA5), con el altavoz abierto o cerrado: en AM separa «no llega señal» de «llega y no se oye». `traza.py` lo resume como `audio`.
 - ***AM filter* > *Factory***: la AM con la receta de la 1.16 (filtro de la FM de 25 kHz, ganancia automática del chip debajo de la nuestra, AFC y desénfasis), para compararla en la radio con la nuestra, que es la de WAVE-X+. De pruebas.
 - **Repaso del código (31 de diciembre):** analizador estático de GCC en todo lo nuestro, y «el martillo» (`emisora/test/martillo.c`, ya en `make test`): golpes al azar a toda la emisora con vigilancia de memoria, también con la emisión abierta en el PC. más de 8 millones de vueltas sin un fallo. Un caso sin proteger, corregido: abrir un ajuste con la lista vacía.
+- **[AVISOS](AVISOS.md)** de terceros en un solo archivo; las releases lo adjuntan con la licencia. Y [CONFORMIDAD](docs/normas/CONFORMIDAD.md): qué documentación hace falta según el uso.
 
 ## 0.0.4 (preliminar, sin publicar)
 
