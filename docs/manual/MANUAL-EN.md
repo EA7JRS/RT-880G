@@ -330,7 +330,7 @@ and BACK leaves the value as it was.
 - **Backlight**: turns the screen off after 5 s to 2 min (30 s by default). With it off, the first key only turns it on. While off, the display sleeps: less noise into the receiver and less battery drain.
 - **Key light**: Off, On or With screen.
 - **Settings are saved** by themselves 2 s after a change, and are still there after switching on again. Below 7.0 V of battery nothing is written: the radio says *NOT SAVING: LOW BATTERY* and saves after the next power-on with a good battery.
-- *AM filter*: *Wide*, *8.33 kHz* (narrow airband channels), *Factory* (AM the way Radtel's 1.16 does it) or *Test* (seven recipes in turn, six seconds each). The last two are for testing.
+- *AM filter*: *Wide*, *8.33 kHz* (narrow airband channels), or *Factory* (AM the way Radtel's 1.16 does it; a test option, to compare).
 - *AM filter* and *SSB filter* work from 28 MHz up (the chip has three filters: 1.7, 2.5 and 3 kHz). *SW filter*, *CW filter* and the AUDIO and EQUALIZER ones are kept but not yet heard.
 
 Full list: [MANEJO](../MANEJO.md#ajustes) (in Spanish).

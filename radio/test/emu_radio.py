@@ -439,6 +439,7 @@ def main():
         return (r[0x39] << 16 | r[0x38]) * 10, r[0x47], r[0x43], r[0x7E], r.get(0x73, 0) & 0x10, r[0x33]
     assert en(121_500_000, 1) == (121_500_000, 0x6740, 0x3048, 0xB02E, 0, 0x10), "AM"
     assert m.bka.reg[0x2B] == 0xC100, "AM con el desénfasis de la FM"
+    assert m.bka.reg[0x48] == 0xB3AC, f"AM sin el audio subido: 0x48 = {m.bka.reg[0x48]:04X}"
     # AM filter = Factory: la receta de la 1.16 (el filtro de la FM, la ganancia automática del chip, su audio y el AFC)
     am_aire = sym["m"] + desplazamiento("aj.son.am_aire")
     m.u.mem_write(am_aire, b"\2"); corre(m, 60_000_000); r = m.bka.reg
@@ -448,21 +449,6 @@ def main():
     m.bka.reg[0x67] = 100; m.u.mem_write(am_aire, b"\0"); corre(m, 60_000_000)
     assert (m.bka.reg[0x43], m.bka.reg[0x7E], m.bka.reg[0x2B]) == (0x3048, 0xB02E, 0xC100), "al volver de Factory, la AM de antes"
     print("AM filter = Factory: los registros de la 1.16, y vuelta")
-    # AM filter = Test: las siete recetas, una detrás de otra sin volver a sintonizar, y la traza dice cuál va
-    m.u.mem_write(am_aire, b"\3"); corre(m, 4_000_000)
-    sintonias = sum(w[0] == 0x38 for w in m.bka.writes); vistas = []
-    for n in range(8):
-        r = m.bka.reg; vistas.append((r[0x43], r[0x47], r[0x48], r[0x7E], r[0x2B], r[0x3D], r.get(0x73, 0) & 0x10)); k = len(m.out)
-        m.u.mem_write(sym["prueba_ms"], b"\x64\0"); corre(m, 4_000_000)
-        am = [t for t in bytes(m.out[k:]).decode("ascii", "replace").splitlines()[1:-1] if t.startswith("am ") and " sq " in t]
-        assert am and all(f" rec {n % 7 + 1} " in t for t in am), f"receta {n % 7 + 1}: {am}"
-        assert m.bka.reg[0x30] == 0xBFF1, "la prueba de AM saca al chip de recepción"
-        m.u.mem_write(sym["prueba_ms"], (5990).to_bytes(2, "little")); corre(m, 2_000_000)
-    assert vistas[0] == (0x3048, 0x6740, 0xB3A8, 0xB02E, 0xC100, 0x2AAB, 0) and vistas[7] == vistas[0] and len(set(vistas)) == 7, vistas
-    assert sum(w[0] == 0x38 for w in m.bka.writes) == sintonias, "cambiar de receta vuelve a sintonizar"
-    m.u.mem_write(am_aire, b"\0"); corre(m, 60_000_000); r = m.bka.reg
-    assert (r[0x43], r[0x47], r[0x48], r[0x7E], r[0x2B]) == (0x3048, 0x6740, 0xB3A8, 0xB02E, 0xC100), "al salir de Test, la AM de siempre"
-    print("AM filter = Test: siete recetas seguidas, con su número en la traza, y vuelta")
     # el BK4819 no devuelve en 0x7E lo escrito (emu.py lo imita): eso no puede dejar la AM sin receptor, ni llenar la traza
     sal = bytes(m.out).decode("ascii", "replace")
     assert "norx " not in sal and "reg 47" not in sal, [t for t in sal.splitlines() if t.startswith(("norx", "reg"))][:3]

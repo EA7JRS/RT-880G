@@ -34,6 +34,7 @@ Notas y pruebas: [`docs/releases/v0.0.5.md`](docs/releases/v0.0.5.md). La primer
 - **5,6 KB de RAM más** ([estudio](docs/ESTUDIO-MEMORIA.md), fases R1 a R3): los decodificadores de DSC y SAME comparten la zona que ya se turnaban APRS, VOR y SINAD. La radio dice por el cable la pila que ha usado (`stack`).
 - **SCOPE, fuera** (decisión de Manuel, 2027-01-01): en la radio no llegó a barrer. 4,1 KB de flash más. La tecla `#` de la cuarta página del menú F queda libre.
 - **AM: el receptor se quedaba apagado.** En la radio (2027-01-01), en AM no salía ni una línea de traza y en FM, en la misma frecuencia, sí: la sintonía se daba por fallida y se apagaba el chip. Era `0x7E`, que devuelve `0xB7EE` al escribir `0xB02E`: ya no se apaga por eso, la emulación lo imita y **la AM suena** (Manuel, 113,000 y 125,7 MHz). Las tramas APRS por el cable, probadas en la radio (EA7JRS-7, FX.25); pila usada, 1,4 KB de 11,8.
+- **Audio de AM, 8 dB más alto** (`0x48` = `0xB3AC`): en la radio salía a un tercio del de la FM. ***AM filter* > *Test*, fuera**: en la radio dejaba el chip sin sintonizar (`norx … why 2`) y el puerto serie dando basura; no se ha encontrado por qué, y ya no hace falta. Una sintonía fallida se reintenta cada medio segundo, no en cada vuelta.
 
 ## 0.0.4 (preliminar, sin publicar)
 

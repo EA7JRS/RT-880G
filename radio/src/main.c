@@ -243,14 +243,13 @@ static void traza_aprs(bool ya)
 }
 /* Una línea por segundo con lo que mide el receptor. La misma, palabra por palabra, que la de WAVE-X+ con Cable = Debug log
  * (src/radio.c, rx_trace): tools/traza.py lee las dos radios */
-static void traza(uint32_t hz, modo_t modo, int dbm, const placa_rx_t *rx, int sql, bool abierto, int receta)
+static void traza(uint32_t hz, modo_t modo, int dbm, const placa_rx_t *rx, int sql, bool abierto)
 {
 	static const char *const que[N_MODOS] = { "fm ", "am ", "lsb ", "usb ", "cw ", "fm ", "bc " };
 	pon_txt(que[modo]); pon_mhz(hz); pon_num(" dBm ", dbm); pon_num(" noise ", rx->ruido); pon_num(" glitch ", rx->glitch); pon_num(" snr ", rx->snr);
 	pon_num(" quiet ", rx->suelo); pon_num(" gain ", rx->ganancia);
 	const int af = af_eficaz();
 	if (af >= 0) pon_num(" af ", af);
-	if (receta) pon_num(" rec ", receta);
 	pon_num(" sq ", sql); pon_txt(abierto ? " open" : " shut");
 	if (dec_ahora == DEC_VOR) { pon_txt(" ident "); pon_txt(vorid.id[0] ? vorid.id : "-"); }
 	pon_txt("\r\n");
@@ -376,12 +375,11 @@ int main(void)
 			nivel = 0;
 			int dbm = -130; bool abierto = false;
 			placa_rx_t rx = { 0, 0, 0, 0, 0 };
-			const int receta = hay ? placa_prueba_am(SILEN_MS) : 0;
 			if (hay) placa_nivel(&dbm, &abierto, m.aj.son.sql, &rx);
 			if (hay && dec_ahora == DEC_APRS12) nivel_trama(dbm);
 			if ((trazado += SILEN_MS) >= 1000) {
 				trazado = 0;
-				if (hay) traza(q.hz, q.modo, dbm, &rx, m.aj.son.sql, abierto, receta);
+				if (hay) traza(q.hz, q.modo, dbm, &rx, m.aj.son.sql, abierto);
 				else if (receptor_de(q.hz, q.modo) == RX_BK4819) { pon_txt("norx "); pon_mhz(q.hz); pon_num(" mode ", q.modo); pon_num(" why ", placa_sin_rx()); pon_txt("\r\n"); }
 				uint16_t pu[3], le[3];          /* AM, banda lateral y telegrafía: un registro que no devuelve lo escrito */
 				static uint16_t visto;

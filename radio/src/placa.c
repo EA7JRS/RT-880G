@@ -211,7 +211,7 @@ static uint32_t ped_hz;                         /* lo último que se pidió, se 
 static bool misma(const lineal_t *l)
 {
 	if (!l || !rx_es_lineal) return !l && !rx_es_lineal;
-	return l->lo_hz == rx_lin.lo_hz && l->r43 == rx_lin.r43 && l->r47 == rx_lin.r47 && l->de_fabrica == rx_lin.de_fabrica && l->prueba == rx_lin.prueba;
+	return l->lo_hz == rx_lin.lo_hz && l->r43 == rx_lin.r43 && l->r47 == rx_lin.r47 && l->de_fabrica == rx_lin.de_fabrica;
 }
 /* Afinar banda lateral o telegrafía: mismo filtro y a menos de 10 kHz. Ganancia, silenciador y altavoz siguen como están */
 static bool afina_fino(uint32_t hz, bool oye, const lineal_t *l, int trim)
@@ -222,21 +222,8 @@ static bool afina_fino(uint32_t hz, bool oye, const lineal_t *l, int trim)
 	rx_lin = *l; rx_trim = trim; rx_hz = ped_hz = hz;
 	return true;
 }
-static uint8_t prueba_n;                        /* la receta que suena, de 1 en adelante; 0, ninguna todavía */
-static uint16_t prueba_ms;
-int placa_prueba_am(unsigned ms)
-{
-	if (!rx_hz || !rx_es_lineal || !rx_lin.prueba) return 0;
-	prueba_ms = (uint16_t)(prueba_ms + ms);
-	if (!prueba_n || prueba_ms >= LINEAL_PRUEBA_MS) {
-		prueba_n = (uint8_t)(prueba_n % lineal_recetas + 1); prueba_ms = 0;
-		const receta_t *r = &lineal_receta[prueba_n - 1];
-		(void)bk_receta(r->r43, r->r47, r->r48, r->r7e, r->r2b, r->r3d, r->afc);
-		lineal_empieza(&rx_agc);        /* y 160 ms callado: se oye el paso de una a otra */
-	}
-	return prueba_n;
-}
 static uint8_t sin_rx;
+static uint32_t fallo_hz, fallo_en;
 int placa_sin_rx(void) { return sin_rx; }
 bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int trim)
 {
@@ -246,20 +233,22 @@ bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int t
 		if (rx_hz && plano != rx_plano && bk_audio_plano(plano)) rx_plano = plano;      /* sin volver a sintonizar */
 		return rx_hz != 0;
 	}
+	/* Si el chip no sintoniza, no se insiste en cada vuelta: cada intento son 40 ms parado y un golpe al relé de antena. En
+	 * la radio (2027-01-01) eso dejó el puerto serie dando basura. Como mucho, un intento cada medio segundo */
+	if (sin_rx > 1 && hz == fallo_hz && cycles() - fallo_en < 500000u * cycles_per_us()) return false;
 	if (afina_fino(hz, oye, l, trim)) return true;
 	pin_write(P_SPK_EN, false);
 	uint16_t r; bool relay;
 	ped_hz = hz;
 	rx_trim = trim;
 	rx_es_lineal = l != 0;
-	prueba_n = 0;
 	if (l) { rx_lin = *l; lineal_empieza(&rx_agc); }
 	sin_rx = !oye || !rx_route(hz, &r, &relay) ? 1 : !bk_receive(con_trim(l ? l->lo_hz : hz, trim)) ? 2 : l && !bk_lineal(l->r43, l->r47, l->fi_cero, l->de_fabrica) ? 3 : 0;
 	if (sin_rx) {
 		bk_off(BK_A);
 		pin_write(P_ANT_RELAY, false);
 		rx_hz = 0; rx_oye = oye;
-		if (oye) ped_hz = 0;            /* debía recibir y no ha podido: otra vez en la próxima vuelta */
+		if (oye) { ped_hz = 0; fallo_hz = hz; fallo_en = cycles(); }    /* debía recibir y no ha podido: otra vez, pero no ya */
 		return false;
 	}
 	rx_hz = hz; rx_oye = oye;
