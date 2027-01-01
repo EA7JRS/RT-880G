@@ -236,6 +236,8 @@ int placa_prueba_am(unsigned ms)
 	}
 	return prueba_n;
 }
+static uint8_t sin_rx;
+int placa_sin_rx(void) { return sin_rx; }
 bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int trim)
 {
 	/* con lo que no va por el BK4819 (la radio comercial) también: apagarlo una vez, no en cada vuelta. Hasta la 0.0.5 se
@@ -252,7 +254,8 @@ bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int t
 	rx_es_lineal = l != 0;
 	prueba_n = 0;
 	if (l) { rx_lin = *l; lineal_empieza(&rx_agc); }
-	if (!oye || !rx_route(hz, &r, &relay) || !bk_receive(con_trim(l ? l->lo_hz : hz, trim)) || (l && !bk_lineal(l->r43, l->r47, l->fi_cero, l->de_fabrica))) {
+	sin_rx = !oye || !rx_route(hz, &r, &relay) ? 1 : !bk_receive(con_trim(l ? l->lo_hz : hz, trim)) ? 2 : l && !bk_lineal(l->r43, l->r47, l->fi_cero, l->de_fabrica) ? 3 : 0;
+	if (sin_rx) {
 		bk_off(BK_A);
 		pin_write(P_ANT_RELAY, false);
 		rx_hz = 0; rx_oye = oye;
