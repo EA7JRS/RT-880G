@@ -13,6 +13,7 @@ Estado: **nada está probado en una radio**. La transmisión está cerrada en el
 | El uso de la estación: bandas, potencia, indicativo | [CNAF](https://www.boe.es/buscar/act.php?id=BOE-A-2026-15661) y [Reglamento de radioaficionados](https://www.boe.es/buscar/act.php?id=BOE-A-2013-7624) | El radioaficionado que la usa |
 | Lo que el firmware permite y bloquea | Las de este documento, aplicadas en el código | Este proyecto |
 
+- **Qué papeles hacen falta** en cada caso (uso propio, publicarlo, vender radios): [CONFORMIDAD](CONFORMIDAD.md).
 - Un firmware propio **no homologa** el equipo y no puede declarar su conformidad.
 - El anexo I de la RED deja fuera los equipos que los radioaficionados construyen o modifican para su uso y no ponen en el mercado. Que eso cubra una radio comercial con firmware cambiado por su dueño es una interpretación **sin confirmar**.
 - Lo que no es de aficionado (CB, PMR-446, marina, aérea, radiodifusión) solo se **recibe**. La CB se deja preparada para emitir según EN 300 433, cerrada hasta tener la conformidad del equipo modificado ([CB27](../CB27.md)). Tener MMSI o licencia de CB no homologa el equipo para transmitir en esas bandas.
@@ -107,4 +108,4 @@ Las normas de transmisión de radiodifusión (ETS 300 384, EN 302 018, UECP de I
 - Leer el texto consolidado de la Orden IET/1311/2013 y su anexo I (potencias).
 - Leer el reglamento de CB-27 vigente.
 - Medir las emisiones no esenciales con la norma que corresponda.
-- Confirmar si la exclusión del anexo I de la RED cubre este caso.
+- Confirmar con la Jefatura Provincial que la exclusión del anexo I de la RED y el art. 5.6 de la Orden IET/1311/2013 cubren este caso ([CONFORMIDAD](CONFORMIDAD.md)).
