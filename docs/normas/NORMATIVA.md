@@ -70,6 +70,7 @@ Son las que Radtel tendría que cumplir con su firmware. Este proyecto solo las 
 | NWSI 10-1712 y 47 CFR parte 11 (EE. UU.) | Avisos meteorológicos SAME de NOAA Weather Radio |
 | OACI, Anexo 10, vol. I | VOR, radial e identificación en Morse |
 | Canalización de 8,33 kHz de la banda aérea: Reglamento (UE) 2023/1771 (artículo 3 septies) y [AIC 10/23](https://aip.enaire.es/AIP/) de ENAIRE | Número de canal y frecuencia, filtro y paso de la banda aérea (`emisora/src/canal_aire.h`): 118,005 es 118,0000; 118,010, 118,0083; 118,015, 118,0167. Siguen a 25 kHz, entre otras, 121,500, 123,100 y las de ACARS (131,525, 131,725 y 131,825). |
+| *Elementos técnicos para la gestión de frecuencias en espacios complejos: entornos aeronáuticos* (2009) | Por qué en España quedan canales de 25 kHz: la portadora desplazada (*offset carrier*) no cabe en 8,33 kHz. Su plan de canales está superado por el AIC 10/23 |
 | Reglamento de Radiocomunicaciones de la UIT (2020), nota 5.200 | 121,5 MHz, emergencia aeronáutica; 123,1 MHz, su auxiliar |
 | ENAIRE, AIP España, GEN 2.8 (declinación de 2025) | Comprobación del modelo WMM-2025: 12 aeródromos, 0,12° como mucho (`core/test/declinacion.c`) |
 
