@@ -33,7 +33,7 @@ Qué papeles pide la norma según lo que se haga con este firmware. Consultado e
 - **Reglamento de Ciberresiliencia (UE) 2024/2847:** el software libre sin actividad comercial queda fuera, también el de una persona física. Un enlace de donativos no lo cambia por sí solo; cobrar por el firmware o por funciones, sí. Se aplica entero desde el 11-12-2027.
 - Cargar el firmware en radios ajenas **cobrando**, o vender radios con él, ya es el caso C.
 
-Qué acompaña a la release: licencia y código fuente, notas de versión, SHA-256 y firma, manual, bandas de emisión permitidas, límites conocidos (filtros externos: [ESPURIAS](ESPURIAS.md)), y el aviso de que no está homologado y de que responde quien lo usa. Todo eso ya se hace o está en las [notas de la 1.0.0](../releases/v1.0.0.md).
+Qué acompaña a la release: licencia y código fuente, notas de versión, SHA-256 y firma, manual, bandas de emisión permitidas, límites conocidos (filtros externos: [ESPURIAS](ESPURIAS.md)), y el aviso de que no está homologado y de que responde quien lo usa. El aviso está en el manual y en el borrador de las [notas de la 1.0.0](../releases/v1.0.0.md).
 
 ## 3. Vender radios en la UE (RED 2014/53/UE)
 
