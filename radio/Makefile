@@ -71,3 +71,4 @@ test:
 	python3 ../tools/traza.py --autoprueba
 	python3 ../tools/barrido.py --autoprueba
 	python3 ../tools/aprs_oidas.py --autoprueba
+	python3 ../tools/mdc1200.py --autoprueba
