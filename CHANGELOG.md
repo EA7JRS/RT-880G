@@ -7,7 +7,7 @@
 Notas y pruebas: [`docs/releases/v0.0.6.md`](docs/releases/v0.0.6.md). La primera versión pública será la 1.0.0 ([notas en preparación](docs/releases/v1.0.0.md)).
 
 - **La AM suena.** En la radio (2027-01-01) no daba ni soplido: el programa escribía `0x7E` = `0xB02E` en el BK4819, lo releía para comprobarlo y el chip devuelve `0xB7EE`; la sintonía se daba por fallida y se apagaba el receptor. Ya no se apaga por una relectura, de `0x7E` solo se comparan los bits que mandan, y la emulación devuelve lo mismo que el chip. Probado por Manuel en 113,000 y 125,7 MHz.
-- **Audio de AM, 8 dB más alto** (`0x48` = `0xB3AC`): salía a un tercio del de la FM. Por probar.
+- **Audio de AM, 8 dB más alto** (`0x48` = `0xB3AC`): salía a un tercio del de la FM. Probado por Manuel el 2027-01-01: las estaciones aeronáuticas se oyen bien.
 - La traza dice por qué no hay receptor (`norx … why n`) y qué registro no devuelve lo escrito (`reg`). Una sintonía fallida se reintenta cada medio segundo, no en cada vuelta: sin eso, el puerto serie acababa dando basura.
 - **Cada trama APRS, por el cable**: estación, forma (AX.25, FX.25, IL2P), entera o corregida, nivel, distancia y digipeater (`radio/src/oidas.c`). `tools/aprs_oidas.py` las cuenta, para pruebas de sensibilidad y alcance. La línea, probada en la radio (EA7JRS-7, FX.25).
 - **5,6 KB de RAM más** ([estudio](docs/ESTUDIO-MEMORIA.md), fases R1 a R3): los decodificadores de DSC y SAME comparten la zona que ya se turnaban APRS, VOR y SINAD, y la pila mínima baja a 4 KB. La radio dice por el cable la pila que usa (`stack`): 1,4 KB de 11,8 decodificando APRS.
