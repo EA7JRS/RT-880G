@@ -25,7 +25,6 @@ Código: [`emisora/gui/mando.c`](../emisora/gui/mando.c). Se prueba en el PC y e
 
 Cuatro páginas: APRS, RADIO, NAV y SYSTEM. Cada función está en el sitio de su tecla, así que «OK y número» es siempre lo mismo. Mantener el número la pone en una de las cuatro teclas de abajo. Lo que dice SOON aún no está hecho.
 
-- SCOPE está en la cuarta página, en `#`.
 - STEP, TONE, OFFSET y SQL abren su ajuste: Step y Squelch en RADIO; Tone y RPT shift en FM.
 - **El paso de USB, LSB y CW es aparte del de FM**: 100 Hz de fábrica, desde 10 Hz. Con la STEP en uno de esos modos se cambia el suyo; al volver a FM está el de FM. SCAN anda ahí de 1 kHz en 1 kHz por lo menos.
 
@@ -75,29 +74,6 @@ FM, en la segunda página del menú F (o en cualquier tecla), abre su pantalla, 
 ## DIAG
 
 Menú F, cuarta página, `0`. Lo que mide el receptor (señal, ruido, *glitch*, SNR, ganancia o SINAD, canal vacío y silenciador) y el estado de la radio (batería, reloj frente al GPS, GPS, guardado, pila sin usar y por qué ha arrancado). Es el *Radio check* de WAVE-X+, con los mismos nombres. Mientras se ve no hay guardias: se mide solo la frecuencia del VFO. BACK sale.
-
-## SCOPE
-
-Menú F, cuarta página, `#` (o en cualquier tecla). La banda alrededor de la frecuencia del VFO: 101 puntos, barras con las unidades S, suelo de ruido, picos, cascada de las últimas 56 pasadas y una marca. Las memorias que caen en la ventana llevan una raya verde arriba, y su nombre sale al poner la marca encima.
-
-| Tecla | Hace |
-|---|---|
-| ▲ ▼ | mueve la ventana un cuarto |
-| `*` `#` | mueve la marca |
-| 1 · 3 | más estrecho · más ancho: de ±50 kHz a ±2 MHz, centrado en la marca |
-| 2 | escucha en la marca; otra vez, sigue barriendo |
-| 4 · 6 | la marca, a la señal anterior · siguiente |
-| 5 | centra la ventana en la marca |
-| 7 | marca de referencia: diferencia en kHz y en dB con la marca |
-| 8 | los picos se quedan (MAX) o bajan 1 dB por pasada |
-| 9 | escala fija de −130 a −40 dBm, o la que sigue al ruido |
-| 0 | pausa |
-| OK | la frecuencia de la marca, al VFO |
-
-- **Mientras barre no se oye nada**: hay un solo receptor. Para escuchar hay que parar en la marca (2).
-- Solo de 18 MHz para arriba: la onda corta va por otro receptor.
-- La pantalla solo cambia al acabar cada pasada, para no meter su ruido en lo que se mide.
-- Lo que tarda una pasada depende de lo que tarde el nivel en asentarse tras cada salto: **sin medir en la radio**.
 
 ## El módem del modo APRS
 
@@ -235,7 +211,6 @@ Manuales de Yaesu FT-5D (avanzado y APRS), FT-270, FT-891 y FTA-850, de Icom IC-
 | Idea | De dónde | Aquí |
 |---|---|---|
 | Menú de funciones que se elige con el número | FTA-850 | Menú F |
-| SCOPE: barras, cascada, marca, picos, suelo de ruido, memorias de la zona | DM-32 con WAVE-X+ | SCOPE, con las mismas anchuras |
 | Ajustes en grupos con nombre, no una lista numerada | FT-5D, FT-891 | Doce grupos. Sin números: cambiarían al añadir otros |
 | Nombres: Beacon interval, Digi path, My symbol, SmartBeaconing, RPT shift, Step | FT-5D | Los mismos |
 | Mantener la tecla de menú para los ajustes | FT-891 | OK mantenida |

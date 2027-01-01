@@ -1,7 +1,7 @@
 /* Copyright (C) 2026 Manuel - EA7JRS
  * SPDX-License-Identifier: GPL-3.0-or-later */
 /* El de diag/, con una zona que se turnan los que nunca van a la vez: el decodificador de APRS por el audio (afsk12.c), el
- * de la identificación de VOR (vorid.c), el medidor de SINAD de DIAG (sinad.c), SCOPE (barrido.c) y los decodificadores de
+ * de la identificación de VOR (vorid.c), el medidor de SINAD de DIAG (sinad.c) y los decodificadores de
  * DSC y de SAME. main.c la pone a cero al pasar de uno a otro (docs/ESTUDIO-MEMORIA.md). */
 ENTRY(Reset_Handler)
 MEMORY {
@@ -24,7 +24,6 @@ SECTIONS {
     .turno_aprs { *afsk12.o(.bss.dec .bss.cola .bss.enc* .bss.fec_mem .bss.fec_rx .bss.mez .bss.ent .bss.tr) }
     .turno_vor { *vorid.o(.bss.s .bss.plano) }
     .turno_sinad { *sinad.o(.bss.m) *main.o(.bss.sinad_paso) }
-    .turno_scope { *barrido.o(.bss.barrido_mem) }
     .turno_dsc { *dsc.o(.bss.d) }
     .turno_same { *same.o(.bss.copy .bss.out_hdr .bss.last_emit) }
   } > RAM

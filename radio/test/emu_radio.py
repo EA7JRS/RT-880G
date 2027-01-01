@@ -512,14 +512,6 @@ def main():
     assert fm and {"dbm", "noise", "glitch", "snr", "quiet", "gain", "sq"} <= set(fm[0]) and fm[0]["mhz"] == 145.5, f"traza: {lineas[-6:]}"
     af = sorted(x["af"] for x in fm if "af" in x)       # sin muestras en ese segundo (aquí el tiempo va a saltos), la línea no lo lleva
     assert af and 400 <= af[-1] <= 450, f"audio de PA5 en la traza: {af} (un tono de 600 de pico y ruido de 60: unos 428): {[x for x in lineas if x.startswith('fm')]}"
-    # SCOPE usa la misma memoria que SINAD y que el decodificador de APRS (docs/ESTUDIO-MEMORIA.md): entra limpio, barre, y
-    # al salir el APRS vuelve a decodificar (la baliza de más abajo)
-    m.audio = []
-    llama(m, sym, "mando_funcion", sym["m"], fns.index("FN_SCOPE")); corre(m, 40_000_000)
-    bar = m.u.mem_read(sym["barrido_mem"], 16); vivo = m.u.mem_read(sym["m"] + desplazamiento("bar_vivo"), 1)[0]
-    assert sym["__start_turno"] <= sym["barrido_mem"] < sym["__stop_turno"] and sym["__start_turno"] <= sym["dec"] < sym["__stop_turno"], "SCOPE o el APRS, fuera de la zona por turnos"
-    assert vivo == 1 and int.from_bytes(bar[:4], "little") == 145_500_000 and bar[4] == 2, f"SCOPE no abre: {bar.hex()}"
-    print("SCOPE: abre en la zona por turnos")      # en la radio aún no barre: main.c no mide punto a punto
     m.u.mem_write(sym["m"] + desplazamiento("v.cual"), b"\0"); m.audio = []
     assert llama(m, sym, "vfo_poner", vfo, 144_800_000) and llama(m, sym, "vfo_modo_poner", vfo, 5); corre(m, 60_000_000)
     print(f"DIAG: SINAD de {s[-1]['sinad']} dB (esperado, unos 17), audio de {af[-1]} (esperado, unos 428) y traza que tools/traza.py entiende")

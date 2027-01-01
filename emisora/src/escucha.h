@@ -5,9 +5,9 @@
 #pragma once
 #include <stdint.h>
 typedef enum { DEC_NADA, DEC_DSC, DEC_406, DEC_SAME, DEC_121, DEC_VOR, DEC_APRS300, DEC_APRS48, DEC_APRS96, DEC_APRS12, DEC_DSCHF } dec_t;       /* DEC_APRS*: modem.h; DEC_DSCHF: dschf.h (DSC de onda media y corta, en USB) */
-/* modo: modo_t; mudo: el altavoz no debe sonar; mide: solo hace falta el nivel en hz, y se da con mando_nivel() */
+/* modo: modo_t; mudo: el altavoz no debe sonar */
 /* busca: radio comercial, buscar la emisora siguiente hacia arriba (1) o hacia abajo (-1) desde hz, y decir dónde con mando_emisora() */
-typedef struct { uint32_t hz; uint8_t modo, dec, mudo, mide; int8_t busca; } sintonia_t;
+typedef struct { uint32_t hz; uint8_t modo, dec, mudo, libre;   /* libre: era de SCOPE; se queda para no mover las listas de valores */ int8_t busca; } sintonia_t;
 enum { GU_16, GU_DSC, GU_406, GU_SAME, N_GUARDIAS };
 typedef enum { GE_OFF, GE_GUARDIA, GE_OYENDO, GE_OCUPADO, GE_PANTALLA } guardia_estado_t;
 typedef struct {

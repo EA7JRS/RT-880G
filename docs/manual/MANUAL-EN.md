@@ -24,28 +24,27 @@ Labels used:
 6. [Keys](#6-keys)
 7. [Receiving](#7-receiving)
 8. [Broadcast FM radio](#8-broadcast-fm-radio)
-9. [SCOPE, the band scope](#9-scope-the-band-scope)
-10. [APRS](#10-aprs)
-11. [GPS, map and man overboard](#11-gps-map-and-man-overboard)
-12. [Transmitting](#12-transmitting)
-13. [Settings](#13-settings)
-14. [Calibrating the crystal](#14-calibrating-the-crystal)
-15. [The radio over the cable](#15-the-radio-over-the-cable)
-16. [RT-880 without GPS](#16-rt-880-without-gps)
-17. [Troubleshooting](#17-troubleshooting)
-18. [Technical data](#18-technical-data)
-19. [Licence, warranty and support](#19-licence-warranty-and-support)
+9. [APRS](#9-aprs)
+10. [GPS, map and man overboard](#10-gps-map-and-man-overboard)
+11. [Transmitting](#11-transmitting)
+12. [Settings](#12-settings)
+13. [Calibrating the crystal](#13-calibrating-the-crystal)
+14. [The radio over the cable](#14-the-radio-over-the-cable)
+15. [RT-880 without GPS](#15-rt-880-without-gps)
+16. [Troubleshooting](#16-troubleshooting)
+17. [Technical data](#17-technical-data)
+18. [Licence, warranty and support](#18-licence-warranty-and-support)
 
 ---
 
 ## 1. What it is and what it is not
 
 A free firmware that replaces Radtel's on the RT-880G, with the tactical interface of the APRS LoRa+ ecosystem: APRS with
-a weak-signal decoder, messaging, station map, band scope, broadcast FM with RDS, and the same APRS rules as the DM-32
+a weak-signal decoder, messaging, station map, broadcast FM with RDS, and the same APRS rules as the DM-32
 with WAVE-X+, the Android app and the trackers.
 
 **Today (0.0.5) the radio only receives.** Transmission is locked in the firmware itself: the PTT shows `TX LOCKED` and
-nothing goes out. It will be opened band by band after measuring power, deviation and harmonics ([section 12](#12-transmitting)).
+nothing goes out. It will be opened band by band after measuring power, deviation and harmonics ([section 11](#11-transmitting)).
 
 The firmware **never writes** the radio's bootloader or the factory calibration. Its tests check this on every build.
 
@@ -110,7 +109,7 @@ and repeat.
 |---|---|
 | `rt880g-radio` | The radio firmware (this manual) |
 | `rt880g-diag` | Diagnostics: identifies the chips and listens on FM ([DIAGNOSTICO](../DIAGNOSTICO.md)) |
-| `rt880g-portadora` | Crystal calibration carrier ([section 14](#14-calibrating-the-crystal)) |
+| `rt880g-portadora` | Crystal calibration carrier ([section 13](#13-calibrating-the-crystal)) |
 
 ## 4. Going back to the factory firmware
 
@@ -235,22 +234,7 @@ With RDS it shows the station name, programme type, radio text and the stations 
 traffic*: tells you about traffic announcements or switches to the station giving one. The name takes a few
 seconds; the other stations of the network (EON) take longer, and only if the station sends them. RDS on the radio is *under test*.
 
-## 9. SCOPE, the band scope
-
-F menu, fourth page, `#`. The band around the VFO in 101 points, with waterfall, peaks, noise floor and a marker.
-
-| Key | Does |
-|---|---|
-| ▲ ▼ | moves the window |
-| `*` `#` | moves the marker |
-| 1 · 3 | narrower · wider (±50 kHz to ±2 MHz) |
-| 2 | listens on the marker |
-| 4 · 6 | marker to the previous · next signal |
-| OK | the marker frequency, to the VFO |
-
-Nothing is heard while it sweeps. Only from 18 MHz up. *Not tested on the radio.*
-
-## 10. APRS
+## 9. APRS
 
 *Tested on the radio (2026-12-30):* a beacon on 144.800 MHz is decoded and shows in the station list. Weak-signal
 measurements are still missing.
@@ -295,7 +279,7 @@ second of the UTC hour). Only with a good GPS position, never an old one. Detail
 - **Pop-up card**: a card over any screen when a station is heard for the first time since power-on, or when a message
   arrives. 5 s by default; any key dismisses it. A message also turns the screen on.
 
-## 11. GPS, map and man overboard
+## 10. GPS, map and man overboard
 
 - **Map** (fourth key below the screen): you in the centre and the stations to scale, 500 m to 500 km (`*` `#`). ▲ ▼
   choose a station and OK opens its page. Green line: your track.
@@ -304,7 +288,7 @@ second of the UTC hour). Only with a good GPS position, never an old one. Detail
   alert anyone**: it helps you get back to the spot, it is not a distress call.
 - Only GPS time is used to time beacons.
 
-## 12. Transmitting
+## 11. Transmitting
 
 **Today transmission is locked** throughout the firmware: `TX LOCKED`. Version 1.0.0 will transmit FM, APRS, CW and SSB
 after measurements into a load, band by band. What the radio will show in each place:
@@ -323,7 +307,7 @@ after measurements into a load, band by band. What the radio will show in each p
 **Telegraphy:** the two side keys are the key (straight or iambic A/B, 10 to 30 words per minute). With *CW > Practice*
 it sounds and nothing goes out. Soft 5 ms edges to avoid key clicks.
 
-## 13. Settings
+## 12. Settings
 
 **Hold OK.** Twelve groups in alphabetical order. To search, one press per letter as on a phone (8-4-3-6 = Theme). OK saves
 and BACK leaves the value as it was.
@@ -351,7 +335,7 @@ and BACK leaves the value as it was.
 
 Full list: [MANEJO](../MANEJO.md#ajustes) (in Spanish).
 
-## 14. Calibrating the crystal
+## 13. Calibrating the crystal
 
 The radio's crystal can be off by up to ±2.5 ppm (±360 Hz at 145 MHz). It is corrected with *Settings > RADIO > Freq
 trim*, in tenths of a ppm.
@@ -364,7 +348,7 @@ trim*, in tenths of a ppm.
 
 Step by step: [CALIBRACION-CRISTAL](../CALIBRACION-CRISTAL.md) (in Spanish). *Not tested on the radio.*
 
-## 15. The radio over the cable
+## 14. The radio over the cable
 
 With the radio firmware loaded, the radio reports over the cable what it hears:
 
@@ -425,13 +409,13 @@ py tools\aprs_oidas.py COM3
 
 It says who it was, whether it came in as **AX.25**, **FX.25** or **IL2P**, whether it arrived whole (`clean`) or had to be corrected (`bits`, by changing doubtful bits; `fec`, by the FX.25 or IL2P correction), the level, the distance and whether it was heard direct. Ctrl+C gives the count by type and by station. A note and Enter start another stretch: useful to compare antennas or attenuators. Everything is kept in `oidas-DATE-TIME.txt`. The distance needs a GPS position in the radio. *Not yet tested on the radio.*
 
-## 16. RT-880 without GPS
+## 15. RT-880 without GPS
 
 Same main board as the RT-880G, without GPS or modem on the daughterboard. The firmware should work without a position
 (the radio says `GPS: no contesta`) but **it has not been tested on an RT-880**. First load the diagnostics and keep its
 report. In the web installer, choose the model «RT-880 (sin GPS)».
 
-## 17. Troubleshooting
+## 16. Troubleshooting
 
 | Problem | What to do |
 |---|---|
@@ -447,7 +431,7 @@ report. In the web installer, choose the model «RT-880 (sin GPS)».
 | Settings are lost at power-off, or *NOT SAVING* shows | *LOW BATTERY*: charge it and switch on again. *NO PROTECTION*: the flash is not a Winbond or its protection does not work; the radio writes nothing ([GUARDADO](../GUARDADO.md)). *FLASH IN USE*: the area holds data that is not ours |
 | On Windows the port drops | Cable straight to the PC, no hub; disable USB selective suspend ([COPIA](../COPIA.md#si-se-cae-el-puerto)) |
 
-## 18. Technical data
+## 17. Technical data
 
 | | |
 |---|---|
@@ -462,7 +446,7 @@ report. In the web installer, choose the model «RT-880 (sin GPS)».
 | Audio for APRS | PA5 at 12 kHz by DMA |
 | External flash | 4 MB (W25Q32JV-IQ in the RT-880G; P25Q32SH in some RT-880); the factory calibration is never written |
 
-## 19. Licence, warranty and support
+## 18. Licence, warranty and support
 
 - Licence **GPL-3.0-or-later**. If you give the compiled firmware to someone, give them access to the source code too.
 - **No warranty.** Use it at your own risk.
