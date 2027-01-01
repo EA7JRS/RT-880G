@@ -61,7 +61,7 @@ Añade las filas que hagan falta.
 
 | Dato | Valor |
 |---|---|
-| Hora en que aparece *NOT SAVING: LOW BATTERY* (por debajo de 7,0 V deja de guardar ajustes) | |
+| Hora en que DIAG baja de 7,0 V (desde ahí la radio no guarda ajustes) | |
 | Última lectura antes de apagarse: voltios y % | |
 | Hora del apagado | |
 | **Duración total en escucha** | |
