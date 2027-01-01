@@ -314,6 +314,15 @@ def selftest():
         assert abs(m - want) < 0.5, (snr, m, want)
         _, mp = sinad_all(caps, 1000.0, True)
         assert mp > m + 1.0, (snr, m, mp)
+    # ETSI ETR 027, 2.2.3 (el filtro del medidor de SINAD): el tono, 40 dB abajo al menos, aunque el reloj vaya desviado;
+    # y sin tono, no quitar más de 1 dB del ruido
+    for f in (970.0, 1000.0, 1013.0, 1029.5):
+        caps = [[round(2048 + 400 * math.sin(2 * math.pi * f * i / RATE + k)) for i in range(2048)] for k in range(3)]
+        for ps in (False, True):
+            assert sinad_all(caps, 1000.0, ps)[1] >= 40.0, (f, ps)
+    caps = [[2048 + rnd.gauss(0, 100) for i in range(2048)] for k in range(5)]
+    for ps in (False, True):
+        assert 0.0 <= sinad_all(caps, 1000.0, ps)[1] < 1.0, ps
     x = [math.sin(2 * math.pi * 800 * i / RATE) for i in range(2048)]
     assert abs(10 * math.log10(power(x, True) / power(x, False))) < 0.05      # 800 Hz: 0 dB en la O.41
     x = [math.sin(2 * math.pi * 1000 * i / RATE) for i in range(2048)]

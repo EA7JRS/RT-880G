@@ -126,7 +126,8 @@ Los pasos con `*` usan el tinySA por debajo de −72 dBm, donde es menos exacto.
 
 - **Señal:** tono de 1 kHz con el 60 % de la desviación máxima: ±1,5 kHz en canales de 12,5 kHz y ±3,0 kHz en canales de 25 kHz (6.1 y tabla 3).
 - **Medida:** volumen al menos al 50 % de la potencia nominal. Empezar en +6 dBµV de f.e.m. y bajar hasta que el SINAD (SND/ND) sea de **20 dB**.
-- **Límite de la norma:** +6,0 dBµV de f.e.m. como mucho, en condiciones normales (8.1.3).
+- **Límite de la norma:** +6,0 dBµV de f.e.m. como mucho, en condiciones normales (8.1.3). Son **−107 dBm** en el generador (1 µV en bornes de 50 Ω). El mismo límite pide la EN 301 178 al VHF marino portátil.
+- **El medidor:** ponderación de la UIT-T O.41 y filtro de tono según el ETR 027 (2.2.3); el nuestro lo cumple ([MEDIDA-SINAD](../MEDIDA-SINAD.md#normas-que-usan-el-sinad)).
 - **Además:** anotar el nivel a 12 dB de SINAD, que es el que dan los fabricantes de equipos de radioaficionado. No es de la norma, pero permite compararlo con las hojas de características.
 - **Frecuencias:** 144,800 MHz (APRS), 145,500, 433,500 y 438,000 MHz. En las dos radios, en canal de 12,5 kHz y de 25 kHz.
 - **RT-880G (diagnóstico):** `python3 tools/rt880_diag.py orden PUERTO F144800000 A1`, y el SINAD medido en la salida de audio.

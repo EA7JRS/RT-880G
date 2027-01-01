@@ -40,7 +40,13 @@ sirven de método y de vara de medir ([CONFORMIDAD](normas/CONFORMIDAD.md)).
   estas normas. Se apuntan los dos.
 - **Cómo se mide:** [ETR 027](https://www.etsi.org/deliver/etsi_etr/001_099/027/01_60/etr_027e01p.pdf) (1991, §2.2.3:
   el filtro de rechazo de banda del medidor de SINAD), continuado en el TR 100 027. **Incertidumbre:** ETR 028 y
-  TR 100 028. El filtro de nuestro programa no está contrastado con el del ETR 027: pendiente.
+  TR 100 028.
+- **Nuestro medidor frente al ETR 027** (§2.2.3: el tono, 40 dB abajo al menos; plano hasta 0,6 dB fuera de él; y
+  sin tono, no quitar más de 1 dB del ruido). `rt880_diag.py` no filtra: ajusta un seno y lo resta. Quita el tono
+  **59 dB o más**, también con el reloj desviado un 3 %, y del ruido solo quita **0,01 dB**. Cumple con margen, y
+  su prueba propia lo comprueba en cada cambio. El medidor de la pantalla DIAG (el de WAVE-X+) quita la componente
+  exacta de 1 kHz de cada segundo: lo del ruido lo cumple igual; lo de los 40 dB depende de que el tono del
+  generador sea de 1000 Hz justos, y está por medir con un generador.
 
 ## Material
 

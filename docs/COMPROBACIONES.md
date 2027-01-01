@@ -102,7 +102,9 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ⬜ | RSSI calibrado (dBm reales) | Con generador |
 | ⬜ | Portadora de calibración (`rt880g-portadora.bin`) | Que salga sin PA (`pa=apagado`), solo en 144–146 / 430–440 MHz, que se pare a los 30 s y con cualquier tecla. Pasa en la emulación |
 | ⬜ | Error del cristal en 145,5 y 433,5 MHz y *Freq trim* | Portadora sin PA + RSPdx-R2 con el LBE-1420: [CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md). |
-| ⬜ | Sensibilidad a 12 dB SINAD (fábrica: 0,22 µV en ancha) y a 20 dB psofométrico (ETSI) | Con generador calibrado: [MEDIDA-SINAD](MEDIDA-SINAD.md) |
+| ⬜ | Sensibilidad a 12 dB SINAD (fábrica: 0,22 µV en ancha) y a 20 dB psofométrico (ETSI: −107 dBm o menos) | Con generador calibrado: [MEDIDA-SINAD](MEDIDA-SINAD.md) |
+| ✅ | El medidor de SINAD del PC cumple el ETR 027 (§2.2.3) | En el PC, 2027-01-01: quita el tono 59 dB o más (piden 40) y 0,01 dB del ruido (dejan 1). Es la prueba propia de `tools/rt880_diag.py` |
+| ⬜ | El medidor de SINAD de la pantalla DIAG, con tono limpio | Generador a −60 dBm con 1 kHz: ha de dar 40 dB o más. Si da menos, el tono del generador no es de 1000 Hz justos |
 | ⬜ | Suelo de ruido a 8, 120 y 150 MHz de reloj | Armónicos del reloj en 2 m y 70 cm |
 
 ## 6. GPS y batería
