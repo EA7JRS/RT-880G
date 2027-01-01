@@ -18,3 +18,8 @@ tools/tnc_bench/fsk_bench
 __pycache__/
 core/build/
 tools/tnc_bench/afsk_bench
+
+# la clave privada de firma no se sube nunca (la pública va en keys/allowed_signers)
+ea7jrs_rt880g*
+id_ed25519*
+*.pem
