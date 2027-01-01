@@ -289,7 +289,7 @@ mismo segundo de la hora UTC). Solo con posición del GPS buena y nunca con una 
 - **Hombre al agua**: **mantén la alarma**. Marca el sitio y abre la brújula con demora, distancia y minutos pasados.
   Para acabarlo, mantenla otra vez y confirma. Sigue activo aunque la radio se apague. **No avisa a nadie**: es una ayuda
   para volver al sitio, no una llamada de socorro.
-- La hora del GPS es la única que vale para las balizas.
+- La hora del GPS es la única que vale para las balizas. Sin GPS, el reloj se pone con la **hora de una emisora de FM con RDS** (tarda dos o tres minutos): sale en **ámbar** en la barra, y DISP > reloj dice `TIME SOURCE  RDS`. En cuanto el GPS da la suya, manda la del GPS.
 
 ## 11. Emitir
 

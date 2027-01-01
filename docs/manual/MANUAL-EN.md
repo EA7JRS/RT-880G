@@ -293,7 +293,7 @@ second of the UTC hour). Only with a good GPS position, never an old one. Detail
 - **Man overboard**: **hold the alarm key**. It marks the spot and opens the compass with bearing, distance and minutes
   elapsed. To end it, hold the key again and confirm. It stays active even if the radio is switched off. **It does not
   alert anyone**: it helps you get back to the spot, it is not a distress call.
-- Only GPS time is used to time beacons.
+- Only GPS time is used to time beacons. Without GPS, the clock is set from the **time of an FM station with RDS** (it takes two or three minutes): it shows in **amber** in the bar, and DISP > clock says `TIME SOURCE  RDS`. As soon as the GPS gives its own, GPS time rules.
 
 ## 11. Transmitting
 
