@@ -6,7 +6,7 @@ Lo que se ha comprobado en una RT-880G real y lo que falta. Cada prueba se hace 
 terminar se vuelve a la 1.16 de fábrica (`py tools\rt880_carga.py cargar COM3 RT-880-V1.16.bin`).
 
 Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de Manuel (EA7JRS), firmware de fábrica 1.16.
-Última revisión: 2026-12-31 (pruebas de la 0.0.5, en curso).
+Última revisión: 2027-01-01 (pruebas de la 0.0.6, en curso; [qué probar](releases/v0.0.6.md)).
 
 ## 1. Copia de seguridad y vuelta a fábrica
 

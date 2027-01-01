@@ -2,7 +2,22 @@
 
 `Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later
 
-## 0.0.5 (preliminar, sin publicar)
+## 0.0.6 (preliminar, sin publicar)
+
+Notas y pruebas: [`docs/releases/v0.0.6.md`](docs/releases/v0.0.6.md). La primera versión pública será la 1.0.0 ([notas en preparación](docs/releases/v1.0.0.md)).
+
+- **La AM suena.** En la radio (2027-01-01) no daba ni soplido: el programa escribía `0x7E` = `0xB02E` en el BK4819, lo releía para comprobarlo y el chip devuelve `0xB7EE`; la sintonía se daba por fallida y se apagaba el receptor. Ya no se apaga por una relectura, de `0x7E` solo se comparan los bits que mandan, y la emulación devuelve lo mismo que el chip. Probado por Manuel en 113,000 y 125,7 MHz.
+- **Audio de AM, 8 dB más alto** (`0x48` = `0xB3AC`): salía a un tercio del de la FM. Por probar.
+- La traza dice por qué no hay receptor (`norx … why n`) y qué registro no devuelve lo escrito (`reg`). Una sintonía fallida se reintenta cada medio segundo, no en cada vuelta: sin eso, el puerto serie acababa dando basura.
+- **Cada trama APRS, por el cable**: estación, forma (AX.25, FX.25, IL2P), entera o corregida, nivel, distancia y digipeater (`radio/src/oidas.c`). `tools/aprs_oidas.py` las cuenta, para pruebas de sensibilidad y alcance. La línea, probada en la radio (EA7JRS-7, FX.25).
+- **5,6 KB de RAM más** ([estudio](docs/ESTUDIO-MEMORIA.md), fases R1 a R3): los decodificadores de DSC y SAME comparten la zona que ya se turnaban APRS, VOR y SINAD, y la pila mínima baja a 4 KB. La radio dice por el cable la pila que usa (`stack`): 1,4 KB de 11,8 decodificando APRS.
+- **SCOPE, fuera** (decisión de Manuel, 2027-01-01): en la radio no llegó a barrer. 4,1 KB de flash más. La tecla `#` de la cuarta página del menú F queda libre.
+- ***AM filter* > *Test*** (siete recetas de AM seguidas) entró y salió en esta versión: en la radio dejaba el chip sin sintonizar, sin causa encontrada, y ya no hacía falta.
+- **Clave de firma de EA7JRS** en [`keys/`](keys/README.md), probada en su Windows. `tools/firmar_release.py` firma desde Windows y sustituye a `firmar_release.sh`; comprueba antes todos los archivos.
+- **[AVISOS](AVISOS.md)** de terceros en un solo archivo; las releases lo adjuntan con la licencia. [CONFORMIDAD](docs/normas/CONFORMIDAD.md): qué documentación hace falta según el uso. Los VOR de España citan a ENAIRE como fuente.
+- **Batería y base de carga medidas**: 8,65 V en la base, 8,40 V recién cargada, y DIAG dice 8,4 V y 100 %. La base no carga de más. [Tabla para la curva de descarga](docs/pruebas/BATERIA.md).
+
+## 0.0.5 (preliminar, sin publicar; 2026-12-31)
 
 Notas y pruebas: [`docs/releases/v0.0.5.md`](docs/releases/v0.0.5.md). La primera versión pública será la 1.0.0 ([notas en preparación](docs/releases/v1.0.0.md)).
 
@@ -26,15 +41,6 @@ Notas y pruebas: [`docs/releases/v0.0.5.md`](docs/releases/v0.0.5.md). La primer
 - **La traza dice cuánto audio sale del receptor** (`af`, eficaz, en cuentas del ADC de PA5), con el altavoz abierto o cerrado: en AM separa «no llega señal» de «llega y no se oye». `traza.py` lo resume como `audio`.
 - ***AM filter* > *Factory***: la AM con la receta de la 1.16 (filtro de la FM de 25 kHz, ganancia automática del chip debajo de la nuestra, AFC y desénfasis), para compararla en la radio con la nuestra, que es la de WAVE-X+. De pruebas.
 - **Repaso del código (31 de diciembre):** analizador estático de GCC en todo lo nuestro, y «el martillo» (`emisora/test/martillo.c`, ya en `make test`): golpes al azar a toda la emisora con vigilancia de memoria, también con la emisión abierta en el PC. más de 8 millones de vueltas sin un fallo. Un caso sin proteger, corregido: abrir un ajuste con la lista vacía.
-- **[AVISOS](AVISOS.md)** de terceros en un solo archivo; las releases lo adjuntan con la licencia. Y [CONFORMIDAD](docs/normas/CONFORMIDAD.md): qué documentación hace falta según el uso.
-- **Clave de firma de EA7JRS** en [`keys/`](keys/README.md): las herramientas y el instalador web ya pueden comprobar una release firmada. `tools/firmar_release.py` firma desde Windows y sustituye a `firmar_release.sh`; comprueba antes todos los archivos.
-- ***AM filter* > *Test***: siete recetas de AM seguidas, seis segundos cada una, con su número (`rec`) en la traza. En la radio, el 1 de enero, la FM suena y la AM no; así se busca la causa sin cargar una versión por intento. De pruebas.
-- **Cada trama APRS, por el cable**: estación, forma (AX.25, FX.25, IL2P), entera o corregida, nivel, distancia y digipeater (`radio/src/oidas.c`). `tools/aprs_oidas.py` las cuenta, para pruebas de sensibilidad y alcance. Sin probar en la radio.
-- [Estudio para liberar RAM y flash](docs/ESTUDIO-MEMORIA.md): medidas y fases propuestas. Sin cambios en el firmware.
-- **5,6 KB de RAM más** ([estudio](docs/ESTUDIO-MEMORIA.md), fases R1 a R3): los decodificadores de DSC y SAME comparten la zona que ya se turnaban APRS, VOR y SINAD. La radio dice por el cable la pila que ha usado (`stack`).
-- **SCOPE, fuera** (decisión de Manuel, 2027-01-01): en la radio no llegó a barrer. 4,1 KB de flash más. La tecla `#` de la cuarta página del menú F queda libre.
-- **AM: el receptor se quedaba apagado.** En la radio (2027-01-01), en AM no salía ni una línea de traza y en FM, en la misma frecuencia, sí: la sintonía se daba por fallida y se apagaba el chip. Era `0x7E`, que devuelve `0xB7EE` al escribir `0xB02E`: ya no se apaga por eso, la emulación lo imita y **la AM suena** (Manuel, 113,000 y 125,7 MHz). Las tramas APRS por el cable, probadas en la radio (EA7JRS-7, FX.25); pila usada, 1,4 KB de 11,8.
-- **Audio de AM, 8 dB más alto** (`0x48` = `0xB3AC`): en la radio salía a un tercio del de la FM. ***AM filter* > *Test*, fuera**: en la radio dejaba el chip sin sintonizar (`norx … why 2`) y el puerto serie dando basura; no se ha encontrado por qué, y ya no hace falta. Una sintonía fallida se reintenta cada medio segundo, no en cada vuelta.
 
 ## 0.0.4 (preliminar, sin publicar)
 

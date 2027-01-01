@@ -2,7 +2,7 @@
 
 `Copyright (C) 2026 Manuel - EA7JRS` · GPL-3.0-or-later · [English version](MANUAL-EN.md)
 
-Versión del firmware que describe: **0.0.5, preliminar, sin publicar**. La primera versión pública será la 1.0.0
+Versión del firmware que describe: **0.0.6, preliminar, sin publicar**. La primera versión pública será la 1.0.0
 ([qué le falta](../CAMINO-1.0.md)). Este manual se actualiza con cada cambio del firmware.
 
 Las marcas que verás:
@@ -41,7 +41,7 @@ Un firmware libre que sustituye al de Radtel en la RT-880G, con la interfaz tác
 con decodificador de señal débil, mensajería, mapa de estaciones, analizador de banda, radio FM con RDS y las mismas
 normas APRS que el DM-32 con WAVE-X+, la app Android y los trackers.
 
-**Hoy (0.0.5) la emisora solo recibe.** La emisión está cerrada en el propio firmware: la PTT dice `TX LOCKED` y no sale
+**Hoy (0.0.6) la emisora solo recibe.** La emisión está cerrada en el propio firmware: la PTT dice `TX LOCKED` y no sale
 nada. Se abrirá banda a banda tras medir potencia, desviación y armónicos ([sección 11](#11-emitir)).
 
 El firmware **nunca escribe** el cargador de arranque de la radio ni la calibración de fábrica. Lo comprueban sus pruebas
@@ -93,7 +93,7 @@ enciéndela**; suéltala. Desde ahí se carga de dos formas.
 ### Por la línea de órdenes
 
 ```
-py tools\rt880_carga.py cargar COM3 rt880g-radio-0.0.5.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
+py tools\rt880_carga.py cargar COM3 rt880g-radio-0.0.6.bin --sumas SHA256SUMS --firma SHA256SUMS.sig
 py tools\rt880_carga.py cargar COM3 rt880g-radio.bin --sin-firma        # una compilación de la CI o tuya
 ```
 
