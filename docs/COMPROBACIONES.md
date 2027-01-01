@@ -113,7 +113,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ✅ | GPS | 9600 bd, 26 sentencias sin errores, GPS + BeiDou |
 | ⬜ | Fijo al aire libre | Satélites usados y calidad |
 | ✅ | Batería | ADC 1358 ≈ 8,1 V con la fórmula de fábrica |
-| ⬜ | Curva real de la batería | Hoy es lineal de 6,8 a 8,4 V |
+| ⬜ | Curva real de la batería | Hoy es lineal de 6,8 a 8,4 V. El tope está confirmado: recién cargada en la base mide 8,40 V (Manuel, 2027-01-01; la base, 8,65 V). Con ella, **DIAG dice 8,4 V y 100 %** (Manuel, 2027-01-01): la lectura de la radio coincide con el medidor. Falta la curva al descargar: tabla para rellenar en [BATERIA](pruebas/BATERIA.md) |
 
 ## 7. Lo que aún no se hace
 
