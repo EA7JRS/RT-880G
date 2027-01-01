@@ -73,7 +73,7 @@ def resumen(filas):
         ids = sorted({x["ident"] for x in g if "ident" in x})
         if ids: s += "  ident " + ", ".join(ids)
         r = [x["noise"] for x in g if "noise" in x]
-        if r and modo != "bc": s += "  -> " + ("canal vacío" if statistics.median(r) >= VACIO else "señal floja" if statistics.median(r) >= 35 else "señal clara")
+        if r and modo != "bc": s += "  -> " + ("canal vacío" if statistics.median(r) >= (43 if radio == "DM-32" else VACIO) else "señal floja" if statistics.median(r) >= (30 if radio == "DM-32" else 35) else "señal clara")
         out.append(s)
     return out
 
@@ -172,6 +172,8 @@ def autoprueba():
     assert g1["fix"] == "3D" and g1["used"] == 9 and g1["hdop"] == 0.9 and g2["fix"] == "no" and lee("gps fix 3D used x") is None
     sg = resumen([("cielo", "DM-32", g1), ("cielo", "DM-32", g2)]); assert len(sg) == 1 and "fix 50 % (3D 50 %)" in sg[0] and "hdop 0.9" in sg[0] and "antena -, ok" in sg[0], sg
     for x in ("", "GPS: contesta (RT-880G)", "sinad 145.500000 no 1 kHz tone (rms 20)", "fm", "am x dBm 3 4", "HICK con el GPS: error ppm 420"): assert lee(x) is None, x
+    v = lee("fm 145.500000 dBm -153 noise 53 glitch 31 snr 0 quiet -154 gain 0 sq 0 open")      # DM-32 sin antena (2027-01-01): su canal vacío da 43 a 63
+    assert "canal vacío" in resumen([("", "DM-32", v)])[0] and "señal floja" in resumen([("", "RT-880G", v)])[0]
     s = resumen([("sin filtro", "RT-880G", a)] * 3 + [("con Flamingo", "DM-32", b)] * 2 + [("", "DM-32", e)])
     assert len(s) == 3 and "señal clara" in s[0] and "abierto 100 %" in s[0] and "canal vacío" in s[1] and "ident JRZ" in s[1] and "SINAD 12.3" in s[2], s
     # dos radios a la vez, con un puerto que se cae y vuelve
