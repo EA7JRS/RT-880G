@@ -377,6 +377,17 @@ bc 98.000000 dBm -66 snr 29 rds 410 ok 402
 | `sq`, `open` / `shut` | *Squelch* and whether it is open |
 | `ident` | the VOR's letters |
 
+Other lines come in between, when something happens:
+
+| Line | What it says |
+|---|---|
+| `aprs …` | an APRS frame received |
+| `mdc …` | an MDC-1200 burst: command, argument, unit and status |
+| `clock: GPS`, `clock: RDS` | where the time comes from, each time it changes |
+| `stack N of M` | stack used, in bytes, every minute |
+| `norx …` | the receiver is not running, and why: 1, no receiver for that frequency; 2, the chip does not tune; 3, the mode |
+| `reg …` | a BK4819 register that does not read back what was written (for AM diagnosis) |
+
 It is the same line the DM-32 with WAVE-X+ gives (*Cable = Debug log*), so `traza.py` reads both (its messages are in Spanish):
 
 - **Both at once:** `py tools\traza.py COM3 COM5`.

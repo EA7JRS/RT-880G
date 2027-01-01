@@ -373,6 +373,17 @@ bc 98.000000 dBm -66 snr 29 rds 410 ok 402
 | `sq`, `open` / `shut` | *Squelch* y si está abierto |
 | `ident` | las letras del VOR |
 
+Entre medias salen otras líneas, cuando pasa algo:
+
+| Línea | Qué dice |
+|---|---|
+| `aprs …` | una trama APRS recibida ([más abajo](#contar-estaciones-aprs)) |
+| `mdc …` | una ráfaga MDC-1200: orden, argumento, unidad y estado |
+| `clock: GPS`, `clock: RDS` | de dónde sale la hora, cada vez que cambia |
+| `stack N of M` | la pila usada, en bytes, cada minuto |
+| `norx …` | el receptor no está en marcha, y por qué: 1, no hay receptor para esa frecuencia; 2, el chip no sintoniza; 3, el modo |
+| `reg …` | un registro del BK4819 que no devuelve lo escrito (para el diagnóstico de la AM) |
+
 Es la misma línea que da la DM-32 con WAVE-X+ (*Cable = Debug log*), así que `traza.py` vale para las dos:
 
 - **Las dos a la vez:** `py tools\traza.py COM3 COM5`.
