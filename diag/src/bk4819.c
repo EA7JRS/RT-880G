@@ -96,6 +96,20 @@ bool bk_audio_plano(bool plano)
 
 bool bk_ganancia(uint16_t r13) { return bk_write(BK_A, 0x13, r13); }
 
+bool bk_receta(uint16_t r43, uint16_t r47, uint16_t r48, uint16_t r7e, uint16_t r2b, uint16_t r3d, bool afc)
+{
+    bk_write(BK_A, 0x47, 0x6040);           /* callado mientras se cambia */
+    bk_write(BK_A, 0x3D, r3d);
+    bk_write(BK_A, 0x73, (uint16_t)((bk_read(BK_A, 0x73) & ~0x10u) | (afc ? 0u : 0x10u)));
+    bk_write(BK_A, 0x43, r43);
+    bk_write(BK_A, 0x48, r48);
+    bk_write(BK_A, 0x7E, r7e);
+    bk_write(BK_A, 0x2B, r2b);
+    bk_ganancia(0x03FF);
+    bk_write(BK_A, 0x47, r47);
+    return bk_read(BK_A, 0x47) == r47 && bk_read(BK_A, 0x48) == r48 && bk_read(BK_A, 0x3D) == r3d;
+}
+
 /* de_fabrica (solo AM): como la 1.16, que en AM no escribe 0x7E ni 0x2B. La ganancia automática del chip sigue en marcha
  * (0x302E, el valor del arranque) por debajo de la del programa, que solo mueve 0x13; el audio, con el desénfasis de la FM;
  * y el AFC, encendido */

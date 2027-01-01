@@ -211,7 +211,7 @@ static uint32_t ped_hz;                         /* lo último que se pidió, se 
 static bool misma(const lineal_t *l)
 {
 	if (!l || !rx_es_lineal) return !l && !rx_es_lineal;
-	return l->lo_hz == rx_lin.lo_hz && l->r43 == rx_lin.r43 && l->r47 == rx_lin.r47 && l->de_fabrica == rx_lin.de_fabrica;
+	return l->lo_hz == rx_lin.lo_hz && l->r43 == rx_lin.r43 && l->r47 == rx_lin.r47 && l->de_fabrica == rx_lin.de_fabrica && l->prueba == rx_lin.prueba;
 }
 /* Afinar banda lateral o telegrafía: mismo filtro y a menos de 10 kHz. Ganancia, silenciador y altavoz siguen como están */
 static bool afina_fino(uint32_t hz, bool oye, const lineal_t *l, int trim)
@@ -221,6 +221,20 @@ static bool afina_fino(uint32_t hz, bool oye, const lineal_t *l, int trim)
 	if (d > 10000 || d < -10000 || !bk_afina(con_trim(l->lo_hz, trim))) return false;
 	rx_lin = *l; rx_trim = trim; rx_hz = ped_hz = hz;
 	return true;
+}
+static uint8_t prueba_n;                        /* la receta que suena, de 1 en adelante; 0, ninguna todavía */
+static uint16_t prueba_ms;
+int placa_prueba_am(unsigned ms)
+{
+	if (!rx_hz || !rx_es_lineal || !rx_lin.prueba) return 0;
+	prueba_ms = (uint16_t)(prueba_ms + ms);
+	if (!prueba_n || prueba_ms >= LINEAL_PRUEBA_MS) {
+		prueba_n = (uint8_t)(prueba_n % lineal_recetas + 1); prueba_ms = 0;
+		const receta_t *r = &lineal_receta[prueba_n - 1];
+		(void)bk_receta(r->r43, r->r47, r->r48, r->r7e, r->r2b, r->r3d, r->afc);
+		lineal_empieza(&rx_agc);        /* y 160 ms callado: se oye el paso de una a otra */
+	}
+	return prueba_n;
 }
 bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int trim)
 {
@@ -236,6 +250,7 @@ bool placa_sintoniza(uint32_t hz, bool oye, const lineal_t *l, bool plano, int t
 	ped_hz = hz;
 	rx_trim = trim;
 	rx_es_lineal = l != 0;
+	prueba_n = 0;
 	if (l) { rx_lin = *l; lineal_empieza(&rx_agc); }
 	if (!oye || !rx_route(hz, &r, &relay) || !bk_receive(con_trim(l ? l->lo_hz : hz, trim)) || (l && !bk_lineal(l->r43, l->r47, l->fi_cero, l->de_fabrica))) {
 		bk_off(BK_A);

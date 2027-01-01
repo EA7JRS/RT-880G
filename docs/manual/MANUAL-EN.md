@@ -346,7 +346,7 @@ and BACK leaves the value as it was.
 - **Backlight**: turns the screen off after 5 s to 2 min (30 s by default). With it off, the first key only turns it on. While off, the display sleeps: less noise into the receiver and less battery drain.
 - **Key light**: Off, On or With screen.
 - **Settings are saved** by themselves 2 s after a change, and are still there after switching on again. Below 7.0 V of battery nothing is written: the radio says *NOT SAVING: LOW BATTERY* and saves after the next power-on with a good battery.
-- *AM filter*: *Wide*, *8.33 kHz* (narrow airband channels) or *Factory* (AM the way Radtel's 1.16 does it; a test option, to compare).
+- *AM filter*: *Wide*, *8.33 kHz* (narrow airband channels), *Factory* (AM the way Radtel's 1.16 does it) or *Test* (seven recipes in turn, six seconds each). The last two are for testing.
 - *AM filter* and *SSB filter* work from 28 MHz up (the chip has three filters: 1.7, 2.5 and 3 kHz). *SW filter*, *CW filter* and the AUDIO and EQUALIZER ones are kept but not yet heard.
 
 Full list: [MANEJO](../MANEJO.md#ajustes) (in Spanish).
@@ -414,6 +414,16 @@ the sensitivity is the lowest level that gives 12 dB. *Not tested on the radio.*
 - `rt880_diag.py plano`: with the diagnostics firmware, checks the unfiltered audio used by APRS
   ([DIAGNOSTICO](../DIAGNOSTICO.md#el-audio-plano-del-chip-aprs)).
 - `rt880_diag.py informe`: with the diagnostics firmware, the chip report of your radio.
+
+### Counting APRS stations
+
+In APRS mode the radio writes one line per frame over the cable, two and a half seconds after hearing it:
+
+```
+py tools\aprs_oidas.py COM3
+```
+
+It says who it was, whether it came in as **AX.25**, **FX.25** or **IL2P**, whether it arrived whole (`clean`) or had to be corrected (`bits`, by changing doubtful bits; `fec`, by the FX.25 or IL2P correction), the level, the distance and whether it was heard direct. Ctrl+C gives the count by type and by station. A note and Enter start another stretch: useful to compare antennas or attenuators. Everything is kept in `oidas-DATE-TIME.txt`. The distance needs a GPS position in the radio. *Not yet tested on the radio.*
 
 ## 16. RT-880 without GPS
 

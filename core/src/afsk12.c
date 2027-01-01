@@ -74,7 +74,7 @@ static struct {                         /* una trama que no cuadró: sus bits, l
 static ax25_fec_t fec_mem;
 static ax25_rx_t fec_rx;                /* FX.25 e IL2P (y las tramas largas), con el primer decisor */
 static uint8_t tr[AX25_MAX + 2];
-static struct { uint16_t fcs, len; uint32_t en, margen; } vista[6];
+static struct { uint16_t fcs, len : 10, forma : 2, como : 2; uint32_t en, margen; } vista[6];
 static struct { uint32_t a, b; uint8_t hay; } hecha[3];        /* de qué muestra a qué muestra van las últimas tramas entregadas */
 
 static uint32_t raiz(uint32_t v, uint32_t r)    /* r: la de la muestra anterior, que está cerca */
@@ -100,24 +100,29 @@ static int pisa(uint32_t a1, uint32_t b1, uint32_t a2, uint32_t b2)
 /* como: 0 limpia, 1 por confianza, 2 arreglada por el Reed-Solomon de FX.25 o de IL2P. dura: las muestras que ocupó.
  * De un trozo de audio sale una trama y no más: lo que espere en la cola de ese mismo trozo (la misma trama por otro
  * decisor, o un pedazo suyo cortado por una bandera falsa, que al probarle bits podría cuadrar por casualidad) se tira */
-static void entrega(const uint8_t *f, int len, int como, uint32_t en, uint32_t margen, uint32_t dura)
+static void entrega(const uint8_t *f, int len, int forma, int como, uint32_t en, uint32_t margen, uint32_t dura)
 {
 	const uint16_t c = ax25_fcs(f, len);
 	const uint32_t desde = en - dura - (margen > JUNTAS ? margen : 0);
 	for (int i = 0; i < ESPERAN; i++) if (cola[i].hay && pisa(cola[i].en - (uint32_t)cola[i].fin * spb, cola[i].en, desde, en + JUNTAS)) cola[i].hay = 0;
-	for (int i = 0; i < 6; i++) if (vista[i].len == len && vista[i].fcs == c && cerca(vista[i].en, en, vista[i].margen > margen ? vista[i].margen : margen)) { afsk12_cuenta.repetidas++; return; }
+	for (int i = 0; i < 6; i++) if (vista[i].len == len && vista[i].fcs == c && cerca(vista[i].en, en, vista[i].margen > margen ? vista[i].margen : margen)) { afsk12_cuenta.repetidas++; if (forma == RXK_FX25) vista[i].forma = RXK_FX25; return; }
 	memmove(&vista[1], &vista[0], sizeof vista[0] * 5);
-	vista[0].fcs = c; vista[0].len = (uint16_t)len; vista[0].en = en; vista[0].margen = margen;
+	vista[0].fcs = c; vista[0].len = (uint16_t)(len & 1023); vista[0].en = en; vista[0].margen = margen; vista[0].forma = (uint16_t)(forma & 3); vista[0].como = (uint16_t)(como & 3);
 	memmove(&hecha[1], &hecha[0], sizeof hecha[0] * 2);
 	hecha[0].a = desde; hecha[0].b = en + JUNTAS; hecha[0].hay = 1;
 	afsk12_cuenta.tramas++;
 	if (como == 0) afsk12_cuenta.limpias++; else if (como == 1) afsk12_cuenta.por_confianza++; else afsk12_cuenta.por_fec++;
 	if (da) da(f, len, como != 0);
 }
+int afsk12_forma(uint16_t fcs, int len, int *como)
+{
+	for (int i = 0; i < 6; i++) if (vista[i].len && vista[i].len == len && vista[i].fcs == fcs) { *como = vista[i].como; return vista[i].forma; }
+	return -1;
+}
 static void de_ax25(const uint8_t *f, int len, int kind, int fixed, void *ctx)
 {
 	(void)ctx;
-	entrega(f, len, fixed ? 2 : 0, ahora, kind == RXK_FX25 ? JUNTAS_FX : JUNTAS, (uint32_t)(len + 2) * 8 * spb);
+	entrega(f, len, kind, fixed ? 2 : 0, ahora, kind == RXK_FX25 ? JUNTAS_FX : JUNTAS, (uint32_t)(len + 2) * 8 * spb);
 }
 
 #define BIT(b, i) ((b)[(i) >> 3] >> ((i) & 7) & 1)
@@ -212,7 +217,7 @@ static void cierra(decisor_t *d)        /* acaba de llegar una bandera: lo que h
 	const int fin = d->n - 8;
 	if (fin - pre - 1 < 19 * 8) return;
 	const int len = lee(d->bits, fin);
-	if (len > 0) { entrega(tr, len, 0, ahora, JUNTAS, (uint32_t)(fin - pre) * spb); return; }
+	if (len > 0) { entrega(tr, len, RXK_AX25, 0, ahora, JUNTAS, (uint32_t)(fin - pre) * spb); return; }
 	/* No cuadra. Si eran bytes enteros, los doce peores (se probarán de uno, de dos y de tres); si no (un error ha
 	 * tocado un cero de relleno), los seis peores, de uno y de dos: el ruido solo da de estas, y así no cuesta */
 	(void)encola(d, fin, len < 0 ? PEORES : 6, len < 0 ? MAX_BYTES : MAX_SUELTA, len < 0);
@@ -221,7 +226,7 @@ static void cierra_il(decisor_t *d)     /* ya está entero el cuerpo de una tram
 {
 	const int fin = d->il_fin;
 	const int len = lee_il(d->bits, fin, d->il_hdr, d->il_inv, d->il_hfix, 0);
-	if (len > 0) entrega(tr, len, il_arreglos ? 2 : 0, ahora, JUNTAS, (uint32_t)(fin + (IL2P_HDR_ALL + 3) * 8) * spb);
+	if (len > 0) entrega(tr, len, RXK_IL2P, il_arreglos ? 2 : 0, ahora, JUNTAS, (uint32_t)(fin + (IL2P_HDR_ALL + 3) * 8) * spb);
 	else {                          /* los bloques tienen más errores de los que arregla su Reed-Solomon: a probar los dudosos */
 		const int k = encola(d, fin, PEORES, MAX_BYTES, 1);
 		if (k >= 0) { cola[k].il = 1; cola[k].inv = d->il_inv; cola[k].hfix = d->il_hfix; memcpy(cola[k].hdr, d->il_hdr, IL2P_HDR); }
@@ -249,9 +254,10 @@ int afsk12_trabaja(int presupuesto)
 			const int nc = cola[k].nc;
 			for (int j = 0; j < nc; j++) c[j] = cola[k].p[i[j]];
 			const int len = prueba(k, c, nc);
+			const int forma = cola[k].il ? RXK_IL2P : RXK_AX25;
 			const uint32_t en = cola[k].en, dura = (uint32_t)cola[k].fin * spb;
 			cola[k].hay = 0;
-			if (len > 0) { afsk12_cuenta.de[nc - 1]++; entrega(tr, len, 1, en, JUNTAS, dura); }
+			if (len > 0) { afsk12_cuenta.de[nc - 1]++; entrega(tr, len, forma, 1, en, JUNTAS, dura); }
 			continue;
 		}
 		/* las pruebas: primero cada bit dudoso solo, luego de dos en dos y luego de tres en tres (lo más probable,

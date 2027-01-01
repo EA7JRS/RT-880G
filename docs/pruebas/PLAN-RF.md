@@ -141,6 +141,12 @@ Adaptada del método de DSC de la EN 301 025 (10.1): una señal de datos conocid
 - **RT-880G:** hasta que la emisora esté unida a la placa, se graba el audio de la radio en el PC y se decodifica con `afsk_bench rx`. Así se mide su RF y el decodificador de la radio, pero no el camino por el CMX868.
 - **FSK 4800:** lo mismo, con el audio de `fsk_bench txl 4800` a ±1,2 kHz. Solo si el generador tiene modulación externa plana hasta unos 3 kHz.
 
+**En el aire, sin instrumentos:** `tools/aprs_oidas.py` cuenta lo que oye la radio en 144,800 MHz, por forma (AX.25, FX.25, IL2P), con lo que hubo que corregir, el nivel y la distancia. Para comparar:
+
+- **Antenas o atenuadores:** una nota por tramo, tramos de una hora como poco y a horas parecidas: el tráfico cambia.
+- **Formas:** casi todo el tráfico va en AX.25. Para comparar las tres, un DM-32 con WAVE-X+ o un tracker con baliza fija, cambiando *FEC*, y el mismo número de balizas de cada una, con la señal tan floja que se pierdan algunas.
+- El nivel de una estación solo vale si se oye directa; por un digipeater, es el del digipeater.
+
 ## 3 · Receptor DSC del canal 70 (EN 301 025, cláusula 10)
 
 - **Señal de prueba (6.9):** canal 70 (156,525 MHz), modulación de fase con índice 2, subportadora de 1700 Hz con ±400 Hz de desplazamiento (1300 y 2100 Hz), 1200 baudios. Es una serie de llamadas iguales con un número conocido de símbolos de información.

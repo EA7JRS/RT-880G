@@ -20,6 +20,12 @@
 typedef void (*afsk12_fn)(const uint8_t *trama, int len, int corregida);       /* AX.25 sin FCS; corregida: no llegó limpia */
 typedef struct { uint32_t tramas, limpias, por_confianza, por_fec, repetidas, intentos, sin_sitio, de[3]; } afsk12_cuenta_t;        /* de[]: arregladas cambiando 1, 2 y 3 bits */
 extern afsk12_cuenta_t afsk12_cuenta;
+/* En qué forma llegó una de las seis últimas tramas (por su FCS y su largo): RXK_AX25, RXK_FX25 o RXK_IL2P de ax25.h; −1,
+ * ya no está. *como: 0 limpia, 1 cambiando sus bits dudosos, 2 por el Reed-Solomon. Una FX.25 que llega limpia sale en el
+ * acto como AX.25, que es lo que lleva dentro, y solo se sabe que era FX.25 cuando acaba su bloque: hay que preguntarlo
+ * AFSK12_TARDE_MS después */
+#define AFSK12_TARDE_MS 2500
+int afsk12_forma(uint16_t fcs, int len, int *como);
 
 void afsk12_inicio(afsk12_fn cb);
 void afsk12_muestras(const int16_t *x, int n);    /* audio a 12 000 muestras por segundo */

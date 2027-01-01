@@ -26,7 +26,7 @@ static const char *const temas[] = { "Dark", "Light", "Night" };
 static const char *const rumbos[] = { "North up", "Heading up" };
 static const char *const anchos[] = { "Wide", "Narrow" };
 static const char *const reduce[] = { "Off", "NR", "NR2" };
-static const char *const am_aire[] = { "Wide", "8.33 kHz", "Factory" };          /* Factory: la receta de la 1.16, para comparar (lineal.c) */
+static const char *const am_aire[] = { "Wide", "8.33 kHz", "Factory", "Test" };  /* Factory: la receta de la 1.16; Test: siete recetas, una cada 6 s (lineal.c) */
 static const char *const am_oc[] = { "1 kHz", "1.8 kHz", "2 kHz", "2.5 kHz", "3 kHz", "4 kHz", "6 kHz" };
 static const char *const cw_ancho[] = { "50 Hz", "100 Hz", "150 Hz", "250 Hz", "350 Hz", "500 Hz" };           /* sonido.c: cw_a */
 static const char *const manips[] = { "Straight", "Iambic A", "Iambic B" };        /* CWK_* */
@@ -50,7 +50,7 @@ static const uint16_t tonos[] = { 0, 670, 693, 719, 744, 770, 797, 825, 854, 885
 #define N(x) ((int16_t)(sizeof (x) / sizeof (x)[0] - 1))
 
 const ajuste_t ajuste[] = {
-	{ "AM filter", "8.33 kHz: narrow. Factory: as 1.16 (test)", GR_AM, AJ_LISTA, AJ_AM_AIRE, 0, N(am_aire) },
+	{ "AM filter", "8.33 kHz: narrow. Factory, Test: trials", GR_AM, AJ_LISTA, AJ_AM_AIRE, 0, N(am_aire) },
 	{ "SW filter", "Shortwave AM: channel width", GR_AM, AJ_LISTA, AJ_AM_OC, 0, N(am_oc) },
 	{ "Altitude", "Adds the GPS altitude", GR_APRS, AJ_LISTA, AJ_ALTITUD, 0, 1 },
 	{ "Ambiguity", "Digits of the position left out", GR_APRS, AJ_NUMERO, AJ_AMBIG, 0, 4 },

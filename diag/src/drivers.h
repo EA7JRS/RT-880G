@@ -12,6 +12,8 @@ bool     bk_write(enum bk_chip c, uint8_t reg, uint16_t val);
 bool     bk_afina(uint32_t hz);          /* recibiendo: mueve el oscilador un poco, sin tocar nada más */
 bool     bk_lineal(uint16_t r43, uint16_t r47, bool fi_cero, bool de_fabrica);
 bool     bk_ganancia(uint16_t r13);
+/* una receta de AM, para probarla sin volver a sintonizar */
+bool     bk_receta(uint16_t r43, uint16_t r47, uint16_t r48, uint16_t r7e, uint16_t r2b, uint16_t r3d, bool afc);
 bool     bk_audio_plano(bool plano);   /* el chip A, sin sus filtros ni su desénfasis de recepción; bk_receive() los repone */
 uint16_t bk_read(enum bk_chip c, uint8_t reg);
 bool     bk_off(enum bk_chip c);         /* apaga y comprueba leyendo */
