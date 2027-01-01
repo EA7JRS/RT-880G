@@ -46,7 +46,7 @@ De ahí dos cuidados: B **puede emitir**, así que se apaga y se comprueba igual
 - Espectro que **no** pretende ser escáner: para escuchar tiene que parar de barrer.
 - Exclusión de frecuencias en el escaneo, conservada al apagar.
 - Tecla larga configurable y un menú con todas las funciones.
-- KISS por el cable: lo haremos con `aprs-core`.
+- KISS por el cable: hecho en la 0.0.6 ([KISS](KISS.md)); emitir lo que manda el PC, cuando se abra la emisión.
 
 ### Lo hacemos distinto
 

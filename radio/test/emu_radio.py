@@ -138,6 +138,14 @@ class Radio(Machine):
             s.adc_ch = s.regs.get(0x40012038, 0) & 31
             return super().rd(u, 0x4001204C - base, size, base)
         if a == 0x4002600C: return s.dma_cuenta() if s.dma_vivo() else s.regs.get(a, 0)
+        if a == 0x40026034:                                   # canal 3 del DMA1: lo que llega por el cable (radio/src/cable.c)
+            r = s.regs.get
+            if not (r(0x40026030, 0) & 1): return r(a, 0)
+            if r(0x40026030, 0) & 0xFFE != 0xA0 or r(0x4002610C, 0) != 0x72 or not r(0x40011414, 0) & 0x40 or r(0x40026038, 0) != 0x40011404:
+                raise Violation(f"DMA del cable mal puesto: C3CTRL {r(0x40026030, 0):04X}, MUX {r(0x4002610C, 0):02X}, CTRL3 {r(0x40011414, 0):04X}")
+            n = 512; s.c3 = getattr(s, "c3", 0)
+            while s.rxq: s.u.mem_write(r(0x4002603C, 0) + s.c3, bytes([s.rxq.pop(0)])); s.c3 = (s.c3 + 1) % n
+            return n - s.c3
         if a == 0x40003C08: return 0x02                       # SPI3_STS: vacío y sin trabajo
         return super().rd(u, off, size, base)
 
@@ -521,6 +529,27 @@ def main():
     assert "GPS: no contesta" not in out, "el GPS simulado manda NMEA y la emisora dice que no hay"
     assert "GPS: contesta" in out, "la emisora no dice que hay GPS"; print("GPS: detectado (RT-880G)")
     print(f"APRS por PA5: baliza decodificada ({n} muestras a 12 kHz, ninguna perdida)")
+    # KISS (Settings > System > Cable): la trama oída sale como KISS y nada más por el cable; lo que manda el PC entra
+    # entero por el anillo del DMA, con sus órdenes, y no se emite (la emisión está cerrada)
+    cable = sym["m"] + desplazamiento("aj.cable")
+    def cuenta(n): return struct.unpack("<H", m.u.mem_read(sym[n], 2))[0]
+    def kiss(b, orden=0): return b"\xC0" + bytes([orden]) + b.replace(b"\xDB", b"\xDB\xDD").replace(b"\xC0", b"\xDB\xDC") + b"\xC0"
+    m.u.mem_write(cable, b"\x01"); corre(m, 40_000_000); k = len(m.out)
+    otra = ax25("EA7JRS-9", "APLJRT", b"!3631.80N/00617.00W>KISS \xC0 y \xDB por el cable")
+    m.audio = afsk1200(otra); corre(m, 10_000 * len(m.audio) + 60_000_000); m.audio = []
+    corre(m, 700_000_000)                    # pasa el minuto: ni la pila ni el GPS han de salir por el cable
+    assert bytes(m.out[k:]) == kiss(otra), f"por el cable, en KISS: {bytes(m.out[k:])!r}"
+    assert cuenta("kiss_oidas") == 1
+    larga = ax25("EA7JRS-7", "APZ880", b"}" + bytes(range(32, 127)) * 3 + b"\xC0\xDB")
+    m.rxq += b"texto antes de la primera bandera" + kiss(b"\x32", 1) + kiss(b"\x80", 2) + kiss(larga) + kiss(b"no es AX.25, pero viene como datos") + kiss(otra)
+    corre(m, 60_000_000)
+    assert (cuenta("kiss_del_pc"), cuenta("kiss_malas")) == (2, 1), f"del PC: {cuenta('kiss_del_pc')} tramas, {cuenta('kiss_malas')} malas"
+    par = bytes(m.u.mem_read(sym["kiss_par"], 5)); assert par[:2] == b"\x32\x80", f"TXDELAY y P: {par.hex()}"
+    assert bytes(m.u.mem_read(sym["kiss_rx"] + 1, len(otra))) == otra, "la trama del PC no entra igual"
+    assert bytes(m.out[k:]) == kiss(otra), "la emisora contesta algo por el cable al recibir del PC"
+    m.u.mem_write(cable, b"\x00"); corre(m, 40_000_000)
+    assert bytes(m.out[k:]).startswith(kiss(otra) + b"cable: traza\r\n"), "al volver a la traza no lo dice"
+    print(f"KISS: trama oída al PC ({len(kiss(otra))} bytes), {len(larga)} bytes del PC por el anillo, órdenes, y nada emitido")
     # Reposo de la pantalla (reposo.h): con Backlight a 5 s, la luz se apaga y la pantalla duerme (28h y 10h) sin que
     # se le mande nada más; con la luz otra vez, 11h y 29h y vuelve a pintar
     luz = sym["m"] + desplazamiento("aj.luz")

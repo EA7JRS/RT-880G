@@ -38,6 +38,7 @@ static const char *const fecs[] = { "AX.25", "FX.25 16", "FX.25 32", "FX.25 64",
 static const char *const traficos[] = { "Off", "Alert", "Switch" };
 static const uint16_t luces_s[] = { 0, 5, 10, 20, 30, 60, 120 };       /* luz de la pantalla; 0 siempre */
 static const char *const luces[] = { "Always on", "5 s", "10 s", "20 s", "30 s", "1 min", "2 min" };
+static const char *const cables[] = { "Trace", "KISS TNC" };
 static const char *const luces_tec[] = { "Off", "On", "With screen" };       /* los de «FM traffic» de WAVE-X+ */
 static const char *const regiones[] = { "Auto", "1", "2", "3" };
 static const char *const ssb[] = { "0.5 kHz", "1 kHz", "1.2 kHz", "2.2 kHz", "3 kHz", "4 kHz" };
@@ -123,6 +124,7 @@ const ajuste_t ajuste[] = {
 	{ "Step", "SSB and CW keep their own", GR_RADIO, AJ_LISTA, AJ_PASO, 0, N(pasos) },
 	{ "SSB filter", "Audio width in LSB and USB", GR_SSB, AJ_LISTA, AJ_SSB, 0, N(ssb) },
 	{ "About", "Version, licence and credits", GR_SISTEMA, AJ_ACCION, AJ_ACERCA, 0, 0 },
+	{ "Cable", "Trace: test tools. KISS TNC: APRS programs", GR_SISTEMA, AJ_LISTA, AJ_CABLE, 0, N(cables) },
 	{ "Factory settings", "Erases every setting", GR_SISTEMA, AJ_ACCION, AJ_FABRICA, 0, 0 },
 	{ "Auto channel", "Follow the channel a DSC call names", GR_GUARDIA, AJ_LISTA, AJ_AUTOCANAL, 0, 1 },
 	{ "MMSI 1", "DSC calls to it alert you", GR_GUARDIA, AJ_TEXTO, AJ_MMSI1, 0, 9 },
@@ -223,6 +225,7 @@ int aj_lee(const ajustes_t *a, const canal_t *c, int id)
 	case AJ_ARS: return a->ars;
 	case AJ_TRIM: return a->trim;
 	case AJ_LUZ_TECLAS: return a->luz_teclas;
+	case AJ_CABLE: return a->cable;
 	case AJ_VOR: return a->vor_aj;
 	case AJ_GRAVES: return a->son.graves;
 	case AJ_AGUDOS: return a->son.agudos;
@@ -280,6 +283,7 @@ void aj_pon(ajustes_t *a, canal_t *c, int id, int v)
 	case AJ_ARS: a->ars = (uint8_t)(v != 0); break;
 	case AJ_TRIM: a->trim = (int8_t)(v < -50 ? -50 : v > 50 ? 50 : v); break;
 	case AJ_LUZ_TECLAS: a->luz_teclas = (uint8_t)v; break;
+	case AJ_CABLE: a->cable = (uint8_t)v; break;
 	case AJ_VOR: a->vor_aj = (int16_t)v; break;
 	case AJ_GRAVES: a->son.graves = (int8_t)v; break;
 	case AJ_AGUDOS: a->son.agudos = (int8_t)v; break;
@@ -339,6 +343,7 @@ void aj_valor(const ajustes_t *a, const canal_t *c, const ajuste_t *j, char *o, 
 	case AJ_FEC: pon(o, max, fecs[v >= 0 && v <= N(fecs) ? v : 0]); break;
 	case AJ_FM_TRAF: pon(o, max, traficos[v >= 0 && v <= N(traficos) ? v : 0]); break;
 	case AJ_LUZ: pon(o, max, luces[v >= 0 && v <= N(luces) ? v : 0]); break;
+	case AJ_CABLE: pon(o, max, cables[v == 1]); break;
 	case AJ_LUZ_TECLAS: pon(o, max, luces_tec[v >= 0 && v <= N(luces_tec) ? v : 0]); break;
 	case AJ_CW_MANIP: pon(o, max, manips[v % 3]); break;
 	case AJ_CW_PALAS: pon(o, max, palas[v & 1]); break;
