@@ -33,7 +33,7 @@ Es como Manuel carga la batería, y la única vía que admite el manual de fábr
 | Avisos | solo para ion de litio; **la radio, apagada durante la carga** |
 
 - **Medido por Manuel (2027-01-01): 8,65 V en los contactos de la base y 8,40 V en la batería recién cargada.** Son 4,20 V por celda: **la base no carga de más**. Los 8,7 V de la etiqueta son la tensión de la base en vacío, no la de fin de carga. La duda queda cerrada. (Con qué medidor y si los 8,65 V se tomaron con la base sin batería, sin anotar.)
-- El indicador del firmware da el 100 % a 8,4 V: cuadra con la batería llena.
+- El indicador del firmware da el 100 % a 8,4 V, y con esa batería DIAG dice **8,4 V y 100 %**: la lectura de la radio (`placa_bateria_dv`) coincide con el medidor en el tope.
 - Que la base tenga el contacto T no prueba que lo use.
 - **El firmware no puede saber que está en la base.** PA10 solo mira el cargador interno, el del USB-C. El bloqueo de TX al cargar **no cubre la base**: por eso la radio va apagada.
 - La base es un convertidor conmutado: puede meter ruido en onda media y corta aunque la radio no esté en ella [H].
