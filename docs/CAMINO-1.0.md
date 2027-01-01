@@ -57,7 +57,7 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 
 | | Criterio | Estado |
 |---|---|---|
-| ✅ | Clave pública en `keys/allowed_signers` | 2027-01-01 ([huella](../keys/README.md)) |
+| ✅ | Clave pública en `keys/allowed_signers` | 2027-01-01 ([huella](../keys/README.md)). Firma de prueba correcta en el Windows de Manuel, con contraseña |
 | ⬜ | La release firmada | `tools/firmar_release.py`, con la clave de Manuel, cuando exista la release |
 | 🟡 | Carga desde el instalador web y vuelta a fábrica | Probado contra un cargador simulado |
 | ✅ | Carga con `rt880_carga.py` y vuelta a fábrica | 2026-12-29 |

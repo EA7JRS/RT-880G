@@ -20,7 +20,7 @@ import verify_release as v
 def firma(ruta, clave, firmantes):
     """Firma el archivo y comprueba la firma con la clave pública. Devuelve el fallo, o None."""
     if not os.path.exists(clave):
-        return "no está la clave privada %s (--clave para indicar otra)" % clave
+        return "no está la clave privada %s: muévela ahí desde la carpeta donde la creaste, o indica dónde está con --clave" % clave
     if clave.lower().endswith(".pub"):
         return "esa es la clave pública: hace falta la otra, sin .pub"
     sig = ruta + ".sig"
