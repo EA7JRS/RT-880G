@@ -16,9 +16,9 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 
 ## Estado
 
-**Versión 0.0.5, preliminar, sin publicar** ([notas](docs/releases/v0.0.5.md), [cambios](CHANGELOG.md)). La primera pública será la **1.0.0**: [qué le falta](docs/CAMINO-1.0.md) y [notas en preparación](docs/releases/v1.0.0.md). **Manual de usuario:** [español](docs/manual/MANUAL-ES.md) · [English](docs/manual/MANUAL-EN.md). Hoy: la [**emisora en solo recepción**](radio/README.md), el [diagnóstico](docs/DIAGNOSTICO.md) y la [portadora de calibración](docs/CALIBRACION-CRISTAL.md). **La emisora no transmite**; guarda sus ajustes en la flash, solo en sus zonas y con la calibración protegida por el propio chip ([GUARDADO](docs/GUARDADO.md)). Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
+**Versión 0.0.6, preliminar, sin publicar** ([notas](docs/releases/v0.0.6.md), [cambios](CHANGELOG.md)). La primera pública será la **1.0.0**: [qué le falta](docs/CAMINO-1.0.md) y [notas en preparación](docs/releases/v1.0.0.md). **Manual de usuario:** [español](docs/manual/MANUAL-ES.md) · [English](docs/manual/MANUAL-EN.md). Hoy: la [**emisora en solo recepción**](radio/README.md), el [diagnóstico](docs/DIAGNOSTICO.md) y la [portadora de calibración](docs/CALIBRACION-CRISTAL.md). **La emisora no transmite**; guarda sus ajustes en la flash, solo en sus zonas y con la calibración protegida por el propio chip ([GUARDADO](docs/GUARDADO.md)). Antes de cargar nada, [**copia de seguridad**](docs/COPIA.md) y ensayo de vuelta a fábrica.
 
-**Probado en la radio de Manuel (del 2026-12-29 al 31)** — lista completa en [**COMPROBACIONES**](docs/COMPROBACIONES.md):
+**Probado en la radio de Manuel (del 2026-12-29 al 2027-01-01)** — lista completa en [**COMPROBACIONES**](docs/COMPROBACIONES.md):
 
 - Copia de la flash y vuelta a fábrica con nuestra herramienta de carga (`tools/rt880_carga.py`, la secuencia del actualizador de Radtel capturada por USB).
 - El diagnóstico arranca (con la pila **por debajo** del final de la RAM: el cargador de Radtel no salta con `0x2000C000`), dibuja las barras en vertical y da el informe: los dos BK4819, el SI4732, la flash **Winbond W25Q32JV-IQ**, el GPS, la batería y las 16 teclas y las dos laterales.
@@ -26,7 +26,8 @@ Resumen en [`docs/HARDWARE.md`](docs/HARDWARE.md), **ficha técnica de cada driv
 - **La emisora arranca en la radio** ([`radio/`](radio/README.md)): **solo recepción en FM**, con la emisión cerrada. Recibe en VHF y UHF con el silenciador de WAVE-X+ ajustado con el LBE-1420, la radio FM comercial suena (SI4732), y funcionan las laterales, SCAN, ARS y la luz.
 - **Con la 0.0.3 (2026-12-30)**: **decodifica APRS 1200 en el procesador** (la baliza sale en la lista de estaciones), **guarda los ajustes en la flash** con la calibración protegida, y la pantalla va por SPI con DMA y se duerme y despierta bien.
 - **Con la 0.0.5 (2026-12-31)**: la **pantalla nueva**, que se lee mejor; **CW y USB en 2 m**, con el receptor centrado y su propio paso fino, desde 10 Hz; y la radio FM comercial, seguida.
-- Pendiente en la radio: la **AM** (suena desde el 1 de enero: el programa apagaba el receptor; el audio, subido 8 dB, por probar), el **RDS** con EON, la identificación de VOR y la portadora de calibración del cristal. Pasan en el PC o en la emulación.
+- **Con la 0.0.6 (2027-01-01)**: **la AM de banda aérea suena** (el programa apagaba el receptor por una comprobación que el chip no supera); cada **trama APRS sale por el cable**, con su forma y su nivel; el doble de RAM libre; y la batería y la base de carga, medidas.
+- Pendiente en la radio: el audio de AM (subido 8 dB) y elegir entre *Wide* y *Factory*, el **RDS** con EON, la identificación de VOR y la portadora de calibración del cristal. Pasan en el PC o en la emulación.
 - **Herramientas de prueba** ([PLAN-RF](docs/pruebas/PLAN-RF.md)): `tools/traza.py` lee por el cable lo que mide la radio (y el DM-32 con WAVE-X+ a la vez) y lo resume; `tools/barrido.py` hace el barrido de nivel con un tinySA Ultra; `tools/aprs_oidas.py` cuenta las estaciones APRS oídas, en AX.25, FX.25 e IL2P, con nivel y distancia. En el PC, «el martillo» golpea la emisora al azar en cada cambio ([CALIDAD](docs/CALIDAD.md)).
 
 ## Qué hará

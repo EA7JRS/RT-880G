@@ -48,7 +48,7 @@ La pila tiene 6 152 bytes y la emulación usa 1 328 como mucho. No hay PSRAM.
 | 5,7 | GPS |
 | 3,1 | Declinación magnética (WMM), 1,4 de tabla |
 | 2,9 / 2,7 | SCOPE, RDS |
-| 1,7 + 0,4 | Solo de pruebas: SINAD de DIAG y las recetas de AM |
+| 1,7 | Solo de pruebas: SINAD de DIAG (las recetas de AM, 0,4, ya no están) |
 | 1,6 (3,5 con su pantalla) | SAME, la radio del tiempo de EE. UU. |
 
 ## 4. Propuesta por fases
@@ -70,7 +70,7 @@ R1 a R4 dan **9,8 KB**; con R5 y R6, **14,2 KB**. La zona por turnos no crece: S
 
 | Fase | Qué | Libera | Riesgo | Hay que probar |
 |---|---|---|---|---|
-| F1 | Fuera lo de pruebas al cerrar la 1.0: SINAD, recetas de AM, *Factory* | 2,5 KB | ninguno | — |
+| F1 | Fuera lo de pruebas al cerrar la 1.0: SINAD y *Factory* (las recetas de AM ya salieron en la 0.0.6) | 2,1 KB | ninguno | — |
 | F2 | Tabla del WMM a la flash externa, con los VOR | 1,4 KB | bajo | declinación |
 | F3 | Fuentes de cifras grandes (`num42`, `num28`: 6,2 KB) a la flash externa | 6,2 KB | medio: leer por SPI al pintar | velocidad del dial |
 | F4 | Todas las fuentes a la flash externa | 30 KB | alto: sin instalador no hay letras; hace falta una fuente mínima dentro | todo |
@@ -97,7 +97,8 @@ Sin medir aún: decodificador de CW (en WAVE-X+, unos 3 KB de flash y 1 KB de RA
 | R2 | 0.0.5 | SCOPE, 3 280 bytes fijos | en la zona por turnos | sustituida: SCOPE se quitó |
 | R3 | 0.0.5 | DSC 1 352 y SAME 1 285 bytes fijos | en la zona por turnos | sin efecto visible: la radio aún no les da audio |
 | R1–R3 | 0.0.5 | RAM fija 36,7 KB; libre 6,0 KB | RAM fija **31,2 KB**; libre **11,5 KB** (5,6 KB más); flash libre 26,0 KB | |
-| Sin SCOPE | 0.0.5 | flash libre 26,0 KB | flash libre **30,1 KB** (4,1 KB más); RAM, igual | — |
+| Sin SCOPE | 0.0.6 | flash libre 26,0 KB | flash libre **30,1 KB** (4,1 KB más); RAM, igual | — |
+| Estado | 0.0.6 | | RAM libre **11,5 KB**; flash libre **30,2 KB** (sin la prueba de recetas de AM) | APRS decodifica; `stack 1448 of 11792` (2027-01-01) |
 
 **Visto al hacerlo:**
 
