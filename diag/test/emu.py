@@ -44,7 +44,9 @@ class BK:
                     raise Violation(f"{s.name}: trama de más de 24 bits")
             else:
                 if s.out is None and s.n == 8 and s.sh & 0x80:
-                    s.out = [(s.reg.get(s.sh & 0x7F, 0) >> i) & 1 for i in range(15, -1, -1)]
+                    leido = s.reg.get(s.sh & 0x7F, 0)
+                    if s.sh & 0x7F == 0x7E: leido |= 0x07C0     # como el chip de verdad: se escribe B02E y se lee B7EE (radio de Manuel, 2027-01-01)
+                    s.out = [(leido >> i) & 1 for i in range(15, -1, -1)]
                 elif s.out:
                     s.out.pop(0)
 

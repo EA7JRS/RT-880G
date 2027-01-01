@@ -384,7 +384,10 @@ int main(void)
 				if (hay) traza(q.hz, q.modo, dbm, &rx, m.aj.son.sql, abierto, receta);
 				else if (receptor_de(q.hz, q.modo) == RX_BK4819) { pon_txt("norx "); pon_mhz(q.hz); pon_num(" mode ", q.modo); pon_num(" why ", placa_sin_rx()); pon_txt("\r\n"); }
 				uint16_t pu[3], le[3];          /* AM, banda lateral y telegrafía: un registro que no devuelve lo escrito */
-				if (es_lin && !bk_lineal_leido(pu, le)) { pon_txt("reg 47 "); pon_hex(pu[0]); uart_putc('/'); pon_hex(le[0]); pon_txt(" 43 "); pon_hex(pu[1]); uart_putc('/'); pon_hex(le[1]); pon_txt(" 7E "); pon_hex(pu[2]); uart_putc('/'); pon_hex(le[2]); pon_txt("\r\n"); }
+				static uint16_t visto;
+				const bool mal = es_lin && !bk_lineal_leido(pu, le);
+				if (!mal) visto = 0;
+				else if ((le[0] ^ le[1] ^ le[2]) != visto && ((visto = (uint16_t)(le[0] ^ le[1] ^ le[2])), 1)) { pon_txt("reg 47 "); pon_hex(pu[0]); uart_putc('/'); pon_hex(le[0]); pon_txt(" 43 "); pon_hex(pu[1]); uart_putc('/'); pon_hex(le[1]); pon_txt(" 7E "); pon_hex(pu[2]); uart_putc('/'); pon_hex(le[2]); pon_txt("\r\n"); }
 			}
 			/* S-meter: en la radio, con el canal vacío, el RSSI del BK4819 marca −84 dBm (2026-12-30: ruido 75, glitch
 			 * ~110), que en la escala IARU es S7. Sin señal (silenciador cerrado) no hay nada que medir: S0. Con el

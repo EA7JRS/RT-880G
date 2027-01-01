@@ -128,9 +128,10 @@ bool bk_lineal(uint16_t r43, uint16_t r47, bool fi_cero, bool de_fabrica)
     bk_ganancia(0x03FF);
     if (!de_fabrica) bk_write(BK_A, 0x2B, 0xC100);  /* sin desénfasis: es de la FM, y la placa ya quita agudos (docs/drivers/10) */
     bk_write(BK_A, 0x47, r47);
-    /* Lo escrito, releído. Hasta el 2027-01-01, si algo no cuadraba se apagaba el receptor: en la radio la AM no dio ni una
-     * línea de traza (la FM, en la misma frecuencia, sí). Ahora basta con que el chip siga recibiendo; lo que no cuadre
-     * se guarda para la traza (bk_lineal_leido), que es como se sabrá qué registro no devuelve lo escrito */
+    /* Lo escrito, releído. Hasta el 2027-01-01, si algo no cuadraba se apagaba el receptor, y en la radio la AM no recibía:
+     * **0x7E no devuelve lo escrito** (medido ese día: se escribe 0xB02E y se lee 0xB7EE; los bits 10 a 6 vuelven a 1). De
+     * 0x7E solo se comparan los que mandan: 15 a 12 (ganancia fija y su índice) y 5 a 0 (filtros de continua). Y ya no se
+     * apaga por esto: basta con que el chip siga recibiendo; lo que no cuadre va a la traza (bk_lineal_leido) */
     lin_puesto[0] = r47; lin_puesto[1] = r43; lin_puesto[2] = r7e;
     lin_leido[0] = bk_read(BK_A, 0x47); lin_leido[1] = bk_read(BK_A, 0x43); lin_leido[2] = bk_read(BK_A, 0x7E);
     return bk_read(BK_A, 0x30) == 0xBFF1;
@@ -138,7 +139,7 @@ bool bk_lineal(uint16_t r43, uint16_t r47, bool fi_cero, bool de_fabrica)
 bool bk_lineal_leido(uint16_t puesto[3], uint16_t leido[3])
 {
     bool igual = true;
-    for (int i = 0; i < 3; i++) { puesto[i] = lin_puesto[i]; leido[i] = lin_leido[i]; igual = igual && lin_puesto[i] == lin_leido[i]; }
+    for (int i = 0; i < 3; i++) { puesto[i] = lin_puesto[i]; leido[i] = lin_leido[i]; igual = igual && !((lin_puesto[i] ^ lin_leido[i]) & (i == 2 ? 0xF03Fu : 0xFFFFu)); }
     return igual;
 }
 

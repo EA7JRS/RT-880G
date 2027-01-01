@@ -463,6 +463,9 @@ def main():
     m.u.mem_write(am_aire, b"\0"); corre(m, 60_000_000); r = m.bka.reg
     assert (r[0x43], r[0x47], r[0x48], r[0x7E], r[0x2B]) == (0x3048, 0x6740, 0xB3A8, 0xB02E, 0xC100), "al salir de Test, la AM de siempre"
     print("AM filter = Test: siete recetas seguidas, con su número en la traza, y vuelta")
+    # el BK4819 no devuelve en 0x7E lo escrito (emu.py lo imita): eso no puede dejar la AM sin receptor, ni llenar la traza
+    sal = bytes(m.out).decode("ascii", "replace")
+    assert "norx " not in sal and "reg 47" not in sal, [t for t in sal.splitlines() if t.startswith(("norx", "reg"))][:3]
     assert en(144_300_000, 3) == (144_300_000, 0x6540, 0x2048, 0xB02E, 0x10, 0x10), "USB"
     assert en(28_500_000, 2) == (28_500_000, 0x6540, 0x2048, 0xB02E, 0x10, 0x01), "LSB"
     assert en(144_050_000, 4) == (144_049_300, 0x6540, 0x0048, 0xB02E, 0x10, 0x10), "CW"
