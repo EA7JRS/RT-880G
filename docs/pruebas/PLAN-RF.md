@@ -90,6 +90,14 @@ Son cuentas de una onda cuadrada ideal; la real cae algo más arriba en frecuenc
 
 **D · Antenas:** S11 en SWR, calibrado en la punta donde se enrosca la antena. Las de una portátil cambian mucho con la mano y sin la radio detrás: sirve para comparar unas con otras, no como valor absoluto. Ninguna otra antena transmitiendo cerca.
 
+### Calendario (enero de 2027)
+
+| Cuándo | Llega | Qué se puede hacer ya |
+|---|---|---|
+| Domingo 3 | los seis atenuadores Nooelec (1 a 42 dB, **2 W como máximo**) | Con el **LBE-1420** de fuente y el **RSPdx-R2** de medidor: nivel conocido por cable (abajo, «Nivel conocido»), linealidad del S-meter, a qué nivel abre el silenciador, y la AM con portadora en *Wide* y en *Factory*. **Sin emitir**: ningún equipo con PTT hacia los Nooelec |
+| Desde el martes 5 | tinySA Ultra+ ZS407 y LiteVNA 67 | «Al recibir cada aparato», y después `barrido.py`: sensibilidad a 12 dB SINAD y a 20 dB psofométrico (−107 dBm), FM y AM. Con los Nooelec basta para recibir |
+| Viernes 8 | atenuador BECEN BC-AT50-01 (de potencia) | lo que lleva un transmisor: tramas APRS del DM-32 por cable con nivel conocido, y más adelante la emisión de la RT-880G (potencia, armónicos, desviación) |
+
 ### Al recibir cada aparato
 
 Antes de unir nada a una radio:
