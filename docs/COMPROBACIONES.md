@@ -112,6 +112,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | | Comprobación | Resultado |
 |---|---|---|
 | ✅ | El GPS recibe dentro de casa | Manuel, 2026-12-30 |
+| ✅ | El reloj se pone en hora con el GPS, dentro de casa | Manuel, 2027-01-01. La hora sale solo del GPS: la del RDS (`rds_ct` del núcleo de WAVE-X+) **no se usa todavía** en esta radio |
 | ✅ | El GPS, en el exterior | Manuel, 2027-01-01: coge posición rápido y recibe los satélites con muy buena señal, también junto a una línea de alta tensión y antenas de radio. En la traza de esa tarde, `GPS: contesta` cada minuto y el reloj afinado con él (`HICK con el GPS … bien`). Sin cifras: falta apuntar los segundos hasta la primera posición en frío y el número de satélites |
 | ✅ | GPS | 9600 bd, 26 sentencias sin errores, GPS + BeiDou |
 | ⬜ | Fijo al aire libre | Satélites usados y calidad |
