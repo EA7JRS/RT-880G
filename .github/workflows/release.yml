@@ -58,6 +58,8 @@ jobs:
           cp portadora/build/portadora.elf "dist/rt880g-portadora-$V.elf"
           cp instalador/build/instalador.html "dist/rt880g-instalador-$V.html"
           cp "docs/releases/v$V.md" "dist/NOTAS-v$V.md"
+          cat AVISOS.md tools/fuentes/OFL-Barlow.txt tools/fuentes/OFL-ShareTechMono.txt tools/fuentes/COPYRIGHT-simbolos.md > "dist/AVISOS-v$V.txt"
+          cp LICENSE dist/LICENSE.txt
           cd dist && sha256sum rt880g-*-"$V".bin rt880g-*-"$V".elf "rt880g-instalador-$V.html" > SHA256SUMS && cat SHA256SUMS
           for i in diag radio portadora; do python3 ../tools/verify_release.py "rt880g-$i-$V.bin" --sumas SHA256SUMS; done
       - name: Adjuntar a la release
