@@ -17,7 +17,7 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 | ✅ | Radio FM comercial (SI4732) | Suena y busca emisoras. RDS y EON, hechos en la 0.0.5 y por probar |
 | 🟡 | APRS 1200 por PA5 | ~~Una baliza real en la lista de estaciones~~ (hecho, 2026-12-30); falta el [TNC Test CD](pruebas/APRS-TNC-CD.md) por audio: ≥ fábrica |
 | 🟡 | Error del cristal corregido (*Freq trim*) | Portadora sin PA + RSPdx-R2 con el LBE-1420; < 0,5 ppm tras el ajuste ([CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md)) |
-| ⬜ | Sensibilidad ≥ fábrica | 12 dB SINAD y 20 dB psofométrico con generador calibrado ([MEDIDA-SINAD](MEDIDA-SINAD.md)) |
+| ⬜ | Sensibilidad ≥ fábrica | 12 dB SINAD, y 20 dB psofométrico a −107 dBm o menos (el límite de la EN 300 086), con generador calibrado ([MEDIDA-SINAD](MEDIDA-SINAD.md)). El medidor del PC ya cumple el ETR 027 |
 | ⬜ | Ruido propio | RSSI sin antena con la pantalla quieta y pintando: ≤ 1 dB de diferencia |
 | 🟡 | AM de banda aérea | **Suena desde la 0.0.6** (2027-01-01, 113,000 y 125,7 MHz): el programa apagaba el receptor. Falta: el audio subido 8 dB, decidir entre *Wide* y *Factory*, un ATIS y la identificación de un VOR ([PLAN-RF](pruebas/PLAN-RF.md)). 10 dB (S+N)/N ≥ fábrica |
 | 🟡 | **SSB y CW en recepción** (Manuel, 2026-12-30: entran en la 1.0) | BK4819 de 28 MHz arriba con la receta de WAVE-X+: hecho en la 0.0.5; CW y USB probados en 2 m, bien centrados (2026-12-31). Falta el SI4732 por debajo, con su parche ([ficha 02](drivers/02-bk4819.md), [ficha 10](drivers/10-audio-dsp.md)). Ruido y selectividad frente a fábrica |

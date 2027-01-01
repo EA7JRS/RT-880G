@@ -9,6 +9,7 @@ Todas las medidas, **sin el cargador conectado**: conmuta a 500 kHz ([ficha 12](
 | Requisito | Cómo se mide | Meta |
 |---|---|---|
 | Sensibilidad FM | dBm para 12 dB SINAD en 145 y 433 MHz | ≥ fábrica (declara −120 dBm en ancho y −119 en estrecho) |
+| Sensibilidad FM, criterio ETSI | dBm para 20 dB SINAD psofométrico (EN 300 086, §8.1) | −107 dBm o mejor (+6 dBµV de f.e.m.) |
 | Sensibilidad AM aérea | dBm para 10 dB (S+N)/N | ≥ fábrica |
 | Ruido propio | RSSI sin antena con pantalla quieta y activa | diferencia ≤ 1 dB |
 | Decodificación APRS | [TNC Test CD](pruebas/APRS-TNC-CD.md), por audio y por RF a varios niveles | ≥ fábrica; referencia en PC: 1013 en la pista 1 (981 por el camino del micro) |

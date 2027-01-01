@@ -15,6 +15,7 @@ Notas y pruebas: [`docs/releases/v0.0.6.md`](docs/releases/v0.0.6.md). La primer
 - ***AM filter* > *Test*** (siete recetas de AM seguidas) entró y salió en esta versión: en la radio dejaba el chip sin sintonizar, sin causa encontrada, y ya no hacía falta.
 - **Clave de firma de EA7JRS** en [`keys/`](keys/README.md), probada en su Windows. `tools/firmar_release.py` firma desde Windows y sustituye a `firmar_release.sh`; comprueba antes todos los archivos.
 - **[AVISOS](AVISOS.md)** de terceros en un solo archivo; las releases lo adjuntan con la licencia. [CONFORMIDAD](docs/normas/CONFORMIDAD.md): qué documentación hace falta según el uso. Los VOR de España citan a ENAIRE como fuente.
+- **SINAD, con las normas delante** ([MEDIDA-SINAD](docs/MEDIDA-SINAD.md)): qué normas de la ETSI lo usan, con su criterio y su límite (+6 dBµV de f.e.m., que son −107 dBm). El medidor del PC cumple el filtro del ETR 027 y su prueba lo comprueba.
 - **Batería y base de carga medidas**: 8,65 V en la base, 8,40 V recién cargada, y DIAG dice 8,4 V y 100 %. La base no carga de más. [Tabla para la curva de descarga](docs/pruebas/BATERIA.md).
 
 ## 0.0.5 (preliminar, sin publicar; 2026-12-31)

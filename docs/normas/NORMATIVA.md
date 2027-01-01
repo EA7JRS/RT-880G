@@ -45,6 +45,8 @@ Son las que Radtel tendría que cumplir con su firmware. Este proyecto solo las 
 | Norma | Para qué | Dónde |
 |---|---|---|
 | Planes de banda de la IARU, regiones 1, 2 y 3 (*VHF Handbook* 10.03, R3-004 rev. 2) | Segmentos por modo y región; la región sale de la posición o se fija a mano | [BANDAS](BANDAS.md), `emisora/src/bandas.c` |
+| ETSI EN 301 178 V2.2.2 (§9.3), EN 300 220-2 V3.3.1 (§4.2.1) | El mismo criterio de 20 dB de SINAD en VHF marino portátil y en corto alcance | [MEDIDA-SINAD](../MEDIDA-SINAD.md); solo como referencia |
+| ETSI ETR 027 (§2.2.3) y TR 100 027; ETR 028 y TR 100 028 | Filtro del medidor de SINAD; incertidumbre de la medida | `tools/rt880_diag.py` (prueba propia), [PLAN-RF](../pruebas/PLAN-RF.md) |
 | ETSI EN 300 086 V2.1.2, §8.1 | Método de medida de sensibilidad (20 dB de SINAD) | [PLAN-RF](../pruebas/PLAN-RF.md); solo como método |
 | Clase de emisión A1A (Reglamento de Radiocomunicaciones de la UIT, apéndice 1) | Telegrafía con manipulador | `emisora/src/cw.c` |
 
