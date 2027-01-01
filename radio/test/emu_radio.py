@@ -550,6 +550,18 @@ def main():
     m.u.mem_write(cable, b"\x00"); corre(m, 40_000_000)
     assert bytes(m.out[k:]).startswith(kiss(otra) + b"cable: traza\r\n"), "al volver a la traza no lo dice"
     print(f"KISS: trama oída al PC ({len(kiss(otra))} bytes), {len(larga)} bytes del PC por el anillo, órdenes, y nada emitido")
+    # MDC-1200 (radio/src/mdc.c): en FM de voz, la ráfaga de identificación de una grabación real sale por el cable;
+    # en modo APRS no se busca
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools")); import mdc1200
+    rafaga = [2048 + v for v in mdc1200.modula(mdc1200.trama(0x01, 0x80, 0x6513), fs=12000, nivel=500)]
+    k = len(m.out); m.audio = [2048] * 600 + rafaga; corre(m, 10_000 * len(m.audio) + 60_000_000); m.audio = []
+    assert b"mdc " not in bytes(m.out[k:]), "MDC-1200 leído en modo APRS"
+    assert llama(m, sym, "vfo_poner", vfo, 145_500_000) and llama(m, sym, "vfo_modo_poner", vfo, 0); corre(m, 60_000_000)
+    k = len(m.out); m.audio = [2048] * 600 + rafaga; corre(m, 10_000 * len(m.audio) + 60_000_000); m.audio = []
+    dicho = [s for s in bytes(m.out[k:]).decode("ascii", "replace").splitlines() if s.startswith("mdc ")]
+    assert dicho == ["mdc 145.500000 op 01 arg 80 unit 6513 st 00"], f"MDC-1200 por el cable: {dicho}"
+    assert llama(m, sym, "vfo_poner", vfo, 144_800_000) and llama(m, sym, "vfo_modo_poner", vfo, 5); corre(m, 60_000_000)
+    print("MDC-1200:", dicho[0])
     # Reposo de la pantalla (reposo.h): con Backlight a 5 s, la luz se apaga y la pantalla duerme (28h y 10h) sin que
     # se le mande nada más; con la luz otra vez, 11h y 29h y vuelve a pintar
     luz = sym["m"] + desplazamiento("aj.luz")

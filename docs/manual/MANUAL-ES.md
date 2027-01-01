@@ -184,6 +184,13 @@ de referencia (LBE-1420). Con el silenciador cerrado, el S-meter marca S0.
 - *Ajustes > RADIO > Step*: el paso de sintonía, desde 10 Hz. USB, LSB y CW tienen el suyo.
 - En MR, ▲ ▼ recorren las memorias.
 
+### MDC-1200: quién ha pulsado
+
+Muchos equipos profesionales mandan una ráfaga corta al pulsar o al soltar el PTT, con su número de unidad. En **FM
+de voz**, la radio la lee y enseña unos segundos `MDC ID 6513`. Si la ráfaga es otra orden, con ella delante:
+`MDC 30/01 ID 0001`. Lo recibido **solo se muestra**: ninguna orden de MDC-1200 hace nada en esta radio.
+Sin probar en la radio; probado con grabaciones reales ([MDC1200](../MDC1200.md)).
+
 ### VOR e ILS
 
 De 108 a 117,975 MHz en AM, la radio lee la **identificación en Morse** de la emisora (tarda de 10 a 40 s, aunque el

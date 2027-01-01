@@ -100,6 +100,7 @@ Sin medir aún: decodificador de CW (en WAVE-X+, unos 3 KB de flash y 1 KB de RA
 | Sin SCOPE | 0.0.6 | flash libre 26,0 KB | flash libre **30,1 KB** (4,1 KB más); RAM, igual | — |
 | Estado | 0.0.6 | | RAM libre **11,5 KB**; flash libre **30,2 KB** (sin la prueba de recetas de AM) | APRS decodifica; `stack 1448 of 11792` (2027-01-01) |
 | Con el TNC KISS | 0.0.6 | | RAM libre **10,6 KB** (0,9 KB del anillo del cable y una trama); flash libre **29,1 KB** | — |
+| Con MDC-1200 | 0.0.6 | | RAM libre **10,3 KB**; flash libre **27,9 KB** | — |
 
 **Visto al hacerlo:**
 
