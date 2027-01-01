@@ -30,6 +30,7 @@ Notas y pruebas: [`docs/releases/v0.0.5.md`](docs/releases/v0.0.5.md). La primer
 - **Clave de firma de EA7JRS** en [`keys/`](keys/README.md): las herramientas y el instalador web ya pueden comprobar una release firmada. `tools/firmar_release.py` firma desde Windows y sustituye a `firmar_release.sh`; comprueba antes todos los archivos.
 - ***AM filter* > *Test***: siete recetas de AM seguidas, seis segundos cada una, con su número (`rec`) en la traza. En la radio, el 1 de enero, la FM suena y la AM no; así se busca la causa sin cargar una versión por intento. De pruebas.
 - **Cada trama APRS, por el cable**: estación, forma (AX.25, FX.25, IL2P), entera o corregida, nivel, distancia y digipeater (`radio/src/oidas.c`). `tools/aprs_oidas.py` las cuenta, para pruebas de sensibilidad y alcance. Sin probar en la radio.
+- [Estudio para liberar RAM y flash](docs/ESTUDIO-MEMORIA.md): medidas y fases propuestas. Sin cambios en el firmware.
 
 ## 0.0.4 (preliminar, sin publicar)
 
