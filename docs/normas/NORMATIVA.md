@@ -68,7 +68,8 @@ Son las que Radtel tendría que cumplir con su firmware. Este proyecto solo las 
 | Cospas-Sarsat C/S T.001 | Radiobalizas de 406 MHz, primera generación |
 | NWSI 10-1712 y 47 CFR parte 11 (EE. UU.) | Avisos meteorológicos SAME de NOAA Weather Radio |
 | OACI, Anexo 10, vol. I | VOR, radial e identificación en Morse |
-| Canalización de 8,33 kHz de la banda aérea | Filtro de AM de la banda aérea |
+| Canalización de 8,33 kHz de la banda aérea: Reglamento (UE) 2023/1771 (artículo 3 septies) y [AIC 10/23](https://aip.enaire.es/AIP/) de ENAIRE | Filtro de AM de la banda aérea. Siguen a 25 kHz, entre otras, 121,500, 123,100 y las de ACARS (131,525, 131,725 y 131,825). **Pendiente:** el número de canal no es la frecuencia (118,005 es 118,0000; 118,010, 118,0083; 118,015, 118,0167), y hoy se sintoniza lo que se teclea |
+| ENAIRE, AIP España, GEN 2.8 (declinación de 2025) | Comprobación del modelo WMM-2025: 12 aeródromos, 0,12° como mucho (`core/test/declinacion.c`) |
 
 ### Radiodifusión (solo recepción)
 

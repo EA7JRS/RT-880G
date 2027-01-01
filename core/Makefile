@@ -10,7 +10,7 @@ CC := gcc
 HF := -O2 -Wall -Wextra -Wno-unused-parameter -I$(S) -Iport/src
 AX := $(S)/ax25.c $(S)/fx25.c $(S)/il2p.c
 
-test: copias originales vor reloj ecual afsk12 afsk300 dschf
+test: copias originales declinacion vor reloj ecual afsk12 afsk300 dschf
 ecual: | $(O)
 	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wno-sign-conversion -o $(O)/ecual test/ecual.c src/ecual.c -lm && ./$(O)/ecual
 copias:
@@ -88,3 +88,7 @@ dschf: | $(O)
 	$(CC) -O2 -Wall -Wextra -Wno-unused-parameter -fsanitize=address,undefined -Isrc -I$(S) -Iport/src -o $(O)/dschf test/dschf.c $(O)/dschf.o $(S)/dsc.c -lm && ./$(O)/dschf
 
 .PHONY: dschf afsk12 afsk300 ecual test vor copias originales reloj medir clean
+declinacion:
+	mkdir -p $(O)
+	$(CC) -O2 -Wall -Wextra -Werror -Iwavexplus/src -Iport/src -o $(O)/declinacion test/declinacion.c wavexplus/src/geo.c wavexplus/src/fmath.c -lm && ./$(O)/declinacion
+.PHONY: declinacion
