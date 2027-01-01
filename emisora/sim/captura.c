@@ -71,26 +71,6 @@ static void vor_de_mentira(double radial)       /* 3 s de emisora */
 	int16_t x[240];
 	for (int i = 0; i < 24000 * 3; i++) { const double t = i / 24000., w = 2 * M_PI * 30; x[i % 240] = (int16_t)(8000 * (.3 * cos(w * t - radial * M_PI / 180) + .3 * cos(2 * M_PI * 9960 * t + 16 * sin(w * t)))); if (i % 240 == 239) vor_muestras(x, 240, 0); }
 }
-static void barre(int pasadas)
-{
-	for (int k = 0; k < pasadas * (BAR_N + 2); k++) {
-		const sintonia_t q = mando_sintonia(&m);
-		if (q.mide) mando_nivel(&m, q.hz, demo_espectro(q.hz, m.bar->pasadas)); else mando_tic(&m, 5, 0, 0);
-	}
-}
-static void scope(void)
-{
-	const mando_t antes = m;
-	vfo_poner(&m.vfo, 145700000u);
-	mando_funcion(&m, FN_SCOPE); mando_tic(&m, 5, 0, 0); foto("scope_vacio");
-	barre(41); teclea("6"); foto("scope");
-	teclea("7"); teclea("4"); barre(3); foto("scope_ref"); teclea("67");
-	teclea("8 "); barre(25); foto("scope_max"); teclea("8 ");
-	teclea("2"); mando_tic(&m, 5, 0, 0); mando_senal(&m, -69, 1); mando_tic(&m, 5, 0, 0); foto("scope_escucha"); teclea("2");
-	teclea("1"); barre(30); foto("scope_estrecho"); teclea("33"); barre(30); teclea("9 "); foto("scope_escala_fija"); teclea("9 ");
-	m.v.tema = TEMA_NOCHE; foto("scope_noche"); m.v.tema = TEMA_CLARO; foto("scope_claro");
-	m = antes; m.aviso_ms = 0; m.v.aviso[0] = 0;
-}
 static void radio_fm(void)
 {
 	const mando_t antes = m;
@@ -256,7 +236,6 @@ int main(int argc, char **argv)
 	vfo_poner(&m.vfo, 145500000u); mando_tic(&m, 100, 0, 0); m.v.diag.ganancia = 0; m.v.diag.dbm = -118; m.v.diag.ruido = 38; m.v.diag.glitch = 1; m.v.diag.snr = 9; m.v.diag.vacio = -122;
 	m.v.diag.hay_sinad = 1; m.v.diag.sinad10 = 123; m.v.diag.psof10 = 151; foto("diag_sinad"); m = antes; }
 	socorro();
-	scope();
 	radio_fm(); modems(); telegrafia();
 	m.v.dbm = -48; m.aj.tema = m.v.tema = TEMA_CLARO; foto("operacion_claro"); m.v.tema = TEMA_NOCHE; foto("operacion_noche");
 	teclea("!3"); foto("estaciones_noche"); m.v.tema = TEMA_OSCURO;

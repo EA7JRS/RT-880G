@@ -34,8 +34,6 @@ typedef struct {
 	escucha_t esc;
 	busca_t bus;
 	pasos_t pas;
-	barrido_t *bar;                 /* barrido_mem: solo vale con SCOPE a la vista (bar_vivo) */
-	uint32_t bar_hz; uint8_t bar_vivo, bar_vano, bar_max, bar_fija;   /* dónde estaba y cómo, para abrirlo otra vez */
 	fm_radio_t fm;
 	canal_t fm_antes; uint8_t fm_dentro, fm_lado;   /* lo que había en el VFO al abrir la radio comercial; vuelve al salir */
 	same_oida_t same[N_SAME];
@@ -60,8 +58,6 @@ void mando_inicio(mando_t *m, const ajustes_t *guardados, const memoria_t *mem, 
 void mando_tecla(mando_t *m, pulsa_t p);
 /* Lo que mide el receptor en lo que está sintonizado. Llamar antes de mando_tic(). */
 void mando_senal(mando_t *m, int dbm, int abierto);
-/* SCOPE: el nivel medido en la frecuencia que pidió mando_sintonia() con mide a 1, ya asentado */
-int mando_nivel(mando_t *m, uint32_t hz, int dbm);     /* 1: acabó una pasada; es el momento de pintar */
 void mando_emisora(mando_t *m, uint32_t hz);            /* radio comercial: la búsqueda ha parado en hz; 0, no hay ninguna */
 sintonia_t mando_sintonia(const mando_t *m);            /* después de mando_tic(): a dónde, en qué modo y con qué decodificador */
 uint16_t mando_tono(const mando_t *m);                  /* Hz que ha de sonar ahora por alerta o búsqueda; 0 nada */
@@ -75,7 +71,6 @@ int mando_region(const mando_t *m);     /* 1 a 3: la puesta a mano, o la de la p
 int mando_tic(mando_t *m, uint32_t ms, uint8_t *trama, int max);        /* como aprs_tic */
 /* Una trama AX.25 (sin FCS) que ha leído el CMX868. Las del procesador las recoge mando_tic() de modem.h; si los dos
  * leen la misma, entra una vez. Devuelve lo que aprs_oida(); 0 también si era la del otro */
-extern void (*mando_turno)(void);        /* si se pone, se llama antes de abrir SCOPE: su memoria va a usarse */
 extern void (*mando_al_oir)(const uint8_t *f, int len);       /* si se pone, se llama con cada trama APRS que entra, ya apuntada en la lista */
 int mando_oida(mando_t *m, const uint8_t *f, int len);
 int mando_oida_tono(mando_t *m, const uint8_t *f, int len, uint16_t tono10);     /* Voice Alert: CTCSS medido de la recepción (0.1 Hz; 0 desconocido) */

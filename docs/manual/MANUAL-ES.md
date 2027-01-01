@@ -22,17 +22,16 @@ Las marcas que verás:
 6. [Teclas](#6-teclas)
 7. [Recibir](#7-recibir)
 8. [Radio FM comercial](#8-radio-fm-comercial)
-9. [SCOPE, el analizador de banda](#9-scope-el-analizador-de-banda)
-10. [APRS](#10-aprs)
-11. [GPS, mapa y hombre al agua](#11-gps-mapa-y-hombre-al-agua)
-12. [Emitir](#12-emitir)
-13. [Ajustes](#13-ajustes)
-14. [Calibrar el cristal](#14-calibrar-el-cristal)
-15. [La radio por el cable](#15-la-radio-por-el-cable)
-16. [RT-880 sin GPS](#16-rt-880-sin-gps)
-17. [Problemas y soluciones](#17-problemas-y-soluciones)
-18. [Datos técnicos](#18-datos-técnicos)
-19. [Licencia, garantía y apoyo](#19-licencia-garantía-y-apoyo)
+9. [APRS](#9-aprs)
+10. [GPS, mapa y hombre al agua](#10-gps-mapa-y-hombre-al-agua)
+11. [Emitir](#11-emitir)
+12. [Ajustes](#12-ajustes)
+13. [Calibrar el cristal](#13-calibrar-el-cristal)
+14. [La radio por el cable](#14-la-radio-por-el-cable)
+15. [RT-880 sin GPS](#15-rt-880-sin-gps)
+16. [Problemas y soluciones](#16-problemas-y-soluciones)
+17. [Datos técnicos](#17-datos-técnicos)
+18. [Licencia, garantía y apoyo](#18-licencia-garantía-y-apoyo)
 
 ---
 
@@ -43,7 +42,7 @@ con decodificador de señal débil, mensajería, mapa de estaciones, analizador 
 normas APRS que el DM-32 con WAVE-X+, la app Android y los trackers.
 
 **Hoy (0.0.5) la emisora solo recibe.** La emisión está cerrada en el propio firmware: la PTT dice `TX LOCKED` y no sale
-nada. Se abrirá banda a banda tras medir potencia, desviación y armónicos ([sección 12](#12-emitir)).
+nada. Se abrirá banda a banda tras medir potencia, desviación y armónicos ([sección 11](#11-emitir)).
 
 El firmware **nunca escribe** el cargador de arranque de la radio ni la calibración de fábrica. Lo comprueban sus pruebas
 en cada compilación.
@@ -106,7 +105,7 @@ py tools\rt880_carga.py cargar COM3 rt880g-radio.bin --sin-firma        # una co
 |---|---|
 | `rt880g-radio` | La emisora (este manual) |
 | `rt880g-diag` | Diagnóstico: identifica los chips y escucha en FM ([DIAGNOSTICO](../DIAGNOSTICO.md)) |
-| `rt880g-portadora` | Portadora de calibración del cristal ([sección 14](#14-calibrar-el-cristal)) |
+| `rt880g-portadora` | Portadora de calibración del cristal ([sección 13](#13-calibrar-el-cristal)) |
 
 ## 4. Volver al firmware de fábrica
 
@@ -231,22 +230,7 @@ Con RDS enseña el nombre, el tipo de programa, el texto y las emisoras de la mi
 avisa de los avisos de tráfico o cambia sola a la emisora que lo da. El nombre tarda unos segundos;
 las otras emisoras de la cadena (EON), más, y solo si la emisora las manda. El RDS en la radio está *en pruebas*.
 
-## 9. SCOPE, el analizador de banda
-
-Menú F, cuarta página, `#`. La banda alrededor del VFO en 101 puntos, con cascada, picos, suelo de ruido y una marca.
-
-| Tecla | Hace |
-|---|---|
-| ▲ ▼ | mueve la ventana |
-| `*` `#` | mueve la marca |
-| 1 · 3 | más estrecho · más ancho (±50 kHz a ±2 MHz) |
-| 2 | escucha en la marca |
-| 4 · 6 | marca a la señal anterior · siguiente |
-| OK | la frecuencia de la marca, al VFO |
-
-Mientras barre no se oye nada. Solo de 18 MHz para arriba. *Sin probar en la radio.*
-
-## 10. APRS
+## 9. APRS
 
 *Probado en la radio (2026-12-30):* una baliza en 144,800 MHz se decodifica y sale en la lista de estaciones. Falta medirlo
 con señal débil.
@@ -291,7 +275,7 @@ mismo segundo de la hora UTC). Solo con posición del GPS buena y nunca con una 
 - **Pop-up card**: tarjeta sobre cualquier pantalla al oír una estación por primera vez desde el encendido, o al llegar un
   mensaje. De fábrica, 5 s; una tecla la quita. El mensaje enciende también la pantalla.
 
-## 11. GPS, mapa y hombre al agua
+## 10. GPS, mapa y hombre al agua
 
 - **Mapa** (cuarta tecla de abajo): tú en el centro y las estaciones a escala, de 500 m a 500 km (`*` `#`). ▲ ▼ eligen
   estación y OK abre su ficha. Línea verde: por dónde has ido.
@@ -300,7 +284,7 @@ mismo segundo de la hora UTC). Solo con posición del GPS buena y nunca con una 
   para volver al sitio, no una llamada de socorro.
 - La hora del GPS es la única que vale para las balizas.
 
-## 12. Emitir
+## 11. Emitir
 
 **Hoy la emisión está cerrada** en todo el firmware: `TX LOCKED`. La 1.0.0 emitirá FM, APRS, CW y SSB tras medir en carga,
 banda a banda. Lo que dirá la radio en cada sitio:
@@ -319,7 +303,7 @@ banda a banda. Lo que dirá la radio en cada sitio:
 **Telegrafía:** las dos laterales son el manipulador (vertical o yámbico A/B, de 10 a 30 palabras por minuto). Con
 *CW > Practice* suena y no sale nada. Flancos suaves de 5 ms para no dar chasquidos.
 
-## 13. Ajustes
+## 12. Ajustes
 
 **OK mantenida.** Doce grupos en orden alfabético. Para buscar, una pulsación por letra como en un teléfono (8-4-3-6 =
 Theme). OK guarda y BACK deja el valor como estaba.
@@ -347,7 +331,7 @@ Theme). OK guarda y BACK deja el valor como estaba.
 
 Lista completa: [MANEJO](../MANEJO.md#ajustes).
 
-## 14. Calibrar el cristal
+## 13. Calibrar el cristal
 
 El cristal de la radio se va hasta ±2,5 ppm (±360 Hz en 145 MHz). Se corrige con *Ajustes > RADIO > Freq trim*, en
 décimas de ppm.
@@ -360,7 +344,7 @@ décimas de ppm.
 
 Paso a paso: [CALIBRACION-CRISTAL](../CALIBRACION-CRISTAL.md). *Sin probar en la radio.*
 
-## 15. La radio por el cable
+## 14. La radio por el cable
 
 Con la emisora cargada, la radio cuenta por el cable lo que oye:
 
@@ -422,13 +406,13 @@ py tools\aprs_oidas.py COM3
 
 Dice quién es, si llegó en **AX.25**, **FX.25** o **IL2P**, si llegó entera (`clean`) o hubo que corregirla (`bits`, cambiando los bits dudosos; `fec`, con la corrección de FX.25 o IL2P), el nivel, la distancia y si se oyó directa. Al cortar con Ctrl+C da la cuenta por forma y por estación. Con una nota e Intro empieza otro tramo: sirve para comparar antenas o atenuadores. Todo se guarda en `oidas-FECHA-HORA.txt`. La distancia pide posición del GPS en la radio. *Sin probar aún en la radio.*
 
-## 16. RT-880 sin GPS
+## 15. RT-880 sin GPS
 
 Misma placa base que la RT-880G, sin GPS ni módem en la placa hija. El firmware debería funcionar sin posición (la radio
 dice `GPS: no contesta`) pero **no se ha probado en una RT-880**. Antes, carga el diagnóstico y guarda su informe. En el
 instalador web, elige el modelo «RT-880 (sin GPS)».
 
-## 17. Problemas y soluciones
+## 16. Problemas y soluciones
 
 | Qué pasa | Qué hacer |
 |---|---|
@@ -444,7 +428,7 @@ instalador web, elige el modelo «RT-880 (sin GPS)».
 | Al apagar se pierden los ajustes, o sale *NOT SAVING* | *LOW BATTERY*: carga la batería y vuelve a encender. *NO PROTECTION*: la flash no es Winbond o su protección no funciona; la radio no escribe nada ([GUARDADO](../GUARDADO.md)). *FLASH IN USE*: la zona tiene datos que no son nuestros |
 | En Windows se cae el puerto | Cable directo al PC sin hub; desactiva la suspensión selectiva de USB ([COPIA](../COPIA.md#si-se-cae-el-puerto)) |
 
-## 18. Datos técnicos
+## 17. Datos técnicos
 
 | | |
 |---|---|
@@ -459,7 +443,7 @@ instalador web, elige el modelo «RT-880 (sin GPS)».
 | Audio para APRS | PA5 a 12 kHz por DMA |
 | Flash externa | 4 MB (W25Q32JV-IQ en la RT-880G; P25Q32SH en alguna RT-880); la calibración de fábrica nunca se escribe |
 
-## 19. Licencia, garantía y apoyo
+## 18. Licencia, garantía y apoyo
 
 - Licencia **GPL-3.0-or-later**. Si das el firmware compilado a alguien, dale también acceso al código fuente.
 - **Sin garantía.** Úsalo bajo tu responsabilidad.

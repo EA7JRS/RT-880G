@@ -31,7 +31,8 @@ Notas y pruebas: [`docs/releases/v0.0.5.md`](docs/releases/v0.0.5.md). La primer
 - ***AM filter* > *Test***: siete recetas de AM seguidas, seis segundos cada una, con su número (`rec`) en la traza. En la radio, el 1 de enero, la FM suena y la AM no; así se busca la causa sin cargar una versión por intento. De pruebas.
 - **Cada trama APRS, por el cable**: estación, forma (AX.25, FX.25, IL2P), entera o corregida, nivel, distancia y digipeater (`radio/src/oidas.c`). `tools/aprs_oidas.py` las cuenta, para pruebas de sensibilidad y alcance. Sin probar en la radio.
 - [Estudio para liberar RAM y flash](docs/ESTUDIO-MEMORIA.md): medidas y fases propuestas. Sin cambios en el firmware.
-- **5,6 KB de RAM más** ([estudio](docs/ESTUDIO-MEMORIA.md), fases R1 a R3): SCOPE y los decodificadores de DSC y SAME comparten la zona que ya se turnaban APRS, VOR y SINAD. SCOPE se abre de nuevo al volver a su pantalla. La radio dice por el cable la pila que ha usado (`stack`).
+- **5,6 KB de RAM más** ([estudio](docs/ESTUDIO-MEMORIA.md), fases R1 a R3): los decodificadores de DSC y SAME comparten la zona que ya se turnaban APRS, VOR y SINAD. La radio dice por el cable la pila que ha usado (`stack`).
+- **SCOPE, fuera** (decisión de Manuel, 2027-01-01): en la radio no llegó a barrer. 4,1 KB de flash más. La tecla `#` de la cuarta página del menú F queda libre.
 
 ## 0.0.4 (preliminar, sin publicar)
 

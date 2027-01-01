@@ -94,11 +94,12 @@ Sin medir aún: decodificador de CW (en WAVE-X+, unos 3 KB de flash y 1 KB de RA
 |---|---|---|---|---|
 | — | 0.0.5 | RAM libre 6,0 KB (pila); flash libre 26,6 KB | | punto de partida |
 | R1 | 0.0.5 | pila mínima exigida 6 KB | 4 KB; la radio dice por el cable lo que ha usado de verdad (`stack 1328 of 11776`, a los 10 s y cada minuto) | **por probar**: anotar el mayor `stack` tras pasar por todas las pantallas |
-| R2 | 0.0.5 | SCOPE, 3 280 bytes fijos | en la zona por turnos; se abre de nuevo al volver a su pantalla, donde estaba y con su anchura, picos y escala | **por probar** |
+| R2 | 0.0.5 | SCOPE, 3 280 bytes fijos | en la zona por turnos | sustituida: SCOPE se quitó |
 | R3 | 0.0.5 | DSC 1 352 y SAME 1 285 bytes fijos | en la zona por turnos | sin efecto visible: la radio aún no les da audio |
-| R1–R3 | 0.0.5 | RAM fija 36,7 KB; libre 6,0 KB | RAM fija **31,2 KB**; libre **11,5 KB** (5,6 KB más); flash libre 26,4 KB | |
+| R1–R3 | 0.0.5 | RAM fija 36,7 KB; libre 6,0 KB | RAM fija **31,2 KB**; libre **11,5 KB** (5,6 KB más); flash libre 26,0 KB | |
+| Sin SCOPE | 0.0.5 | flash libre 26,0 KB | flash libre **30,1 KB** (4,1 KB más); RAM, igual | — |
 
 **Visto al hacerlo:**
 
-- **SCOPE no barre en la radio**: `radio/src/main.c` no mide punto a punto (`mando_nivel` solo se llama en el simulador). La pantalla abre, pero vacía. Queda apuntado en [COMPROBACIONES](COMPROBACIONES.md).
+- **SCOPE no barría en la radio** (la emisora de la radio no medía punto a punto; solo el simulador). **Manuel decidió quitarlo (2027-01-01)**: fuera la pantalla, el barrido, su tecla del menú F y su parte del manual. Se recupera del historial (hasta el commit 0b8da13) si un día hace falta.
 - **F2 (tabla del WMM a la flash externa) cuesta más de lo estimado**: la tabla está en `core/wavexplus/src/wmm_cof.h`, copia sin tocar de WAVE-X+. Hay que cambiarlo primero allí, añadir la tabla al instalador web y a la carga por el cable, y leerla a la pila (1,4 KB) en cada cálculo. Por 1,4 KB de flash conviene dejarlo para cuando la flash apriete; antes dan más F1 y F3.

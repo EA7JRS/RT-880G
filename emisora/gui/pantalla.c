@@ -193,7 +193,6 @@ static int abierta(const vista_t *v, int f)     /* la función de la pantalla qu
 	case P_ESTACIONES: case P_FICHA: return f == (v->solo_wx ? FN_WX : FN_SLIST);
 	case P_BRUJULA: return f == FN_COMPASS;
 	case P_MAPA: return f == FN_MAP;
-	case P_SCOPE: return f == FN_SCOPE;
 	case P_FM: return f == FN_FM;
 	case P_GUARDIA: return f == FN_WATCH;
 	case P_DSC: case P_DSC1: return f == FN_DSC;
@@ -536,7 +535,6 @@ void pantalla(lienzo_t *l, const void *vista)
 	case P_SAME: same_pant(l, v, t); break;
 	case P_SAT: satelites(l, v, t); break;
 	case P_SAT1: satelite(l, v, t); break;
-	case P_SCOPE: scope_pant(l, v, t); break;
 	case P_FM: radio_fm(l, v, t); break;
 	case P_ALTURA: altitud(l, v, t); break;
 	case P_FMENU: menu_f(l, v, t); break;

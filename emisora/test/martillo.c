@@ -56,7 +56,7 @@ int main(int argc, char **argv)
 			const int k = ax25_from_tnc2(l, f, sizeof f); if (k > 0) { if (R() % 2) mando_oida(&M, f, k); else mando_oida_tono(&M, f, k, (uint16_t)R()); } break; }
 		case 10: { const int k = (int)(R() % 340); for (int j = 0; j < k; j++) f[j] = (uint8_t)R(); mando_oida(&M, f, R() % 5 ? k : -(int)(R() % 3)); break; }
 		case 11: mando_senal(&M, (int)(R() % 300) - 200, (int)(R() % 2)); break;
-		case 12: if (R() % 8 == 0) mando_emisora(&M, R() % 3 ? 87500000u + R() % 21000000u : R() % 2 ? 0 : R()); else if (R() % 3 == 0) (void)mando_nivel(&M, R(), (int)(R() % 200) - 160); else rds_group((uint16_t)(R() % 16), (uint16_t)R(), (uint16_t)R(), (uint16_t)R(), (uint16_t)R()); break;
+		case 12: if (R() % 8 == 0) mando_emisora(&M, R() % 3 ? 87500000u + R() % 21000000u : R() % 2 ? 0 : R()); else rds_group((uint16_t)(R() % 16), (uint16_t)R(), (uint16_t)R(), (uint16_t)R(), (uint16_t)R()); break;
 		case 13: { char b[140]; const unsigned t = R() % 86400u;
 			snprintf(b, sizeof b, "GNGGA,%02u%02u%02u.000,%04u.%04u,%c,%05u.%04u,%c,%u,09,1.1,%d.4,M,,M,,", t / 3600, t / 60 % 60, t % 60, R() % 9100, R() % 10000, "NS"[R() % 2], R() % 18100, R() % 10000, "EW"[R() % 2], R() % 3, (int)(R() % 12000) - 500); nmea(b, R() % 6 == 0);
 			snprintf(b, sizeof b, "GNRMC,%02u%02u%02u.000,%c,%04u.%04u,%c,%05u.%04u,%c,%u.%02u,%u.%u,%02u%02u%02u,,,A,V", t / 3600, t / 60 % 60, t % 60, "AV"[R() % 2], R() % 9100, R() % 10000, "NS"[R() % 2], R() % 18100, R() % 10000, "EW"[R() % 2], R() % 300, R() % 100, R() % 360, R() % 10, 1 + R() % 31, 1 + R() % 12, R() % 100); nmea(b, R() % 6 == 0);

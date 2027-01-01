@@ -43,7 +43,6 @@ La RT-880G tiene la misma limitación: solo un receptor de VHF y UHF. El SI4732 
 | VOR | sola, al sintonizar de 108 a 117,975 MHz | indicativo y radial en Operación (en la radio, desde la 0.0.5, **solo el indicativo**: el audio de 10 kHz que pide el radial no llega al procesador). Con [los datos en la flash](GUARDADO.md#los-vor-del-mundo), también nombre, distancia y radial según el GPS. En las frecuencias de ILS, solo el indicativo |
 | Baliza IBP | sola, al sintonizar 14.100, 18.110, 21.150, 24.930 o 28.200 MHz | qué baliza NCDXF / IARU suena según la hora del GPS: indicativo, locator, distancia y rumbo, segundos que le quedan y la siguiente ([abajo](#balizas-ibp)) |
 | FM RADIO | F, 2.ª página, `*` | radio comercial con RDS: [MANEJO](MANEJO.md#radio-comercial) |
-| SCOPE | F, 4.ª página, `#` | la banda alrededor del VFO, con cascada y marca. No decodifica nada: [MANEJO](MANEJO.md#scope) |
 
 ### Qué mejora respecto a WAVE-X+
 

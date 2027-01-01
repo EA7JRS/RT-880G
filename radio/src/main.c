@@ -111,13 +111,6 @@ static int af_eficaz(void)
 	return (int)(raiz >> 4);                   /* audio_lee() da las 12 bits del ADC por 16 */
 }
 /* La RAM que se turnan el de APRS, el de VOR y el SINAD (radio.ld): a cero antes de que empiece el otro */
-/* SCOPE va a usar la zona (mando.c lo avisa antes de abrirlo): el que la tuviera, fuera */
-static void turno_scope(void)
-{
-	if (dec_ahora == DEC_SAME) same_reset();
-	dec_ahora = DEC_NADA; modem_audio(DEC_NADA, 0, 0); sinad_va = false;
-	turno_limpio();
-}
 /* La pila, medida: startup no la marca, así que se marca aquí lo que aún no se ha tocado */
 #define PILA_MARCA 0x880DA7A5u
 extern uint32_t _ebss[], _estack[];
@@ -301,7 +294,6 @@ int main(void)
 	if (!guarda_ok) memoria_cierra(&me, &m, ne == NOR_AUSENTE ? "Flash: no contesta" : !pila0 ? "NOT SAVING: LOW BATTERY" : nor_motivo(ne));
 	dice(guarda_ok ? "flash: se guarda; calibracion protegida por el chip" : !pila0 ? "flash: sin guardar, bateria baja" : nor_motivo(ne));
 	satelites_inicio(&nor); faros_inicio(&nor); simb_inicio(&nor);
-	mando_turno = turno_scope;
 	teclas_inicio(&t);
 	r.valida = 0;
 	m.v.tx_abierta = 0;

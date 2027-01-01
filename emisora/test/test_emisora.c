@@ -528,7 +528,6 @@ static void pantallas(void)
 	static ajustes_t aj; static altura_t al; static rastro_t ra; ajustes_fabrica(&aj); altura_inicio(&al);
 	w.vfo = &v; w.aprs = &b; w.ed = &ed; w.aj = &aj; w.alt = &al; w.rastro = &ra;
 	static alertas_t qa; static escucha_t qe; static busca_t qb; static pasos_t qp; static same_oida_t qs[N_SAME]; w.al = &qa; w.esc = &qe; w.bus = &qb; w.pas = &qp; w.same = qs;
-	static barrido_t qr; barrido_abre(&qr, 145500000u, 0, 0); w.bar = &qr;
 	static fm_radio_t qf; w.fm = &qf;
 	uint32_t x = 7;
 	for (int i = 0; i < 700; i++) {
@@ -536,9 +535,7 @@ static void pantallas(void)
 		const unsigned a = x >> 12;
 		w.cual = (uint8_t)(a % N_PANTALLAS); w.tema = (uint8_t)(a >> 3) % N_TEMAS; w.dbm = -(int)(a >> 5) % 160; w.bateria = (uint8_t)((a >> 7) % 101);
 		w.diag = (diag_t){ (uint8_t)(a & 1), (uint8_t)(a % 3), (uint8_t)a, (uint8_t)(a >> 3), (uint8_t)(a >> 5), (uint8_t)(a % 10), (int16_t)a, (int16_t)(a >> 2), (int16_t)(a >> 4), (uint8_t)a, (uint8_t)(a >> 1 & 1), (uint8_t)(a >> 2 & 1), (uint8_t)(a >> 3 & 1), (uint8_t)(a >> 4 & 3), (uint8_t)(a >> 6 & 1), (int16_t)(a >> 1), (uint16_t)a, (uint8_t)(a >> 7 & 1), (int16_t)(a >> 3), (int16_t)(a >> 2), x };
-		{ uint32_t hz; for (int k = 0; k < BAR_N && barrido_pide(&qr, &hz); k++) barrido_nivel(&qr, hz, 60 - (int)((a >> (k % 9)) % 270)); }
 		qf.lista = a >> 7 & 1; qf.sel = (uint8_t)(a % 12); qf.busca = (int8_t)(a >> 8 & 1); qf.n_tec = (uint8_t)(a % 5); memcpy(qf.tec, "1045", 5); qf.tec[qf.n_tec] = 0; aj.fm_mem[a % FM_MEMORIAS] = (uint16_t)(a % 3 ? 875 + a % 200 : 0);
-		qr.marca = (uint8_t)(a % BAR_N); qr.ref = (int8_t)(a % 3 ? -1 : (int)(a >> 4) % BAR_N); qr.fija = a >> 2 & 1; qr.max = a >> 3 & 1; qr.oye = a >> 5 & 1; qr.pausa = a >> 6 & 1; qr.vano = (uint8_t)(a % BAR_VANOS);
 		w.tx_abierta = a >> 9 & 1; w.rumbo_arriba = a >> 10 & 1; w.huso = (int8_t)((int)(a % 27) - 12);
 		w.destino.hay = 1; w.destino.lat_e5 = (int32_t)(a % 17000) * 1000 - 8500000; w.destino.lon_e5 = (int32_t)(a % 35000) * 1000 - 17500000; strcpy(w.destino.nombre, "EA7RCC-10");
 		if (i % 3) gps_seg((int)(a % 86400), a % 300, a % 360); else gps_tick(a % 400000);
@@ -1048,91 +1045,12 @@ static void socorro(void)
 	pulsa("!B");
 }
 
-/* ---- SCOPE ---- */
-static int aire_de_prueba(uint32_t hz, int con30) { return hz == 145400000u && con30 ? -80 : hz == 145600000u ? -95 : -120 - (int)(hz / 5000u % 3); }
-static int pasada_de(barrido_t *b, int con30)
-{
-	uint32_t hz; int fin = 0, k = 0;
-	for (; k < BAR_N && barrido_pide(b, &hz); k++) fin = barrido_nivel(b, hz, aire_de_prueba(hz, con30));
-	return fin && k == BAR_N;
-}
+/* ---- radio comercial ---- */
 static int fm_cuantas(const ajustes_t *a) { int k = 0; while (k < FM_MEMORIAS && a->fm_mem[k]) k++; return k; }
-static void scope(void)
+static void radio_comercial(void)
 {
-	static const memoria_t mem[] = { { "UNO", { 145600000u, 0, 0, M_FM, 0, 12500u, 0 } }, { "LEJOS", { 433500000u, 0, 0, M_FM, 0, 12500u, 0 } }, { "DOS", { 145601000u, 0, 0, M_FM, 0, 12500u, 0 } } };
-	static barrido_t b;
-	uint32_t hz = 0;
-	b.vano = 2; barrido_abre(&b, 145500000u, mem, 3);
-	V(b.centro == 145500000u && barrido_hz(&b, 0) == 145250000u && barrido_hz(&b, BAR_N - 1) == 145750000u && b.marca == BAR_N / 2 && !b.hay);
-	V(b.canal[70] == 1 && !b.canal[69] && !b.canal[71]);            /* la memoria cae en su punto; la segunda del mismo punto no la pisa */
-	V(barrido_dbm(&b, 30) == -200 && barrido_pide(&b, &hz) && hz == 145250000u);
-	V(!barrido_nivel(&b, 145255000u, -60) && b.i == 0);             /* un nivel de otra frecuencia no cuenta */
-	V(pasada_de(&b, 1) && b.hay && b.pasadas == 1 && barrido_dbm(&b, 30) == -80 && barrido_dbm(&b, 70) == -95 && b.ruido <= -120 && b.ruido >= -122);
-	V(barrido_senal(&b, 30) && barrido_senal(&b, 70) && !barrido_senal(&b, 10) && !barrido_senal(&b, 31));
-	V(barrido_salta(&b, 1) && b.marca == 70 && barrido_salta(&b, 1) && b.marca == 30 && barrido_salta(&b, -1) && b.marca == 70);
-	V(barrido_tono(&b, 0, 30) >= 11 && barrido_tono(&b, 0, 10) <= 2 && barrido_tono(&b, 1, 30) == 0 && b.n_agua == 1);
-	/* la señal se va: el pico baja 1 dB por pasada; con MAX, se queda */
-	V(pasada_de(&b, 0) && barrido_dbm(&b, 30) <= -120 && b.pico[30] == 200 - 81 && barrido_tono(&b, 0, 30) <= 2 && barrido_tono(&b, 1, 30) >= 11);
-	b.max = 1; for (int i = 0; i < 5; i++) pasada_de(&b, 0);
-	V(b.pico[30] == 200 - 81 && b.pasadas == 7);
-	barrido_borra_picos(&b); V(b.pico[30] == b.ahora[30]);
-	for (int i = 0; i < 200; i++) pasada_de(&b, i & 1);
-	V(b.n_agua == BAR_FILAS && b.arriba < BAR_FILAS && b.pasadas == 207);
-	{ int raro = 0; for (int f = -2; f < BAR_FILAS + 2; f++) for (int i = -2; i < BAR_N + 2; i++) if (barrido_tono(&b, f, i) < 0 || barrido_tono(&b, f, i) >= BAR_TONOS) raro++; V(!raro); }
-	/* pausa y escucha: no pide nada, y lo que llegue no entra */
-	b.pausa = 1; V(!barrido_pide(&b, &hz) && !barrido_nivel(&b, barrido_hz(&b, b.i), -50)); b.pausa = 0;
-	b.oye = 1; V(!barrido_pide(&b, &hz)); b.oye = 0;
-	/* más estrecho y más ancho, sobre la marca; mover; los límites */
-	b.marca = 70; V(barrido_vano(&b, -1, mem, 3) && b.vano == 1 && b.centro == 145600000u && b.marca == BAR_N / 2 && !b.hay && b.canal[50] == 1 && b.canal[51] == 3);
-	V(barrido_vano(&b, -1, mem, 3) && !barrido_vano(&b, -1, mem, 3) && b.vano == 0);
-	for (int i = 0; i < 8; i++) barrido_vano(&b, 1, mem, 3);
-	V(b.vano == BAR_VANOS - 1 && !barrido_vano(&b, 1, mem, 3));
-	barrido_mueve(&b, 1, mem, 3); V(b.centro == 145600000u + 25u * 40000u);
-	barrido_centra(&b, 1000000u, mem, 3); V(barrido_hz(&b, 0) == 18000000u);
-	barrido_centra(&b, 0xFFFFFFFFu, mem, 3); V(barrido_hz(&b, BAR_N - 1) == 1000000000u);
-	for (int i = 0; i < 100; i++) barrido_mueve(&b, 1, mem, 3);
-	V(barrido_hz(&b, BAR_N - 1) == 1000000000u);
-	/* un punto que no se puede medir no cuenta para el ruido */
-	b.vano = 2; barrido_abre(&b, 145500000u, 0, 0);
-	for (int k = 0; k < BAR_N && barrido_pide(&b, &hz); k++) barrido_nivel(&b, hz, k < 60 ? -200 : -118);
-	V(b.hay && barrido_dbm(&b, 10) == -200 && barrido_dbm(&b, 80) == -118 && b.ruido == -118 && !barrido_senal(&b, 10));
-
-	/* con las teclas */
 	static const memoria_t m1[] = { { "UNO", { 145600000u, 0, 0, M_FM, 0, 12500u, 0 } } };
 	mando_inicio(&M, 0, m1, 1, 3);
-	vfo_poner(&M.vfo, 7100000u); mando_funcion(&M, FN_SCOPE); EN(P_OPERACION); V(M.v.aviso[0]);       /* la onda corta va por otro receptor */
-	pulsa(" "); vfo_poner(&M.vfo, 145500000u); mando_funcion(&M, FN_SCOPE); EN(P_SCOPE);
-	mando_tic(&M, 5, 0, 0);
-	sintonia_t q = mando_sintonia(&M);
-	V(q.mide && q.mudo && q.hz == 145250000u && M.bar->vano == 2);
-	V(!mando_nivel(&M, 145000000u, -60) && mando_sintonia(&M).hz == 145250000u);       /* de otra frecuencia */
-	{ int fin = 0, k = 0; for (; k < 200 && !fin; k++) { q = mando_sintonia(&M); fin = mando_nivel(&M, q.hz, aire_de_prueba(q.hz, 1)); } V(fin && k == BAR_N && M.bar->hay); }
-	V(mando_sintonia(&M).hz == 145250000u && mando_sintonia(&M).mide);     /* y sigue con otra pasada */
-	pulsa("6"); V(M.bar->marca == 70); pulsa("#"); V(M.bar->marca == 71); pulsa("*"); V(M.bar->marca == 70 && M.v.bar->canal[70] == 1);
-	pulsa("7"); V(M.bar->ref == 70); pulsa("4"); V(M.bar->marca == 30); pulsa("7"); V(M.bar->ref == 30); pulsa("7"); V(M.bar->ref == -1);
-	pulsa("0"); mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(M.bar->pausa && !q.mide && q.mudo && q.hz == 145400000u);
-	pulsa("2"); mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(M.bar->oye && !M.bar->pausa && !q.mide && !q.mudo && q.hz == 145400000u && q.modo == M_FM);
-	V(!mando_nivel(&M, q.hz, -50));
-	pulsa("0"); mando_tic(&M, 5, 0, 0); V(!M.bar->oye && !M.bar->pausa && mando_sintonia(&M).mide);
-	pulsa("8"); V(M.bar->max); pulsa(" 9"); V(M.bar->fija); pulsa(" 89 ");
-	pulsa("u"); V(M.bar->centro == 145500000u + 25u * 5000u && !M.bar->hay); pulsa("d");
-	pulsa("3"); V(M.bar->vano == 3); pulsa("1111"); V(M.bar->vano == 0 && M.v.aviso[0]); pulsa(" ");
-	V(M.bar->centro == 145400000u);         /* al cambiar de anchura se centra en la marca */
-	M.bar->marca = 60; pulsa("5"); V(M.bar->marca == 50 && M.bar->centro == 145410000u);
-	/* SCOPE solo tiene memoria mientras se ve (en la radio la comparte): al volver de otra pantalla se abre de nuevo, donde
-	 * estaba y como estaba, aunque entretanto le hayan pisado la memoria */
-	pulsa("3"); pulsa("8"); V(M.bar->vano == 1 && M.bar->max && M.bar_vivo);
-	{ const uint32_t c0 = M.bar->centro; mando_tic(&M, 5, 0, 0);
-	  mando_funcion(&M, FN_ABOUT); mando_tic(&M, 5, 0, 0); V(!M.bar_vivo); memset(M.bar, 0xA5, sizeof *M.bar);
-	  pulsa("B"); EN(P_SCOPE); V(M.bar_vivo && M.bar->centro == c0 && M.bar->vano == 1 && M.bar->max && !M.bar->fija && !M.bar->hay && M.bar->marca == BAR_N / 2);
-	  mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).mide);
-	  pulsa("1"); pulsa("8"); V(M.bar->vano == 0 && !M.bar->max); pulsa("3"); pulsa("3"); V(M.bar->vano == 2); barrido_centra(M.bar, c0, m1, 1); M.bar->marca = 50; }
-	pulsa("O"); EN(P_OPERACION); V(vfo_ahora(&M.vfo)->hz == 145410000u);
-	/* banda aérea: se escucha en AM. Y el hueco del receptor no cuelga nada */
-	vfo_poner(&M.vfo, 121500000u); mando_funcion(&M, FN_SCOPE); pulsa("2"); mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).modo == M_AM); pulsa("!B");
-	vfo_poner(&M.vfo, 600000000u); mando_funcion(&M, FN_SCOPE); barrido_centra(M.bar, 700000000u, m1, 1);
-	mando_tic(&M, 5, 0, 0); q = mando_sintonia(&M); V(!q.mide && M.bar->hay && barrido_dbm(M.bar, 50) == -200);
-	pulsa("!B"); EN(P_OPERACION);
 	/* radio comercial: pantalla propia; el RDS es de la emisora sintonizada y al cambiar se empieza de cero */
 	vfo_poner(&M.vfo, 145500000u); mando_tic(&M, 5, 0, 0);
 	mando_funcion(&M, FN_FM); EN(P_FM); mando_tic(&M, 5, 0, 0); mando_tic(&M, 5, 0, 0); V(mando_sintonia(&M).modo == M_WFM && M.fm_puesta == 98000000u && !mando_sintonia(&M).mudo);
@@ -1682,7 +1600,7 @@ static void filtros(void)
 int main(void)
 {
 	balizas();      /* la primera: necesita el GPS recién encendido */
-	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo(); guardado(); satelites(); mapa_y_memoria(); alertas(); escuchar(); satelites(); socorro(); scope(); filtros(); filtro_cw(); modems(); telegrafia();
+	bandas_y_tx(); vfos(); medidor(); lista(); correo(); teclado(); pantallas(); botonera(); configuracion(); manejo(); guardado(); satelites(); mapa_y_memoria(); alertas(); escuchar(); satelites(); socorro(); radio_comercial(); filtros(); filtro_cw(); modems(); telegrafia();
 	printf("%d comprobaciones, %d fallos\n", n, mal);
 	return mal != 0;
 }
