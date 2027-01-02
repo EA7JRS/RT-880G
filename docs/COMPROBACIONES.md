@@ -147,7 +147,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ⬜ | **USB, LSB y CW** de 28 MHz arriba (0.0.5) | LBE-1420 en 144,300: en USB, con el dial 1 kHz por debajo, tono de 1000 Hz, y con el dial en la portadora, casi nada; en CW, tono de 700 Hz en el dial ([orden](releases/v0.0.5.md)). Luego, una estación de verdad |
 | ⬜ | AM, SSB y CW por debajo de 28 MHz | Falta el SI4732 en onda corta, y su parche para banda lateral |
 | ⬜ | Módem CMX868 (`modem=sin_probar`) | — |
-| ⬜ | DSC de onda media y corta | Falta el SI4732 en onda corta |
+| ⬜ | DSC de onda media y corta | Falta el SI4732 en onda corta. En el PC, cuatro grabaciones reales leídas, cinco llamadas ([DECODIFICADORES](DECODIFICADORES.md#dsc-de-onda-media-y-corta)) |
 | ❌→✅ | Avisos APRS: *Pop-up card* | Venía en *Off* de fábrica (desde la 0.0.4, 5 s). 2026-12-30: con 5 s sale `NEW STATION` con la baliza, y no se repite con la segunda. Baliza en 144,800 MHz: de −1 a +16 dBm sin calibrar, ruido 11–14 |
 | ⬜ | Avisos APRS: Favourite ringer, Range ringer y Voice Alert | Probados solo en el PC |
 | ⬜ | Corrección de frecuencia de fábrica por banda | Está en la calibración; aún no se aplica |
