@@ -6,6 +6,16 @@ La **1.0.0** será la primera versión pública (Manuel, 2026-12-30). Hasta ento
 publica ninguna release. Esta lista dice qué tiene que cumplir. Las medidas se hacen como dice [CALIDAD](CALIDAD.md) y
 se apuntan en [COMPROBACIONES](COMPROBACIONES.md).
 
+**Dónde estamos (2027-01-02).** Con la 0.0.6, lo que se podía probar en casa está probado
+([notas](releases/v0.0.6.md)). Quedan tres bloques, por este orden:
+
+1. **Exterior:** *Auto* frente a *Factory* en AM, un canal de 8,33 kHz activo, la identificación de un VOR, los avisos
+   APRS y la cuenta de estaciones.
+2. **Laboratorio** (atenuadores el 3 de enero, tinySA Ultra+ y LiteVNA desde el 5, BECEN el 8): sensibilidad, SINAD,
+   RSSI calibrado, cristal, tabla de ganancia y cuánto entra por cada toma de antena. De aquí sale la 0.0.7.
+3. **Lo que falta por programar** para la 1.0: el SI4732 por debajo de 28 MHz, el módem CMX868, el perro guardián y,
+   al final, la emisión (apartado 3), que no se abre sin carga artificial, vatímetro y analizador.
+
 Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la radio · ⬜ por hacer · ❓ por decidir.
 
 ## 1. Recepción (puerta P2)
@@ -15,7 +25,7 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 | ✅ | FM en VHF y UHF con altavoz, silenciador por niveles y S-meter | Con el DM-32 y el LBE-1420 (2026-12-29 y 30) |
 | 🟡 | Silenciador con la lógica de WAVE-X+ | Repetir la prueba del LBE-1420 con la traza (`suelo`) |
 | ✅ | Radio FM comercial (SI4732) | Suena bien y busca emisoras; **RDS probado** (Manuel, 2027-01-01). EON, sin confirmar aparte |
-| 🟡 | APRS 1200 por PA5 | ~~Una baliza real en la lista de estaciones~~ (hecho, 2026-12-30); falta el [TNC Test CD](pruebas/APRS-TNC-CD.md) por audio: ≥ fábrica |
+| 🟡 | APRS 1200 por PA5 | ~~Una baliza real en la lista de estaciones~~ (hecho, 2026-12-30); **AX.25, FX.25 e IL2P** desde un DM-32 con WAVE-X+ 2.1.52, en la radio (2027-01-02); falta el [TNC Test CD](pruebas/APRS-TNC-CD.md) por audio: ≥ fábrica |
 | 🟡 | Error del cristal corregido (*Freq trim*) | Portadora sin PA + RSPdx-R2 con el LBE-1420; < 0,5 ppm tras el ajuste ([CALIBRACION-CRISTAL](CALIBRACION-CRISTAL.md)) |
 | ⬜ | Sensibilidad ≥ fábrica | 12 dB SINAD, y 20 dB psofométrico a −107 dBm o menos (el límite de la EN 300 086), con generador calibrado ([MEDIDA-SINAD](MEDIDA-SINAD.md)). El medidor del PC ya cumple el ETR 027 |
 | ⬜ | Ruido propio | RSSI sin antena con la pantalla quieta y pintando: ≤ 1 dB de diferencia |
