@@ -411,16 +411,19 @@ static void wa_block(void)
 // each 20 ms block estimates the dominant audio frequency by the zero-crossing rate of the DC-blocked audio after a
 // one-pole low-pass near 2 kHz (the low-pass kills the HF hiss that would over-count crossings). Over a 2.5 s window
 // we look at that frequency track and count how many times it crosses its own mean going downward (one per sweep) and
-// how far it swings (max - min). A distress beacon gives ~2-4 downward crossings per second over a wide swing; a steady
+// how far it swings (max - min), and the shape of the sweep: it slides down little by little and jumps back at once. Of its
+// steps from one block to the next about 9 in 10 go down a little; in speech, Morse, 5-tone calls or packet about half do
+// (real recordings of each: they used to set it off); with noise on top fewer do, and then the track has to repeat itself
+// at a steady rhythm. All of it for a second. A distress beacon gives ~2-4 downward crossings per second over a wide swing; a steady
 // CW note or DTMF pair barely swings and is rejected, voice is not loud enough often enough, and an over-fast siren
 // crosses too many times. an_heard.elt is a 0..100 confidence, latched ~2 s past the last hit so the screen and alarm
 // do not flicker.
 static int elt_n, elt_dc, elt_lp, elt_prev, elt_zc, elt_pk;	// per-sample: DC, 2 kHz low-pass, last sign; per-block: crossings, peak
 #define ELT_WIN 125				// 125 blocks of 20 ms = 2.5 s
 static uint8_t elt_ring[ELT_WIN];		// per block: the dominant frequency in 16 Hz steps (1..254), 0 = quiet
-static int elt_head, elt_fill, elt_hold;
+static int elt_head, elt_fill, elt_hold, elt_run;
 static void elt_block(void);
-static void elt_reset(void) { elt_n = elt_dc = elt_lp = elt_prev = elt_zc = elt_pk = 0; elt_head = elt_fill = elt_hold = 0; }
+static void elt_reset(void) { elt_n = elt_dc = elt_lp = elt_prev = elt_zc = elt_pk = 0; elt_head = elt_fill = elt_hold = elt_run = 0; }
 static inline void elt_sample(int32_t v)	// one 8 kHz sample: DC-block, low-pass to 2 kHz, count zero crossings and the peak
 {
 	elt_dc += (v - elt_dc) >> 6;			// slow running mean (~8 ms) removes any DC offset
@@ -431,6 +434,21 @@ static inline void elt_sample(int32_t v)	// one 8 kHz sample: DC-block, low-pass
 	elt_prev = (int)s;
 	if (m > elt_pk) elt_pk = (int)m;
 	if (++elt_n == 160) { elt_block(); elt_n = elt_zc = elt_pk = 0; }
+}
+static int elt_rhythm(int mean)			// how well the track repeats itself 1.8 to 5 times a second: the best correlation, %
+{
+	int top = 0;
+	for (int lag = 10; lag <= 28; lag++) {
+		int xy = 0, xx = 1, yy = 1;
+		for (int i = lag; i < ELT_WIN; i++) {
+			int a = elt_ring[(elt_head + i) % ELT_WIN], b = elt_ring[(elt_head + i - lag) % ELT_WIN];
+			if (!a || !b) continue;
+			a -= mean; b -= mean; xy += a * b; xx += a * a; yy += b * b;
+		}
+		int den = (xx >> 1) + (yy >> 1) + 1, r = xy > 0 ? (int)((int64_t)xy * 100 / den) : 0;
+		if (r > top) top = r;
+	}
+	return top;
 }
 static void elt_block(void)
 {
@@ -455,10 +473,17 @@ static void elt_block(void)
 			above = a;
 		}
 	}
+	int slide = 0, steps = 0;
+	for (int i = 1; i < elt_fill; i++) {
+		int v0 = elt_ring[(elt_head + ELT_WIN - elt_fill + i - 1) % ELT_WIN], v1 = elt_ring[(elt_head + ELT_WIN - elt_fill + i) % ELT_WIN];
+		if (v0 && v1) { steps++; if (v1 < v0 && v0 - v1 <= 24) slide++; }
+	}
 	int ok = elt_fill >= ELT_WIN && tone * 10 >= elt_fill * 6	// a loud tone present >= 60 % of the window
 		 && (hi - lo) * 16 >= 400				// the frequency swings at least ~400 Hz (not a steady note)
-		 && down >= 4 && down <= 16;				// ~1.6 .. 6.4 downward sweeps per second
-	if (ok) {
+		 && down >= 4 && down <= 16				// ~1.6 .. 6.4 downward sweeps per second
+		 && (slide * 100 >= steps * 70 || (slide * 100 >= steps * 50 && elt_rhythm(sum / tone) >= 60));
+	elt_run = ok ? elt_run + 1 : 0;
+	if (elt_run >= 50) {						// for a whole second: speech gets there for a moment now and then
 		if (!elt_hold) { an_heard.elt_count++; an_heard.seq++; }
 		an_heard.elt = (uint8_t)(down >= 6 && (hi - lo) * 16 >= 700 ? 100 : 70);
 		elt_hold = 100;						// keep it latched ~2 s past the last hit

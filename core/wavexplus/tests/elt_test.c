@@ -52,7 +52,7 @@ int main(void)
 #define CK(name, cond) do { if (cond) printf("ok   %s\n", name); else { printf("FAIL %s\n", name); fails++; } } while (0)
 
 	// 1. The 121.5 swept distress tone (measured params: ~2.4/s, 1600->500 Hz) must fire
-	an_clear(); sweep(3.5, 1600, 500, 2.4, 0.9);
+	an_clear(); sweep(4.5, 1600, 500, 2.4, 0.9);
 	CK("swept distress tone detected", an_heard.elt > 0 && an_heard.elt_count > 0);
 
 	// 2. A steady 700 Hz note (like CW) must NOT fire
@@ -71,8 +71,16 @@ int main(void)
 	an_clear(); sweep(3.5, 1600, 500, 10.0, 0.9);
 	CK("over-fast 10/s sweep rejected", an_heard.elt == 0);
 
+	// 5b. Speech-like: the pitch wanders up and down at no fixed rhythm, with pauses (real speech, Morse, 5-tone calls and
+	// packet set off the detector until it looked at the shape of the sweep)
+	an_clear(); { double f = 800; for (int k = 0; k < 400; k++) { f += (rnd() % 400); if (f < 300) f = 300; if (f > 1700) f = 1700; if ((rs >> 20) % 7 == 0) steady(0.06, 0, 0); else steady(0.06, f, 0.9); } }
+	CK("a wandering pitch (speech) ignored", an_heard.elt_count == 0);
+	// 5c. 5-tone calls, one after another
+	an_clear(); { static const int t5[5] = { 1860, 1124, 1540, 1640, 1197 }; for (int k = 0; k < 20; k++) { for (int i = 0; i < 5; i++) steady(0.1, t5[i], 0.9); steady(0.2, 0, 0); } }
+	CK("5-tone calls ignored", an_heard.elt_count == 0);
+
 	// 6. The latch sets during the tone and releases within a few seconds of quiet
-	an_clear(); sweep(3.0, 1600, 500, 2.4, 0.9); int was = an_heard.elt; steady(4.0, 0, 0.0);
+	an_clear(); sweep(4.5, 1600, 500, 2.4, 0.9); int was = an_heard.elt; steady(4.0, 0, 0.0);
 	CK("latch set during the tone", was > 0);
 	CK("latch releases after the tone stops", an_heard.elt == 0);
 
