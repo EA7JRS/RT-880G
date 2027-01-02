@@ -82,7 +82,7 @@ Leyenda: ✅ comprobado · ❌ falló (y se arregló) · ⬜ pendiente. Radio de
 | ✅ | Batería RB-6D880: 7,4 V, 2400 mAh | Dato de Manuel, 2026-12-30 |
 | ⬜ | Batería: resistencia entre T y −, suelta de la radio | Con polímetro. Unos 10 kΩ a 25 °C que bajan al calentarla en la mano: es un NTC ([ficha 12](drivers/12-alimentacion-carga.md)) |
 | ✅ | La base pasa a luz verde con la carga completa | Dato de Manuel, 2026-12-30. No dice a qué tensión corta |
-| ⬜ | Tensión de la batería recién sacada de la base, con luz verde | Polímetro entre − y +. Esperado, 8,3 a 8,45 V. **Más de 8,5 V: no seguir usando esa base** ([ficha 12](drivers/12-alimentacion-carga.md#la-base-de-carga)) |
+| ✅ | Tensión de la batería recién sacada de la base, con luz verde | **Manuel, 2027-01-01: 8,40 V** recién cargada (la base en vacío, 8,65 V): dentro de lo esperado. Polímetro entre − y +. Esperado, 8,3 a 8,45 V. **Más de 8,5 V: no seguir usando esa base** ([ficha 12](drivers/12-alimentacion-carga.md#la-base-de-carga)) |
 | ⬜ | Contacto 5 a masa = PTT | Diagnóstico, orden `K`: `ptt=pulsada (no transmite)`. Es la entrada de la [llave externa](LLAVE-TELEGRAFICA.md) |
 | ✅ | PA5 con `0x2B` = `0xC700` (sin filtros ni desénfasis del chip) | 2026-12-30, diagnóstico `07d50ab`: 2200 Hz sube **5,7 dB** respecto a 1200 (el modelo daba 5,5 a 6). Soplido 222 y 174 rms ([cómo](DIAGNOSTICO.md#el-audio-plano-del-chip-aprs)) |
 | ⬜ | Audio plano (sin filtro de graves ni desénfasis) | Para DSC, POCSAG, 9600 bd y VARA FM desde el PC |
