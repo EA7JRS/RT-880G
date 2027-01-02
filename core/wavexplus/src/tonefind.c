@@ -67,6 +67,7 @@ static void ctcss_window(void)
 	uint64_t rest = total - best; int nrest = 49;
 	if (bi > 0) { rest -= bin_power(bi - 1); nrest--; }
 	if (bi < 49) { rest -= bin_power(bi + 1); nrest--; }
+	uint64_t bin_power_kept[50]; for (int i = 0; i < 50; i++) bin_power_kept[i] = bin_power(i);
 	for (int i = 0; i < 50; i++) s1[i] = s2[i] = 0;
 	uint64_t others = rest / (uint64_t)nrest;
 	// a pure tone gives best = energy x 3 WIN / 8 (triangular window): its part of the energy, in percent
@@ -75,7 +76,13 @@ static void ctcss_window(void)
 	if (share > 100) share = 100;
 	energy = 0;
 	tonefind.windows++;
-	int tone = best > 8 * others && share >= 2 ? bi + 1 : 0;
+	// EA7JRS: and it stands alone below 255 Hz: a radio cuts its speech under 300 Hz, so next to a real tone the other bins
+	// hold little (a real recording with speech: 100 to 2800 times less; the test's rough speech, 4 times). A digital signal
+	// (P25, Tetrapol, a radiosonde, packet) has a line or two there among as much again, and it used to give a tone. A weak
+	// tone (under a tenth of the energy) has to last three windows, not two
+	uint64_t alone = rest;			// (without a pager's second tone and what it spreads beside itself)
+	if (bj >= 0 && b2 * 5 > best) { alone -= b2; if (bj > 0 && bj - 1 != bi + 1) alone -= bin_power_kept[bj - 1]; if (bj < 49 && bj + 1 != bi - 1) alone -= bin_power_kept[bj + 1]; }
+	int tone = best > 8 * others && share >= 2 && best > 3 * alone ? bi + 1 : 0;
 	// EA7JRS: a pager's code (Yaesu EPCS): two tones switched in turn. Both in one window (switched faster than a
 	// second), or one window after the other
 	{
@@ -88,7 +95,8 @@ static void ctcss_window(void)
 			else { tonefind.pair_a = (uint8_t)a; tonefind.pair_b = (uint8_t)b; tonefind.pair_n = 1; }
 		} else if (!tone) tonefind.pair_n = 0;
 	}
-	if (tone && (tone == last_tone || (best > 40 * others && share >= 10)) && tonefind.kind != 2) {
+	static uint8_t run; run = tone && tone == last_tone ? (uint8_t)(run < 200 ? run + 1 : run) : 0;
+	if (tone && ((tone == last_tone && (share >= 10 || run >= 2)) || (best > 40 * others && share >= 10)) && tonefind.kind != 2) {
 		tonefind.kind = 1; tonefind.index = (uint8_t)tone; tonefind.value = tonefind_ctcss[tone]; tonefind.share = (uint8_t)share;
 	}
 	last_tone = (uint8_t)tone;
