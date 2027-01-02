@@ -25,7 +25,6 @@
 #include "pantalla.h"
 #include "smeter.h"
 #include "canal_aire.h"
-#include "../../core/test/acars_mod.h"
 #include "../sim/aire.h"
 /* La pantalla que se apaga sola no deja ver nada en las pruebas: siempre encendida, salvo donde se prueba */
 /* ...y sin tarjeta emergente: se quedaría la primera tecla. Tiene su prueba aparte */
@@ -714,19 +713,6 @@ static void manejo(void)
 	pulsa("99999999"); V(M.v.asl.nodo <= ASL_NODE_MAX);   /* no pasa de 7 cifras */
 	pulsa("BBBBBBBB"); EN(P_OPERACION);
 	mando_funcion(&M, FN_ASL); V(M.v.asl.nodo == 2000); pulsa("BBBBB"); EN(P_OPERACION);   /* al volver, el último usado */
-	/* ACARS: los mensajes que entran se ponen delante y la elección no se mueve; * # cambian de canal */
-	mando_funcion(&M, FN_ACARS); EN(P_ACARS); mando_tic(&M, 100, 0, 0);
-	{ const sintonia_t q = mando_sintonia(&M); V(q.hz == 131725000u && q.modo == M_AM && q.dec == DEC_ACARS); }
-	pulsa("#"); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 131525000u); pulsa("*"); pulsa("*"); mando_tic(&M, 100, 0, 0); V(mando_sintonia(&M).hz == 131550000u); pulsa("#"); mando_tic(&M, 100, 0, 0);
-	acars_inicio();
-	for (int i = 0; i < 7; i++) {
-		char cab[] = "2.EC-MLP\x15H10", tx[] = "M01AIB3950HOLA"; uint8_t bl[300]; cab[11] = (char)('0' + i); tx[9] = (char)('0' + i);
-		const int kb = bloque(cab, tx, 3, bl), ns = modula(bl, kb, 0.05, 0, 1);
-		acars_muestras(pcm, ns); mando_tic(&M, 1000, 0, 0);
-		if (i == 1) { pulsa("d"); V(M.v.sel == 1 && M.acars[1].m.vuelo[5] == '0'); }
-	}
-	V(M.v.n_acars == N_ACARS && M.acars[0].m.vuelo[5] == '6' && !strcmp(M.acars[0].m.texto, "HOLA") && M.v.sel == N_ACARS - 1);
-	pulsa("B"); EN(P_OPERACION);
 	/* ajustes de fábrica: pregunta antes */
 	pulsa("!OuuOddO"); V(M.v.pregunta); pulsa("B"); V(M.aj.bcn.indicativo[0]); pulsa("OO"); V(!M.aj.bcn.indicativo[0] && !M.aprs.yo[0]);
 	/* lo guardado vuelve; lo dañado, no */

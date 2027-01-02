@@ -383,7 +383,6 @@ Entre medias salen otras líneas, cuando pasa algo:
 |---|---|
 | `aprs …` | una trama APRS recibida ([más abajo](#contar-estaciones-aprs)) |
 | `mdc …` | una ráfaga MDC-1200: orden, argumento, unidad y estado |
-| `acars …` | un mensaje de ACARS: frecuencia, matrícula, vuelo, etiqueta, sentido (`DN` del avión, `UP` de tierra) y texto |
 | `clock: GPS`, `clock: RDS` | de dónde sale la hora, cada vez que cambia |
 | `stack N of M` | la pila usada, en bytes, cada minuto |
 | `norx …` | el receptor no está en marcha, y por qué: 1, no hay receptor para esa frecuencia; 2, el chip no sintoniza; 3, el modo |
@@ -430,8 +429,6 @@ py tools\aprs_oidas.py COM3
 Dice quién es, si llegó en **AX.25**, **FX.25** o **IL2P**, si llegó entera (`clean`) o hubo que corregirla (`bits`, cambiando los bits dudosos; `fec`, con la corrección de FX.25 o IL2P), el nivel, la distancia y si se oyó directa. Al cortar con Ctrl+C da la cuenta por forma y por estación. Con una nota e Intro empieza otro tramo: sirve para comparar antenas o atenuadores. Todo se guarda en `oidas-FECHA-HORA.txt`. La distancia pide posición del GPS en la radio. *Sin probar aún en la radio.*
 
 ### AllStarLink: mandar un nodo desde el teclado
-
-**ACARS** (menú F, página *NAV*, tecla 9). Los mensajes de texto entre los aviones y tierra, en AM. La radio escucha 131,725 MHz; `*` y `#` pasan a 131,525, 131,825 y 131,550. Arriba, los cuatro últimos (`DN` del avión, `UP` de tierra, matrícula, vuelo, etiqueta y hace cuánto); ▲▼ eligen uno y debajo sale su texto. Solo recibe, y hace falta estar cerca de un aeropuerto o de una ruta. No son mensajes destinados al público: no se pueden divulgar. Sin probar en la radio.
 
 Menú F, página *SYSTEM*, tecla `#` (**ALLSTAR**). Un nodo de AllStarLink obedece órdenes en DTMF por su propia
 frecuencia; esta pantalla las compone, con las mismas reglas que WAVE-X+:

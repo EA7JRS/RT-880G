@@ -202,7 +202,6 @@ static int abierta(const vista_t *v, int f)     /* la función de la pantalla qu
 	case P_EPIRB: case P_EPIRB1: case P_BUSCAR: return f == FN_EPIRB;
 	case P_SAME: return f == FN_SAME;
 	case P_ASL: return f == FN_ASL;
-	case P_ACARS: return f == FN_ACARS;
 	case P_SAT: case P_SAT1: return f == FN_SAT;
 	case P_GPS: return f == FN_GPS;
 	case P_ALTURA: return f == FN_ALT;
@@ -538,7 +537,6 @@ void pantalla(lienzo_t *l, const void *vista)
 	case P_EPIRB1: epirb_ficha(l, v, t); break;
 	case P_BUSCAR: buscar(l, v, t); break;
 	case P_SAME: same_pant(l, v, t); break;
-	case P_ACARS: acars_pant(l, v, t); break;
 	case P_SAT: satelites(l, v, t); break;
 	case P_SAT1: satelite(l, v, t); break;
 	case P_FM: radio_fm(l, v, t); break;
