@@ -82,4 +82,5 @@ Ideas apuntadas, sin fecha y sin compromiso. Ninguna retrasa la 1.0.
 | **MDC-1200 por el módem del BK4819** | ahorrar procesador, y emitir la identificación ([MDC1200](MDC1200.md)) | los registros `0x58`–`0x5F`, por leer |
 | **Reposo del CMX868** fuera de APRS | batería | medir cuánto ahorra |
 | **Manipulador externo** | CW con pala | anotado en [LLAVE-TELEGRAFICA](LLAVE-TELEGRAFICA.md) y [CONECTOR-LATERAL](CONECTOR-LATERAL.md) |
+| **Radiosondas RS41 y globos de aficionado** (pendiente de validar, Manuel 2027-01-02) | verlas y salir a recogerlas: modelo o indicativo, posición, altitud, subida o caída, rumbo y distancia. Vista previa hecha. La RS41 (FM, 400–406 MHz, 4800 Bd) se decodificó en el PC con una grabación real, también a 12 kHz. Los globos de aficionado (Horus 4FSK de 100 Bd en 70 cm, por USB; APRS ya se recibe) emiten a menudo con sondas RS41 recicladas con el firmware RS41ng | que el audio de la radio deje pasar 2,4 kHz (RS41) y que la USB en UHF funcione (Horus); una grabación de Horus para probar; unos 2–3 KB de flash |
 

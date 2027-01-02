@@ -1,5 +1,5 @@
 Copias sin cambios de https://github.com/EA7JRS/wavexplus (GPL-3.0-or-later).
-commit 11f7badc6d4c762ac00a10c364701a196a7e07aa
+commit e2a5eb172baccbf679697fbbf4da54d951764a48
 No se editan aquí: el cambio se hace en WAVE-X+ y se vuelve a ejecutar core/sincronizar.sh.
 
 c8a67c38d14369a0ec034ea01301bbc859ee7a31aa9136c9327df6459a568d44  src/adsp.c
@@ -65,7 +65,7 @@ c5054f559e759de0cbba3e4dd3dceea132a69ce4b18f2ff3fa07855ad476337e  src/sgp4.h
 daf5049154b178ef937908b4888e0c6234532bc3e74bc5fdc23aec81dee093b7  src/ssdv.h
 9e2e2bf17620a5012aa41ae6b7d2c19d2bcd80f2cc720f7b6627b66b860a964b  src/sstv.c
 c3e9e78f7f274e7b1ba351e3a8abc86e7ac25426f9d7e0dce18d62ddae9d7997  src/sstv.h
-4da02fd6e1b978002b192b8c298c650b3cef311e56b733d342bb0e81f4ad7cf1  src/tonefind.c
+a7c8db3dc470d1430e53ea7b647065d20e9cb104ace3db7da640cdf313b52815  src/tonefind.c
 828470c3435169b728d3a73ca0eee0f1d48c2b36a50178b51e4496756de655ea  src/tonefind.h
 7dc9b0747a71f79907c1fcaf4297bba40bf43cd2c7b493df46cf180dc45b79d2  src/txq.h
 8c459b059cdcc490b2a89c0ee4aac9a8f969328d40d6ecc6928e76f347076a9e  src/wmm_cof.h

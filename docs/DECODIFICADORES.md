@@ -96,6 +96,7 @@ Audios aportados por Manuel (mp3, pasados a 8000 muestras/s), leídos en el PC c
 
 Leídos con las grabaciones del 2 de enero de 2027. Ninguno está en la radio:
 - **ACARS** (mensajes entre aviones y tierra; MSK de 2400 baudios en AM): se programó y leyó entera una grabación real (14 bloques de 14). **Retirado por decisión de Manuel el mismo día**: no hace falta y costaba 3,6 KB de flash y 1 KB de RAM. El código queda en el historial (PR 165).
+- **Radiosonda RS41** (GFSK de 4800 baudios, 400–406 MHz): leída en el PC (7 tramas: serie, posición, altitud, velocidad; 5 de 7 con el audio a 12 kHz). **Pendiente de validar**: está en [CAMINO-1.0](CAMINO-1.0.md), con los globos de aficionado. RS92 (retirada), DFM17 (2500 Bd), M20 (9600 Bd), Tetrapol (cifrado, red de seguridad) y «Baofeng GMSK» (propietario): medidos y descartados.
 - **ALE-400** (8 tonos, 50 baudios, onda corta de aficionado): decodificado en el PC (una llamada de MUNICH a BERLIN). Se integrará cuando el SI4732 reciba onda corta en banda lateral.
 - **AMSAT P3** (BPSK de 400 bit/s): decodificado en el PC («HI, THIS IS AMSAT P3-D», 1999). Hoy solo lo emite la baliza de QO-100, en 10 489,750 MHz: hace falta un LNB, y su deriva es mayor que lo que tolera el decodificador.
 - **Boya de 29,525 MHz**: FSK de 152 Hz a 81,92 baudios, la velocidad de las boyas de oleaje Datawell. Sin su especificación no se ha podido dar con la trama.
