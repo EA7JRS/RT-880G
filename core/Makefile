@@ -10,7 +10,7 @@ CC := gcc
 HF := -O2 -Wall -Wextra -Wno-unused-parameter -I$(S) -Iport/src
 AX := $(S)/ax25.c $(S)/fx25.c $(S)/il2p.c
 
-test: copias originales declinacion vor reloj ecual afsk12 afsk300 dschf
+test: copias originales declinacion vor reloj ecual afsk12 afsk300 dschf acars
 ecual: | $(O)
 	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wno-sign-conversion -o $(O)/ecual test/ecual.c src/ecual.c -lm && ./$(O)/ecual
 copias:
@@ -61,6 +61,10 @@ afsk12: | $(O)
 afsk300: | $(O)
 	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wno-sign-conversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -Isrc -I$(S) -c src/afsk300.c -o $(O)/afsk300.o
 	$(CC) -O2 -Wall -Wextra -Werror -Wshadow -fsanitize=address,undefined -Isrc -I$(S) -o $(O)/afsk300 test/afsk300.c $(O)/afsk300.o $(AX) -lm && ./$(O)/afsk300
+
+acars: | $(O)
+	$(CC) -O2 -Wall -Wextra -Werror -Wconversion -Wno-sign-conversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -Isrc -c src/acars.c -o $(O)/acars.o
+	$(CC) -O2 -Wall -Wextra -Werror -Wno-stringop-truncation -fsanitize=address,undefined -Isrc -o $(O)/acars test/acars.c $(O)/acars.o -lm && ./$(O)/acars
 
 RJ = $(CC) -O2 -w -I$(S) -Iport/src -DCASO=$(1) -o $(O)/reloj$(1) test/reloj.c src/reloj_audio.c $(2) -lm && ./$(O)/reloj$(1)
 reloj: | $(O)

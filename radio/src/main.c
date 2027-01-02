@@ -101,6 +101,7 @@ static void escucha_audio(void)
 		for (int i = 0; i < n; i++) af_s2 += (uint32_t)((int32_t)x[i] * x[i]);
 		af_n += (uint32_t)n;
 		if (dec_ahora == DEC_APRS12) modem_audio(DEC_APRS12, x, n);
+		else if (dec_ahora == DEC_ACARS) acars_muestras(x, n);
 		else if (dec_ahora == DEC_VOR) { static baja_t b; int16_t y[128]; vorid_muestras(y, baja_8k(&b, x, n, y)); }
 		else if (m.v.cual == P_DIAG && dec_ahora == DEC_NADA) {
 			if (!sinad_va) { turno_limpio(); sinad_va = true; }
@@ -279,6 +280,7 @@ static void traza(uint32_t hz, modo_t modo, int dbm, const placa_rx_t *rx, int s
 	const int af = af_eficaz();
 	if (af >= 0) pon_num(" af ", af);
 	pon_num(" sq ", sql); pon_txt(abierto ? " open" : " shut");
+	if (dec_ahora == DEC_ACARS) { pon_num(" acars ", (int)acars_cuenta.buenos); pon_num("/", (int)acars_cuenta.bloques); }
 	if (dec_ahora == DEC_VOR) { pon_txt(" ident "); pon_txt(vorid.id[0] ? vorid.id : "-"); }
 	pon_txt("\r\n");
 }
@@ -381,12 +383,24 @@ int main(void)
 		(void)mando_tic(&m, ms, trama, (int)sizeof trama);   /* lo que quisiera emitir se descarta: no hay emisión */
 
 		const sintonia_t q = mando_sintonia(&m);
+		{                                       /* ACARS: cada mensaje, por el cable */
+			static uint32_t visto;
+			if (m.acars_n != visto) {
+				const acars_t *a = &m.acars[0].m;
+				visto = m.acars_n;
+				pon_txt("acars "); pon_mhz(q.hz); uart_putc(' '); pon_txt(a->matricula); uart_putc(' '); pon_txt(a->vuelo[0] ? a->vuelo : "-"); uart_putc(' '); pon_txt(a->etiqueta);
+				pon_txt(a->de_tierra ? " UP " : " DN ");
+				for (int i = 0; i < a->n && i < 100; i++) uart_putc(a->texto[i] == '\n' ? '|' : a->texto[i]);
+				pon_txt("\r\n");
+			}
+		}
 		if (q.dec != dec_ahora) {              /* al cambiar, el decodificador desde cero */
 			if (dec_ahora == DEC_SAME) same_reset();        /* antes de soltar la zona: lo que tenía a medias no vale */
 			dec_ahora = q.dec;
 			modem_audio(DEC_NADA, 0, 0);
 			sinad_va = false;
-			if (q.dec == DEC_APRS12 || q.dec == DEC_VOR || q.dec == DEC_DSC || q.dec == DEC_SAME) turno_limpio();
+			if (q.dec == DEC_APRS12 || q.dec == DEC_VOR || q.dec == DEC_DSC || q.dec == DEC_SAME || q.dec == DEC_ACARS) turno_limpio();
+			if (q.dec == DEC_ACARS) acars_inicio();
 			if (q.dec == DEC_DSC) dsc_start();
 			if (q.dec == DEC_VOR) vorid_inicio(); else modem_audio((dec_t)q.dec, 0, 0);
 		}
