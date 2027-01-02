@@ -76,7 +76,7 @@ static void send(const uint8_t *msg, int k, double amp, double sigma, double til
 	for (int i = 0; i < 800; i++) pcm[ns++] = (int16_t)(sigma * 2000 * gauss());
 	for (int i = 0; i < ns; i += 256) dsc_samples(pcm + i, ns - i < 256 ? ns - i : 256);
 }
-int main(void)
+int main(int argc, char **argv)
 {
 	int bad = 0;
 	for (int s = 0; s < 128; s++) if (dsc_symbol_of(dsc_codeword(s)) != s) bad++;
@@ -146,21 +146,35 @@ int main(void)
 	  k = alert(m); int nb = air(m, k, bits);
 	  double spb = 80.0, ph = 0; int ns = 0;		// 8000 / 100 baud
 	  for (int i = 0; i < 1600; i++) pcm[ns++] = (int16_t)(0.1 * 2000 * gauss());
-	  for (int s = 0; s < (int)(nb * spb); s++) { int b = bits[(int)(s / spb)]; ph += 2 * M_PI * (b ? 1785.0 : 1615.0) / 8000; pcm[ns++] = (int16_t)(2000 * (0.5 * sin(ph) + 0.08 * gauss())); }
+	  for (int s = 0; s < (int)(nb * spb); s++) { int b = bits[(int)(s / spb)]; ph += 2 * M_PI * (b ? 1615.0 : 1785.0) / 8000; pcm[ns++] = (int16_t)(2000 * (0.5 * sin(ph) + 0.08 * gauss())); }
 	  for (int i = 0; i < 1600; i++) pcm[ns++] = (int16_t)(0.1 * 2000 * gauss());
 	  uint32_t rd0 = dsc_calls, bd0 = dsc_bad; dsc_tick_s(90000);	// (224123456 was already heard on VHF above, so it is a repeat here, not new — count a clean read in this feed)
 	  for (int i = 0; i < ns; i += 256) dsc_samples(pcm + i, ns - i < 256 ? ns - i : 256);
-	  check("MF/HF 100 baud: the distress alert read, no error", dsc_calls > rd0 && dsc_bad == bd0); }
+	  check("MF/HF 100 baud: the distress alert read, no error", dsc_calls > rd0 && dsc_bad == bd0);
+	  // the polarity of M.493: 1 is the lower tone. With the tones swapped (an LSB recording) nothing may come out
+	  dsc_mode(1); ns = 0; ph = 0;
+	  for (int s = 0; s < (int)(nb * spb); s++) { int b = bits[(int)(s / spb)]; ph += 2 * M_PI * (b ? 1785.0 : 1615.0) / 8000; pcm[ns++] = (int16_t)(2000 * (0.5 * sin(ph) + 0.08 * gauss())); }
+	  rd0 = dsc_calls - dsc_bad;
+	  for (int i = 0; i < ns; i += 256) dsc_samples(pcm + i, ns - i < 256 ? ns - i : 256);
+	  check("MF/HF: the tones the wrong way round do not read", dsc_calls - dsc_bad == rd0); }
 	// EA7JRS: the AFC pulls the tones to a pair tuned 100 Hz high (centre 1800 instead of 1700)
 	dsc_mode(1);
 	{ static int16_t pcm[500000]; static uint8_t bits[4000];
 	  k = urgent(m); int nb = air(m, k, bits);
 	  double spb = 80.0, ph = 0; int ns = 0;
-	  for (int i = 0; i < 24000; i++) { ph += 2 * M_PI * (i & 1 ? 1885.0 : 1715.0) / 8000; pcm[ns++] = (int16_t)(2000 * (0.5 * sin(ph) + 0.05 * gauss())); }	// 3 s of reversals to let the AFC settle
-	  for (int s = 0; s < (int)(nb * spb); s++) { int b = bits[(int)(s / spb)]; ph += 2 * M_PI * (b ? 1885.0 : 1715.0) / 8000; pcm[ns++] = (int16_t)(2000 * (0.5 * sin(ph) + 0.05 * gauss())); }
+	  for (int i = 0; i < 24000; i++) { ph += 2 * M_PI * (i & 1 ? 1715.0 : 1885.0) / 8000; pcm[ns++] = (int16_t)(2000 * (0.5 * sin(ph) + 0.05 * gauss())); }	// 3 s of reversals to let the AFC settle
+	  for (int s = 0; s < (int)(nb * spb); s++) { int b = bits[(int)(s / spb)]; ph += 2 * M_PI * (b ? 1715.0 : 1885.0) / 8000; pcm[ns++] = (int16_t)(2000 * (0.5 * sin(ph) + 0.05 * gauss())); }
 	  uint32_t rd0 = dsc_calls, bd0 = dsc_bad; dsc_tick_s(95000);
 	  for (int i = 0; i < ns; i += 256) dsc_samples(pcm + i, ns - i < 256 ? ns - i : 256);
 	  check("MF/HF AFC: a pair tuned 100 Hz high still reads", dsc_calls > rd0 && dsc_bad == bd0); }
+	// real recordings, if at hand (not in the repository): dsc_test file.raw... (s16le, mono, 8 kHz, tones about 1700 Hz)
+	for (int a = 1; a < argc; a++) {
+		static int16_t pcm[400000]; FILE *f = fopen(argv[a], "rb"); if (!f) continue;
+		int ns = (int)fread(pcm, 2, 400000, f); fclose(f); dsc_mode(1); ndsc = 0;
+		for (int i = 0; i < ns; i += 256) dsc_samples(pcm + i, ns - i < 256 ? ns - i : 256);
+		for (int i = 0; i < ndsc; i++) printf("%s: format %d, %09u to %09u\n", argv[a], dsc_list[i].c.fmt, (unsigned)dsc_list[i].c.self, (unsigned)dsc_list[i].c.addr);
+		if (!ndsc) printf("%s: nothing\n", argv[a]);
+	}
 	dsc_mode(0);
 	printf(fails ? "dsc_test: %d of %d FAILED\n" : "dsc_test: all %d passed\n", fails ? fails : n, n);
 	return fails != 0;
