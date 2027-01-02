@@ -38,6 +38,7 @@ typedef struct {
 	fm_radio_t fm;
 	canal_t fm_antes; uint8_t fm_dentro, fm_lado;   /* lo que había en el VFO al abrir la radio comercial; vuelve al salir */
 	same_oida_t same[N_SAME];
+	acars_oida_t acars[N_ACARS]; uint32_t acars_n;   /* acars_n: cuántos han entrado, para quien los quiera contar */
 	sintonia_t sint;                /* lo que hay que tener sintonizado ahora */
 	uint32_t vor_leido;             /* vorid.n con el que se buscó */
 	uint32_t fm_puesta;             /* la emisora comercial de la que es el RDS que se enseña */

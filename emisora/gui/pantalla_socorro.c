@@ -354,3 +354,33 @@ void same_pant(lienzo_t *l, const vista_t *v, const tema_t *t)
 	}
 	pie_escucha(l, t, "LISTENING TO THE STRONGEST", t->cian, v->aj->condado[0] ? "OTHER COUNTIES: LISTED, NO ALARM" : "# SETS YOUR COUNTY");
 }
+
+/* ---- ACARS: los mensajes entre aviones y tierra ---- */
+const uint32_t acars_hz[ACARS_N] = { 131725000u, 131525000u, 131825000u, 131550000u };        /* los tres de Europa (AIC 10/23) y el principal del resto del mundo */
+void acars_pant(lienzo_t *l, const vista_t *v, const tema_t *t)
+{
+	txt_t f = { "", 0 }; deci(&f, (int32_t)(acars_hz[v->acars_canal % ACARS_N] / 1000), 3); mas(&f, " AM");
+	cabecera(l, t, "ACARS", v->n_acars, f.t, t->cian);
+	if (!v->n_acars) { texto_c(l, &letra18, 120, 110, "NO MESSAGES YET", t->apagado); texto_c(l, &letra15, 120, 138, "Aircraft data: listen near an airport", t->tenue); }
+	for (int i = 0; i < v->n_acars; i++) {
+		const acars_t *m = &v->acars[i].m;
+		const int y = 42 + i * 22, act = i == v->sel;
+		if (fuera(l, y, 21)) continue;
+		caja(l, 3, y, 234, 21, 5, act ? t->tecla : t->panel, act ? t->cian : t->borde);
+		txt_t q = { "", 0 }, e = { "", 0 };
+		mas(&q, m->matricula); if (m->vuelo[0]) { mas(&q, " "); mas(&q, m->vuelo); }
+		edad(&e, v->aprs->s - v->acars[i].s);
+		texto(l, &letra12, 9, y + 4, m->de_tierra ? "UP" : "DN", m->de_tierra ? t->ambar : t->verde);
+		texto_corta(l, &letra15, 30, y + 1, 130, q.t, t->texto);
+		texto_d(l, &letra12, 196, y + 4, m->etiqueta, t->tenue); texto_d(l, &letra12, 231, y + 4, e.t, t->tenue);
+	}
+	if (v->n_acars) {
+		const acars_t *m = &v->acars[v->sel < v->n_acars ? v->sel : 0].m;
+		const char *q = acars_que(m->etiqueta);
+		const int y = 46 + v->n_acars * 22;
+		texto(l, &letra12, 8, y, q[0] ? q : m->de_tierra ? "GROUND TO AIRCRAFT" : "AIRCRAFT TO GROUND", t->cian);
+		if (m->sigue) texto_d(l, &letra12, 231, y, "MORE FOLLOWS", t->ambar);
+		parrafo(l, &letra12, 8, y + 15, 224, 13, (247 - y - 15) / 13, m->n ? m->texto : "(no text)", m->n ? t->texto : t->tenue);
+	}
+	pie_escucha(l, t, "RECEIVE ONLY: DO NOT SHARE", t->ambar, "* # CHANNEL   UP DOWN MESSAGE");
+}

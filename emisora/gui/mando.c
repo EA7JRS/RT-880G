@@ -130,7 +130,7 @@ void mando_inicio(mando_t *m, const ajustes_t *g, const memoria_t *mem, int n, u
 	aprs_inicio(&m->aprs, &m->aj.bcn, semilla);
 	altura_inicio(&m->alt);
 	m->v.vfo = &m->vfo; m->v.aprs = &m->aprs; m->v.ed = &m->ed; m->v.aj = &m->aj; m->v.alt = &m->alt; m->v.rastro = &m->rastro; m->v.alcance = 4;
-	m->v.al = &m->al; m->v.esc = &m->esc; m->v.bus = &m->bus; m->v.pas = &m->pas; m->v.same = m->same; m->v.fm = &m->fm; m->v.cw = &m->cw;
+	m->v.al = &m->al; m->v.esc = &m->esc; m->v.bus = &m->bus; m->v.pas = &m->pas; m->v.same = m->same; m->v.acars = m->acars; m->v.fm = &m->fm; m->v.cw = &m->cw;
 	refleja(m);
 	if (m->aj.mob) { pon_mob(m); m->v.cual = P_BRUJULA; mando_aviso(m, "MOB IS ACTIVE"); }          /* se apagó con un hombre al agua: sigue, y a la vista */
 }
@@ -536,6 +536,15 @@ static void decodifica(mando_t *m, uint32_t ms)         /* lo que han sacado los
 	if ((k = dsc_new()) >= 0 && k < ndsc) alerta_dsc(m, &dsc_list[k]);
 	if ((k = b406_new()) >= 0 && k < nb406) alerta_406(m, &b406_list[k]);
 	if (same_poll(&q)) alerta_same(m, &q);
+	if (m->sint.dec == DEC_ACARS) {
+		if (acars_saca(&m->acars[N_ACARS - 1].m)) {     /* en el sitio del más viejo, y de ahí al primero */
+			acars_oida_t a = m->acars[N_ACARS - 1]; a.s = m->aprs.s;
+			memmove(&m->acars[1], &m->acars[0], sizeof m->acars[0] * (N_ACARS - 1)); m->acars[0] = a;
+			if (m->v.n_acars < N_ACARS) m->v.n_acars++;
+			m->acars_n++;
+			if (m->v.cual == P_ACARS && m->v.sel && m->v.sel < N_ACARS - 1) m->v.sel++;      /* la elección no se mueve con las que entran */
+		}
+	}
 	if (m->v.oir_canal) {
 		if (m->v.cual != P_DSC && m->v.cual != P_DSC1) m->v.oir_canal = 0;
 		else if (m->v.abierto) m->callado_ms = 0;
@@ -571,6 +580,7 @@ static void sintoniza(mando_t *m, uint32_t ms)
 		break;
 	case P_EPIRB: case P_EPIRB1: s = gu_sint[GU_406]; break;
 	case P_BUSCAR: if (m->bus.en406) s = gu_sint[GU_406]; else s = (sintonia_t){ 121500000u, M_AM, DEC_121, 0, 0, 0 }; break;
+	case P_ACARS: s = (sintonia_t){ acars_hz[v->acars_canal % ACARS_N], M_AM, DEC_ACARS, 0, 0, 0 }; break;
 	case P_SAME: s = (sintonia_t){ noaa_hz[m->esc.same_canal], M_FM, DEC_SAME, 0, 0, 0 }; break;
 	case P_OPERACION: solo = nav_de(c) != NAV_NO || m->scan.dir; break;      /* en SCAN, sin guardias de por medio */           /* la identificación y el radial piden escucha seguida */
 	case P_SAT1: if (m->pas.hay && m->pas.bajada && m->pas.ahora.el > 0) s = (sintonia_t){ m->pas.bajada, M_FM, DEC_NADA, 0, 0, 0 }; else solo = 0; break;
@@ -578,7 +588,7 @@ static void sintoniza(mando_t *m, uint32_t ms)
 	case P_DIAG: break;     /* escucha seguida: se mide lo del VFO, sin guardias */
 	default: solo = 0; break;
 	}
-	switch (m->sint.dec) { case DEC_APRS12: case DEC_APRS300: case DEC_APRS48: case DEC_APRS96: leyendo = modem_ocupado(); break; case DEC_DSC: leyendo = dsc_busy(); break; case DEC_DSCHF: leyendo = dschf_ocupado(); break; case DEC_406: leyendo = b406_busy(); break; case DEC_SAME: leyendo = same_busy(); break; default: break; }
+	switch (m->sint.dec) { case DEC_APRS12: case DEC_APRS300: case DEC_APRS48: case DEC_APRS96: leyendo = modem_ocupado(); break; case DEC_DSC: leyendo = dsc_busy(); break; case DEC_DSCHF: leyendo = dschf_ocupado(); break; case DEC_406: leyendo = b406_busy(); break; case DEC_SAME: leyendo = same_busy(); break; case DEC_ACARS: leyendo = acars_ocupado(); break; default: break; }
 	m->sint = escucha_tic(&m->esc, &s, solo, m->aj.guardia, ms, v->abierto, leyendo, v->dbm);
 }
 void mando_senal(mando_t *m, int dbm, int abierto) { if (!m->esc.mira) m->v.dbm = dbm; m->v.abierto = abierto != 0; }
@@ -713,6 +723,7 @@ void mando_funcion(mando_t *m, int f)
 	case FN_DSC: ir(m, P_DSC); break;
 	case FN_EPIRB: ir(m, P_EPIRB); break;
 	case FN_SAME: ir(m, P_SAME); break;
+	case FN_ACARS: ir(m, P_ACARS); break;
 	case FN_SAT: ir(m, P_SAT); break;
 	case FN_FM:             /* la radio comercial tiene su pantalla; al salir, el VFO vuelve a donde estaba */
 		if (v->cual == P_FM) { atras(m); break; }      /* la misma tecla la cierra */
@@ -1004,6 +1015,10 @@ void mando_tecla(mando_t *m, pulsa_t p)
 		aviso(m, "TX LOCKED");          /* sin emisión no hay DTMF: la orden se queda en la pantalla */
 		break;
 	}
+	case P_ACARS:
+		if (dir) mueve(&v->sel, v->n_acars, -dir);
+		else if (lado) v->acars_canal = (uint8_t)((v->acars_canal + ACARS_N + (unsigned)lado) % ACARS_N);
+		break;
 	case P_SAME:
 		if (dir) mueve(&v->sel, v->n_same, -dir);
 		else if (k == T_ALM) {

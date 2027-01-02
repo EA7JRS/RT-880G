@@ -14,12 +14,13 @@
 #include "lienzo.h"
 #include "pasos.h"
 #include "same.h"
+#include "acars.h"
 #include "rastro.h"
 #include "vfo.h"
 #include "b406.h"
 #include "dsc.h"
 
-enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, P_GUARDIA, P_DSC, P_DSC1, P_EPIRB, P_EPIRB1, P_BUSCAR, P_SAME, P_SAT, P_SAT1, P_FM, P_DIAG, P_ASL, N_PANTALLAS };
+enum { P_OPERACION, P_BRUJULA, P_GPS, P_RELOJ, P_BALIZA, P_ESTACIONES, P_FICHA, P_MENSAJES, P_CHARLA, P_ESCRIBIR, P_RAPIDOS, P_ALTURA, P_FMENU, P_AJUSTES, P_GRUPO, P_BUSCA, P_ACERCA, P_MAPA, P_GUARDIA, P_DSC, P_DSC1, P_EPIRB, P_EPIRB1, P_BUSCAR, P_SAME, P_SAT, P_SAT1, P_FM, P_DIAG, P_ASL, P_ACARS, N_PANTALLAS };
 enum { TEMA_OSCURO, TEMA_CLARO, TEMA_NOCHE, N_TEMAS };
 
 /* Búsqueda de una baliza por su señal: el último minuto, y dónde se ha oído más fuerte */
@@ -27,6 +28,10 @@ enum { TEMA_OSCURO, TEMA_CLARO, TEMA_NOCHE, N_TEMAS };
 typedef struct { int16_t h[N_SENAL]; uint8_t n, hay_pico, atenua, pita; int16_t pico; int32_t pla, plo; uint16_t ms; uint8_t en406; } busca_t;
 #define N_SAME 4
 typedef struct { same_msg_t m; uint32_t s; uint8_t mia; } same_oida_t;
+#define N_ACARS 4
+typedef struct { acars_t m; uint32_t s; } acars_oida_t;
+#define ACARS_N 4
+extern const uint32_t acars_hz[ACARS_N];        /* los canales de ACARS que se escuchan, uno cada vez */
 
 /* Radio comercial: lo que se está tecleando, la lista de guardadas y la búsqueda en marcha */
 typedef struct { char tec[5]; uint8_t n_tec, lista, sel; int8_t busca; uint8_t salto; } fm_radio_t;   /* salto: en la emisora de otra red que da tráfico (EON) */
@@ -90,6 +95,7 @@ typedef struct {
 	const pasos_t *pas;
 	const fm_radio_t *fm;
 	const same_oida_t *same; uint8_t n_same;
+	const acars_oida_t *acars; uint8_t n_acars, acars_canal;
 	char elegida[16];       /* DSC y 406: cuál, por su nombre; si entra otra, la elección no se mueve */
 	uint16_t oir_canal;     /* DSC: escuchando en este canal en vez del 70 */
 	uint8_t dsc_banda;      /* DSC: 0 el canal 70; 1 a DSCHF_N, dschf_hz[dsc_banda - 1] en USB */

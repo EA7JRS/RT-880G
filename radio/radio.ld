@@ -25,6 +25,7 @@ SECTIONS {
     .turno_vor { *vorid.o(.bss.s .bss.plano) }
     .turno_sinad { *sinad.o(.bss.m) *main.o(.bss.sinad_paso) }
     .turno_dsc { *dsc.o(.bss.d) }
+    .turno_acars { *acars.o(.bss.d) }
     .turno_same { *same.o(.bss.copy .bss.out_hdr .bss.last_emit) }
   } > RAM
   . = ALIGN(4); __stop_turno = .;

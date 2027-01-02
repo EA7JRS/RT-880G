@@ -252,6 +252,21 @@ def ax25(origen, destino, info):
     return dir(destino, 0) + dir(origen, 1) + b"\x03\xf0" + info
 
 
+def acars_audio(b):
+    """Un bloque de ACARS (de tras SOH al ETX, sin paridad) en MSK de 2400 Bd a 12 kHz, en cuentas del ADC"""
+    par = lambda c: c | (0 if bin(c).count("1") & 1 else 0x80)
+    b = bytes(par(c) for c in b); crc = 0
+    for c in b:
+        crc ^= c
+        for _ in range(8): crc = crc >> 1 ^ 0x8408 if crc & 1 else crc >> 1
+    todo = bytes([0xAB, 0x2A, 0x16, 0x16, 0x01]) + b + bytes([crc & 255, crc >> 8, 0x7F])
+    bits = [1] * 128 + [c >> i & 1 for c in todo for i in range(8)]
+    x, f, antes = [2048] * 600, 0.0, 1
+    for v in bits:
+        for _ in range(5): f += 2 * math.pi * (2400 if v == antes else 1200) / 12000; x.append(2048 + int(500 * math.sin(f)))
+        antes = v
+    return x + [2048] * 600
+
 def afsk1200(trama, hz=12000, flags=40):
     """Bell 202 con fase continua: HDLC, relleno de bits, NRZI (un 0 cambia de tono); 12 bits como los del ADC"""
     f = trama + struct.pack("<H", crc_x25(trama))
@@ -496,6 +511,16 @@ def main():
     assert llama(m, sym, "vfo_poner", vfo, 144_800_000) and llama(m, sym, "vfo_modo_poner", vfo, 5); m.audio = []
     corre(m, 60_000_000)
     print("VOR: el audio de AM llega al lector de la identificación")
+    # ACARS: un bloque hecho aquí, por PA5, en 131,725 MHz; sale en la lista y por el cable
+    raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    fns = re.findall(r"FN_\w+", re.search(r"enum \{(.*?)N_FN", open(os.path.join(raiz, "emisora/src/funciones.h"), encoding="utf-8").read(), re.S)[1])
+    llama(m, sym, "mando_funcion", sym["m"], fns.index("FN_ACARS")); corre(m, 40_000_000)
+    assert m.bka.reg[0x47] == 0x6740, "ACARS en AM"
+    m.audio = acars_audio(b"2.EC-MLP\x15H13\x02M01AIB3952RT-880G POR PA5\x03"); k = len(m.out); corre(m, 10_000 * len(m.audio) + 60_000_000)
+    ac = [t for t in bytes(m.out[k:]).decode("ascii", "replace").splitlines() if t.startswith("acars ")]
+    assert ac and "131.725" in ac[0] and "EC-MLP IB3952 H1 DN RT-880G POR PA5" in ac[0], f"ACARS: {ac}"
+    print("ACARS por el cable:", ac[0])
+    m.u.mem_write(sym["m"] + desplazamiento("v.cual"), b"\0"); m.audio = []; corre(m, 60_000_000)
     # DIAG en FM con un tono de 1 kHz: SINAD en la pantalla y en la traza; al salir, la RAM vuelve al de APRS (la baliza, abajo)
     raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
     fns = re.findall(r"FN_\w+", re.search(r"enum \{(.*?)N_FN", open(os.path.join(raiz, "emisora/src/funciones.h"), encoding="utf-8").read(), re.S)[1])
