@@ -105,7 +105,6 @@ Comprobado con bloques hechos a propósito (200 seguidos de 200 con ruido y el r
 - **Boya de 29,525 MHz**: FSK de 152 Hz a 81,92 baudios, la velocidad de las boyas de oleaje Datawell. Sin su especificación no se ha podido dar con la trama.
 
 ## Balizas IBP
-## Balizas IBP
 
 `core/wavexplus/src/ibp.c`, copia de WAVE-X+: la tabla de las 18 balizas del International Beacon Project (NCDXF / IARU) y su horario, el mismo que la app APRS LoRa+. Cada baliza emite 10 s por banda (su indicativo en CW a 22 ppm y cuatro rayas de 100 W, 10 W, 1 W y 100 mW), empieza en 14.100 y sube una banda cada 10 s; el ciclo, de 3 minutos, va alineado con las 00:00 UTC.
 
