@@ -65,7 +65,6 @@ Son las que Radtel tendría que cumplir con su firmware. Este proyecto solo las 
 | Norma | Servicio |
 |---|---|
 | UIT-R M.493 (rev. 10 en la VHF; rev. 15 para la onda media y corta) | Llamada selectiva digital (LSD/DSC), canal 70 y bandas de MF/HF |
-| ARINC 618 (ACARS, enlace en VHF) | MSK de 2400 baudios, paridad, CRC y forma del bloque. De memoria y de acarsdec: la norma es de pago y no se ha leído. Contrastado con una grabación real |
 | ETSI EN 301 025 V2.1.1, cláusula 10 | Método de prueba del receptor de DSC (BER ≤ 10⁻²); solo como referencia de medida |
 | Cospas-Sarsat C/S T.001 | Radiobalizas de 406 MHz, primera generación |
 | NWSI 10-1712 y 47 CFR parte 11 (EE. UU.) | Avisos meteorológicos SAME de NOAA Weather Radio |

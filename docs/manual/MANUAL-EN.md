@@ -387,7 +387,6 @@ Other lines come in between, when something happens:
 |---|---|
 | `aprs …` | an APRS frame received |
 | `mdc …` | an MDC-1200 burst: command, argument, unit and status |
-| `acars …` | an ACARS message: frequency, registration, flight, label, direction (`DN` from the aircraft, `UP` from the ground) and text |
 | `clock: GPS`, `clock: RDS` | where the time comes from, each time it changes |
 | `stack N of M` | stack used, in bytes, every minute |
 | `norx …` | the receiver is not running, and why: 1, no receiver for that frequency; 2, the chip does not tune; 3, the mode |
@@ -433,8 +432,6 @@ py tools\aprs_oidas.py COM3
 It says who it was, whether it came in as **AX.25**, **FX.25** or **IL2P**, whether it arrived whole (`clean`) or had to be corrected (`bits`, by changing doubtful bits; `fec`, by the FX.25 or IL2P correction), the level, the distance and whether it was heard direct. Ctrl+C gives the count by type and by station. A note and Enter start another stretch: useful to compare antennas or attenuators. Everything is kept in `oidas-DATE-TIME.txt`. The distance needs a GPS position in the radio. *Not yet tested on the radio.*
 
 ### AllStarLink: commanding a node from the keypad
-
-**ACARS** (F menu, *NAV* page, key 9). The text messages between aircraft and the ground, in AM. The radio listens on 131.725 MHz; `*` and `#` go to 131.525, 131.825 and 131.550. At the top, the last four (`DN` from the aircraft, `UP` from the ground, registration, flight, label and age); ▲▼ pick one and its text shows below. Receive only, and you need to be near an airport or an airway. They are not meant for the public: do not disclose them. Not tried on the radio yet.
 
 F menu, *SYSTEM* page, key `#` (**ALLSTAR**). An AllStarLink node takes DTMF commands on its own frequency; this
 screen composes them, with the same rules as WAVE-X+:

@@ -55,7 +55,6 @@ static const char *pie(const vista_t *v, int f, txt_t *o)       /* la segunda lÃ
 	case FN_SETAPRS: mas(o, "APRS"); break;
 	case FN_KEYS: mas(o, "ASSIGN"); break;
 	case FN_ASL: mas(o, "NODE DTMF"); break;
-	case FN_ACARS: num(o, v->n_acars, 1); mas(o, " HEARD"); break;
 	case FN_ABOUT: { char ver[8]; int n = 0; while (n < 7 && VERSION_FW[n] && VERSION_FW[n] != '-') { ver[n] = VERSION_FW[n]; n++; } ver[n] = 0; mas(o, ver); break; }      /* sin el commit: no cabe */
 	default: break;
 	}

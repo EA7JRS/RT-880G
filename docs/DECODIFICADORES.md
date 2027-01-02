@@ -34,7 +34,6 @@ La RT-880G tiene la misma limitación: solo un receptor de VHF y UHF. El SI4732 
 | WATCH | F, 4.ª página, `*` | enciende CH 16, DSC, 406 y SAME, y dice qué parte del tiempo los escucha |
 | DSC | F, 4.ª página, 9 | llamadas, ficha, ir a, escuchar el canal; `*` canal automático; `0` canal 70 u onda media y corta |
 | EPIRB | F, 4.ª página, 8 | balizas, ficha, ir a, buscar por señal |
-| ACARS | F, 3.ª página, 9 | mensajes entre aviones y tierra, los cuatro últimos con su texto; `*` `#` canal |
 | SEARCH | `#` en EPIRB | 121,5 o 406 MHz: nivel, último minuto y dónde se oyó más fuerte |
 | SAME | F, 4.ª página, 7 | cuatro últimas alertas; `#` pone el condado |
 | SAT | F, 3.ª página, 7 | pasos, cielo, puntería y Doppler |
@@ -93,13 +92,10 @@ Audios aportados por Manuel (mp3, pasados a 8000 muestras/s), leídos en el PC c
 
 **El tono de socorro saltaba con voz** (también con CW, llamadas de 5 tonos y packet): el detector (`elt_block()` de `analog.c`, copia de WAVE-X+) solo contaba las bajadas de la frecuencia. Corregido en WAVE-X+ 2.1.51 y copiado aquí el 2027-01-02: ahora mira la forma del barrido y su ritmo durante un segundo. Con las 21 grabaciones, solo salta con la radiobaliza; con ruido la sigue viendo hasta 3 dB de señal a ruido.
 
-## ACARS
+## Decodificados en el PC y no integrados
 
-`core/src/acars.c`, propio (la idea del demodulador, de acarsdec de Thierry Leconte, escrito de nuevo). ARINC 618: MSK de 2400 baudios, tonos de 1200 y 2400 Hz, en AM. Un oscilador de 1800 Hz enganchado a la señal hace de portadora y de reloj. Van dos lectores a medio bit uno del otro: con el tono seguido que precede a cada bloque, uno solo se queda mal colocado la mitad de las veces. Paridad impar por letra y CRC de 16 bits; con una o dos letras tocadas, se arregla.
-
-Comprobado con bloques hechos a propósito (200 seguidos de 200 con ruido y el reloj hasta un 0,15 % fuera; 28 de 30 con la señal 3 dB sobre el ruido en 6 kHz) y con una grabación real: los 14 bloques, de un vuelo de Air New Zealand y su estación de tierra. Cuesta 3,6 KB de flash y 1 KB de RAM. Sin probar en la radio: depende de que la AM entregue el audio sin recortar los 2400 Hz.
-
-**No hechos, y por qué** (leídos en el PC con las grabaciones del 2 de enero):
+Leídos con las grabaciones del 2 de enero de 2027. Ninguno está en la radio:
+- **ACARS** (mensajes entre aviones y tierra; MSK de 2400 baudios en AM): se programó y leyó entera una grabación real (14 bloques de 14). **Retirado por decisión de Manuel el mismo día**: no hace falta y costaba 3,6 KB de flash y 1 KB de RAM. El código queda en el historial (PR 165).
 - **ALE-400** (8 tonos, 50 baudios, onda corta de aficionado): decodificado en el PC (una llamada de MUNICH a BERLIN). Se integrará cuando el SI4732 reciba onda corta en banda lateral.
 - **AMSAT P3** (BPSK de 400 bit/s): decodificado en el PC («HI, THIS IS AMSAT P3-D», 1999). Hoy solo lo emite la baliza de QO-100, en 10 489,750 MHz: hace falta un LNB, y su deriva es mayor que lo que tolera el decodificador.
 - **Boya de 29,525 MHz**: FSK de 152 Hz a 81,92 baudios, la velocidad de las boyas de oleaje Datawell. Sin su especificación no se ha podido dar con la trama.

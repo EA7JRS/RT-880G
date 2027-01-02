@@ -237,11 +237,6 @@ int main(int argc, char **argv)
 	m.v.diag.hay_sinad = 1; m.v.diag.sinad10 = 123; m.v.diag.psof10 = 151; foto("diag_sinad"); m = antes; }
 	{ mando_t antes = m;        /* banda aérea, canal de 8,33 kHz: el número arriba y la frecuencia abajo */
 	vfo_poner(&m.vfo, 132010000u); vfo_paso_poner(vfo_ahora(&m.vfo), 8330u); mando_tic(&m, 100, 0, 0); foto("operacion_833"); m = antes; }
-	{ mando_t antes = m;        /* ACARS, con mensajes inventados */
-	static const struct { const char *r, *v, *e, *q; char b; } ej[4] = { { "EC-MLP", "IB3952", "H1", "#M1BPOSN3631W00617,VJF,104215,350,ROTAX,1051,SVL,M54,27045,142", '3' }, { "EC-NBE", "", "_d", "", 'S' }, { "EC-NBE", "VY1274", "QC", "LEJR1038 LEBL 0042", '1' }, { "G-EUUY", "BA0492", "5Z", "REQ GATE INFO LEMG", '7' } };
-	mando_funcion(&m, FN_ACARS);
-	for (int i = 0; i < 4; i++) { acars_t *a = &m.acars[i].m; snprintf(a->matricula, 8, "%s", ej[i].r); snprintf(a->vuelo, 7, "%s", ej[i].v); snprintf(a->etiqueta, 3, "%s", ej[i].e); snprintf(a->texto, sizeof a->texto, "%s", ej[i].q); a->n = (uint8_t)strlen(a->texto); a->de_tierra = ej[i].b == 'S'; m.acars[i].s = m.aprs.s > 40u * (unsigned)i ? m.aprs.s - 40u * (unsigned)i : 0; }
-	m.v.n_acars = 4; foto("acars"); memset(m.acars, 0, sizeof m.acars); m.v.n_acars = 0; m = antes; }
 	{ mando_t antes = m;        /* AllStarLink: enlazar con un nodo; los últimos, abajo */
 	mando_funcion(&m, FN_ASL); asl_recent_add(m.asl_mem, 2000); asl_recent_add(m.asl_mem, 27339); asl_recent_add(m.asl_mem, 51018);
 	m.v.asl.nodo = 51018; foto("allstar"); m = antes; }

@@ -41,7 +41,6 @@ void epirb(lienzo_t *l, const vista_t *v, const tema_t *t);
 void epirb_ficha(lienzo_t *l, const vista_t *v, const tema_t *t);
 void buscar(lienzo_t *l, const vista_t *v, const tema_t *t);
 void same_pant(lienzo_t *l, const vista_t *v, const tema_t *t);
-void acars_pant(lienzo_t *l, const vista_t *v, const tema_t *t);
 void satelites(lienzo_t *l, const vista_t *v, const tema_t *t);
 void satelite(lienzo_t *l, const vista_t *v, const tema_t *t);
 void radio_fm(lienzo_t *l, const vista_t *v, const tema_t *t);
