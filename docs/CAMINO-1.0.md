@@ -32,6 +32,15 @@ Leyenda: ✅ hecho y probado en la radio · 🟡 hecho, falta probarlo en la rad
 | 🟡 | AM de banda aérea | **Se oye bien desde la 0.0.6** (Manuel, 2027-01-01: estaciones aeronáuticas, con el audio 8 dB más alto): el programa apagaba el receptor. Los canales de 8,33 kHz, probados en pantalla (2027-01-02). Falta: oír uno activo, decidir entre *Auto* y *Factory* y la identificación de un VOR ([PLAN-RF](pruebas/PLAN-RF.md)). 10 dB (S+N)/N ≥ fábrica |
 | 🟡 | **SSB y CW en recepción** (Manuel, 2026-12-30: entran en la 1.0) | BK4819 de 28 MHz arriba con la receta de WAVE-X+: hecho en la 0.0.5; CW y USB probados en 2 m, bien centrados (2026-12-31). Falta el SI4732 por debajo, con su parche ([ficha 02](drivers/02-bk4819.md), [ficha 10](drivers/10-audio-dsp.md)). Ruido y selectividad frente a fábrica |
 | ⬜ | **Módem CMX868** (Manuel, 2026-12-30: se aprovecha) | En recepción, a la vez que el decodificador de PA5: la trama que saquen los dos entra una vez (como en el simulador). En emisión, AFSK 1200 limpio para el APRS. Hoy `modem=sin_probar`: primero que conteste por C-BUS |
+| ✅ | La hora por RDS, sin GPS | En la radio (2027-01-02): en ámbar, y `clock: RDS` en la traza |
+| ✅ | **MDC-1200** en FM de voz | En la radio (2027-01-02), con un DM-32: sale la identificación. Solo se muestra |
+| ✅ | Pantalla **ALLSTAR** | En la radio (2027-01-02): orden, nodo, BACK y `TX LOCKED`. Emitir, después de la 1.0 |
+| ✅ | Memoria compartida entre decodificadores | En la radio (2027-01-02): APRS, VOR, DIAG y vuelta; pila máxima 1772 de 10 560 |
+| ✅ | Tono de socorro de 121,5 MHz sin falsas alarmas | En la radio (2027-01-02), con ruido. En el PC, 21 grabaciones reales |
+| ✅ | USB y CW en 2 m, y MDC, APRS y DIAG con el DM-32 al lado | En la radio (2026-12-31 y 2027-01-02) |
+| 🟡 | **TNC KISS** en recepción | La radio saca las tramas por el cable (2027-01-02, leídas con Python); falta verlas en PinPoint APRS ([KISS](KISS.md)) |
+| 🟡 | Pantalla **DIAG** y la traza | Los mismos números en FM de voz y en la radio comercial (2027-01-02). Falta con generador: SINAD con tono de 1 kHz |
+| ⬜ | Las dos tomas de antena | Primer intento sin conclusión (2027-01-02): se mide en el laboratorio cuánto entra por cada una |
 
 ## 2. Lo que se guarda y la robustez
 
