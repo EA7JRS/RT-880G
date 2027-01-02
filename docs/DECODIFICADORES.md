@@ -70,9 +70,25 @@ Comprobado con llamadas hechas a propósito (con ruido, al revés, con el emisor
 
 Otra grabación aportada por Manuel (2027-01-01) trae una llamada y su acuse: la costera 005030001 (Australia) propone a la 002320001 (Reino Unido) pasar a voz en 8291 kHz, y esta acepta. Salen las dos, sin errores. Medido con las cuatro, añadiendo ruido: a −3 dB de señal a ruido en 4 kHz salen todas; a −6 dB, entre 4 y 10 de cada 10; a −9 dB, solo las de la grabación nueva (14 de 20). El centro de los tonos puede ir hasta 40 Hz fuera de sitio.
 
-`dsc_mode(1)` de `core/wavexplus/src/dsc.c` no sirve para esto: lleva los tonos cambiados y solo lee grabaciones invertidas. Aquí no se usa.
+`dsc_mode(1)` de `core/wavexplus/src/dsc.c` tuvo los tonos cambiados hasta el 2027-01-02 (WAVE-X+, PR 278). Aquí no se usa: este decodificador lee además las grabaciones invertidas.
 
 Todo es solo recepción: no se responde a ninguna llamada DSC. **Ninguna de estas funciones sustituye a un equipo de socorro.**
+
+## Comprobado con grabaciones reales (2027-01-02)
+
+Audios aportados por Manuel (mp3, pasados a 8000 muestras/s), leídos en el PC con el código de la radio. No van al repositorio.
+
+| Grabación | Decodificador | Resultado |
+|---|---|---|
+| ATIS de navegación interior, 1200 Bd, 1300/2100 Hz | demodulador de DSC del canal 70 | las cinco ráfagas enteras cuadran: 9244095162 (PI5162) tres veces y 9244064041 (PF4041) dos. La radio no las enseña: el ATIS no es una llamada DSC |
+| EAS, aviso de tornado (dos) | SAME | cabecera y fin de mensaje en las dos: WXR TOR, KILX/NWS, 2 zonas, 45 min |
+| Packet de 300 Bd, 195 s | AFSK 300 | 89 tramas, todas limpias, con el texto seguido |
+| ILS, con sus tonos de 90 y 150 Hz | identificación en Morse | ISJC, repitiendo la grabación (trae una pasada) |
+| CW, 30 palabras por minuto | CW | `TEST HA8A HA8A`, con algún espacio comido |
+| DTMF | DTMF | 179 cifras; sin lista con que compararlas |
+| Radiobaliza de 121,5 MHz | tono de socorro | lo reconoce desde el principio hasta el final |
+
+**Fallo conocido: el tono de socorro salta con voz.** El detector (`elt_block()` de `analog.c`, copia de WAVE-X+) cuenta las bajadas de la frecuencia, y la voz también baja: dio `DISTRESS TONE HEARD` con voz, con CW, con llamadas de 5 tonos y con packet. **Hasta que se arregle, no fiarse del aviso sin escuchar.**
 
 ## Balizas IBP
 

@@ -299,8 +299,8 @@ static const int16_t sintab[64] = { 0,1606,3196,4756,6270,7723,9102,10393,11585,
 #define W0_VHF 1127428915u		// 2100 Hz
 #define NW_HF 80			// 8000 / 100
 #define SPB_HF 20480			// 80 x 256
-#define W1_HF 958314578u		// 1785 Hz (mark)
-#define W0_HF 867046523u		// 1615 Hz (space)
+#define W1_HF 867046523u		// 1615 Hz: the Y state (1) is the lower tone (M.493 annex 1, 1.4), as on channel 70
+#define W0_HF 958314578u		// 1785 Hz: the B state (0)
 static int m_nw = NW_VHF; static int32_t m_spb = SPB_VHF;
 static uint32_t m_w1 = W1_VHF, m_w0 = W0_VHF;
 // EA7JRS: automatic frequency control for MF / HF (the SSB receiver's tuning puts the pair anywhere ±150 Hz of 1700 Hz).
@@ -380,7 +380,7 @@ void dsc_samples(const int16_t *x, int n)
 					int32_t off = (int32_t)(afc_cross * 1273 / afc_pow);	// 8000 / 2π ≈ 1273
 					if (off > 150) off = 150; else if (off < -150) off = -150;
 					afc_off += d.got_sop ? (off - afc_off > 3 ? 3 : off - afc_off < -3 ? -3 : off - afc_off) : (off - afc_off);	// slow while decoding
-					m_w1 = tone_w(1785 + afc_off); m_w0 = tone_w(1615 + afc_off);
+					m_w1 = tone_w(1615 + afc_off); m_w0 = tone_w(1785 + afc_off);
 				}
 				afc_cross = afc_pow = afc_cnt = 0;
 			}
