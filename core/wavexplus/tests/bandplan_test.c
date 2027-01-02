@@ -16,6 +16,22 @@ int main(void)
 	ok(!bandplan_ok(1, 144450000, BP_DATA, 0, 1, 0), "data in the beacon segment 144.400-144.490");
 	ok(bandplan_ok(1, 144800000, BP_DATA, 0, 1, 0), "APRS on 144.800, by itself");
 	ok(!bandplan_ok(1, 144800000, BP_FM, 0, 0, 0), "FM voice on 144.800: the data segment");
+	// EA7JRS 2.1.53: digital voice in the digital segment (DV internet voice gateways 144.8125-144.8625), not on APRS
+	ok(!bandplan_ok(1, 144800000, BP_DV, 0, 0, 0), "digital voice on 144.800: the APRS channel");
+	ok(bandplan_ok(1, 144812500, BP_DV, 0, 0, 0) && bandplan_ok(1, 144862500, BP_DV, 0, 0, 0), "digital voice on 144.8125 and 144.8625 (DV gateways)");
+	ok(bandplan_ok(1, 144812500, BP_DV, 0, 1, 0), "a DV gateway (hotspot, unattended) on 144.8125");
+	ok(bandplan_ok(1, 144950000, BP_DV, 0, 0, 0), "digital voice on 144.950");
+	ok(bandplan_ok(1, 144875000, BP_DATA, 0, 1, 0), "data on 144.875, by itself");
+	ok(!bandplan_ok(1, 144875000, BP_FM, 0, 0, 0), "FM voice on 144.875: the digital segment");
+	ok(!bandplan_ok(1, 144962500, BP_DV, 0, 0, 0), "144.9625: the guard between the segments");
+	// EA7JRS 2.1.53: APRS Voice Alert: FM voice on the APRS frequency, attended, with Voice Alert on
+	ok(bandplan_voice_alert(144800000, 144800000, BP_FM, 0, 1), "Voice Alert: FM voice on 144.800");
+	ok(bandplan_voice_alert(144390000, 144800000, BP_FM, 0, 1), "Voice Alert: FM voice on 144.390 (Region 2)");
+	ok(bandplan_voice_alert(144825000, 144825000, BP_FM, 0, 1), "Voice Alert: the APRS frequency set on the radio");
+	ok(!bandplan_voice_alert(144800000, 144800000, BP_FM, 0, 0), "Voice Alert off: no");
+	ok(!bandplan_voice_alert(144800000, 144800000, BP_FM, 1, 1), "Voice Alert: not sent by itself");
+	ok(!bandplan_voice_alert(144800000, 144800000, BP_DV, 0, 1), "Voice Alert: FM, not digital voice");
+	ok(!bandplan_voice_alert(144850000, 144800000, BP_FM, 0, 1), "Voice Alert: not elsewhere in the segment");
 	ok(!bandplan_ok(1, 145000000, BP_DATA, 0, 1, 0), "APRS on a repeater input 145.000");
 	ok(bandplan_ok(1, 145600000, BP_FM, 0, 0, 0), "FM to a repeater output channel 145.600 (simplex may stay)");
 	ok(!bandplan_ok(1, 144600000, BP_DATA, 0, 1, 0), "an unattended station in the all-mode segment 144.600 (f)");

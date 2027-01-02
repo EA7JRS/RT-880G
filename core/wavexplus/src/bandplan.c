@@ -18,7 +18,11 @@ static const seg_t r1[] = {
 	{ 144400000, 144490000, 0, 0, 0, "Beacons segment" },			// beacons only
 	{ 144490000, 144500000, 0, 0, 0, "Guard (not in the plan)" },
 	{ 144500000, 144794000, ALL, 0, 20, "All-mode segment (no unattended)" },	// (f) no unmanned stations
-	{ 144794000, 144962500, BP_DATA, 1, 12, "Data segment (APRS 144.800)" },	// MGM and digital communications
+	// MGM and digital communications (h). EA7JRS 2.1.53: the plan's usage column puts the DV internet voice gateways
+	// there (144.8125, .8250, .8375, .8500, .8625; Vienna 2013), so digital voice goes in it, also unattended (hotspots);
+	// not on the APRS channel itself (144.800, up to half a 12.5 kHz channel below 144.8125). FM voice still does not
+	{ 144794000, 144806250, BP_DATA, 1, 12, "Data segment (APRS 144.800)" },
+	{ 144806250, 144962500, BP_DATA | BP_DV, 1, 12, "Digital segment (data, DV gateways)" },
 	{ 144962500, 144975000, 0, 0, 0, "Guard (not in the plan)" },
 	{ 144975000, 145194000, VOICE, 0, 12, "Repeater inputs (FM / DV)" },
 	{ 145194000, 145206000, VOICE, 0, 12, "Space communication (FM / DV)" },	// 145.200 (p)

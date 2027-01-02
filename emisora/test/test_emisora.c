@@ -107,6 +107,9 @@ static void bandas_y_tx(void)
 	V(P(432200000, 12000, TX_FM) == TX_SEGMENTO); V(P(223500000, 12000, TX_FM) == TX_FUERA); V(P(53000000, 12000, TX_FM) == TX_FUERA);
 	V(P(156800000, 12000, TX_FM) == TX_FUERA); V(P(446006250, 12000, TX_FM) == TX_FUERA); V(P(27065000, 6000, TX_FM) == TX_CB); V(P(27060000, 6000, TX_FM) == TX_SEGMENTO); V(!strcmp(tx_motivo(TX_CB, TX_FM), "CB: RX ONLY"));
 	V(P(0, 12000, TX_FM) == TX_FUERA); V(P(0xFFFFFFFFu, 12000, TX_FM) == TX_FUERA); V(P(5, 12000, TX_FM) == TX_FUERA);
+	/* voz en FM en 144,800: fuera del plan, salvo con Voice Alert (Manuel, 2027-01-02) */
+	V(P(144800000, 12000, TX_FM) == TX_SEGMENTO); V(tx_permiso_voz(144800000, 12000, 0) == TX_SEGMENTO); V(tx_permiso_voz(144800000, 12000, 1) == TX_SI);
+	V(tx_permiso_voz(144850000, 12000, 1) == TX_SEGMENTO); V(tx_permiso_voz(145500000, 12000, 1) == TX_SI); V(tx_permiso_voz(147000000, 12000, 1) == TX_FUERA);
 	/* APRS, que sale solo: donde el plan pone datos y deja estaciones sin operador */
 	V(P(144800000, 12000, TX_DATOS) == TX_SI); V(P(144600000, 12000, TX_DATOS) == TX_SEGMENTO); V(P(145500000, 12000, TX_DATOS) == TX_SEGMENTO);
 	V(P(432500000, 12000, TX_DATOS) == TX_MEDIR); V(P(29250000, 6000, TX_DATOS) == TX_SI); V(P(29150000, 6000, TX_DATOS) == TX_SEGMENTO);

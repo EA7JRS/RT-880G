@@ -282,7 +282,8 @@ mismo segundo de la hora UTC). Solo con posición del GPS buena y nunca con una 
 - **Favourite ringer**: al oír una estación favorita.
 - **Range ringer**: cuando cualquier estación entra en un radio que fijes, en km.
 - **Voice Alert**: avisa de las estaciones que balizan con el subtono de tu región (136,5 Hz en la 1, 100,0 en la 2):
-  están a alcance de voz en símplex.
+  están a alcance de voz en símplex. Encendido, la voz en FM cuenta como permitida en 144,800 (y 144,390 en la Región 2):
+  una llamada corta de voz en la frecuencia de APRS es parte de Voice Alert. Con el subtono de Voice Alert en emisión.
 - **Pop-up card**: tarjeta sobre cualquier pantalla al oír una estación por primera vez desde el encendido, o al llegar un
   mensaje. De fábrica, 5 s; una tecla la quita. El mensaje enciende también la pantalla.
 
