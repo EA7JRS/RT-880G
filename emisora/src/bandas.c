@@ -132,6 +132,11 @@ permiso_t tx_permiso(uint32_t hz, uint32_t ancho, tx_tipo_t que)
 	if (!region_ham(r, hz - m) || !region_ham(r, hz + m) || !bandplan_ok(r, hz, k, 0, que == TX_DATOS, 0)) return TX_SEGMENTO;
 	return hz < 200000000u ? TX_SI : TX_MEDIR;
 }
+permiso_t tx_permiso_voz(uint32_t hz, uint32_t ancho, int voice_alert)
+{
+	const permiso_t p = tx_permiso(hz, ancho, TX_FM);
+	return p == TX_SEGMENTO && bandplan_voice_alert(hz, 0, BP_FM, 0, voice_alert) ? TX_SI : p;
+}
 const char *tx_motivo(permiso_t p, tx_tipo_t que)
 {
 	static const char *const t[] = { "TX BAND", "RX ONLY", "NO TX: RADIO", "NO FM HERE", "TX UNTESTED", "CB: RX ONLY" }, *const no[] = { "NO FM HERE", "NO DATA HERE", "NO CW HERE" };

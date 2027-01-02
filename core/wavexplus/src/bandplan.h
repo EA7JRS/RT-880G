@@ -13,3 +13,11 @@ int bandplan_ok(int region, uint32_t hz, int kind, int wide, int automatic, cons
 // segment and what it is not for ("CW / SSB / beacons segment\nNot for FM voice in Region 1"); 0 when it goes
 // there or the frequency is outside the plan. Nothing is stopped by it: band plans are voluntary in most countries
 const char *bandplan_note(int region, uint32_t hz, int kind, int wide);
+// EA7JRS 2.1.53: APRS Voice Alert (WB4APR): with it on, a short FM voice call on the APRS frequency, attended, with the
+// Voice Alert CTCSS, is part of APRS -- so it goes out there although the data segment takes no FM voice. 1: that case
+// (the frequency is the one the radio uses for APRS, or 144.800 / 144.390, the Region 1 and Region 2 ones)
+static inline int bandplan_voice_alert(uint32_t hz, uint32_t aprs_hz, int kind, int automatic, int va_on)
+{
+	if (!va_on || automatic || kind != BP_FM) return 0;
+	return hz == aprs_hz || hz == 144800000u || hz == 144390000u;
+}

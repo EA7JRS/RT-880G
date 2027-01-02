@@ -43,5 +43,8 @@ typedef enum {
 } permiso_t;
 typedef enum { TX_FM, TX_DATOS, TX_CW } tx_tipo_t;      /* voz en FM; APRS, que sale solo; telegrafía A1A */
 permiso_t tx_permiso(uint32_t hz, uint32_t ancho_hz, tx_tipo_t que);
+/* voz en FM con Voice Alert (bcn.voice_alert): en la frecuencia de APRS (144,800; 144,390 en la Región 2) una llamada
+ * corta de voz es parte de APRS, aunque el tramo de datos no admita voz (bandplan_voice_alert de WAVE-X+). Manuel, 2027-01-02 */
+permiso_t tx_permiso_voz(uint32_t hz, uint32_t ancho_hz, int voice_alert);
 const char *tx_motivo(permiso_t p, tx_tipo_t que);      /* corto, para la pantalla */
 #define CW_ANCHO 200u   /* lo que ocupa la telegrafía a mano, con margen */

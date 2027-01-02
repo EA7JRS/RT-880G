@@ -286,7 +286,8 @@ second of the UTC hour). Only with a good GPS position, never an old one. Detail
 - **Favourite ringer**: when a favourite station is heard.
 - **Range ringer**: when any station comes within a radius you set, in km.
 - **Voice Alert**: alerts on stations beaconing with your region's tone (136.5 Hz in Region 1, 100.0 Hz in Region 2):
-  they are within simplex voice range.
+  they are within simplex voice range. On, FM voice counts as allowed on 144.800 (and 144.390 in Region 2): a short voice
+  call on the APRS frequency is part of Voice Alert. With the Voice Alert tone on transmit.
 - **Pop-up card**: a card over any screen when a station is heard for the first time since power-on, or when a message
   arrives. 5 s by default; any key dismisses it. A message also turns the screen on.
 
